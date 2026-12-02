@@ -69,23 +69,59 @@ export function callPattern(call) {
 }
 
 // Local identities (profiles or participants of other sessions) that fit
-// a partial or complete callsign, best first: never merged by
-// themselves, only suggested. `pool` items need `call`.
+// a partial or complete callsign, best first: never merged by themselves,
+// only suggested. For a complete callsign the exact one comes first, then
+// those starting with it (from two characters on, like the callsign
+// lists); for a partial one (OE0QX?) those its pattern fits. `pool` items
+// need `call`.
 export function callCandidates(call, pool, limit = 8) {
   const re = callPattern(call);
   if (!re) return [];
+  const typed = callBase(call);
+  const byPrefix = !isUnresolved(typed) && typed.length >= 2;
   const seen = new Set();
-  const out = [];
+  const hits = [];
+  const prefixHits = [];
   for (const p of pool) {
     const b = callBase(p.call);
-    if (!b || isUnresolved(b) || !re.test(b)) continue;
+    if (!b || isUnresolved(b)) continue;
+    const exact = re.test(b);
+    if (!exact && !(byPrefix && b.startsWith(typed))) continue;
     const key = `${b}|${p.name || ''}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push(p);
-    if (out.length >= limit) break;
+    (exact ? hits : prefixHits).push(p);
   }
-  return out;
+  return [...hits, ...prefixHits].slice(0, limit);
+}
+
+// Local and callsign-list suggestions in one list: the typed station
+// first (local, else from the list), then local prefix matches, then the
+// rest of the list. A list entry whose callsign a local one has is left
+// out. Items need `call`.
+export function mergeCandidates(call, local, book) {
+  const typed = callBase(call);
+  const localBases = new Set(local.map(c => callBase(c.call)));
+  const listed = book.filter(c => !localBases.has(callBase(c.call)));
+  if (isUnresolved(typed)) return [...local, ...listed];
+  const isTyped = c => callBase(c.call) === typed;
+  return [
+    ...local.filter(isTyped), ...listed.filter(isTyped),
+    ...local.filter(c => !isTyped(c)), ...listed.filter(c => !isTyped(c)),
+  ];
+}
+
+// The name known for a complete callsign: from a station profile, else
+// from the newest earlier session that has one, else the callsign list's
+// (`listName`). '' when none is known or the callsign is unresolved.
+// `pool` items need `call`, `name` and `from` ('profile' or 'history'),
+// history newest first.
+export function knownName(call, pool, listName = '') {
+  if (isUnresolved(call)) return '';
+  const b = callBase(call);
+  const from = source => pool.find(p => p.from === source && p.name && callBase(p.call) === b);
+  const hit = from('profile') || from('history');
+  return hit ? hit.name : listName || '';
 }
 
 // ---------- series and sessions ----------

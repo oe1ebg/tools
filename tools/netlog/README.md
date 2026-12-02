@@ -72,10 +72,15 @@ offers the export, as on any other page without IndexedDB.
   or just `?`) and an optional name. Known identities from station
   profiles, earlier sessions and the shared Austrian callsign list
   (`../shared/data/callsigns-oe.json`, offline) are suggested, also by
-  name or place; nothing is merged by itself. A callsign the list knows
-  shows its name and place under the field and fills name and QTH when
-  they were left empty (typed values are kept); resolving a partial
-  callsign later does the same. Enter in the callsign field goes to the name, Enter there checks
+  name or place; profiles and earlier sessions also by the beginning of
+  a callsign (`OE0QX` → `OE0QXB`). Nothing is merged by itself. A
+  complete, known callsign is listed first and fills the name field at
+  once: from a station profile, else the newest earlier session, else the
+  callsign list. The name follows later callsign edits until the operator
+  types one; a typed name is never replaced, also not by picking a
+  suggestion. A callsign the list knows shows its name and place under
+  the field and fills name and QTH when they were left empty; resolving a
+  partial callsign later (the correction panel) does the same. Enter in the callsign field goes to the name, Enter there checks
   in; the fields empty at once, so the next station can be typed while the
   first one saves.
 - **Layout.** The participant list is one left column in every view. On
