@@ -1,7 +1,7 @@
 #!/bin/sh
 # Archon worktree.postCreate hook (.archon/config.yaml): commits in a run
 # worktree are authored and signed by the ebirn-machine account, never by
-# the owner. The identity comes from FACTORY_SIGNING_CONFIG (~/.archon/.env),
+# the owner, and pushes to github.com use ebirn-machine's token. The identity comes from FACTORY_SIGNING_CONFIG (~/.archon/.env),
 # a JSON file with name, email, private_key and allowed_signers. It is set
 # with `git config --worktree`, so the owner's checkout keeps its own identity.
 set -eu
@@ -55,6 +55,17 @@ git config --worktree gpg.ssh.allowedSignersFile "$allowed"
 git config --worktree user.signingkey "$key"
 git config --worktree commit.gpgsign true
 git config --worktree tag.gpgsign true
+
+# Pushes to github.com act as ebirn-machine too: this worktree's credential
+# helpers are replaced by git-credential-factory.sh (an empty value resets the
+# list read from the global config, the owner's gh login).
+helper="$(git rev-parse --show-toplevel)/.archon/scripts/git-credential-factory.sh"
+# Git keeps one list of helpers in config order, so both resets come first.
+git config --worktree --unset-all credential.helper 2>/dev/null || true
+git config --worktree --unset-all credential.https://github.com.helper 2>/dev/null || true
+git config --worktree --add credential.helper ""
+git config --worktree --add credential.https://github.com.helper ""
+git config --worktree --add credential.https://github.com.helper "!sh '$helper'"
 
 # Prove it: sign an unreferenced commit and check its signer.
 probe=$(git commit-tree -S -m "signing probe" "HEAD^{tree}")

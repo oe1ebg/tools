@@ -33,6 +33,7 @@ nodes:
     timeout: 60000
     bash: |
       set -eu
+      [ -n "${FACTORY_GH_TOKEN:-}" ] && export GH_TOKEN="$FACTORY_GH_TOKEN"
       login=$(gh api user --jq .login)
       echo "gh acts as $login" >&2
       ok=false; [ "$login" = ebirn-machine ] && ok=true
@@ -67,7 +68,7 @@ nodes:
     when: "$identity.output.ok == false || $findpr.output.ok == false"
     timeout: 60000
     bash: |
-      echo "tools-handoff stops: gh must act as ebirn-machine (GH_TOKEN in .archon/.env of the checkout), and an open PR must close #$INPUTS_NUMBER." >&2
+      echo "tools-handoff stops: gh must act as ebirn-machine (FACTORY_GH_TOKEN in ~/.archon/.env, or GH_TOKEN in .archon/.env of the checkout), and an open PR must close #$INPUTS_NUMBER." >&2
       exit 1
 
   # The issue's status; a failed status write never stops the handoff.

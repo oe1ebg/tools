@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -28,6 +29,11 @@ ALL_TOOLS = ["confirm", "notfunk", "netlog", "adif", "sota-alerts", "wavelog-imp
 
 def log(*a) -> None:
     print(*a, file=sys.stderr, flush=True)
+
+
+# All factories act as ebirn-machine: the global token wins over the checkout's.
+if os.environ.get("FACTORY_GH_TOKEN"):
+    os.environ["GH_TOKEN"] = os.environ["FACTORY_GH_TOKEN"]
 
 
 def gh_json(*args: str):
