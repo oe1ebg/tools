@@ -78,8 +78,9 @@ offers the export, as on any other page without IndexedDB.
   once: from a station profile, else the newest earlier session, else the
   callsign list. The name follows later callsign edits until the operator
   types one; a typed name is never replaced, also not by picking a
-  suggestion. The name stored is the one the field shows: a name the
-  operator deleted stays empty. A callsign the list knows shows its name
+  suggestion. A filled-in name is selected when the name field gets the
+  focus, so typing replaces it. The name stored is the one the field
+  shows: a name the operator deleted stays empty. A callsign the list knows shows its name
   and place under the field and fills the QTH when it was left empty;
   resolving a partial callsign later (the correction panel) does the
   same. Enter in the callsign field goes to the name, Enter there checks

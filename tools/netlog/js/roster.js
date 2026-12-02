@@ -81,7 +81,9 @@ function stationName(app, call) {
 
 // Keeps a name field showing the known name of the callsign field's
 // station while the name is empty or still the one filled in here. Once
-// the operator types a name, it is never replaced.
+// the operator types a name, it is never replaced. A filled-in name is
+// selected when the field gets the focus, so typing replaces it instead
+// of adding to it.
 function nameFollower(app, callInput, nameInput) {
   let auto = null;
   const offer = n => {
@@ -89,13 +91,15 @@ function nameFollower(app, callInput, nameInput) {
     nameInput.value = n || '';
     auto = nameInput.value || null;
   };
+  const isAuto = () => auto !== null && nameInput.value === auto;
   // only the operator's typing fires `input`, never a value set here
   nameInput.addEventListener('input', () => { auto = null; });
+  nameInput.addEventListener('focus', () => { if (isAuto()) nameInput.select(); });
   return {
     sync: () => offer(stationName(app, callInput.value)),
     pick: n => offer(n || stationName(app, callInput.value)),
-    reset: (value = '', isAuto = false) => { nameInput.value = value; auto = isAuto && value ? value : null; },
-    isAuto: () => auto !== null && nameInput.value === auto,
+    reset: (value = '', filled = false) => { nameInput.value = value; auto = filled && value ? value : null; },
+    isAuto,
   };
 }
 
@@ -146,7 +150,7 @@ export function initRoster(app) {
     call.value = '';
     follow.reset();
     picked = null;
-    ac.hide();
+    suggest();
     setText(info, '');
     call.focus();
     // the name as the field showed it; the callsign list fills an empty
@@ -340,6 +344,9 @@ function initStation(app) {
     if (app.ui.detailsOpen) {
       idCall.value = p.call;
       idFollow.reset(p.name || '');
+      // the suggestions of an earlier edit do not belong to this station
+      fill(idPop);
+      callbookInfo(app, idCall, $('#identity-info'));
       app.render();
       idCall.focus();
       idCall.select();
