@@ -1,0 +1,13 @@
+# The values of oe1ebg/tools for the SDLC pack bundled with Archon (0.18.0 or
+# later). The pack's settings are documented in its README; the policy
+# additions are in .archon/sdlc/policy/. Setup: docs/factory.en.md.
+settings:
+  # The merge gate trusts green GitHub checks: ci.yml, required check ci-result.
+  ci: forge
+  # The owner's archon-triage label is the gate: a clear item goes on to a PR.
+  build_lane: auto
+  # The owner merges (AGENTS.md). The install registers no merge binding; if a
+  # merge run starts anyway, it asks instead of merging.
+  merge_lane: manual
+  # Changes here need the owner's approval at the PR head, on any lane.
+  protected_paths: ".archon/**,.github/**,deploy/**,tools/shared/data/**,tools/sota-alerts/data/**,data-src/**"

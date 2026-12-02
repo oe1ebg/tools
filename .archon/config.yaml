@@ -1,0 +1,10 @@
+# Archon project config of oe1ebg/tools. Setup and operation: docs/factory.en.md.
+assistant: claude
+assistants:
+  claude:
+    model: sonnet
+worktree:
+  baseBranch: main
+  # Commits in run worktrees are authored and signed as ebirn-machine.
+  postCreate:
+    - sh .archon/scripts/worktree-identity.sh

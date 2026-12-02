@@ -1,0 +1,13 @@
+# The Pages site is full: the smoke step skips itself, and the report still
+# runs (and says "Not ready").
+fixture:
+  inputs:
+    number: "202"
+  expect: completed
+  reached: [identity, findpr, wait, commits, smoke, report]
+identity: {ok: true, login: ebirn-machine}
+findpr: {ok: true, reason: "", pr: 205, sha: 0123456789abcdef0123456789abcdef01234567, url: "https://github.com/oe1ebg/tools/pull/205"}
+wait: {ci: success, preview: full, url: "", sha: 0123456789abcdef0123456789abcdef01234567}
+commits: {ok: true, count: 2, bad: []}
+smoke: {ok: false, skipped: true, pages: []}
+report: "Not ready: the Pages site is full."

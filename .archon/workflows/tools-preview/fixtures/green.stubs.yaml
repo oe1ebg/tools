@@ -1,0 +1,12 @@
+# Everything passed: smoke test and report run.
+fixture:
+  inputs:
+    number: "202"
+  expect: completed
+  reached: [identity, findpr, wait, commits, smoke, report]
+identity: {ok: true, login: ebirn-machine}
+findpr: {ok: true, reason: "", pr: 205, sha: 0123456789abcdef0123456789abcdef01234567, url: "https://github.com/oe1ebg/tools/pull/205"}
+wait: {ci: success, preview: published, url: "https://oe1ebg.github.io/tools/pr/205/", sha: 0123456789abcdef0123456789abcdef01234567}
+commits: {ok: true, count: 2, bad: []}
+smoke: {ok: true, skipped: false, pages: []}
+report: "Ready for review"
