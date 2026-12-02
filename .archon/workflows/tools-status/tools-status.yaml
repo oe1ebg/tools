@@ -32,9 +32,10 @@ nodes:
     timeout: 120000
     bash: |
       set -eu
+      [ -n "${FACTORY_GH_TOKEN:-}" ] && export GH_TOKEN="$FACTORY_GH_TOKEN"
       login=$(gh api user --jq .login)
       if [ "$login" != ebirn-machine ]; then
-        echo "tools-status stops: gh acts as $login, not ebirn-machine (GH_TOKEN in .archon/.env of the checkout)" >&2
+        echo "tools-status stops: gh acts as $login, not ebirn-machine (FACTORY_GH_TOKEN in ~/.archon/.env, or GH_TOKEN in .archon/.env of the checkout)" >&2
         exit 1
       fi
       python3 .archon/scripts/factory_status.py --repo "$INPUTS_REPO_PATH" --issue "$INPUTS_NUMBER" \

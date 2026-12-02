@@ -64,7 +64,16 @@ The repository contains only the project files. These steps change files outside
 
 1. **Account.** ebirn-machine accepts the invitation to `oe1ebg/tools` (role "write"). The SSH signing key of the factory is a "signing key" of ebirn-machine on GitHub.
 2. **Signing.** `FACTORY_SIGNING_CONFIG` in `~/.archon/.env` points to the identity file of the factory (`name`, `email`, `private_key`, `allowed_signers`). The hook `.archon/scripts/worktree-identity.sh` uses it in each run worktree. It does not change the owner's checkouts.
-3. **Token.** A classic personal access token of ebirn-machine with only the scope `public_repo`. Write it as `GH_TOKEN=<token>` into `.archon/.env` of the checkout (Git ignores this file). Set the file mode to 600. `gh` and the Git credential helper of `gh` then act as ebirn-machine in the runs.
+3. **Token.** All factories on the computer act on GitHub as ebirn-machine. Make a classic personal access token of ebirn-machine with the scope `repo` (one of the repositories is private). Write it as `FACTORY_GH_TOKEN=<token>` into `~/.archon/.env` (mode 600). Then tell Archon's GitHub plugin to use it, in `~/.archon/config.yaml`:
+
+   ```yaml
+   forge:
+     hosts:
+       github.com:
+         token_env: FACTORY_GH_TOKEN
+   ```
+
+   The bash steps of this repository's workflows use the same token. The AI agents of a run push with Git: the hook `.archon/scripts/worktree-identity.sh` sets the credential helper `.archon/scripts/git-credential-factory.sh` in each run worktree, which gives the token for `github.com`. ebirn-machine needs the role "write" on each repository that has a factory. (Without `FACTORY_GH_TOKEN`, a `GH_TOKEN` in `.archon/.env` of the checkout is the fallback for this repository.)
 4. **Project.** `archon project add <checkout>`. Install the browser tool that the review of the SDLC pack looks for: `npm install -g @playwright/cli@0.1.25` (command `playwright-cli`). Without it, the review cannot test the UI and asks the owner.
 5. **Concurrency.** Add the resources to `~/.archon/config.yaml`:
 

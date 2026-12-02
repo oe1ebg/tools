@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -31,6 +32,11 @@ STATES = {
     "not-ready": ("factory: not ready", "D93F0B", "The PR is not ready. The reasons are below and in the report on the PR."),
 }
 LABEL_PREFIX = "factory: "
+
+
+# All factories act as ebirn-machine: the global token wins over the checkout's.
+if os.environ.get("FACTORY_GH_TOKEN"):
+    os.environ["GH_TOKEN"] = os.environ["FACTORY_GH_TOKEN"]
 
 
 def gh(*args: str, input: str | None = None) -> str:

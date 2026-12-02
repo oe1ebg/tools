@@ -64,7 +64,16 @@ Das Repository enthält nur die Projektdateien. Diese Schritte ändern Dateien a
 
 1. **Konto.** ebirn-machine nimmt die Einladung zu `oe1ebg/tools` an (Rolle „write“). Der SSH-Signaturschlüssel der Fabrik ist ein „Signing key“ von ebirn-machine auf GitHub.
 2. **Signatur.** `FACTORY_SIGNING_CONFIG` in `~/.archon/.env` zeigt auf die Identitätsdatei der Fabrik (`name`, `email`, `private_key`, `allowed_signers`). Der Hook `.archon/scripts/worktree-identity.sh` verwendet sie in jedem Lauf-Worktree. Die Checkouts des Eigentümers ändert er nicht.
-3. **Token.** Ein klassisches Personal Access Token von ebirn-machine, nur mit dem Scope `public_repo`. Es kommt als `GH_TOKEN=<Token>` in `.archon/.env` des Checkouts (Git ignoriert diese Datei), mit Dateimodus 600. `gh` und dessen Git-Credential-Helper handeln in den Läufen dann als ebirn-machine.
+3. **Token.** Alle Fabriken auf dem Rechner handeln auf GitHub als ebirn-machine. Ein klassisches Personal Access Token von ebirn-machine mit dem Scope `repo` erstellen (eines der Repositorys ist privat). Es kommt als `FACTORY_GH_TOKEN=<Token>` in `~/.archon/.env` (Dateimodus 600). Dann das GitHub-Plugin von Archon darauf einstellen, in `~/.archon/config.yaml`:
+
+   ```yaml
+   forge:
+     hosts:
+       github.com:
+         token_env: FACTORY_GH_TOKEN
+   ```
+
+   Die Bash-Schritte der Workflows dieses Repositorys verwenden dasselbe Token. Die KI-Agenten eines Laufs pushen mit Git: Der Hook `.archon/scripts/worktree-identity.sh` setzt in jedem Lauf-Worktree den Credential-Helper `.archon/scripts/git-credential-factory.sh`, der das Token für `github.com` liefert. ebirn-machine braucht die Rolle „write“ in jedem Repository mit einer Fabrik. (Ohne `FACTORY_GH_TOKEN` gilt für dieses Repository ein `GH_TOKEN` in `.archon/.env` des Checkouts.)
 4. **Projekt.** `archon project add <Checkout>`. Das Browser-Werkzeug installieren, das die Durchsicht des SDLC-Pakets sucht: `npm install -g @playwright/cli@0.1.25` (Befehl `playwright-cli`). Ohne es kann die Durchsicht die Oberfläche nicht testen und fragt den Eigentümer.
 5. **Gleichzeitigkeit.** Die Ressourcen in `~/.archon/config.yaml` eintragen:
 
