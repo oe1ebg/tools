@@ -70,6 +70,7 @@ Das Repository enthält nur die Projektdateien. Diese Schritte ändern Dateien a
    forge:
      hosts:
        github.com:
+         plugin: github
          token_env: FACTORY_GH_TOKEN
    ```
 
