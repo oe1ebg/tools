@@ -476,6 +476,10 @@ request's own run uses the workflow file of its branch, as every
 branch, which write access already allows. `tests/pages.test.mjs` exercises
 the scripts against a throwaway bare repository.
 
+## Factory (Archon)
+
+An [Archon](https://archon.diy/) factory on the owner's computer changes issues into pull requests: the owner adds the label `archon-triage`, Archon plans and builds the change as ebirn-machine, and the workflow `tools-preview` waits for CI and the Pages preview, does a smoke test of the preview and reports on the PR. The owner merges. Setup and operation: [.archon/factory.en.md](.archon/factory.en.md) ([Deutsch](.archon/factory.de.md)).
+
 ## License
 
 The code and the manuals are under the [MIT license](LICENSE). Two kinds of

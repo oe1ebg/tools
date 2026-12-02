@@ -1,0 +1,9 @@
+# No open pull request closes the issue: the run stops in `refuse`.
+fixture:
+  inputs:
+    number: "202"
+  expect: failed
+  fail-node: refuse
+  reached: [identity, findpr]
+identity: {ok: true, login: ebirn-machine}
+findpr: {ok: false, reason: "no open pull request closes #202", pr: 0, sha: "", url: ""}

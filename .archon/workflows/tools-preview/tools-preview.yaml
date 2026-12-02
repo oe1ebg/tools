@@ -1,0 +1,139 @@
+name: tools-preview
+description: |
+  After a build round of the SDLC pack ends ready, wait for the PR's CI
+  (required check ci-result) and its GitHub Pages preview, smoke-test the
+  preview in Chromium, check that every commit is authored and signed by
+  ebirn-machine, and report on the PR and the issue: the preview link, the
+  checks, the smoke result and a manual test checklist. Marks the PR ready
+  for review only when all of that passed. Never merges.
+
+  Use when: the binding `tools-preview-after-build-ready` starts it, or by
+  hand: `archon workflow run tools-preview --input number=<issue> --input
+  repo_path=oe1ebg/tools`.
+  NOT for: building or changing code (archon-build-queue), or merging (the owner).
+
+inputs:
+  number:
+    required: true
+    description: The issue number the build round worked on.
+  repo_host:
+    default: github.com
+    description: The forge host.
+  repo_path:
+    default: oe1ebg/tools
+    description: owner/name of the repository.
+
+nodes:
+  # Bash nodes read inputs as INPUTS_<NAME> env vars ($INPUTS.<name> works only in
+  # prompts) and earlier outputs as $<node>.output.<field> (shell-quoted by Archon: assign, then quote the variable).
+  # stdout is the node's JSON output; tool output goes to stderr.
+  - id: identity
+    timeout: 60000
+    bash: |
+      set -eu
+      login=$(gh api user --jq .login)
+      echo "gh acts as $login" >&2
+      ok=false; [ "$login" = ebirn-machine ] && ok=true
+      printf '{"ok": %s, "login": "%s"}\n' "$ok" "$login"
+    output_format:
+      type: object
+      properties:
+        ok: { type: boolean }
+        login: { type: string }
+      required: [ok, login]
+
+  - id: findpr
+    depends_on: [identity]
+    when: "$identity.output.ok == true"
+    timeout: 120000
+    bash: |
+      set -eu
+      python3 .archon/scripts/factory_pr.py find --repo "$INPUTS_REPO_PATH" --issue "$INPUTS_NUMBER"
+    output_format:
+      type: object
+      properties:
+        ok: { type: boolean }
+        reason: { type: string }
+        pr: { type: integer }
+        sha: { type: string }
+        url: { type: string }
+      required: [ok, reason, pr, sha, url]
+
+  - id: refuse
+    depends_on: [identity, findpr]
+    trigger_rule: none_failed_min_one_success
+    when: "$identity.output.ok == false || $findpr.output.ok == false"
+    timeout: 60000
+    bash: |
+      echo "tools-preview stops: gh must act as ebirn-machine (GH_TOKEN in .archon/.env of the checkout), and an open PR must close #$INPUTS_NUMBER." >&2
+      exit 1
+
+  - id: wait
+    depends_on: [findpr]
+    when: "$findpr.output.ok == true"
+    timeout: 6000000
+    bash: |
+      set -eu
+      pr=$findpr.output.pr
+      python3 .archon/scripts/factory_pr.py wait --repo "$INPUTS_REPO_PATH" --pr "$pr" --timeout-min 95
+    output_format:
+      type: object
+      properties:
+        ci: { type: string }
+        preview: { type: string }
+        url: { type: string }
+        sha: { type: string }
+      required: [ci, preview, url, sha]
+
+  - id: commits
+    depends_on: [wait]
+    timeout: 120000
+    bash: |
+      set -eu
+      pr=$findpr.output.pr
+      python3 .archon/scripts/factory_pr.py commits --repo "$INPUTS_REPO_PATH" --pr "$pr"
+    output_format:
+      type: object
+      properties:
+        ok: { type: boolean }
+        count: { type: integer }
+        bad: { type: array, items: { type: string } }
+      required: [ok, count, bad]
+
+  - id: smoke
+    depends_on: [wait]
+    timeout: 900000
+    bash: |
+      set -eu
+      pr=$findpr.output.pr
+      url=$wait.output.url
+      preview=$wait.output.preview
+      if [ "$preview" != published ]; then
+        echo "no smoke test: the preview is $preview" >&2
+        echo '{"ok": false, "skipped": true, "pages": []}'
+        exit 0
+      fi
+      tools=$(python3 .archon/scripts/factory_pr.py tools --repo "$INPUTS_REPO_PATH" --pr "$pr" \
+        | python3 -c 'import json, sys; print(" ".join(json.load(sys.stdin)["tools"]))')
+      fail='{"ok": false, "skipped": false, "pages": [{"name": "setup", "ok": false, "problems": ["the smoke test could not run (Playwright setup or script failed, see the run log)"]}]}'
+      just e2e-setup >&2 || { echo "$fail"; exit 0; }
+      node .archon/scripts/preview-smoke.mjs "$url" "$ARTIFACTS_DIR/preview" $tools || echo "$fail"
+    output_format:
+      type: object
+      properties:
+        ok: { type: boolean }
+        skipped: { type: boolean }
+        pages: { type: array }
+      required: [ok, pages]
+
+  - id: report
+    # runs when the steps before it ran (none of them is skipped on the way to a
+    # report; smoke skips itself inside and never fails)
+    depends_on: [wait, commits, smoke]
+    trigger_rule: none_failed_min_one_success
+    command: tools-preview-report
+    model: sonnet
+    context: fresh
+    allowed_tools: [Read, Grep, Glob, Bash]
+    idle_timeout: 600000
+    maxBudgetUsd: 3

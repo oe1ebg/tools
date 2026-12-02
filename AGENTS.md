@@ -33,6 +33,7 @@ Context: the tools are used while operating: during a live net or exercise, ofte
   - No drag-only actions (SC 2.5.7); no time limits that lose input.
 - **Understandable.**
   - Every control has a name, a visible label where there is room; a placeholder is not a label (SC 2.5.3, 3.3.2).
+  - User-facing text exists in German (de-AT) and English with the same content; English follows [ASD-STE100 Simplified Technical English](https://www.asd-ste100.org/).
   - The same words, symbols and places for the same actions in every tool, e.g. Sichern / Wiederherstellen / Exportieren / Löschen (SC 3.2.3, 3.2.4); help in the same place (SC 3.2.6).
   - Errors say what is wrong and how to fix it, in text next to the cause (SC 3.3.1, 3.3.3).
   - Irreversible actions are confirmed or undoable (SC 3.3.4); prefer undo. Never make users re-enter what they gave already (SC 3.3.7).
@@ -111,6 +112,7 @@ Browser fixtures fail on page/console errors, CSP violations, same-origin HTTP e
 
 ## Git and pull requests
 
+- The Archon factory (`.archon/`, guide `.archon/factory.en.md`) follows these rules. Its PRs come from ebirn-machine, each based on `main` and not stacked; the owner reviews and merges them.
 - Use an isolated Git worktree and a dedicated branch for each PR. Preserve unrelated work and check the working tree and remote branch before updating history.
 - Prefer **rebase and merge** with linear history. Update PR branches by rebasing onto their current base; resolve conflicts on the branch rather than merging the base into it. When reporting merge readiness, check that rebase merging is possible as well as checking CI and ordinary mergeability.
 - When related work spans multiple active PRs, prefer **stacked PRs** where practical: the first targets `main`, each dependent PR targets the preceding branch, and each diff contains only its own change. Keep independent work based on `main` when stacking would create an artificial dependency.

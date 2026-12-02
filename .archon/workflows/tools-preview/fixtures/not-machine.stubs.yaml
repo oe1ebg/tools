@@ -1,0 +1,9 @@
+# gh does not act as ebirn-machine (no GH_TOKEN of the account): the run
+# stops in `refuse` before it looks for a pull request.
+fixture:
+  inputs:
+    number: "202"
+  expect: failed
+  fail-node: refuse
+  reached: [identity]
+identity: {ok: false, login: ebirn}
