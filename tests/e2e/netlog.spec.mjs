@@ -826,6 +826,7 @@ test('check-in: a complete known callsign comes first and fills the name; prefix
     await ops.claimSession(store, s1.id, tab);
     await ops.addParticipant(store, ctx, { call: 'OE0QXD', name: 'Dora' });
     await ops.addParticipant(store, ctx, { call: 'OE0QXE', name: 'Emil' });
+    await ops.addParticipant(store, ctx, { call: 'OE0QXF', name: 'Fritz' });
     const b = await ops.addParticipant(store, ctx, { call: 'OE0QXB', name: 'Jonny' });
     await ops.saveProfile(store, ctx, b.id);
     await app.reload();
@@ -878,6 +879,14 @@ test('check-in: a complete known callsign comes first and fills the name; prefix
   await expect(name).toBeFocused();
   await call.fill('');
 
+  // a filled-in name the operator deletes stays deleted
+  await call.fill('OE0QXB');
+  await expect(name).toHaveValue('Jonny');
+  await name.fill('');
+  await name.press('Enter');
+  await expect(row('OE0QXB')).toBeVisible();
+  await expect(row('OE0QXB')).not.toContainText(/Jonny|Jonas/);
+
   // the correction panel does the same
   await checkIn(page, 'OE0QX?');
   await page.locator('#roster button.person', { hasText: 'OE0QX?' }).click();
@@ -887,6 +896,17 @@ test('check-in: a complete known callsign comes first and fills the name; prefix
   await expect(page.locator('#identity-name')).toHaveValue('Emil');
   await page.locator('#identity-call').press('Enter');
   await expect(row('OE0QXE')).toContainText('Emil');
+
+  // ... and keeps a deleted name deleted
+  await checkIn(page, '?QXF');
+  await page.locator('#roster button.person', { hasText: '?QXF' }).click();
+  await page.locator('#btn-edit-identity').click();
+  await page.locator('#identity-call').fill('OE0QXF');
+  await expect(page.locator('#identity-name')).toHaveValue('Fritz');
+  await page.locator('#identity-name').fill('');
+  await page.locator('#identity-name').press('Enter');
+  await expect(row('OE0QXF')).toBeVisible();
+  await expect(row('OE0QXF')).not.toContainText('Fritz');
 });
 
 test('an open suggestion list never covers "+ Add participant" on phones and touch screens', async ({ page }, testInfo) => {
