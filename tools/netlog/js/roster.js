@@ -8,7 +8,7 @@
 import { $, el, fill, popover, isComposing } from '../../shared/js/dom.js';
 import { t } from './i18n.js';
 import { keyedList, setText, setAttr, setValue } from './keyed.js';
-import { sessionLabel, rosterSorted, rosterStats, isUnresolved, callCandidates, normCall, callBase, STATUSES, FLAGS, live, ncsFirst } from './model.js';
+import { sessionLabel, rosterSorted, rosterStats, isUnresolved, callCandidates, mergeCandidates, knownName, normCall, callBase, STATUSES, FLAGS, live, ncsFirst } from './model.js';
 import { addParticipant, updateParticipant, setStatus, setFlag, moveParticipant, setNcs, mergePreview, mergeParticipants, saveProfile, deleteParticipant } from './ops.js';
 import { stationLinks } from './links.js';
 import { hm, hmz, zone } from './clock.js';
@@ -63,16 +63,40 @@ const FROM_KEY = { profile: 'checkin.fromProfile', history: 'checkin.fromHistory
 export function candidateButtons(app, input, onPick) {
   const call = normCall(input.value);
   if (!call) return [];
-  const exact = c => normCall(c.call) === call;
-  const local = callCandidates(call, candidatePool(app)).filter(c => !exact(c) || isUnresolved(call));
-  const seen = new Set(local.map(c => callBase(c.call)));
-  const book = callbookCandidates(app, input.value).filter(c => !seen.has(c.call) && (!exact(c) || isUnresolved(call)));
-  return [...local, ...book].map(c => el('button', {
+  const list = mergeCandidates(call, callCandidates(call, candidatePool(app)), callbookCandidates(app, input.value));
+  return list.map(c => el('button', {
     type: 'button',
     class: 'ac-item',
     onclick: () => onPick(c),
   }, el('b', {}, c.call), c.name ? el('small', {}, c.name) : null, c.qth ? el('small', {}, c.qth) : null,
   el('small', { class: 'alt' }, t(FROM_KEY[c.from]))));
+}
+
+// The name known for a callsign: station profile, earlier session,
+// callsign list.
+function stationName(app, call) {
+  const c = normCall(call);
+  return knownName(c, candidatePool(app), (callbookEntry(app, c) || {}).name);
+}
+
+// Keeps a name field showing the known name of the callsign field's
+// station while the name is empty or still the one filled in here. Once
+// the operator types a name, it is never replaced.
+function nameFollower(app, callInput, nameInput) {
+  let auto = null;
+  const offer = n => {
+    if (nameInput.value && nameInput.value !== auto) return;
+    nameInput.value = n || '';
+    auto = nameInput.value || null;
+  };
+  // only the operator's typing fires `input`, never a value set here
+  nameInput.addEventListener('input', () => { auto = null; });
+  return {
+    sync: () => offer(stationName(app, callInput.value)),
+    pick: n => offer(n || stationName(app, callInput.value)),
+    reset: (value = '', isAuto = false) => { nameInput.value = value; auto = isAuto && value ? value : null; },
+    isAuto: () => auto !== null && nameInput.value === auto,
+  };
 }
 
 // The info line under a callsign field: what the callsign list says.
@@ -93,10 +117,11 @@ export function initRoster(app) {
   const ac = popover(call, pop, { enterPicksFirst: false, label: t('checkin.suggestions') });
   app.onLang(() => pop.setAttribute('aria-label', t('checkin.suggestions')));
   const info = $('#checkin-info');
+  const follow = nameFollower(app, call, name);
   const suggest = () => {
     fill(pop, candidateButtons(app, call, c => {
       call.value = c.call;
-      name.value = c.name || name.value;
+      follow.pick(c.name);
       picked = { profileId: c.profileId || null, qth: c.qth || '' };
       ac.hide();
       callbookInfo(app, call, info);
@@ -104,8 +129,8 @@ export function initRoster(app) {
     }));
     ac.update();
   };
-  call.addEventListener('input', () => { picked = null; suggest(); callbookInfo(app, call, info); });
-  app.onCallbook = () => { if (document.activeElement === call) suggest(); callbookInfo(app, call, info); };
+  call.addEventListener('input', () => { picked = null; suggest(); follow.sync(); callbookInfo(app, call, info); });
+  app.onCallbook = () => { if (document.activeElement === call) suggest(); follow.sync(); callbookInfo(app, call, info); };
   call.addEventListener('keydown', ev => {
     if (ev.key === 'Enter' && !isComposing(ev) && !ev.shiftKey) {
       ev.preventDefault();
@@ -116,26 +141,23 @@ export function initRoster(app) {
     ev.preventDefault();
     if (isComposingNow) return;
     const c = normCall(call.value) || '?';
-    const typed = { call: call.value, name: name.value, picked };
+    const typed = { call: call.value, name: name.value, auto: follow.isAuto(), picked };
     // empty at once, so the next station can be typed while this one saves
     call.value = '';
-    name.value = '';
+    follow.reset();
     picked = null;
     ac.hide();
     setText(info, '');
     call.focus();
-    // what the callsign list knows fills what was left empty (a profile's
-    // details come in through the profile)
-    const fields = { call: c, name: typed.name.trim(), profileId: typed.picked && typed.picked.profileId, qth: typed.picked ? typed.picked.qth : '' };
+    // the known name and what the callsign list knows fill what was left
+    // empty (a profile's details come in through the profile)
+    const fields = { call: c, name: typed.name.trim() || stationName(app, c), profileId: typed.picked && typed.picked.profileId, qth: typed.picked ? typed.picked.qth : '' };
     const e = !fields.profileId && callbookEntry(app, c);
-    if (e) {
-      if (!fields.name) fields.name = e.name;
-      if (!fields.qth) fields.qth = e.qth;
-    }
+    if (e && !fields.qth) fields.qth = e.qth;
     const rec = await app.act(store => addParticipant(store, app.ctx(), fields));
     if (!rec) {
       // not saved: the input comes back (unless something new was typed)
-      if (!call.value && !name.value) { call.value = typed.call; name.value = typed.name; picked = typed.picked; callbookInfo(app, call, info); }
+      if (!call.value && !name.value) { call.value = typed.call; follow.reset(typed.name, typed.auto); picked = typed.picked; callbookInfo(app, call, info); }
       return;
     }
     app.announce(t('checkin.done', { call: callText(rec) }));
@@ -306,6 +328,7 @@ function initStation(app) {
   const idName = $('#identity-name');
   const idPop = $('#identity-pop');
   const idAc = popover(idCall, idPop, { enterPicksFirst: false, label: t('checkin.suggestions') });
+  const idFollow = nameFollower(app, idCall, idName);
   // ✎ opens one edit panel right under the heading: callsign and name,
   // then every detail of the station
   const panel = $('#station-edit');
@@ -316,7 +339,7 @@ function initStation(app) {
     idBtn.setAttribute('aria-expanded', String(!!app.ui.detailsOpen));
     if (app.ui.detailsOpen) {
       idCall.value = p.call;
-      idName.value = p.name || '';
+      idFollow.reset(p.name || '');
       app.render();
       idCall.focus();
       idCall.select();
@@ -326,10 +349,11 @@ function initStation(app) {
   idBtn.addEventListener('click', () => openIdentity(panel.hidden));
   $('#btn-identity-cancel').addEventListener('click', () => { openIdentity(false); idBtn.focus(); });
   idCall.addEventListener('input', () => {
+    idFollow.sync();
     callbookInfo(app, idCall, $('#identity-info'));
     fill(idPop, candidateButtons(app, idCall, c => {
       idCall.value = c.call;
-      if (c.name && !idName.value) idName.value = c.name;
+      idFollow.pick(c.name);
       callbookInfo(app, idCall, $('#identity-info'));
       idAc.hide();
       idName.focus();
@@ -362,13 +386,10 @@ function initStation(app) {
         return;
       }
     }
-    // a resolved callsign: the list fills what is still empty
-    const patch = { call, name: idName.value.trim() };
+    // a resolved callsign: the known name and the list fill what is still empty
+    const patch = { call, name: idName.value.trim() || stationName(app, call) };
     const e = callbookEntry(app, call);
-    if (e) {
-      if (!patch.name) patch.name = e.name;
-      if (!p.qth && e.qth) patch.qth = e.qth;
-    }
+    if (e && !p.qth && e.qth) patch.qth = e.qth;
     const r = await app.act(store => updateParticipant(store, app.ctx(), p.id, patch));
     if (r) {
       openIdentity(false);

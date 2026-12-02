@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normCall, callBase, isUnresolved, callPattern, callCandidates, nextSessionNumber, sessionLabel,
+  normCall, callBase, isUnresolved, callPattern, callCandidates, mergeCandidates, knownName, nextSessionNumber, sessionLabel,
   sessionsOf, moveInOrder, rosterSorted, changeStatus, timeOf, seriesDefaults,
 } from '../tools/netlog/js/model.js';
 
@@ -32,6 +32,43 @@ test('partial and unknown callsigns are unresolved and match candidates', () => 
   assert.deepEqual(callCandidates('OE0QX?', pool).map(c => c.call), ['OE0QXB', 'OE0QXC/P']);
   assert.deepEqual(callCandidates('?QXB', pool).map(c => c.call), ['OE0QXB']);
   assert.deepEqual(callCandidates('', pool), []);
+});
+
+test('check-in candidates: the exact station first, profiles and earlier sessions by prefix, then the callsign list', () => {
+  const pool = [
+    { call: 'OE0QXBC', name: 'Clara', from: 'profile' },
+    { call: 'OE0QXB/P', name: 'Jonas', from: 'history' },
+    { call: 'OE0QXD', name: 'Dora', from: 'history' },
+    { call: 'DL0QXA', name: 'Anna', from: 'history' },
+  ];
+  const calls = list => list.map(c => c.call);
+  assert.deepEqual(calls(callCandidates('OE0QXB', pool)), ['OE0QXB/P', 'OE0QXBC']);
+  assert.deepEqual(calls(callCandidates('OE0QX', pool)), ['OE0QXBC', 'OE0QXB/P', 'OE0QXD']);
+  assert.deepEqual(callCandidates('O', pool), []);
+  assert.deepEqual(calls(callCandidates('OE0QXB', pool, 1)), ['OE0QXB/P']);
+
+  const hist = { call: 'OE0QXB', name: 'Jonas', from: 'history' };
+  const book = [{ call: 'OE0QXB', name: 'Jonas Test', from: 'callbook' }, { call: 'OE0QXC', name: 'Lea Probe', from: 'callbook' }];
+  // the reported case: the typed station stays, its one-edit neighbour comes after it
+  assert.deepEqual(mergeCandidates('OE0QXB', [hist], book), [hist, book[1]]);
+  assert.deepEqual(mergeCandidates('OE0QXB', [], book), book);
+  const longer = { call: 'OE0QXBA', name: 'Bea', from: 'profile' };
+  assert.deepEqual(mergeCandidates('OE0QXB', [longer], book), [book[0], longer, book[1]]);
+  assert.deepEqual(mergeCandidates('OE0QX?', [hist, longer], book), [hist, longer, book[1]]);
+
+  const names = [
+    { call: 'OE0QXB', name: '', from: 'history' },
+    { call: 'OE0QXB', name: 'Jonny', from: 'history' },
+    { call: 'OE0QXB', name: 'Jo', from: 'history' },
+    { call: 'OE0QXC', name: 'Lena', from: 'history' },
+    { call: 'OE0QXC', name: 'Lea', from: 'profile' },
+  ];
+  assert.equal(knownName('OE0QXC', names, 'Lea Probe'), 'Lea');
+  assert.equal(knownName('OE0QXB/P', names, 'Jonas Test'), 'Jonny');
+  assert.equal(knownName('OE0QXE', names, 'Eva'), 'Eva');
+  assert.equal(knownName('OE0QXE', names), '');
+  assert.equal(knownName('OE0QX?', names, 'x'), '');
+  assert.equal(knownName('', names), '');
 });
 
 test('session numbers: one above the highest given, missed dates never counted', () => {

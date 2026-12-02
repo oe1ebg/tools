@@ -813,6 +813,82 @@ test('the callsign list fills name and QTH at check-in and when a partial callsi
   await expect(page.locator('#identity-pop button')).toContainText(['OE0QXC']);
 });
 
+test('check-in: a complete known callsign comes first and fills the name; prefixes suggest profiles and earlier sessions; a typed name stays', async ({ page }) => {
+  await page.route('**/shared/data/callsigns-oe.json', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CALLBOOK) }));
+  await open(page, { lang: 'en' });
+  // an earlier session: two stations known only from it, one also saved as a profile
+  await page.evaluate(async () => {
+    const ops = await import('./js/ops.js');
+    const app = globalThis.NETLOG_APP;
+    const { store, tab } = app;
+    const s1 = await ops.createSession(store, { tab }, { own: 'OE0QXZ', round: 1, date: '2026-10-02' });
+    const ctx = { sessionId: s1.id, tab };
+    await ops.claimSession(store, s1.id, tab);
+    await ops.addParticipant(store, ctx, { call: 'OE0QXD', name: 'Dora' });
+    await ops.addParticipant(store, ctx, { call: 'OE0QXE', name: 'Emil' });
+    const b = await ops.addParticipant(store, ctx, { call: 'OE0QXB', name: 'Jonny' });
+    await ops.saveProfile(store, ctx, b.id);
+    await app.reload();
+  });
+  await expect(page.locator('#st-callbook')).toContainText('2 callsigns');
+  await startSession(page);
+  const call = page.locator('#checkin-call');
+  const name = page.locator('#checkin-name');
+  const first = page.locator('#checkin-pop button').first();
+  const row = c => page.locator('#roster li', { hasText: c });
+
+  // from the callsign list: listed first, the name filled before submit
+  await call.fill('OE0QXC');
+  await expect(first).toContainText('OE0QXC');
+  await expect(name).toHaveValue('Lea Probe');
+  await call.press('Enter');
+  await name.press('Enter');
+  await expect(row('OE0QXC')).toContainText('Lea Probe');
+
+  // known only from an earlier session
+  await call.fill('OE0QXD');
+  await expect(first).toContainText('OE0QXD');
+  await expect(first).toContainText('earlier session');
+  await expect(name).toHaveValue('Dora');
+  await call.press('Enter');
+  await name.press('Enter');
+  await expect(row('OE0QXD')).toContainText('Dora');
+
+  // a profile goes before the callsign list
+  await call.fill('OE0QXB');
+  await expect(name).toHaveValue('Jonny');
+  // the name follows the callsign until the operator types one
+  await call.fill('OE0QXC');
+  await expect(name).toHaveValue('Lea Probe');
+  await call.fill('OE0QXQ');
+  await expect(name).toHaveValue('');
+  await name.fill('Bernd');
+  await call.fill('OE0QXC');
+  await expect(name).toHaveValue('Bernd');
+  await page.locator('#checkin-pop button', { hasText: 'OE0QXC' }).first().click();
+  await expect(name).toHaveValue('Bernd');
+  await name.fill('');
+
+  // a partial callsign: the beginning finds profiles and earlier sessions too; Enter never picks
+  await call.fill('OE0QX');
+  for (const c of ['OE0QXB', 'OE0QXC', 'OE0QXD', 'OE0QXE']) await expect(page.locator('#checkin-pop')).toContainText(c);
+  await expect(name).toHaveValue('');
+  await call.press('Enter');
+  await expect(call).toHaveValue('OE0QX');
+  await expect(name).toBeFocused();
+  await call.fill('');
+
+  // the correction panel does the same
+  await checkIn(page, 'OE0QX?');
+  await page.locator('#roster button.person', { hasText: 'OE0QX?' }).click();
+  await page.locator('#btn-edit-identity').click();
+  await page.locator('#identity-call').fill('OE0QXE');
+  await expect(page.locator('#identity-pop button').first()).toContainText('OE0QXE');
+  await expect(page.locator('#identity-name')).toHaveValue('Emil');
+  await page.locator('#identity-call').press('Enter');
+  await expect(row('OE0QXE')).toContainText('Emil');
+});
+
 test('an open suggestion list never covers "+ Add participant" on phones and touch screens', async ({ page }, testInfo) => {
   await page.route('**/shared/data/callsigns-oe.json', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CALLBOOK) }));
   await open(page, { lang: 'en' });
