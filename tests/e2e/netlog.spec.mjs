@@ -897,12 +897,16 @@ test('check-in: a complete known callsign comes first and fills the name; prefix
   await page.locator('#identity-call').press('Enter');
   await expect(row('OE0QXE')).toContainText('Emil');
 
-  // ... and keeps a deleted name deleted
+  // ... keeps a typed name and a deleted name deleted
   await checkIn(page, '?QXF');
   await page.locator('#roster button.person', { hasText: '?QXF' }).click();
   await page.locator('#btn-edit-identity').click();
   await page.locator('#identity-call').fill('OE0QXF');
   await expect(page.locator('#identity-name')).toHaveValue('Fritz');
+  await page.locator('#identity-name').fill('Ida');
+  await page.locator('#identity-call').fill('OE0QXD');
+  await expect(page.locator('#identity-name')).toHaveValue('Ida');
+  await page.locator('#identity-call').fill('OE0QXF');
   await page.locator('#identity-name').fill('');
   await page.locator('#identity-name').press('Enter');
   await expect(row('OE0QXF')).toBeVisible();
