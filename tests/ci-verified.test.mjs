@@ -97,3 +97,15 @@ test('ci.yml: the checks skip only for a verified tree; the marker needs every c
   // scheduled, manual and tag runs never skip
   assert.match(changes, /name: Already verified\?\n\s+id: verified\n\s+if: steps\.scope\.outputs\.all != 'true'/);
 });
+
+test('ci.yml: ci-result always runs and needs every check job', () => {
+  const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
+  const gate = ci.slice(ci.indexOf('\n  ci-result:\n') + 1);
+  assert.ok(ci.includes('\n  ci-result:\n'), 'ci-result job');
+  assert.match(gate, /needs: \[changes, test, bundle, validate\]/);
+  assert.match(gate, /if: \$\{\{ always\(\) \}\}/);
+  // a skipped check passes only when the scope or a verified tree skips it
+  assert.match(gate, /want test "\$TEST" success/);
+  assert.match(gate, /want validate "\$VALIDATE" success/);
+  assert.match(gate, /exit "\$fail"/);
+});

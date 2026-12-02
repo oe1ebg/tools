@@ -499,3 +499,44 @@ jobs:
           path: ${{ runner.temp }}/marker/verified.json
           retention-days: 30
           if-no-files-found: error
+
+  # The one check the ruleset of main requires: it always runs and passes
+  # only when every check this run had to make passed. A skipped job
+  # reports no check of its own (a skipped matrix job not even under its
+  # expanded name), so the jobs above cannot be required one by one.
+  ci-result:
+    needs: [changes, test, bundle, validate]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every required check passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          TEST: ${{ needs.test.result }}
+          BUNDLE: ${{ needs.bundle.result }}
+          VALIDATE: ${{ needs.validate.result }}
+          SITE: ${{ needs.changes.outputs.site }}
+          VERIFIED: ${{ needs.changes.outputs.verified }}
+        run: |
+          fail=0
+          want() { # want <job> <result> <allowed...>
+            job=$1 got=$2; shift 2
+            for ok in "$@"; do [ "$got" = "$ok" ] && return 0; done
+            echo "::error::$job: $got (expected: $*)"; fail=1
+          }
+          want changes "$CHANGES" success
+          if [ "$VERIFIED" = true ]; then
+            for j in test:"$TEST" bundle:"$BUNDLE" validate:"$VALIDATE"; do want "${j%%:*}" "${j#*:}" skipped success; done
+          else
+            want test "$TEST" success
+            if [ "$SITE" = true ]; then
+              want bundle "$BUNDLE" success
+              want validate "$VALIDATE" success
+            else
+              want bundle "$BUNDLE" skipped
+              want validate "$VALIDATE" skipped
+            fi
+          fi
+          echo "changes=$CHANGES test=$TEST bundle=$BUNDLE validate=$VALIDATE site=$SITE verified=$VERIFIED" >> "$GITHUB_STEP_SUMMARY"
+          exit "$fail"
