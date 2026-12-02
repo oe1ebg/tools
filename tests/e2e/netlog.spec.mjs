@@ -913,6 +913,53 @@ test('check-in: a complete known callsign comes first and fills the name; prefix
   await expect(row('OE0QXF')).not.toContainText('Fritz');
 });
 
+test('check-in and correction: typing replaces a filled-in name; no suggestions of an earlier station', async ({ page }) => {
+  await page.route('**/shared/data/callsigns-oe.json', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CALLBOOK) }));
+  await open(page, { lang: 'en' });
+  await expect(page.locator('#st-callbook')).toContainText('2 callsigns');
+  await startSession(page);
+  const call = page.locator('#checkin-call');
+  const name = page.locator('#checkin-name');
+  const pop = page.locator('#checkin-pop');
+
+  // Enter goes to the filled-in name; what the operator types replaces it
+  await call.fill('OE0QXC');
+  await expect(name).toHaveValue('Lea Probe');
+  await call.press('Enter');
+  await expect(name).toBeFocused();
+  await page.keyboard.type('Lena');
+  await expect(name).toHaveValue('Lena');
+  await name.press('Enter');
+  await expect(page.locator('#roster li', { hasText: 'OE0QXC' })).toContainText('Lena');
+  // the emptied callsign field shows no suggestions of the station just checked in
+  await expect(call).toBeFocused();
+  await expect(pop).toBeHidden();
+  await expect(call).toHaveAttribute('aria-expanded', 'false');
+
+  // the correction panel: no suggestions or list entry of an earlier edit
+  await checkIn(page, 'OE0QX?');
+  await page.locator('#roster button.person', { hasText: 'OE0QX?' }).click();
+  await page.locator('#btn-edit-identity').click();
+  await page.locator('#identity-call').fill('OE0QXB');
+  await expect(page.locator('#identity-pop')).toBeVisible();
+  await expect(page.locator('#identity-info')).toContainText('Jonas Test');
+  await page.locator('#identity-call').press('Escape');
+  await page.locator('#identity-call').press('Escape');
+  await expect(page.locator('#station-edit')).toBeHidden();
+  await page.locator('#btn-edit-identity').click();
+  await expect(page.locator('#identity-call')).toHaveValue('OE0QX?');
+  await expect(page.locator('#identity-pop')).toBeHidden();
+  await expect(page.locator('#identity-info')).toHaveText('');
+  // a picked name is replaced by typing here too
+  await page.locator('#identity-call').fill('OE0QXB');
+  await page.locator('#identity-call').press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#identity-name')).toBeFocused();
+  await expect(page.locator('#identity-name')).toHaveValue('Jonas Test');
+  await page.keyboard.type('Jo');
+  await expect(page.locator('#identity-name')).toHaveValue('Jo');
+});
+
 test('an open suggestion list never covers "+ Add participant" on phones and touch screens', async ({ page }, testInfo) => {
   await page.route('**/shared/data/callsigns-oe.json', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CALLBOOK) }));
   await open(page, { lang: 'en' });
