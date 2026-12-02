@@ -149,9 +149,9 @@ export function initRoster(app) {
     ac.hide();
     setText(info, '');
     call.focus();
-    // the known name and what the callsign list knows fill what was left
-    // empty (a profile's details come in through the profile)
-    const fields = { call: c, name: typed.name.trim() || stationName(app, c), profileId: typed.picked && typed.picked.profileId, qth: typed.picked ? typed.picked.qth : '' };
+    // the name as the field showed it; the callsign list fills an empty
+    // QTH (a profile's details come in through the profile)
+    const fields = { call: c, name: typed.name.trim(), profileId: typed.picked && typed.picked.profileId, qth: typed.picked ? typed.picked.qth : '' };
     const e = !fields.profileId && callbookEntry(app, c);
     if (e && !fields.qth) fields.qth = e.qth;
     const rec = await app.act(store => addParticipant(store, app.ctx(), fields));
@@ -386,8 +386,8 @@ function initStation(app) {
         return;
       }
     }
-    // a resolved callsign: the known name and the list fill what is still empty
-    const patch = { call, name: idName.value.trim() || stationName(app, call) };
+    // the name as the field shows it; the list fills an empty QTH
+    const patch = { call, name: idName.value.trim() };
     const e = callbookEntry(app, call);
     if (e && !p.qth && e.qth) patch.qth = e.qth;
     const r = await app.act(store => updateParticipant(store, app.ctx(), p.id, patch));
