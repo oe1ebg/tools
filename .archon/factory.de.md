@@ -65,7 +65,7 @@ Das Repository enthält nur die Projektdateien. Diese Schritte ändern Dateien a
 1. **Konto.** ebirn-machine nimmt die Einladung zu `oe1ebg/tools` an (Rolle „write“). Der SSH-Signaturschlüssel der Fabrik ist ein „Signing key“ von ebirn-machine auf GitHub.
 2. **Signatur.** `FACTORY_SIGNING_CONFIG` in `~/.archon/.env` zeigt auf die Identitätsdatei der Fabrik (`name`, `email`, `private_key`, `allowed_signers`). Der Hook `.archon/scripts/worktree-identity.sh` verwendet sie in jedem Lauf-Worktree. Die Checkouts des Eigentümers ändert er nicht.
 3. **Token.** Ein klassisches Personal Access Token von ebirn-machine, nur mit dem Scope `public_repo`. Es kommt als `GH_TOKEN=<Token>` in `.archon/.env` des Checkouts (Git ignoriert diese Datei), mit Dateimodus 600. `gh` und dessen Git-Credential-Helper handeln in den Läufen dann als ebirn-machine.
-4. **Projekt.** `archon project add <Checkout>`.
+4. **Projekt.** `archon project add <Checkout>`. Das Browser-Werkzeug installieren, das die Durchsicht des SDLC-Pakets sucht: `npm install -g @playwright/cli@0.1.25` (Befehl `playwright-cli`). Ohne es kann die Durchsicht die Oberfläche nicht testen und fragt den Eigentümer.
 5. **Gleichzeitigkeit.** Die Ressourcen in `~/.archon/config.yaml` eintragen:
 
    ```yaml
