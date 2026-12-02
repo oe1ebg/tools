@@ -913,7 +913,7 @@ test('check-in: a complete known callsign comes first and fills the name; prefix
   await expect(row('OE0QXF')).not.toContainText('Fritz');
 });
 
-test('check-in and correction: typing replaces a filled-in name; no suggestions of an earlier station', async ({ page }) => {
+test('check-in and correction: typing replaces a filled-in name; no suggestions of an earlier station', async ({ page, hasTouch }) => {
   await page.route('**/shared/data/callsigns-oe.json', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CALLBOOK) }));
   await open(page, { lang: 'en' });
   await expect(page.locator('#st-callbook')).toContainText('2 callsigns');
@@ -935,6 +935,21 @@ test('check-in and correction: typing replaces a filled-in name; no suggestions 
   await expect(call).toBeFocused();
   await expect(pop).toBeHidden();
   await expect(call).toHaveAttribute('aria-expanded', 'false');
+  // also after a click or tap on the name (WebKit drops the selection on release)
+  await call.fill('OE0QXC');
+  await expect(name).toHaveValue('Lea Probe');
+  await call.press('Escape');
+  await expect(pop).toBeHidden();
+  await (hasTouch ? name.tap() : name.click());
+  await expect(name).toBeFocused();
+  await page.keyboard.type('Lena');
+  await expect(name).toHaveValue('Lena');
+  // a second click places the caret as usual
+  await (hasTouch ? name.tap() : name.click());
+  await page.keyboard.press('End');
+  await page.keyboard.type('!');
+  await expect(name).toHaveValue('Lena!');
+  await name.fill('');
 
   // the correction panel: no suggestions or list entry of an earlier edit
   await checkIn(page, 'OE0QX?');

@@ -86,6 +86,7 @@ function stationName(app, call) {
 // of adding to it.
 function nameFollower(app, callInput, nameInput) {
   let auto = null;
+  let selectOnRelease = false;
   const offer = n => {
     if (nameInput.value && nameInput.value !== auto) return;
     nameInput.value = n || '';
@@ -95,6 +96,12 @@ function nameFollower(app, callInput, nameInput) {
   // only the operator's typing fires `input`, never a value set here
   nameInput.addEventListener('input', () => { auto = null; });
   nameInput.addEventListener('focus', () => { if (isAuto()) nameInput.select(); });
+  // WebKit puts the caret where a click or tap that focused the field ends
+  nameInput.addEventListener('mousedown', () => { selectOnRelease = document.activeElement !== nameInput; });
+  nameInput.addEventListener('mouseup', ev => {
+    if (selectOnRelease && isAuto()) { ev.preventDefault(); nameInput.select(); }
+    selectOnRelease = false;
+  });
   return {
     sync: () => offer(stationName(app, callInput.value)),
     pick: n => offer(n || stationName(app, callInput.value)),
