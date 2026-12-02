@@ -478,7 +478,7 @@ the scripts against a throwaway bare repository.
 
 ## Factory (Archon)
 
-An [Archon](https://archon.diy/) factory on the owner's computer changes issues into pull requests: the owner adds the label `archon-triage`, Archon plans and builds the change as ebirn-machine, and the workflow `tools-preview` waits for CI and the Pages preview, does a smoke test of the preview and reports on the PR. The owner merges. Setup and operation: [.archon/factory.en.md](.archon/factory.en.md) ([Deutsch](.archon/factory.de.md)).
+An [Archon](https://archon.diy/) factory on the owner's computer changes issues into pull requests: the owner adds the label `archon-triage`, Archon plans and builds the change as ebirn-machine, and the workflow `tools-handoff` waits for CI and the Pages preview, does a smoke test of the preview and reports on the PR. A status comment and a `factory: …` label on the issue show the progress. The owner merges. Setup and operation: [.archon/factory.en.md](.archon/factory.en.md) ([Deutsch](.archon/factory.de.md)).
 
 ## License
 

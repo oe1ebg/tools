@@ -4,10 +4,13 @@ fixture:
   inputs:
     number: "202"
   expect: completed
-  reached: [identity, findpr, wait, commits, smoke, report]
+  reached: [identity, findpr, checking, wait, commits, smoke, verdict, status, report]
 identity: {ok: true, login: ebirn-machine}
 findpr: {ok: true, reason: "", pr: 205, sha: 0123456789abcdef0123456789abcdef01234567, url: "https://github.com/oe1ebg/tools/pull/205"}
+checking: {ok: true, state: checking, label: "factory: checking"}
 wait: {ci: success, preview: full, url: "", sha: 0123456789abcdef0123456789abcdef01234567}
 commits: {ok: true, count: 2, bad: []}
 smoke: {ok: false, skipped: true, pages: []}
+verdict: {ready: false, reasons: ["Pages preview: full"], detail: "Pages preview: full", marked_ready: false}
+status: {ok: true, state: not-ready}
 report: "Not ready: the Pages site is full."

@@ -31,5 +31,8 @@ reads the default first and this file after it.
 - **Public repository.** No local paths, host names, private repositories or
   tokens in code, commits, PRs or comments.
 - **Done is a ready pull request.** The queue never merges and never tags:
-  merging is the owner's step. After the round, the `tools-preview` workflow
-  waits for CI and the Pages preview and reports on the PR.
+  merging is the owner's step. After the round, the `tools-handoff` workflow
+  waits for CI and the Pages preview and reports on the PR. The factory
+  status on the issue (a sticky comment and one `factory: …` label) is
+  written by the `tools-status` and `tools-handoff` workflows; a round does
+  not write it.

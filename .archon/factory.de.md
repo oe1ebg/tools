@@ -9,13 +9,32 @@ Die Fabrik macht aus GitHub-Issues Pull Requests (PRs), die zur Durchsicht berei
 1. Der Eigentümer setzt das Label `archon-triage` auf ein Issue.
 2. Archon liest das Issue (Triage). Danach plant es die Arbeit, untersucht eine Ursache oder stellt eine Frage. Fragen stehen im Issue.
 3. Die Bau-Runde schreibt die Änderung in einem eigenen Worktree, ausgehend von `main`. Sie führt die Prüfungen aus, die `AGENTS.md` für die Änderung nennt. Dann öffnet sie einen PR, sieht ihn durch und korrigiert ihn.
-4. Endet die Runde mit „ready“, startet der Workflow `tools-preview`:
+4. Endet die Runde mit „ready“, startet der Workflow `tools-handoff`. Er macht diese Schritte:
    - er wartet auf die CI (die verpflichtende Prüfung `ci-result`, alle fünf Browser-Projekte) und auf die GitHub-Pages-Vorschau unter `https://oe1ebg.github.io/tools/pr/<N>/`;
    - er öffnet die Vorschau jedes betroffenen Werkzeugs in Chromium und hält Fehler fest;
    - er prüft, dass jeder Commit von ebirn-machine stammt und GitHub die Signatur als „Verified“ zeigt;
-   - er schreibt einen Bericht in den PR und in das Issue: Vorschau-Link, Prüfungen, Ergebnis des Rauchtests und eine Liste manueller Tests.
-   Den PR markiert er nur dann als „ready for review“, wenn alles bestanden ist.
+   - er markiert den PR nur dann als „ready for review“, wenn alles bestanden ist;
+   - er schreibt einen Bericht in den PR: Vorschau-Link, Prüfungen, Ergebnis des Rauchtests und eine Liste manueller Tests.
 5. Der Eigentümer testet die Vorschau, sieht den PR durch und führt ihn zusammen (Rebase-Merge).
+
+## Fortschritt im Issue
+
+Das Issue zeigt den Fortschritt an zwei Stellen:
+
+- die Labels des SDLC-Pakets zeigen das Ergebnis der Triage (zum Beispiel `archon-ready`, `archon-plan`, `archon-blocked`, `archon-type-bug`, `archon-size-s`);
+- ein Status-Kommentar von ebirn-machine und ein Label `factory: …` zeigen den Stand der Arbeit. Der Kommentar hat einen Verlauf mit UTC-Zeiten.
+
+| Label | Bedeutung | Gesetzt von |
+| --- | --- | --- |
+| `factory: queued` | Die Triage ist bestanden. Das Issue wartet auf eine Bau-Runde. | `tools-status`, nach der Triage |
+| `factory: building` | Eine Bau-Runde geht mit weiterer Arbeit weiter. | `tools-status`, nach einer Bau-Runde |
+| `factory: question` | Der Bau hält mit einer Frage an den Eigentümer. Antwort mit `archon workflow attention`. | `tools-status`, nach einer Bau-Runde |
+| `factory: parked` | Der Bau ist geparkt, bis sein Grund geklärt ist. | `tools-status`, nach einer Bau-Runde |
+| `factory: checking` | Der PR ist offen. Die Fabrik wartet auf CI und Vorschau. | `tools-handoff` |
+| `factory: ready for review` | Alle Prüfungen sind bestanden. Der Eigentümer sieht durch und führt zusammen. | `tools-handoff` |
+| `factory: not ready` | Eine Prüfung ist fehlgeschlagen. Die Gründe stehen im Kommentar und im Bericht im PR. | `tools-handoff` |
+
+Archon kennt kein Ereignis für den Start einer Bau-Runde. Darum bleibt `factory: queued` stehen, bis die Runde endet.
 
 ## Regeln
 
@@ -35,7 +54,8 @@ Die Fabrik macht aus GitHub-Issues Pull Requests (PRs), die zur Durchsicht berei
 | Den Lauf eines Issues stoppen | `archon workflow cancel --item issue-<N>` |
 | Alle Arbeit an einem Issue beenden | `archon workflow end --item issue-<N> -- <Grund>` |
 | Alle neuen Läufe anhalten | `archon hold set` (wieder starten: `archon hold lift`) |
-| Den Bericht erneut erstellen | `archon workflow run tools-preview --input number=<N>` |
+| Die Übergabe wiederholen | `archon workflow run tools-handoff --input number=<N>` |
+| Den Status von Hand setzen | `archon workflow run tools-status --input number=<N> --input state=<Zustand>` |
 | Den Workflow prüfen | `just workflow-test` (Trockenlauf, ohne KI, ohne Netz) |
 
 ## Einrichtung auf dem Rechner (einmalig)
@@ -56,7 +76,17 @@ Das Repository enthält nur die Projektdateien. Diese Schritte ändern Dateien a
    ```
 
 6. **Bindungen.** `archon pack bindings sdlc --repo github.com/oe1ebg/tools --labellers ebirn --only intake-labels,intake,build-after-intake,build-after-answer,build-queue,build-pick,build-pick-after-build`. Die Run-Ended-Bindungen mit `archon trigger add <Datei>` eintragen. Die Label-Bindung in der Quelle `github-observe` in `~/.archon/sources/github.json` eintragen. Den Timer von `build-pick` mit `archon trigger schedule install --config <Datei>` einrichten. Keine Merge-Bindung einrichten.
-7. **Vorschau-Bindung.** Eine Run-Ended-Bindung startet `tools-preview`, wenn `archon-build-queue` mit `ready` endet. Eine der Run-Ended-Dateien aus Schritt 6 kopieren, `launch.workflowName` auf `tools-preview`, `launch.isolation.kind` auf `worktree`, `on.runEnded.workflowName` auf `archon-build-queue` und `on.runEnded.outcome` auf `ready` setzen. Dann mit `archon trigger add` eintragen.
+7. **Fabrik-Bindungen.** Run-Ended-Bindungen starten die Workflows dieses Repositorys. Für jede Zeile unten eine der Run-Ended-Dateien aus Schritt 6 kopieren, die Felder setzen und die Datei mit `archon trigger add` eintragen:
+
+   | Beendeter Lauf | Ergebnis | Workflow | `launch.inputs` |
+   | --- | --- | --- | --- |
+   | `archon-build-queue` | `ready` | `tools-handoff` (Isolation `worktree`) | keine |
+   | `archon-intake` | `deliver`, `plan`, `investigate`, `continue` (je eine Datei) | `tools-status` | `{"state": "queued"}` |
+   | `archon-build-queue` | `continue` | `tools-status` | `{"state": "building"}` |
+   | `archon-build-queue` | `asked` | `tools-status` | `{"state": "question"}` |
+   | `archon-build-queue` | `parked` | `tools-status` | `{"state": "parked"}` |
+
+   `on.runEnded.inputs` übergibt `number`, `repo_host` und `repo_path` aus dem beendeten Lauf.
 8. **Prüfen.** `archon trigger check` zeigt keine Probleme. `just workflow-test` besteht.
 
 Die Projektdateien müssen vor Schritt 6 auf `main` sein, denn Archon liest Workflows und Paket-Einstellungen vom Standard-Branch.

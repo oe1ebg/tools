@@ -1,7 +1,9 @@
-// The Archon factory's preview step (.archon/scripts/factory_pr.py, used by
-// .archon/workflows/tools-preview): reading the Pages preview comment and the
-// CI gate, the tools a change affects, and the commit identity check. Pure
-// functions only, no network; stdlib Python. Skips without python3.
+// The Archon factory's handoff and status steps (.archon/scripts/factory_pr.py
+// and factory_status.py, used by .archon/workflows/tools-handoff and
+// tools-status): reading the Pages preview comment and the CI gate, the tools
+// a change affects, the commit identity check, the verdict, and the issue's
+// status comment and label. Pure functions only, no network; stdlib Python.
+// Skips without python3.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -12,10 +14,12 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SKIP = spawnSync('python3', ['--version'], { stdio: 'ignore' }).status === 0 ? false : 'needs python3';
 
-// call(fn, ...args): factory_pr.<fn>(*args) with JSON in and out
-const call = (fn, ...args) => JSON.parse(execFileSync('python3', ['-c',
-  `import sys, json; sys.path.insert(0, ".archon/scripts"); import factory_pr as f; print(json.dumps(getattr(f, sys.argv[1])(*json.loads(sys.argv[2]))))`,
-  fn, JSON.stringify(args)], { cwd: ROOT, encoding: 'utf8' }));
+// callIn(module, fn, ...args): <module>.<fn>(*args) with JSON in and out
+const callIn = (mod, fn, ...args) => JSON.parse(execFileSync('python3', ['-c',
+  `import sys, json, importlib; sys.path.insert(0, ".archon/scripts"); f = importlib.import_module(sys.argv[1]); print(json.dumps(getattr(f, sys.argv[2])(*json.loads(sys.argv[3]))))`,
+  mod, fn, JSON.stringify(args)], { cwd: ROOT, encoding: 'utf8' }));
+const call = (fn, ...args) => callIn('factory_pr', fn, ...args);
+const status = (fn, ...args) => callIn('factory_status', fn, ...args);
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const MARKER = '<!-- oe1ebg-pages-preview -->';
@@ -80,4 +84,41 @@ test('closes: a closing reference or a closing keyword in the body', { skip: SKI
   assert.equal(call('closes', { body: 'Fixes #202.' }, 202), true);
   assert.equal(call('closes', { body: 'Part of #202' }, 202), false);
   assert.equal(call('closes', { body: 'Fixes #2020' }, 202), false);
+});
+
+test('verdict: ready only when CI, preview, smoke test and commits passed', { skip: SKIP }, () => {
+  assert.deepEqual(call('verdict', 'success', 'published', true, true), [true, []]);
+  assert.deepEqual(call('verdict', 'failure', 'published', true, true), [false, ['CI gate ci-result: failure']]);
+  // no preview: the smoke test is not reported on its own
+  assert.deepEqual(call('verdict', 'success', 'full', false, true), [false, ['Pages preview: full']]);
+  assert.deepEqual(call('verdict', 'success', 'published', false, true), [false, ['smoke test of the preview failed']]);
+  assert.equal(call('verdict', 'timeout', 'timeout', false, false)[1].length, 3);
+});
+
+test('status comment: headline, detail, history kept and capped', { skip: SKIP }, () => {
+  const first = status('render', 'queued', '', '2026-12-02 20:00');
+  assert.ok(first.startsWith('<!-- oe1ebg-factory-status -->\n**Factory status: queued**'));
+  assert.match(first, /^- 2026-12-02 20:00 UTC `factory: queued`$/m);
+  const second = status('render', 'question', 'Which <b>list</b>?\nSecond line', '2026-12-02 20:30', first);
+  assert.equal(status('history_of', second).length, 2);
+  // detail is one line without markup
+  assert.match(second, /^- 2026-12-02 20:30 UTC `factory: question`: Which b list \/b \? Second line$/m);
+  let body = '';
+  for (let i = 0; i < 25; i++) body = status('render', 'building', '', `2026-12-02 21:${String(i).padStart(2, '0')}`, body);
+  const h = status('history_of', body);
+  assert.equal(h.length, 20);
+  assert.match(h[19], /21:24 UTC/);
+});
+
+test('status label: exactly one factory label, other labels untouched', { skip: SKIP }, () => {
+  assert.deepEqual(status('label_changes', ['bug', 'archon-ready'], 'queued'), [['factory: queued'], []]);
+  assert.deepEqual(status('label_changes', ['bug', 'factory: queued', 'factory: building'], 'question'), [['factory: question'], ['factory: queued', 'factory: building']]);
+  assert.deepEqual(status('label_changes', ['factory: ready for review'], 'ready'), [[], []]);
+});
+
+test('every state the workflows set is known to factory_status.py', () => {
+  const known = [...readFileSync(join(ROOT, '.archon/scripts/factory_status.py'), 'utf8').matchAll(/^    "([a-z-]+)": \("factory: /gm)].map(m => m[1]);
+  const handoff = readFileSync(join(ROOT, '.archon/workflows/tools-handoff/tools-handoff.yaml'), 'utf8');
+  for (const s of ['checking', 'ready', 'not-ready']) assert.ok(known.includes(s) && handoff.includes(s), s);
+  for (const s of ['queued', 'building', 'question', 'parked']) assert.ok(known.includes(s), s);
 });

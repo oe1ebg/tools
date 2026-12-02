@@ -1,0 +1,48 @@
+name: tools-status
+description: |
+  Show the factory's progress on an issue: one sticky status comment with a
+  short history, and one `factory: <state>` label. Bash only, no AI.
+
+  Use when: a run-ended binding starts it after an SDLC pack run on the issue
+  ended (intake sent it to a build, a build round continues, asks a question or
+  is parked), with the state set in the binding's launch inputs.
+  tools-handoff sets "checking", "ready" and "not-ready" itself.
+  NOT for: anything that changes code or a pull request.
+
+inputs:
+  number:
+    required: true
+    description: The issue number.
+  state:
+    required: true
+    description: queued, building, question, parked, checking, ready or not-ready.
+  detail:
+    default: ""
+    description: Optional one-line detail for the comment.
+  repo_host:
+    default: github.com
+    description: The forge host.
+  repo_path:
+    default: oe1ebg/tools
+    description: owner/name of the repository.
+
+nodes:
+  # Bash nodes read inputs as INPUTS_<NAME> env vars. stdout is the node's JSON output.
+  - id: status
+    timeout: 120000
+    bash: |
+      set -eu
+      login=$(gh api user --jq .login)
+      if [ "$login" != ebirn-machine ]; then
+        echo "tools-status stops: gh acts as $login, not ebirn-machine (GH_TOKEN in .archon/.env of the checkout)" >&2
+        exit 1
+      fi
+      python3 .archon/scripts/factory_status.py --repo "$INPUTS_REPO_PATH" --issue "$INPUTS_NUMBER" \
+        --state "$INPUTS_STATE" --detail "$INPUTS_DETAIL"
+    output_format:
+      type: object
+      properties:
+        ok: { type: boolean }
+        state: { type: string }
+        label: { type: string }
+      required: [ok, state, label]

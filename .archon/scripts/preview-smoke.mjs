@@ -1,4 +1,4 @@
-// Smoke test of a pull request's Pages preview (the tools-preview workflow):
+// Smoke test of a pull request's Pages preview (the tools-handoff workflow):
 // opens the preview's index and each affected tool in Chromium, records page
 // errors, console errors and failed same-origin requests, and saves a
 // screenshot of each page. Prints one JSON object on stdout.

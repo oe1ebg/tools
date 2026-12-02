@@ -1,14 +1,16 @@
-name: tools-preview
+name: tools-handoff
 description: |
   After a build round of the SDLC pack ends ready, wait for the PR's CI
   (required check ci-result) and its GitHub Pages preview, smoke-test the
   preview in Chromium, check that every commit is authored and signed by
   ebirn-machine, and report on the PR and the issue: the preview link, the
   checks, the smoke result and a manual test checklist. Marks the PR ready
-  for review only when all of that passed. Never merges.
+  for review only when all of that passed (a deterministic verdict, not the
+  report agent's), and keeps the issue's factory status (factory_status.py)
+  at "checking", then "ready" or "not-ready". Never merges.
 
-  Use when: the binding `tools-preview-after-build-ready` starts it, or by
-  hand: `archon workflow run tools-preview --input number=<issue> --input
+  Use when: the binding `tools-handoff-after-build-ready` starts it, or by
+  hand: `archon workflow run tools-handoff --input number=<issue> --input
   repo_path=oe1ebg/tools`.
   NOT for: building or changing code (archon-build-queue), or merging (the owner).
 
@@ -65,11 +67,21 @@ nodes:
     when: "$identity.output.ok == false || $findpr.output.ok == false"
     timeout: 60000
     bash: |
-      echo "tools-preview stops: gh must act as ebirn-machine (GH_TOKEN in .archon/.env of the checkout), and an open PR must close #$INPUTS_NUMBER." >&2
+      echo "tools-handoff stops: gh must act as ebirn-machine (GH_TOKEN in .archon/.env of the checkout), and an open PR must close #$INPUTS_NUMBER." >&2
       exit 1
 
-  - id: wait
+  # The issue's status; a failed status write never stops the handoff.
+  - id: checking
     depends_on: [findpr]
+    when: "$findpr.output.ok == true"
+    timeout: 120000
+    bash: |
+      pr=$findpr.output.pr
+      python3 .archon/scripts/factory_status.py --repo "$INPUTS_REPO_PATH" --issue "$INPUTS_NUMBER" \
+        --state checking --detail "PR #$pr" || echo '{"ok": false}'
+
+  - id: wait
+    depends_on: [checking]
     when: "$findpr.output.ok == true"
     timeout: 6000000
     bash: |
@@ -126,12 +138,42 @@ nodes:
         pages: { type: array }
       required: [ok, pages]
 
-  - id: report
-    # runs when the steps before it ran (none of them is skipped on the way to a
-    # report; smoke skips itself inside and never fails)
+  # Ready only when every check passed; then the draft PR is marked ready.
+  - id: verdict
     depends_on: [wait, commits, smoke]
-    trigger_rule: none_failed_min_one_success
-    command: tools-preview-report
+    timeout: 120000
+    bash: |
+      set -eu
+      pr=$findpr.output.pr
+      ci=$wait.output.ci
+      preview=$wait.output.preview
+      smoke=$smoke.output.ok
+      commits=$commits.output.ok
+      python3 .archon/scripts/factory_pr.py verdict --repo "$INPUTS_REPO_PATH" --pr "$pr" \
+        --ci "$ci" --preview "$preview" --smoke "$smoke" --commits "$commits"
+    output_format:
+      type: object
+      properties:
+        ready: { type: boolean }
+        reasons: { type: array, items: { type: string } }
+        detail: { type: string }
+        marked_ready: { type: boolean }
+      required: [ready, reasons, detail]
+
+  - id: status
+    depends_on: [verdict]
+    timeout: 120000
+    bash: |
+      pr=$findpr.output.pr
+      ready=$verdict.output.ready
+      detail=$verdict.output.detail
+      if [ "$ready" = true ]; then state=ready; detail="PR #$pr"; else state=not-ready; detail="PR #$pr: $detail"; fi
+      python3 .archon/scripts/factory_status.py --repo "$INPUTS_REPO_PATH" --issue "$INPUTS_NUMBER" \
+        --state "$state" --detail "$detail" || echo '{"ok": false}'
+
+  - id: report
+    depends_on: [verdict]
+    command: tools-handoff-report
     model: sonnet
     context: fresh
     allowed_tools: [Read, Grep, Glob, Bash]

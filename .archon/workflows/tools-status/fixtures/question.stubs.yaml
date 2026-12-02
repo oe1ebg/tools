@@ -1,0 +1,8 @@
+# A build round asked a question: the status step runs and reports the state.
+fixture:
+  inputs:
+    number: "202"
+    state: question
+  expect: completed
+  reached: [status]
+status: {ok: true, state: question, label: "factory: question"}
