@@ -1,4 +1,4 @@
-"""Steps of the tools-preview workflow (.archon/workflows/tools/tools-preview):
+"""Steps of the tools-handoff workflow (.archon/workflows/tools-handoff):
 find the factory PR of an issue, wait for its CI and Pages preview, check its
 commits, and name the tools it touches. Prints one JSON object on stdout
 (the node's output); progress goes to stderr. Uses `gh` (GH_TOKEN).
@@ -7,6 +7,7 @@ commits, and name the tools it touches. Prints one JSON object on stdout
     python3 .archon/scripts/factory_pr.py wait    --repo owner/name --pr N [--timeout-min 90]
     python3 .archon/scripts/factory_pr.py commits --repo owner/name --pr N [--login ebirn-machine]
     python3 .archon/scripts/factory_pr.py tools   --repo owner/name --pr N
+    python3 .archon/scripts/factory_pr.py verdict --repo owner/name --pr N --ci S --preview S --smoke B --commits B
 """
 
 from __future__ import annotations
@@ -98,6 +99,20 @@ def bad_commits(commits: list[dict], login: str) -> list[str]:
     return bad
 
 
+def verdict(ci: str, preview: str, smoke: bool, commits: bool) -> tuple[bool, list[str]]:
+    """Ready for review only when every check passed; else the reasons."""
+    reasons = []
+    if ci != "success":
+        reasons.append(f"CI gate ci-result: {ci}")
+    if preview != "published":
+        reasons.append(f"Pages preview: {preview}")
+    elif not smoke:
+        reasons.append("smoke test of the preview failed")
+    if not commits:
+        reasons.append("a commit is not authored or not signed (verified) by ebirn-machine")
+    return not reasons, reasons
+
+
 def closes(pr: dict, issue: int) -> bool:
     refs = pr.get("closingIssuesReferences") or []
     if any(r.get("number") == issue for r in refs):
@@ -162,10 +177,21 @@ def cmd_tools(a) -> dict:
     return {"tools": affected_tools([f["filename"] for f in files])}
 
 
+def cmd_verdict(a) -> dict:
+    ready, reasons = verdict(a.ci, a.preview, a.smoke == "true", a.commits == "true")
+    marked = False
+    if ready:
+        pr = gh_json("pr", "view", str(a.pr), "--repo", a.repo, "--json", "isDraft")
+        if pr.get("isDraft"):
+            r = subprocess.run(["gh", "pr", "ready", str(a.pr), "--repo", a.repo], stdout=sys.stderr, stderr=sys.stderr)
+            marked = r.returncode == 0
+    return {"ready": ready, "reasons": reasons, "detail": "; ".join(reasons), "marked_ready": marked}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("find", "wait", "commits", "tools"):
+    for name in ("find", "wait", "commits", "tools", "verdict"):
         p = sub.add_parser(name)
         p.add_argument("--repo", required=True)
         if name == "find":
@@ -177,10 +203,15 @@ def main(argv=None) -> int:
             p.add_argument("--interval", type=float, default=30)
         if name == "commits":
             p.add_argument("--login", default="ebirn-machine")
+        if name == "verdict":
+            p.add_argument("--ci", required=True)
+            p.add_argument("--preview", required=True)
+            p.add_argument("--smoke", choices=["true", "false"], required=True)
+            p.add_argument("--commits", choices=["true", "false"], required=True)
     a = ap.parse_args(argv)
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", a.repo):
         raise SystemExit("bad --repo")
-    out = {"find": cmd_find, "wait": cmd_wait, "commits": cmd_commits, "tools": cmd_tools}[a.cmd](a)
+    out = {"find": cmd_find, "wait": cmd_wait, "commits": cmd_commits, "tools": cmd_tools, "verdict": cmd_verdict}[a.cmd](a)
     print(json.dumps(out))
     return 0
 

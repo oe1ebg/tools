@@ -3,10 +3,13 @@ fixture:
   inputs:
     number: "202"
   expect: completed
-  reached: [identity, findpr, wait, commits, smoke, report]
+  reached: [identity, findpr, checking, wait, commits, smoke, verdict, status, report]
 identity: {ok: true, login: ebirn-machine}
 findpr: {ok: true, reason: "", pr: 205, sha: 0123456789abcdef0123456789abcdef01234567, url: "https://github.com/oe1ebg/tools/pull/205"}
+checking: {ok: true, state: checking, label: "factory: checking"}
 wait: {ci: success, preview: published, url: "https://oe1ebg.github.io/tools/pr/205/", sha: 0123456789abcdef0123456789abcdef01234567}
 commits: {ok: true, count: 2, bad: []}
 smoke: {ok: true, skipped: false, pages: []}
+verdict: {ready: true, reasons: [], detail: "", marked_ready: true}
+status: {ok: true, state: ready}
 report: "Ready for review"
