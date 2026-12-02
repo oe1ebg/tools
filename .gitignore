@@ -40,3 +40,5 @@ bench-tests.json
 tests/e2e/a11y-survey/
 # Archon factory: the ebirn-machine token of this checkout (.archon/factory.en.md)
 .archon/.env
+# playwright-cli sessions of factory reviews
+.playwright-cli/

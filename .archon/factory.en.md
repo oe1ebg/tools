@@ -65,7 +65,7 @@ The repository contains only the project files. These steps change files outside
 1. **Account.** ebirn-machine accepts the invitation to `oe1ebg/tools` (role "write"). The SSH signing key of the factory is a "signing key" of ebirn-machine on GitHub.
 2. **Signing.** `FACTORY_SIGNING_CONFIG` in `~/.archon/.env` points to the identity file of the factory (`name`, `email`, `private_key`, `allowed_signers`). The hook `.archon/scripts/worktree-identity.sh` uses it in each run worktree. It does not change the owner's checkouts.
 3. **Token.** A classic personal access token of ebirn-machine with only the scope `public_repo`. Write it as `GH_TOKEN=<token>` into `.archon/.env` of the checkout (Git ignores this file). Set the file mode to 600. `gh` and the Git credential helper of `gh` then act as ebirn-machine in the runs.
-4. **Project.** `archon project add <checkout>`.
+4. **Project.** `archon project add <checkout>`. Install the browser tool that the review of the SDLC pack looks for: `npm install -g @playwright/cli@0.1.25` (command `playwright-cli`). Without it, the review cannot test the UI and asks the owner.
 5. **Concurrency.** Add the resources to `~/.archon/config.yaml`:
 
    ```yaml
