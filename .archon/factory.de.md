@@ -97,6 +97,8 @@ Das Repository enthält nur die Projektdateien. Diese Schritte ändern Dateien a
    | `archon-build-queue` | `parked` | `tools-status` | `{"state": "parked"}` |
 
    `on.runEnded.inputs` übergibt `number`, `repo_host` und `repo_path` aus dem beendeten Lauf.
+
+   Ein Start über eine Bindung findet nur die mitgelieferten und die globalen Workflows, nicht die Workflows des Projekts. Darum die Workflows dieses Repositorys in das globale Verzeichnis verlinken: `ln -s <Checkout>/.archon/workflows ~/.archon/workflows/oe1ebg-tools`. Der Link zeigt den Checkout, wie er ist: nach einem Merge den Checkout aktualisieren (`git pull` auf `main`).
 8. **Prüfen.** `archon trigger check` zeigt keine Probleme. `just workflow-test` besteht.
 
 Die Projektdateien müssen vor Schritt 6 auf `main` sein, denn Archon liest Workflows und Paket-Einstellungen vom Standard-Branch.

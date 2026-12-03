@@ -97,6 +97,8 @@ The repository contains only the project files. These steps change files outside
    | `archon-build-queue` | `parked` | `tools-status` | `{"state": "parked"}` |
 
    `on.runEnded.inputs` passes `number`, `repo_host` and `repo_path` from the run that ended.
+
+   A binding start finds only the bundled and the global workflows, not the workflows of the project. Thus link the workflows of this repository into the global directory: `ln -s <checkout>/.archon/workflows ~/.archon/workflows/oe1ebg-tools`. The link shows the checkout as it is: after a merge, update the checkout (`git pull` on `main`).
 8. **Check.** `archon trigger check` shows no problems. `just workflow-test` passes.
 
 The project files must be on `main` before step 6, because Archon reads the workflows and the pack settings from the default branch.
