@@ -239,7 +239,7 @@ export function mentionTarget(call, participants) {
 // recorded order.
 export function mentioning(notes, participants, participantId) {
   const mentions = n => mentionRuns(n.text).some(r => r.call && mentionTarget(r.call, participants)?.id === participantId);
-  return liveOf(notes).filter(n => n.participantId !== participantId && String(n.text ?? '').includes('@') && mentions(n)).sort(bySeq);
+  return liveOf(notes).filter(n => n.participantId !== participantId && mentions(n)).sort(bySeq);
 }
 
 // A status change with its presence bookkeeping. Checking out closes the
