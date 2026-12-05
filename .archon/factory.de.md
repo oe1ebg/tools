@@ -26,15 +26,20 @@ Das Issue zeigt den Fortschritt an zwei Stellen:
 
 | Label | Bedeutung | Gesetzt von |
 | --- | --- | --- |
-| `factory: queued` | Die Triage ist bestanden. Das Issue wartet auf eine Bau-Runde. | `tools-status`, nach der Triage |
-| `factory: building` | Eine Bau-Runde geht mit weiterer Arbeit weiter. | `tools-status`, nach einer Bau-Runde |
+| `factory: queued` | Die Triage ist bestanden. Das Issue wartet auf die Bau-Spur, weil ein anderer Bau läuft. | `tools-status`, nach der Triage |
+| `factory: building` | Eine Bau-Runde arbeitet am Issue (Plan, Änderung, lokale Prüfungen, PR, CI). | `tools-status`, nach der Triage, nach einer Bau-Auswahl und nach einer Runde, die weitergeht |
 | `factory: question` | Der Bau hält mit einer Frage an den Eigentümer. Antwort mit `archon workflow attention`. | `tools-status`, nach einer Bau-Runde |
 | `factory: parked` | Der Bau ist geparkt, bis sein Grund geklärt ist. | `tools-status`, nach einer Bau-Runde |
 | `factory: checking` | Der PR ist offen. Die Fabrik wartet auf CI und Vorschau. | `tools-handoff` |
 | `factory: ready for review` | Alle Prüfungen sind bestanden. Der Eigentümer sieht durch und führt zusammen. | `tools-handoff` |
 | `factory: not ready` | Eine Prüfung ist fehlgeschlagen. Die Gründe stehen im Kommentar und im Bericht im PR. | `tools-handoff` |
 
-Archon kennt kein Ereignis für den Start einer Bau-Runde. Darum bleibt `factory: queued` stehen, bis die Runde endet.
+Archon kennt kein Ereignis für den Start einer Bau-Runde. Darum sieht `tools-status` selbst auf die Bau-Spur (`archon workflow runs/items --json`):
+
+- nach der Triage (Zustand `auto`) wartet es bis zu 2 Minuten auf den Bau des Issues. Startet der Bau, ist das Label `building`, sonst `queued`.
+- nach jedem `archon-build-pick` (Zustand `building`, ohne Nummer) setzt es `building` bei jedem Issue, dessen Bau gerade läuft.
+
+`tools-status` und `tools-handoff` beobachten das Issue nur (`observes: true`). Darum hinterlassen sie keinen Eintrag „stopped“ in `archon workflow attention`.
 
 ## Regeln
 
@@ -91,7 +96,8 @@ Das Repository enthält nur die Projektdateien. Diese Schritte ändern Dateien a
    | Beendeter Lauf | Ergebnis | Workflow | `launch.inputs` |
    | --- | --- | --- | --- |
    | `archon-build-queue` | `ready` | `tools-handoff` (Isolation `worktree`) | keine |
-   | `archon-intake` | `deliver`, `plan`, `investigate`, `continue` (je eine Datei) | `tools-status` | `{"state": "queued"}` |
+   | `archon-intake` | `deliver`, `plan`, `investigate`, `continue` (je eine Datei) | `tools-status` | `{"state": "auto"}` |
+   | `archon-build-pick` | jedes Ergebnis (kein Schlüssel `outcome`) | `tools-status` | `{"state": "building"}`, ohne `number`-Zuordnung |
    | `archon-build-queue` | `continue` | `tools-status` | `{"state": "building"}` |
    | `archon-build-queue` | `asked` | `tools-status` | `{"state": "question"}` |
    | `archon-build-queue` | `parked` | `tools-status` | `{"state": "parked"}` |

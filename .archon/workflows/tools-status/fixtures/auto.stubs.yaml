@@ -1,0 +1,8 @@
+# Intake sent the issue to a build: state auto resolves to building or queued.
+fixture:
+  inputs:
+    number: "208"
+    state: auto
+  expect: completed
+  reached: [status]
+status: {ok: true, state: building, label: "factory: building"}
