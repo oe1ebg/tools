@@ -1993,7 +1993,12 @@ test('@CALLSIGN mentions: a bold pill that opens the station by click and Enter;
   const refs = page.locator('#station-mentions li.mention-ref');
   await expect(page.locator('#station-mentions')).toBeVisible();
   await expect(refs).toHaveCount(1);
-  await expect(refs.locator('.time')).toHaveText(/^\d\d:\d\d UTC$/);
+  const utc = await page.evaluate(text => globalThis.NETLOG_APP.sd.notes.find(n => n.text === text).time.iso.slice(11, 16), MENTION_NOTE);
+  await expect(refs.locator('.time')).toHaveText(`${utc} UTC`);
+  // the reference keeps UTC when the header shows local time
+  await page.locator('#time-toggle button[data-time=local]').click();
+  await expect(refs.locator('.time')).toHaveText(`${utc} UTC`);
+  await page.locator('#time-toggle button[data-time=utc]').click();
   await expect(refs.locator('.ref-round')).toHaveText('Round 1');
   await expect(refs.locator('button.station')).toHaveText('OE0QXA');
   await expect(refs.locator('.ref-text')).toHaveText(MENTION_NOTE.replace('@oe0qxb', '● @oe0qxb'));
@@ -2045,6 +2050,19 @@ test('@CALLSIGN mentions: Tab after an edit reaches the mention; undo while it h
   await expect(ta).toHaveValue(MENTION_NOTE);
   await expect(view).toHaveText(MENTION_NOTE);
   await expect(mention).toBeFocused();
+});
+
+test('@CALLSIGN mentions: Tab after an edit that removes the last mention moves on to the next control', async ({ page, browserName }) => {
+  await open(page, { lang: 'en' });
+  await mentionNet(page);
+  const row = page.locator('#station-rounds li.note').first();
+  const ta = row.locator('textarea.note-text');
+  await ta.click();
+  await ta.evaluate(e => e.select());
+  await page.keyboard.type('Over.');
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(row.locator('button.mini.flag')).toBeFocused();
+  await expect(row.locator('.note-view')).toBeHidden();
 });
 
 // axe-core is not a committed dependency (like @playwright/test; `just a11y-survey` installs it):

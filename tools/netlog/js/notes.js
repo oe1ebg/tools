@@ -376,11 +376,18 @@ function mentionNodes(runs, targets, { hidePlain = false } = {}) {
 
 const runTargets = (app, runs) => runs.map(r => (r.call ? mentionTarget(r.call, app.sd.participants) : null));
 
+const TABBABLE = 'a[href], button, input, select, textarea, [tabindex]';
+const tabbablePast = box => [...document.querySelectorAll(TABBABLE)].find(e =>
+  (box.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) && !box.contains(e)
+  && e.tabIndex >= 0 && !e.disabled && e.getClientRects().length);
+
 // Built again when the text or a target changed. A button that stays
 // (same station, same text, in order) is kept in place, so the focus on it,
 // or a Tab already moving to it (`next`), survives an edit; when the
-// focused button goes, the focus moves to the button at its place, or to
-// `fallback`. The turn only changes the buttons.
+// focused button goes, the focus moves to the button at its place. With no
+// button left, a focused one gives its focus to `fallback`, and a Tab
+// moving to one goes on to the next control past the links. The turn only
+// changes the buttons.
 function fillMentions(app, box, text, { next = null, fallback = null, ...opts } = {}) {
   const runs = mentionRuns(text);
   const targets = runTargets(app, runs);
@@ -403,7 +410,7 @@ function fillMentions(app, box, text, { next = null, fallback = null, ...opts } 
     }
     if (focused && !focused.isConnected) {
       const buttons = box.querySelectorAll('button.mention');
-      const to = buttons[Math.min(focusAt, buttons.length - 1)] || fallback;
+      const to = buttons[Math.min(focusAt, buttons.length - 1)] || (focused === next ? tabbablePast(box) : fallback);
       if (to) to.focus();
     }
   }
