@@ -20,7 +20,7 @@ import { roundsSorted, notesOf, responseOf, roundCounts, live, rosterSorted, men
 import { createNote, updateNote, deleteNote, toggleResponse, toggleTask, setItemText, setItemDone, moveNotes, addContribution } from './ops.js';
 import { callText, isOwn } from './roster.js';
 import { nextSpeaker } from './speak.js';
-import { hm, zone, timeMode } from './clock.js';
+import { timeMode } from './clock.js';
 
 export const EXPANDED_PREF = 'oe1ebg-netlog-expanded';
 
@@ -62,9 +62,10 @@ export function autosize(ta) {
   ta.style.height = `${Math.max(ta.scrollHeight + 2, 0)}px`;
 }
 
-// "19:42 UTC", "~19:42 UTC" (estimated), "—" (unknown). In local time the
-// lines carry no zone name (the header switch says which zone it is).
-const fmtTime = time => (time && time.iso ? `${time.quality === 'estimated' ? '~' : ''}${hm(time.iso)}${timeMode() === 'utc' ? ` ${zone(time.iso)}` : ''}` : '—');
+// "19:42 UTC", "~19:42 UTC" (estimated), "—" (unknown); in the switch's
+// mode unless one is given. In local time the lines carry no zone name
+// (the header switch says which zone it is).
+const fmtTime = (time, mode = timeMode()) => (time && time.iso ? `${time.quality === 'estimated' ? '~' : ''}${splitTime(time.iso, mode).time.slice(0, 5)}${mode === 'utc' ? ' UTC' : ''}` : '—');
 
 export function initNotes(app) {
   // the composer's own id per station: a retried save never doubles a note
@@ -147,7 +148,7 @@ export function initNoteList(app, box) {
     if (ta.classList.contains('note-text')) {
       saveNoteText(app, ta, false);
       // what was typed, linked again (also when nothing was saved)
-      updateMentionView(app, ta);
+      updateMentionView(app, ta, ev.relatedTarget);
     }
     if (ta.classList.contains('reply-text')) saveReply(app, ta, false);
   });
@@ -375,15 +376,36 @@ function mentionNodes(runs, targets, { hidePlain = false } = {}) {
 
 const runTargets = (app, runs) => runs.map(r => (r.call ? mentionTarget(r.call, app.sd.participants) : null));
 
-// Built again only when the text or a target changed, never under the
-// focus; the turn only changes the buttons.
-function fillMentions(app, box, text, opts) {
+// Built again when the text or a target changed. A button that stays
+// (same station, same text, in order) is kept in place, so the focus on it,
+// or a Tab already moving to it (`next`), survives an edit; when the
+// focused button goes, the focus moves to the button at its place, or to
+// `fallback`. The turn only changes the buttons.
+function fillMentions(app, box, text, { next = null, fallback = null, ...opts } = {}) {
   const runs = mentionRuns(text);
   const targets = runTargets(app, runs);
   const sig = runs.map((r, i) => `${r.text}\u0001${targets[i] ? targets[i].id : ''}`).join('\u0002');
-  if (box.dataset.sig !== sig && !box.contains(document.activeElement)) {
+  if (box.dataset.sig !== sig) {
     box.dataset.sig = sig;
-    fill(box, mentionNodes(runs, targets, opts));
+    const old = [...box.querySelectorAll('button.mention')];
+    const focused = [document.activeElement, next].find(e => e && e !== box && box.contains(e));
+    const focusAt = focused ? old.indexOf(focused) : -1;
+    const nodes = mentionNodes(runs, targets, opts).map(n => {
+      if (n.tagName !== 'BUTTON') return n;
+      const i = old.findIndex(b => b.dataset.pid === n.dataset.pid && b.dataset.text === n.dataset.text);
+      return i < 0 ? n : old.splice(0, i + 1).pop();
+    });
+    for (const c of [...box.childNodes]) if (!nodes.includes(c)) c.remove();
+    let at = box.firstChild;
+    for (const n of nodes) {
+      if (n === at) at = at.nextSibling;
+      else box.insertBefore(n, at);
+    }
+    if (focused && !focused.isConnected) {
+      const buttons = box.querySelectorAll('button.mention');
+      const to = buttons[Math.min(focusAt, buttons.length - 1)] || fallback;
+      if (to) to.focus();
+    }
   }
   const onAir = app.speak && app.speak.onAir ? app.speak.onAir.id : null;
   for (const b of box.querySelectorAll('button.mention')) {
@@ -397,16 +419,13 @@ function fillMentions(app, box, text, opts) {
 }
 
 // The links in front of a note's field, from what the field holds (a
-// draft shows as typed).
-function updateMentionView(app, ta) {
+// draft shows as typed). next: where the focus is moving to.
+function updateMentionView(app, ta, next = null) {
   const view = ta.nextElementSibling;
-  const linked = fillMentions(app, view, ta.value, { hidePlain: true });
+  const linked = fillMentions(app, view, ta.value, { hidePlain: true, next, fallback: ta });
   view.hidden = !linked;
   ta.parentNode.classList.toggle('has-view', linked);
 }
-
-// "19:42 UTC" whatever the time switch says ("~" estimated, "—" unknown).
-const fmtUtcTime = time => (time && time.iso ? `${time.quality === 'estimated' ? '~' : ''}${splitTime(time.iso, 'utc').time.slice(0, 5)} UTC` : '—');
 
 // During a station's turn: the notes of other stations that mention it,
 // as references to where they are (nothing is copied).
@@ -428,12 +447,12 @@ function renderMentionRefs(app, p) {
       const [time, round, author] = lead.children;
       const a = app.sd.participants.find(x => x.id === n.participantId) || { id: n.participantId, call: '?' };
       const r = rounds.get(n.roundId);
-      setText(time, fmtUtcTime(n.time));
+      setText(time, fmtTime(n.time, 'utc'));
       setText(round, r ? t('round.indicator', { n: r.number }) : '');
       author.dataset.pid = a.id;
       setText(author, `${callText(a)}${a.name ? ` · ${a.name}` : ''}`);
       setNamed(author, t('log.openStation', { call: callText(a) }));
-      fillMentions(app, text, n.text);
+      fillMentions(app, text, n.text, { fallback: author });
     },
   });
 }

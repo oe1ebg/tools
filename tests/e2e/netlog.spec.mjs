@@ -2028,6 +2028,25 @@ test('@CALLSIGN mentions: a bold pill that opens the station by click and Enter;
   await expect(page.locator('#station-mentions')).toBeHidden();
 });
 
+test('@CALLSIGN mentions: Tab after an edit reaches the mention; undo while it has the focus shows the stored text', async ({ page, browserName }) => {
+  await open(page, { lang: 'en' });
+  await mentionNet(page);
+  const row = page.locator('#station-rounds li.note').first();
+  const ta = row.locator('textarea.note-text');
+  const view = row.locator('.note-view');
+  const mention = view.locator('button.mention');
+  await ta.click();
+  await ta.evaluate(e => e.setSelectionRange(e.value.length, e.value.length));
+  await page.keyboard.type(' Over.');
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(mention).toBeFocused();
+  await expect(view).toHaveText(`${MENTION_NOTE} Over.`);
+  await page.keyboard.press('Control+z');
+  await expect(ta).toHaveValue(MENTION_NOTE);
+  await expect(view).toHaveText(MENTION_NOTE);
+  await expect(mention).toBeFocused();
+});
+
 // axe-core is not a committed dependency (like @playwright/test; `just a11y-survey` installs it):
 // the check runs where it can be resolved and is skipped otherwise.
 let AXE = null;
