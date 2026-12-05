@@ -4,6 +4,15 @@ the tools-status and tools-handoff workflows. Prints one JSON object on
 stdout. Uses `gh` (GH_TOKEN of ebirn-machine).
 
     python3 .archon/scripts/factory_status.py --repo owner/name --issue N --state STATE [--detail TEXT]
+
+Archon has no "run started" event, so two modes read the build lane with
+`archon workflow runs/items --json`:
+
+    --issue N --state auto   intake sent the issue to a build: "building" when
+                             its archon-build-queue run starts within --wait
+                             seconds, else "queued" (another build holds the lane)
+    --state building         without --issue, after archon-build-pick ended:
+                             "building" on each issue whose build runs now
 """
 
 from __future__ import annotations
@@ -14,6 +23,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.parse
 from datetime import datetime, timezone
 
@@ -23,8 +33,8 @@ HISTORY_MAX = 20
 # state -> (label, colour, text). The label is what a person scans in the issue
 # list; the text is the comment's headline.
 STATES = {
-    "queued": ("factory: queued", "C5DEF5", "Triage passed. The issue waits for a build round."),
-    "building": ("factory: building", "1D76DB", "A build round continues: the previous round left work to do."),
+    "queued": ("factory: queued", "C5DEF5", "Triage passed. The issue waits for the build lane: another build runs now."),
+    "building": ("factory: building", "1D76DB", "A build round works on the issue: plan, change, local checks, PR, CI."),
     "question": ("factory: question", "FBCA04", "The build stopped with a question for the owner. Answer it in Archon: `archon workflow attention`."),
     "parked": ("factory: parked", "6A737D", "The build is parked. It continues when its reason is settled."),
     "checking": ("factory: checking", "BFD4F2", "The PR is open. The factory waits for CI and the Pages preview, then checks them."),
@@ -32,6 +42,7 @@ STATES = {
     "not-ready": ("factory: not ready", "D93F0B", "The PR is not ready. The reasons are below and in the report on the PR."),
 }
 LABEL_PREFIX = "factory: "
+BUILD = "archon-build-queue"
 
 
 # All factories act as ebirn-machine: the global token wins over the checkout's.
@@ -78,39 +89,100 @@ def label_changes(current: list[str], state: str) -> tuple[list[str], list[str]]
     return add, remove
 
 
+def build_running(item: dict) -> bool:
+    """An item of `archon workflow runs --item K --json` or `items --json`: its build runs."""
+    return any(r.get("workflow") == BUILD and r.get("status") == "running" for r in (item or {}).get("runs") or [])
+
+
+def running_build_issues(items: dict) -> list[int]:
+    """The issue numbers of `archon workflow items --json` whose build runs now."""
+    out = []
+    for it in (items or {}).get("items") or []:
+        m = re.fullmatch(r"issue-(\d+)", ((it.get("item") or {}).get("key")) or "")
+        if m and build_running(it):
+            out.append(int(m.group(1)))
+    return sorted(out)
+
+
+# ---------- the build lane (archon CLI) ----------
+
+def archon_json(*args: str):
+    """archon in the registered checkout: a run worktree's cwd is not the project."""
+    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+    cwd = os.path.dirname(common) if common.endswith("/.git") else None
+    r = subprocess.run(["archon", "workflow", *args, "--json"], cwd=cwd, text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if r.returncode:
+        raise RuntimeError("archon workflow " + " ".join(args) + ": " + re.sub(r"\s+", " ", r.stderr.strip())[:200])
+    return json.loads(r.stdout)
+
+
+def poll(check, wait: int, step: int = 10):
+    """check() until it is truthy or wait seconds passed; the last result."""
+    end = time.monotonic() + wait
+    while True:
+        got = check()
+        if got or time.monotonic() >= end:
+            return got
+        time.sleep(step)
+
+
 # ---------- the write ----------
 
-def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--repo", required=True)
-    ap.add_argument("--issue", type=int, required=True)
-    ap.add_argument("--state", required=True, choices=sorted(STATES))
-    ap.add_argument("--detail", default="")
-    a = ap.parse_args(argv)
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", a.repo):
-        raise SystemExit("bad --repo")
+def write(repo: str, number: int, state: str, detail: str, skip_if_set: bool = False) -> dict:
+    """Upsert the status comment and set the label. skip_if_set: no change when
+    the issue has this state's label already (a repeated "building")."""
     me = gh("api", "user", "--jq", ".login").strip()
-    issue = json.loads(gh("api", f"repos/{a.repo}/issues/{a.issue}"))
-    comments = json.loads(gh("api", f"repos/{a.repo}/issues/{a.issue}/comments?per_page=100"))
+    issue = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
+    current = [l["name"] for l in issue.get("labels", [])]
+    if skip_if_set and STATES[state][0] in current:
+        return {"issue": number, "state": state, "added": [], "removed": [], "unchanged": True}
+    comments = json.loads(gh("api", f"repos/{repo}/issues/{number}/comments?per_page=100"))
     mine = [c for c in comments if (c.get("user") or {}).get("login") == me and (c.get("body") or "").startswith(MARKER)]
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
-    body = render(a.state, a.detail, now, mine[0]["body"] if mine else "")
+    body = render(state, detail, now, mine[0]["body"] if mine else "")
     if mine:
-        gh("api", "-X", "PATCH", f"repos/{a.repo}/issues/comments/{mine[0]['id']}", "-f", f"body={body}")
+        gh("api", "-X", "PATCH", f"repos/{repo}/issues/comments/{mine[0]['id']}", "-f", f"body={body}")
     else:
-        gh("api", "-X", "POST", f"repos/{a.repo}/issues/{a.issue}/comments", "-f", f"body={body}")
-    add, remove = label_changes([l["name"] for l in issue.get("labels", [])], a.state)
+        gh("api", "-X", "POST", f"repos/{repo}/issues/{number}/comments", "-f", f"body={body}")
+    add, remove = label_changes(current, state)
     for name in add:
-        label, colour, text = STATES[a.state]
+        label, colour, text = STATES[state]
         # create it once; an existing label keeps its colour
         subprocess.run(["gh", "label", "create", name, "--repo", a.repo, "--color", colour,
                         "--description", f"Archon factory: {text.split('.')[0]}"[:100]],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        gh("api", "-X", "POST", f"repos/{a.repo}/issues/{a.issue}/labels", "-f", f"labels[]={name}")
+        gh("api", "-X", "POST", f"repos/{repo}/issues/{number}/labels", "-f", f"labels[]={name}")
     for name in remove:
-        subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{a.repo}/issues/{a.issue}/labels/{urllib.parse.quote(name, safe='')}"],
+        subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/issues/{number}/labels/{urllib.parse.quote(name, safe='')}"],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    print(json.dumps({"ok": True, "state": a.state, "label": STATES[a.state][0], "added": add, "removed": remove}))
+    return {"issue": number, "state": state, "added": add, "removed": remove}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--repo", required=True)
+    ap.add_argument("--issue", type=int)
+    ap.add_argument("--state", required=True, choices=sorted([*STATES, "auto"]))
+    ap.add_argument("--detail", default="")
+    ap.add_argument("--wait", type=int, default=120, help="seconds to wait for a build to start (auto, building without --issue)")
+    a = ap.parse_args(argv)
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", a.repo):
+        raise SystemExit("bad --repo")
+    if a.issue is None:
+        if a.state != "building":
+            raise SystemExit("--issue is required, except with --state building")
+        issues = poll(lambda: running_build_issues(archon_json("items", "--since", "7d", "--limit", "100")), a.wait)
+        done = [write(a.repo, n, "building", a.detail, skip_if_set=True) for n in issues]
+        print(json.dumps({"ok": True, "state": "building", "label": STATES["building"][0], "issues": done}))
+        return 0
+    state = a.state
+    if state == "auto":
+        running = poll(lambda: build_running(archon_json("runs", "--item", f"issue-{a.issue}")), a.wait)
+        state = "building" if running else "queued"
+    done = write(a.repo, a.issue, state, a.detail)
+    print(json.dumps({"ok": True, "state": state, "label": STATES[state][0], "added": done["added"], "removed": done["removed"]}))
     return 0
 
 
