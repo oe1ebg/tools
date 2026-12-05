@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normCall, callBase, isUnresolved, callPattern, callCandidates, mergeCandidates, knownName, nextSessionNumber, sessionLabel,
-  sessionsOf, moveInOrder, rosterSorted, changeStatus, timeOf, seriesDefaults,
+  sessionsOf, moveInOrder, rosterSorted, changeStatus, timeOf, seriesDefaults, mentionRuns, mentionTarget, mentioning,
 } from '../tools/netlog/js/model.js';
 
 test('callsigns: entered spelling kept, base identity for matching', () => {
@@ -297,4 +297,45 @@ test('My Turn summary: current and previous round together, grouped by station, 
   // the first round: only the current one
   const first = turnSummary({ notes, contributions: [], participants, current: { id: 'r1', number: 1 }, previous: null });
   assert.deepEqual(first.map(g => g.participant.id), ['a']);
+});
+
+test('mentions: only @ and a callsign, as typed, the runs cover the text', () => {
+  const calls = t => mentionRuns(t).filter(r => r.call).map(r => [r.text, r.call]);
+  assert.deepEqual(calls('@OE0QXB first'), [['@OE0QXB', 'OE0QXB']]);
+  assert.deepEqual(calls('ask @oe0qxb, then (@OE0QXC).'), [['@oe0qxb', 'OE0QXB'], ['@OE0QXC', 'OE0QXC']]);
+  assert.deepEqual(calls('@OE0QXB/P and @OE/DL0QXA/P'), [['@OE0QXB/P', 'OE0QXB/P'], ['@OE/DL0QXA/P', 'OE/DL0QXA/P']]);
+  assert.deepEqual(calls('@OE0QXB/ ok'), [['@OE0QXB', 'OE0QXB']]);
+  for (const t of ['OE0QXB without at', 'mail a@oe0qxb.at', '@@OE0QXB', 'x.@OE0QXB', '@everyone', '@123', '@', '']) assert.deepEqual(calls(t), [], t);
+  for (const t of ['Ask @oe0qxb about it. @OE0QXZ too', '@OE0QXA', 'no mention', '']) assert.equal(mentionRuns(t).map(r => r.text).join(''), t);
+  assert.deepEqual(mentionRuns('hi @OE0QXA!'), [{ text: 'hi ' }, { text: '@OE0QXA', call: 'OE0QXA' }, { text: '!' }]);
+});
+
+test('mentions: the station is found by its base callsign, never a removed or unresolved one', () => {
+  const ps = [
+    { id: 'a', call: 'OE0QXA', rosterOrder: 1 },
+    { id: 'bp', call: 'OE0QXB/P', rosterOrder: 2 },
+    { id: 'b', call: 'OE0QXB', rosterOrder: 3 },
+    { id: 'c', call: 'OE0QXC', rosterOrder: 4, deleted: '2026-12-05T19:00:00Z' },
+    { id: 'u', call: 'OE0QX?', rosterOrder: 5 },
+  ];
+  assert.equal(mentionTarget('OE0QXB', ps).id, 'b');
+  assert.equal(mentionTarget('OE0QXB/P', ps).id, 'bp');
+  assert.equal(mentionTarget('OE0QXB/M', ps).id, 'bp');
+  assert.equal(mentionTarget('OE/OE0QXA/P', ps).id, 'a');
+  assert.equal(mentionTarget('OE0QXC', ps), null);
+  assert.equal(mentionTarget('OE0QXD', ps), null);
+});
+
+test('mentions: notes of other stations that mention one, in recorded order, each once', () => {
+  const ps = [{ id: 'a', call: 'OE0QXA' }, { id: 'b', call: 'OE0QXB' }, { id: 'c', call: 'OE0QXC' }];
+  const notes = [
+    { id: 'n3', participantId: 'c', seq: 3, text: '@OE0QXB and @oe0qxb again' },
+    { id: 'n1', participantId: 'a', seq: 1, text: 'ask @OE0QXB' },
+    { id: 'n2', participantId: 'b', seq: 2, text: 'about myself @OE0QXB' },
+    { id: 'n4', participantId: 'a', seq: 4, text: 'gone @OE0QXB', deleted: '2026-12-05T19:00:00Z' },
+    { id: 'n5', participantId: 'a', seq: 5, text: 'other @OE0QXC, plain OE0QXB' },
+  ];
+  assert.deepEqual(mentioning(notes, ps, 'b').map(n => n.id), ['n1', 'n3']);
+  assert.deepEqual(mentioning(notes, ps, 'c').map(n => n.id), ['n5']);
+  assert.deepEqual(mentioning(notes, ps, 'a'), []);
 });

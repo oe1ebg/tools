@@ -199,6 +199,49 @@ export function rosterStats(participants) {
   };
 }
 
+// ---------- @CALLSIGN mentions ----------
+
+// "@" and a callsign, at the start or after a character that cannot be
+// part of a word, an address or a path ("a@b.c", "@@X" are no mention).
+// The prefix group stands in for a lookbehind (Safari 15.4 has none).
+const MENTION = /(^|[^A-Za-z0-9_@./])@([A-Za-z0-9]+(?:\/[A-Za-z0-9]+)*)/g;
+
+// A text as runs, in order and covering all of it: { text } plain, or
+// { text: '@oe0qxb', call: 'OE0QXB' } for a mention (as typed, and its
+// callsign). A mention needs a letter and a digit ("@everyone" is text).
+export function mentionRuns(text) {
+  const s = String(text ?? '');
+  const runs = [];
+  let at = 0;
+  for (const m of s.matchAll(MENTION)) {
+    const base = callBase(m[2]);
+    if (!/[A-Z]/.test(base) || !/[0-9]/.test(base)) continue;
+    const start = m.index + m[1].length;
+    const end = start + 1 + m[2].length;
+    if (start > at) runs.push({ text: s.slice(at, start) });
+    runs.push({ text: s.slice(start, end), call: normCall(m[2]) });
+    at = end;
+  }
+  if (at < s.length) runs.push({ text: s.slice(at) });
+  return runs;
+}
+
+// The participant a mentioned callsign stands for: same base callsign,
+// the exact spelling first, else the first in roster order; null when no
+// live, resolved participant fits. Looked up when shown, never stored.
+export function mentionTarget(call, participants) {
+  const base = callBase(call);
+  const hits = rosterSorted(participants).filter(p => !isUnresolved(p.call) && callBase(p.call) === base);
+  return hits.find(p => normCall(p.call) === normCall(call)) || hits[0] || null;
+}
+
+// The live notes of other stations that mention a participant, in
+// recorded order.
+export function mentioning(notes, participants, participantId) {
+  const mentions = n => mentionRuns(n.text).some(r => r.call && mentionTarget(r.call, participants)?.id === participantId);
+  return liveOf(notes).filter(n => n.participantId !== participantId && String(n.text ?? '').includes('@') && mentions(n)).sort(bySeq);
+}
+
 // A status change with its presence bookkeeping. Checking out closes the
 // open presence interval; coming back from "checked out" opens a new one
 // (a reentry); pause/listening keep the interval open (temporarily away).

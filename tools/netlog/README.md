@@ -135,6 +135,23 @@ offers the export, as on any other page without IndexedDB.
   sequence number, its time stays). An emptied note is not saved (× deletes
   it). Unfinished text is a draft: kept per station and editor, restored
   with its caret after a switch or a reload.
+- **@CALLSIGN mentions** (`mentionRuns()`, `mentionTarget()` in
+  `js/model.js`): in a note, `@` and a callsign (`@OE0QXB`, `@oe0qxb/p`;
+  not inside a word or an address like `a@b.c`, and only with a letter and
+  a digit) mentions a station; a plain callsign does not. In Live Notes and
+  the Continuous Log the mention shows bold in a pill and is a button: a
+  click or Enter opens that station's notes (my own station: My Turn), Back
+  returns. The station is looked up when the note is shown, by its base
+  callsign (`@OE0QXB/P` finds OE0QXB; the exact spelling first): a mention
+  of a station that is not checked in, removed or still unresolved stays
+  plain text and links once the station is there. While the field has the
+  focus it shows the plain text for editing. During the mentioned station's
+  turn (on air, as in the turn strip) its mentions show `●` in red with a
+  thicker border, and its Live Notes list "Mentioned in other notes": every
+  note of another station that mentions it, with the time in UTC, the round
+  and the author station, whose link opens the note where it is. These are
+  references to the notes, not copies: nothing is stored for a mention, and
+  exports, the PDF and search keep the text as typed.
 - **Speaking order / Sprechfolge** (per session, the usual one stored
   with the series; stored as `style`):
 
@@ -835,7 +852,8 @@ shared `callbook.js` `baseCall()` on purpose; the names must stay apart.
   source navigation and Back, completion through a reload, End Turn), net
   control handovers with time correction and undo/redo, presence and
   reorders that keep the speaking history, the Continuous Log with a bulk
-  move and undo, search across sessions and back, the merge with preview
+  move and undo, @CALLSIGN mentions (link, keyboard, the turn's emphasis
+  and references, axe-core in both themes and forced colours), search across sessions and back, the merge with preview
   and undo.
 - `tests/netlog-search.test.mjs`: the search.
 - `tests/netlog-backup.test.mjs`: lossless round trip (relationships,
