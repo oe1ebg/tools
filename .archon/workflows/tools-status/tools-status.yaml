@@ -5,17 +5,24 @@ description: |
 
   Use when: a run-ended binding starts it after an SDLC pack run on the issue
   ended (intake sent it to a build, a build round continues, asks a question or
-  is parked), with the state set in the binding's launch inputs.
+  is parked), with the state set in the binding's launch inputs. State "auto"
+  (after intake) waits for the issue's build to start: "building", or "queued"
+  when another build holds the lane. State "building" without a number (after
+  archon-build-pick) marks the issue whose build the pick started.
   tools-handoff sets "checking", "ready" and "not-ready" itself.
   NOT for: anything that changes code or a pull request.
 
+# It only reports on the item: it is never the item's last step, so it leaves
+# no "stopped" entry in `archon workflow attention`.
+observes: true
+
 inputs:
   number:
-    required: true
-    description: The issue number.
+    default: ""
+    description: The issue number. Empty only with state building (the issues whose build runs now).
   state:
     required: true
-    description: queued, building, question, parked, checking, ready or not-ready.
+    description: auto, queued, building, question, parked, checking, ready or not-ready.
   detail:
     default: ""
     description: Optional one-line detail for the comment.
@@ -29,7 +36,7 @@ inputs:
 nodes:
   # Bash nodes read inputs as INPUTS_<NAME> env vars. stdout is the node's JSON output.
   - id: status
-    timeout: 120000
+    timeout: 300000
     bash: |
       set -eu
       [ -n "${FACTORY_GH_TOKEN:-}" ] && export GH_TOKEN="$FACTORY_GH_TOKEN"
@@ -38,8 +45,10 @@ nodes:
         echo "tools-status stops: gh acts as $login, not ebirn-machine (FACTORY_GH_TOKEN in ~/.archon/.env, or GH_TOKEN in .archon/.env of the checkout)" >&2
         exit 1
       fi
-      python3 .archon/scripts/factory_status.py --repo "$INPUTS_REPO_PATH" --issue "$INPUTS_NUMBER" \
-        --state "$INPUTS_STATE" --detail "$INPUTS_DETAIL"
+      set -- --repo "$INPUTS_REPO_PATH" --state "$INPUTS_STATE" --detail "$INPUTS_DETAIL"
+      # after a pick (no number): a scheduled pick often starts nothing, so wait less
+      if [ -n "$INPUTS_NUMBER" ]; then set -- "$@" --issue "$INPUTS_NUMBER"; else set -- "$@" --wait 60; fi
+      python3 .archon/scripts/factory_status.py "$@"
     output_format:
       type: object
       properties:
