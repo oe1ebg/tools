@@ -26,15 +26,20 @@ The issue shows the progress in two places:
 
 | Label | Meaning | Set by |
 | --- | --- | --- |
-| `factory: queued` | Triage passed. The issue waits for a build round. | `tools-status`, after intake |
-| `factory: building` | A build round continues with more work. | `tools-status`, after a build round |
+| `factory: queued` | Triage passed. The issue waits for the build lane, because another build runs. | `tools-status`, after intake |
+| `factory: building` | A build round works on the issue (plan, change, local checks, PR, CI). | `tools-status`, after intake, after a build pick, and after a round that continues |
 | `factory: question` | The build stopped with a question for the owner. Answer it with `archon workflow attention`. | `tools-status`, after a build round |
 | `factory: parked` | The build is parked until its reason is settled. | `tools-status`, after a build round |
 | `factory: checking` | The PR is open. The factory waits for CI and the preview. | `tools-handoff` |
 | `factory: ready for review` | All checks passed. The owner reviews and merges. | `tools-handoff` |
 | `factory: not ready` | A check failed. The reasons are in the comment and in the report on the PR. | `tools-handoff` |
 
-Archon has no event when a build round starts. Thus `factory: queued` stays until the round ends.
+Archon has no event when a build round starts. Thus `tools-status` looks at the build lane itself (`archon workflow runs/items --json`):
+
+- after intake (state `auto`), it waits up to 2 minutes for the issue's build. When the build starts, the label is `building`. Otherwise it is `queued`.
+- after each `archon-build-pick` (state `building`, no number), it sets `building` on each issue whose build runs now.
+
+`tools-status` and `tools-handoff` only observe the issue (`observes: true`). Thus they never leave a "stopped" entry in `archon workflow attention`.
 
 ## Rules
 
@@ -91,7 +96,8 @@ The repository contains only the project files. These steps change files outside
    | Run that ended | Outcome | Workflow | `launch.inputs` |
    | --- | --- | --- | --- |
    | `archon-build-queue` | `ready` | `tools-handoff` (isolation `worktree`) | none |
-   | `archon-intake` | `deliver`, `plan`, `investigate`, `continue` (one file each) | `tools-status` | `{"state": "queued"}` |
+   | `archon-intake` | `deliver`, `plan`, `investigate`, `continue` (one file each) | `tools-status` | `{"state": "auto"}` |
+   | `archon-build-pick` | every outcome (no `outcome` key) | `tools-status` | `{"state": "building"}`, no `number` mapping |
    | `archon-build-queue` | `continue` | `tools-status` | `{"state": "building"}` |
    | `archon-build-queue` | `asked` | `tools-status` | `{"state": "question"}` |
    | `archon-build-queue` | `parked` | `tools-status` | `{"state": "parked"}` |

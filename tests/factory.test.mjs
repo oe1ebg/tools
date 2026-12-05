@@ -122,3 +122,23 @@ test('every state the workflows set is known to factory_status.py', () => {
   for (const s of ['checking', 'ready', 'not-ready']) assert.ok(known.includes(s) && handoff.includes(s), s);
   for (const s of ['queued', 'building', 'question', 'parked']) assert.ok(known.includes(s), s);
 });
+
+test('build lane: a running archon-build-queue run marks its issue as building', { skip: SKIP }, () => {
+  const run = (workflow, status) => ({ workflow, status });
+  assert.equal(status('build_running', { runs: [run('archon-intake', 'completed'), run('archon-build-queue', 'running')] }), true);
+  assert.equal(status('build_running', { runs: [run('archon-build-queue', 'completed'), run('tools-status', 'running')] }), false);
+  assert.equal(status('build_running', {}), false);
+  const item = (key, runs) => ({ item: { key }, runs });
+  assert.deepEqual(status('running_build_issues', { items: [
+    item('issue-215', [run('archon-build-queue', 'running')]),
+    item('issue-208', [run('archon-build-queue', 'completed')]),
+    item('pr-9', [run('archon-build-queue', 'running')]),
+    item('issue-7', [run('archon-build-queue', 'running')]),
+  ] }), [7, 215]);
+});
+
+test('the status and handoff workflows observe the item (no "stopped" attention entry)', () => {
+  for (const w of ['tools-status', 'tools-handoff']) {
+    assert.match(readFileSync(join(ROOT, `.archon/workflows/${w}/${w}.yaml`), 'utf8'), /^observes: true$/m, w);
+  }
+});
