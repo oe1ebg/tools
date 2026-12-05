@@ -2,10 +2,12 @@
 // series, check-ins with partial callsigns, roster, status and presence,
 // the read-only second tab, both languages, the note editor and drafts, My
 // Turn, net control, the Continuous Log, search, correction and undo,
-// backup/restore, failed saves, storage without IndexedDB, offline after
+// @CALLSIGN mentions, backup/restore, failed saves, storage without IndexedDB, offline after
 // the install, privacy controls and lookup links. Synthetic callsigns only
 // (OE0QX…).
+import { readFileSync } from 'node:fs';
 import { writeFile, readFile, mkdtemp } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join as pathJoin } from 'node:path';
 import { test, expect, offlineSettled } from './fixtures.mjs';
@@ -1934,3 +1936,160 @@ test('header: one status chip says OK or what needs a look; its panel has the de
   await page.keyboard.press('Enter');
   await expect(sum).toContainText(/⚠/);
 });
+
+// OE0QXA's note mentions OE0QXB (and OE0QXY, who is not checked in).
+const MENTION_NOTE = 'Ask @oe0qxb about the antenna. @OE0QXY too';
+async function mentionNet(page) {
+  await startSession(page);
+  for (const c of ['OE0QXA', 'OE0QXB']) await checkIn(page, c);
+  await openStation(page, 'OE0QXA');
+  await page.keyboard.type(MENTION_NOTE);
+  await page.keyboard.press('Enter');
+  await expect(notesOf(page)).toHaveCount(1);
+}
+const onAirB = async page => {
+  await openStation(page, 'OE0QXB');
+  await page.keyboard.type('Copy.');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#roster li.on-air .call')).toHaveText('OE0QXB');
+};
+
+test('@CALLSIGN mentions: a bold pill that opens the station by click and Enter; during its turn emphasised and listed in its notes as a reference', async ({ page, browserName }) => {
+  await open(page, { lang: 'en' });
+  await mentionNet(page);
+  const row = page.locator('#station-rounds li.note').first();
+  const ta = row.locator('textarea.note-text');
+  const mention = row.locator('.note-view button.mention');
+  // only the checked-in station is a link; the field keeps the text as typed
+  await expect(mention).toHaveCount(1);
+  await expect(mention).toHaveText('@oe0qxb');
+  await expect(mention).toHaveAccessibleName('@oe0qxb: open the notes of OE0QXB');
+  await expect(ta).toHaveValue(MENTION_NOTE);
+  const look = await mention.evaluate(b => { const c = getComputedStyle(b); return { weight: Number(c.fontWeight), radius: parseFloat(c.borderTopLeftRadius), border: parseFloat(c.borderTopWidth) }; });
+  expect(look.weight).toBeGreaterThanOrEqual(700);
+  expect(look.radius).toBeGreaterThan(0);
+  expect(look.border).toBeGreaterThan(0);
+  const color = () => ta.evaluate(e => getComputedStyle(e).color);
+  expect(await color()).toBe('rgba(0, 0, 0, 0)');
+  // a click on the text edits the note: the field shows its own text
+  await ta.click({ position: { x: 8, y: 10 } });
+  await expect(ta).toBeFocused();
+  expect(await color()).not.toBe('rgba(0, 0, 0, 0)');
+  // keyboard: Tab from the field reaches the mention (Safari: Option+Tab
+  // reaches buttons by default), Enter opens the station
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(mention).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#station-call')).toHaveText('OE0QXB');
+  await expect(page.locator('#roster button.person', { hasText: 'OE0QXB' })).toBeFocused();
+  await page.keyboard.press('b');
+  await expect(page.locator('#station-call')).toHaveText('OE0QXA');
+  await mention.click();
+  await expect(page.locator('#station-call')).toHaveText('OE0QXB');
+  await expect(page.locator('#station-mentions')).toBeHidden(); // not on air yet
+
+  // OE0QXB's turn: the mention is emphasised, the note is listed in its notes
+  await onAirB(page);
+  const refs = page.locator('#station-mentions li.mention-ref');
+  await expect(page.locator('#station-mentions')).toBeVisible();
+  await expect(refs).toHaveCount(1);
+  const utc = await page.evaluate(text => globalThis.NETLOG_APP.sd.notes.find(n => n.text === text).time.iso.slice(11, 16), MENTION_NOTE);
+  await expect(refs.locator('.time')).toHaveText(`${utc} UTC`);
+  // the reference keeps UTC when the header shows local time
+  await page.locator('#time-toggle button[data-time=local]').click();
+  await expect(refs.locator('.time')).toHaveText(`${utc} UTC`);
+  await page.locator('#time-toggle button[data-time=utc]').click();
+  await expect(refs.locator('.ref-round')).toHaveText('Round 1');
+  await expect(refs.locator('button.station')).toHaveText('OE0QXA');
+  await expect(refs.locator('.ref-text')).toHaveText(MENTION_NOTE.replace('@oe0qxb', '● @oe0qxb'));
+  // a reference, not a copy: still two notes, the original at OE0QXA
+  expect(await page.evaluate(() => globalThis.NETLOG_APP.sd.notes.length)).toBe(2);
+  await page.locator('#roster button.person', { hasText: 'OE0QXA' }).click();
+  await expect(mention).toHaveClass(/on-air/);
+  await expect(mention.locator('.sym')).toBeVisible();
+  await expect(mention).toHaveAccessibleName('@oe0qxb: open the notes of OE0QXB, speaking now');
+  // the reference's station link opens the original note
+  await page.locator('#roster button.person', { hasText: 'OE0QXB' }).click();
+  await refs.locator('button.station').click();
+  await expect(page.locator('#station-call')).toHaveText('OE0QXA');
+  await expect(row).toBeFocused();
+
+  // the Continuous Log: the same link
+  await page.locator('#tab-log').click();
+  const logMention = page.locator('#log-rounds .note-view button.mention');
+  await expect(logMention).toHaveCount(1);
+  await expect(logMention).toHaveClass(/on-air/);
+  await logMention.click();
+  await expect(page.locator('#station-call')).toHaveText('OE0QXB');
+
+  // after the turn: no emphasis, no references
+  await openStation(page, 'OE0QXA');
+  await page.keyboard.type('Over.');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#roster li.on-air .call')).toHaveText('OE0QXA');
+  await expect(mention).not.toHaveClass(/on-air/);
+  await expect(mention.locator('.sym')).toBeHidden();
+  await page.locator('#roster button.person', { hasText: 'OE0QXB' }).click();
+  await expect(page.locator('#station-mentions')).toBeHidden();
+});
+
+test('@CALLSIGN mentions: Tab after an edit reaches the mention; undo while it has the focus shows the stored text', async ({ page, browserName }) => {
+  await open(page, { lang: 'en' });
+  await mentionNet(page);
+  const row = page.locator('#station-rounds li.note').first();
+  const ta = row.locator('textarea.note-text');
+  const view = row.locator('.note-view');
+  const mention = view.locator('button.mention');
+  await ta.click();
+  await ta.evaluate(e => e.setSelectionRange(e.value.length, e.value.length));
+  await page.keyboard.type(' Over.');
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(mention).toBeFocused();
+  await expect(view).toHaveText(`${MENTION_NOTE} Over.`);
+  await page.keyboard.press('Control+z');
+  await expect(ta).toHaveValue(MENTION_NOTE);
+  await expect(view).toHaveText(MENTION_NOTE);
+  await expect(mention).toBeFocused();
+});
+
+test('@CALLSIGN mentions: Tab after an edit that removes the last mention moves on to the next control', async ({ page, browserName }) => {
+  await open(page, { lang: 'en' });
+  await mentionNet(page);
+  const row = page.locator('#station-rounds li.note').first();
+  const ta = row.locator('textarea.note-text');
+  await ta.click();
+  await ta.evaluate(e => e.select());
+  await page.keyboard.type('Over.');
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(row.locator('button.mini.flag')).toBeFocused();
+  await expect(row.locator('.note-view')).toBeHidden();
+});
+
+// axe-core is not a committed dependency (like @playwright/test; `just a11y-survey` installs it):
+// the check runs where it can be resolved and is skipped otherwise.
+let AXE = null;
+try { AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8'); } catch { /* not installed */ }
+
+for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark', 'none'], ['forced colours', 'light', 'active']]) {
+  test(`@CALLSIGN mentions: axe-core WCAG 2.2 A/AA in Live Notes and the log, ${label}`, async ({ page }) => {
+    test.skip(!AXE, 'axe-core is not installed (npm install axe-core@4.14.0 in tests/e2e)');
+    await page.emulateMedia({ colorScheme: theme, forcedColors: forced });
+    await page.addInitScript({ content: AXE }); // an init script is not subject to the page's CSP
+    await open(page, { lang: 'en' });
+    await mentionNet(page);
+    await onAirB(page);
+    await page.keyboard.press('Escape');
+    const axe = () => page.evaluate(async () => {
+      const r = await globalThis.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
+      return r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+    });
+    await expect(page.locator('#station-mentions li.mention-ref')).toHaveCount(1);
+    expect(await axe()).toEqual([]);
+    await page.locator('#tab-log').click();
+    const logRow = page.locator('#log-rounds li.note', { has: page.locator('button.mention') });
+    await expect(logRow.locator('button.mention')).toHaveClass(/on-air/);
+    // the field under the links never paints its text over them
+    expect(await logRow.locator('textarea.note-text').evaluate(e => getComputedStyle(e).color)).toBe('rgba(0, 0, 0, 0)');
+    expect(await axe()).toEqual([]);
+  });
+}

@@ -13,14 +13,14 @@
 
 import { $, el, fill, isComposing } from '../../shared/js/dom.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
-import { newId } from '../../shared/js/time.js';
+import { newId, splitTime } from '../../shared/js/time.js';
 import { t } from './i18n.js';
 import { keyedList, setText, setAttr, setValue, setNamed } from './keyed.js';
-import { roundsSorted, notesOf, responseOf, roundCounts, live, rosterSorted } from './model.js';
+import { roundsSorted, notesOf, responseOf, roundCounts, live, rosterSorted, mentionRuns, mentionTarget, mentioning } from './model.js';
 import { createNote, updateNote, deleteNote, toggleResponse, toggleTask, setItemText, setItemDone, moveNotes, addContribution } from './ops.js';
 import { callText, isOwn } from './roster.js';
 import { nextSpeaker } from './speak.js';
-import { hm, zone, timeMode } from './clock.js';
+import { timeMode } from './clock.js';
 
 export const EXPANDED_PREF = 'oe1ebg-netlog-expanded';
 
@@ -62,9 +62,10 @@ export function autosize(ta) {
   ta.style.height = `${Math.max(ta.scrollHeight + 2, 0)}px`;
 }
 
-// "19:42 UTC", "~19:42 UTC" (estimated), "—" (unknown). In local time the
-// lines carry no zone name (the header switch says which zone it is).
-const fmtTime = time => (time && time.iso ? `${time.quality === 'estimated' ? '~' : ''}${hm(time.iso)}${timeMode() === 'utc' ? ` ${zone(time.iso)}` : ''}` : '—');
+// "19:42 UTC", "~19:42 UTC" (estimated), "—" (unknown); in the switch's
+// mode unless one is given. In local time the lines carry no zone name
+// (the header switch says which zone it is).
+const fmtTime = (time, mode = timeMode()) => (time && time.iso ? `${time.quality === 'estimated' ? '~' : ''}${splitTime(time.iso, mode).time.slice(0, 5)}${mode === 'utc' ? ' UTC' : ''}` : '—');
 
 export function initNotes(app) {
   // the composer's own id per station: a retried save never doubles a note
@@ -73,6 +74,12 @@ export function initNotes(app) {
   app.resetComposerId = pid => { delete composerIds[pid]; };
   initNoteList(app, $('#station-rounds'));
   initMoveDialog(app);
+  $('#station-mentions').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-act]');
+    if (!b) return;
+    if (b.dataset.act === 'mention') openMention(app, b.dataset.pid);
+    if (b.dataset.act === 'ref') app.openFrom(b.dataset.pid, { noteId: b.closest('li').dataset.key, field: 'row' });
+  });
 }
 
 // The note editing of a list of note rows (Live Notes, Continuous Log):
@@ -96,6 +103,7 @@ export function initNoteList(app, box) {
     if (b.dataset.act === 'delete') deleteWithUndo(app, id, li);
     if (b.dataset.act === 'move') openMoveDialog(app, [id]);
     if (b.dataset.act === 'station') app.openFrom(b.dataset.pid, { noteId: id, field: 'row' });
+    if (b.dataset.act === 'mention') openMention(app, b.dataset.pid);
     if (b.dataset.act === 'save-new' || b.dataset.act === 'flag-new') {
       const ta = b.closest('.composer').querySelector('textarea.composer-text');
       saveComposer(app, ta, b.dataset.act === 'flag-new');
@@ -137,7 +145,11 @@ export function initNoteList(app, box) {
   box.addEventListener('focusout', ev => {
     const ta = ev.target;
     if (!ta.matches || !ta.matches('textarea')) return;
-    if (ta.classList.contains('note-text')) saveNoteText(app, ta, false);
+    if (ta.classList.contains('note-text')) {
+      saveNoteText(app, ta, false);
+      // what was typed, linked again (also when nothing was saved)
+      updateMentionView(app, ta, ev.relatedTarget);
+    }
     if (ta.classList.contains('reply-text')) saveReply(app, ta, false);
   });
 }
@@ -241,7 +253,11 @@ export function noteRow() {
       // the time (and in the log the station) in front of the note, the
       // badges after it: no extra line for them
       el('div', { class: 'note-lead' }, el('span', { class: 'time mono' }), el('button', { type: 'button', class: 'link station', 'data-act': 'station', hidden: true })),
-      el('textarea', { class: 'note-text', rows: 1, spellcheck: 'true' }),
+      // the text is edited in the field; while it is not focused, a copy of
+      // it in front shows its @CALLSIGN mentions as links
+      el('div', { class: 'note-body' },
+        el('textarea', { class: 'note-text', rows: 1, spellcheck: 'true' }),
+        el('div', { class: 'note-view', hidden: true })),
       el('div', { class: 'note-meta' }, el('span', { class: 'badges' }), el('span', { class: 'draft-mark hint' }))),
     el('div', { class: 'note-tools' },
       el('input', { type: 'checkbox', class: 'note-select', hidden: true }),
@@ -256,7 +272,8 @@ export function noteRow() {
 // selection checkbox (bulk move), with opts.selected.
 export function updateNoteRow(app, li, n, p, round, opts = {}) {
   const [main, tools, reply] = li.children;
-  const [lead, ta, meta] = main.children;
+  const [lead, body, meta] = main.children;
+  const ta = body.firstChild;
   const [time, stationB] = lead.children;
   const [badges, draftMark] = meta.children;
   stationB.hidden = !opts.station;
@@ -272,6 +289,7 @@ export function updateNoteRow(app, li, n, p, round, opts = {}) {
   setValue(ta, draft ? draft.text : n.text);
   if (document.activeElement !== ta) autosize(ta);
   ta.readOnly = app.readOnly;
+  updateMentionView(app, ta);
   const label = t('note.label', { call: callText(p), round: round.number });
   setAttr(ta, 'aria-label', label);
   setText(time, fmtTime(n.time));
@@ -337,6 +355,115 @@ export function updateNoteRow(app, li, n, p, round, opts = {}) {
   });
 }
 
+// ---------- @CALLSIGN mentions ----------
+
+// A mention opens its station's notes (my own station: My Turn), like a
+// roster click; Back returns.
+function openMention(app, pid) {
+  if (isOwn(app, app.participant(pid))) app.openStation(pid);
+  else app.openFrom(pid);
+}
+
+// A text with its mentions of checked-in stations as buttons; other
+// mentions stay text. hidePlain: the text is read from the note's field
+// already, so only the buttons are for assistive technology.
+function mentionNodes(runs, targets, { hidePlain = false } = {}) {
+  return runs.map((r, i) => (targets[i]
+    ? el('button', { type: 'button', class: 'mention', 'data-act': 'mention', 'data-pid': targets[i].id, 'data-text': r.text },
+      el('span', { class: 'sym', 'aria-hidden': 'true' }), r.text)
+    : el('span', hidePlain ? { 'aria-hidden': 'true' } : {}, r.text)));
+}
+
+const runTargets = (app, runs) => runs.map(r => (r.call ? mentionTarget(r.call, app.sd.participants) : null));
+
+const TABBABLE = 'a[href], button, input, select, textarea, [tabindex]';
+const tabbablePast = box => [...document.querySelectorAll(TABBABLE)].find(e =>
+  (box.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) && !box.contains(e)
+  && e.tabIndex >= 0 && !e.disabled && e.getClientRects().length);
+
+// Built again when the text or a target changed. A button that stays
+// (same station, same text, in order) is kept in place, so the focus on it,
+// or a Tab already moving to it (`next`), survives an edit; when the
+// focused button goes, the focus moves to the button at its place. With no
+// button left, a focused one gives its focus to `fallback`, and a Tab
+// moving to one goes on to the next control past the links. The turn only
+// changes the buttons.
+function fillMentions(app, box, text, { next = null, fallback = null, ...opts } = {}) {
+  const runs = mentionRuns(text);
+  const targets = runTargets(app, runs);
+  const sig = runs.map((r, i) => `${r.text}\u0001${targets[i] ? targets[i].id : ''}`).join('\u0002');
+  if (box.dataset.sig !== sig) {
+    box.dataset.sig = sig;
+    const old = [...box.querySelectorAll('button.mention')];
+    const focused = [document.activeElement, next].find(e => e && e !== box && box.contains(e));
+    const focusAt = focused ? old.indexOf(focused) : -1;
+    const nodes = mentionNodes(runs, targets, opts).map(n => {
+      if (n.tagName !== 'BUTTON') return n;
+      const i = old.findIndex(b => b.dataset.pid === n.dataset.pid && b.dataset.text === n.dataset.text);
+      return i < 0 ? n : old.splice(0, i + 1).pop();
+    });
+    for (const c of [...box.childNodes]) if (!nodes.includes(c)) c.remove();
+    let at = box.firstChild;
+    for (const n of nodes) {
+      if (n === at) at = at.nextSibling;
+      else box.insertBefore(n, at);
+    }
+    if (focused && !focused.isConnected) {
+      const buttons = box.querySelectorAll('button.mention');
+      const to = buttons[Math.min(focusAt, buttons.length - 1)] || (focused === next ? tabbablePast(box) : fallback);
+      if (to) to.focus();
+    }
+  }
+  const onAir = app.speak && app.speak.onAir ? app.speak.onAir.id : null;
+  for (const b of box.querySelectorAll('button.mention')) {
+    const p = app.participant(b.dataset.pid);
+    const air = b.dataset.pid === onAir;
+    b.classList.toggle('on-air', air);
+    setText(b.firstChild, air ? '● ' : '');
+    if (p) setAttr(b, 'aria-label', `${t('mention.open', { mention: b.dataset.text, call: callText(p) })}${air ? `, ${t('speak.chip.on-air')}` : ''}`);
+  }
+  return targets.some(Boolean);
+}
+
+// The links in front of a note's field, from what the field holds (a
+// draft shows as typed). next: where the focus is moving to.
+function updateMentionView(app, ta, next = null) {
+  const view = ta.nextElementSibling;
+  const linked = fillMentions(app, view, ta.value, { hidePlain: true, next, fallback: ta });
+  view.hidden = !linked;
+  ta.parentNode.classList.toggle('has-view', linked);
+}
+
+// During a station's turn: the notes of other stations that mention it,
+// as references to where they are (nothing is copied).
+function renderMentionRefs(app, p) {
+  const box = $('#station-mentions');
+  const onAir = !!p && !!app.s && !!app.speak && !!app.speak.onAir && app.speak.onAir.id === p.id && !isOwn(app, p);
+  const notes = onAir ? mentioning(app.sd.notes, app.sd.participants, p.id) : [];
+  box.hidden = !notes.length;
+  if (notes.length) setText($('#station-mentions-hint'), t('mention.refsHint', { call: callText(p) }));
+  const rounds = new Map(app.sd.rounds.map(r => [r.id, r]));
+  keyedList($('#station-mentions-list'), notes, {
+    key: n => n.id,
+    create: () => el('li', { class: 'mention-ref' },
+      el('div', { class: 'ref-lead' }, el('span', { class: 'time mono' }), el('span', { class: 'ref-round' }),
+        el('button', { type: 'button', class: 'link station', 'data-act': 'ref' })),
+      el('p', { class: 'ref-text' })),
+    update: (li, n) => {
+      const [lead, text] = li.children;
+      const [time, round, author] = lead.children;
+      const a = app.sd.participants.find(x => x.id === n.participantId) || { id: n.participantId, call: '?' };
+      const r = rounds.get(n.roundId);
+      setText(time, fmtTime(n.time, 'utc'));
+      setText(round, r ? t('round.indicator', { n: r.number }) : '');
+      author.dataset.pid = a.id;
+      setText(author, `${callText(a)}${a.name ? ` · ${a.name}` : ''}`);
+      setNamed(author, t('log.openStation', { call: callText(a) }));
+      fillMentions(app, text, n.text, { fallback: author });
+    },
+  });
+}
+
 let nextBtn = null;
 // The platform's command key, as it is printed on it.
 export const MOD = /Mac|iPhone|iPad/.test(globalThis.navigator ? navigator.platform : '') ? '⌘' : 'Ctrl';
@@ -355,6 +482,7 @@ export function renderNotes(app) {
   // (kept by reference: the document no longer finds it while detached)
   nextBtn ||= $('#btn-next');
   const park = () => { if (!nextBtn.isConnected) $('#next-park').append(nextBtn); };
+  renderMentionRefs(app, p);
   if (!p || !app.s) { fill(box); park(); return; }
   const sorted = roundsSorted(app.sd.rounds);
   const counts = roundCounts(app.sd.notes, app.sd.items, p.id);
