@@ -1,0 +1,41 @@
+name: Dependabot auto-merge
+
+# Puts Dependabot's minor and patch updates (and Docker digest updates) into
+# the merge queue of main with auto-merge. The queue merges them only when
+# `ci-result` passes on top of main. Major updates wait for the owner.
+# The owner can always stop it: "Disable auto-merge" on the PR.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  automerge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'oe1ebg/tools'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # enable auto-merge
+      pull-requests: write
+    steps:
+      - name: Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Enable auto-merge (minor, patch, Docker digest)
+        if: >-
+          steps.meta.outputs.update-type == 'version-update:semver-minor' ||
+          steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+          (steps.meta.outputs.package-ecosystem == 'docker' && steps.meta.outputs.update-type == '')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --rebase "$PR_URL"
+
+      - name: Major update
+        if: steps.meta.outputs.update-type == 'version-update:semver-major'
+        env:
+          UPDATE: ${{ steps.meta.outputs.dependency-names }}
+        run: |
+          echo "::notice::Major update ($UPDATE): no auto-merge, the owner reviews it."

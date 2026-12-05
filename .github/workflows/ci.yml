@@ -15,6 +15,10 @@ on:
   # Every base branch, not only main: a PR stacked on another PR's branch
   # gets the same checks (its scope is its own diff, see `changes`).
   pull_request:
+  # The merge queue of main (ruleset "protect main"): each queue entry is
+  # checked on top of main with all five browser projects. Its marker lets
+  # the push of the merged commit to main skip (same git tree).
+  merge_group:
 
 # A new push to a PR cancels that PR's run still in progress.
 concurrency:
@@ -27,8 +31,9 @@ jobs:
   #             the ADIF editor's browser tests
   #   site      something the bundle is built from changed: bundle build,
   #             HTML check and browser tests
-  #   browsers  the Playwright projects: all five on PRs, Chromium only on a
-  #             push to main (the PR already ran all of them)
+  #   browsers  the Playwright projects: all five on PRs and merge-queue
+  #             entries, Chromium only on a push to main (the PR already ran
+  #             all of them)
   #   verified  this exact content (git tree) already passed with that scope
   #             or a wider one, with all five projects: a clean rebase merge
   #             to main, or a restacked PR whose content didn't change. Then

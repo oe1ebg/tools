@@ -339,6 +339,14 @@ See the linked guide for the release checklist.
   failure runs everything. Scheduled and manual runs and tags always check
   everything; a manual run (`workflow_dispatch`) is how to force a full
   check of a commit.
+- **Merge queue:** the ruleset "protect main" merges PRs through GitHub's
+  merge queue (rebase). `ci.yml` runs on each queue entry (`merge_group`)
+  with all five browser projects, on top of the current `main`; the push of
+  the merged commit then skips through the marker. Press "Merge when ready"
+  on a PR to queue it.
+- **`dependabot-automerge.yml`** puts Dependabot's minor and patch updates
+  and Docker digest updates into the merge queue (auto-merge). Major
+  updates wait for the owner. "Disable auto-merge" on a PR stops it.
 - **`release.yml`** runs on a `vX.Y.Z` tag. It builds the bundle with fresh
   data, runs the tests with the ADIF cross-checks and the real-data checks
   required, validates the exact tarball (`validate-dist.yml`: unpacked into
