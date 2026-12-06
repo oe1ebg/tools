@@ -1,8 +1,10 @@
-# A build round asked a question: the status step runs and reports the state.
+# A build round asked a question: the status step reports the state, then
+# checks the lane for the next build (lane "true").
 fixture:
   inputs:
     number: "202"
     state: question
+    lane: "true"
   expect: completed
   reached: [status]
 status: {ok: true, state: question, label: "factory: question"}

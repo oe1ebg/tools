@@ -1,4 +1,4 @@
-# After archon-build-pick: no number, state building marks the issues whose build runs.
+# After a build round ended ready: no number, state building marks the issues whose build runs.
 fixture:
   inputs:
     state: building

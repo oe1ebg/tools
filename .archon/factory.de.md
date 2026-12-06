@@ -37,7 +37,8 @@ Das Issue zeigt den Fortschritt an zwei Stellen:
 Archon kennt kein Ereignis für den Start einer Bau-Runde. Darum sieht `tools-status` selbst auf die Bau-Spur (`archon workflow runs/items --json`):
 
 - nach der Triage (Zustand `auto`) wartet es bis zu 2 Minuten auf den Bau des Issues. Startet der Bau, ist das Label `building`, sonst `queued`.
-- nach jedem `archon-build-pick` (Zustand `building`, ohne Nummer) setzt es `building` bei jedem Issue, dessen Bau gerade läuft.
+- nach einer Bau-Runde mit Ergebnis `ready` (Zustand `building`, ohne Nummer) wartet es bis zu 1 Minute auf den nächsten Bau, den der Pick startet, und setzt bei diesem Issue `building`.
+- nach einer Bau-Runde mit Ergebnis `asked`, `parked` oder `continue` (Eingabe `lane: "true"`) setzt es den Zustand des Issues und prüft danach ebenso den nächsten Bau.
 
 `tools-status` und `tools-handoff` beobachten das Issue nur (`observes: true`). Darum hinterlassen sie keinen Eintrag „stopped“ in `archon workflow attention`.
 
@@ -97,10 +98,10 @@ Das Repository enthält nur die Projektdateien. Diese Schritte ändern Dateien a
    | --- | --- | --- | --- |
    | `archon-build-queue` | `ready` | `tools-handoff` (Isolation `worktree`) | keine |
    | `archon-intake` | `deliver`, `plan`, `investigate`, `continue` (je eine Datei) | `tools-status` | `{"state": "auto"}` |
-   | `archon-build-pick` | jedes Ergebnis (kein Schlüssel `outcome`) | `tools-status` | `{"state": "building"}`, ohne `number`-Zuordnung |
-   | `archon-build-queue` | `continue` | `tools-status` | `{"state": "building"}` |
-   | `archon-build-queue` | `asked` | `tools-status` | `{"state": "question"}` |
-   | `archon-build-queue` | `parked` | `tools-status` | `{"state": "parked"}` |
+   | `archon-build-queue` | `ready` | `tools-status` (eine zweite Datei) | `{"state": "building"}`, ohne `number`-Zuordnung |
+   | `archon-build-queue` | `continue` | `tools-status` | `{"state": "building", "lane": "true"}` |
+   | `archon-build-queue` | `asked` | `tools-status` | `{"state": "question", "lane": "true"}` |
+   | `archon-build-queue` | `parked` | `tools-status` | `{"state": "parked", "lane": "true"}` |
 
    `on.runEnded.inputs` übergibt `number`, `repo_host` und `repo_path` aus dem beendeten Lauf.
 8. **Prüfen.** `archon trigger check` zeigt keine Probleme. `just workflow-test` besteht.
