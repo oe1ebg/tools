@@ -347,6 +347,10 @@ See the linked guide for the release checklist.
 - **`dependabot-automerge.yml`** puts Dependabot's minor and patch updates
   and Docker digest updates into the merge queue (auto-merge). Major
   updates wait for the owner. "Disable auto-merge" on a PR stops it.
+  GitHub queues a PR only when auto-merge was not enabled by the Actions
+  token, so the workflow uses the Dependabot secret
+  `DEPENDABOT_ENQUEUE_TOKEN`: a fine-grained ebirn-machine token for this
+  repository only (Contents, Pull requests and Merge queues: write).
 - **`release.yml`** runs on a `vX.Y.Z` tag. It builds the bundle with fresh
   data, runs the tests with the ADIF cross-checks and the real-data checks
   required, validates the exact tarball (`validate-dist.yml`: unpacked into
