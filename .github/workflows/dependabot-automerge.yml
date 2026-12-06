@@ -7,8 +7,8 @@ name: Dependabot auto-merge
 #
 # GitHub adds a PR to the queue only when auto-merge was not enabled by the
 # Actions token. Thus the step uses DEPENDABOT_ENQUEUE_TOKEN (a Dependabot
-# secret: a fine-grained ebirn-machine token for this repository only, with
-# contents, pull requests and merge queues write). Without it, auto-merge is
+# org secret of oe1ebg: a fine-grained ebirn-machine token with contents,
+# pull requests and merge queues write). Without it, auto-merge is
 # set but the owner must add the PR to the queue.
 
 on:

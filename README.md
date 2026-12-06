@@ -349,8 +349,10 @@ See the linked guide for the release checklist.
   updates wait for the owner. "Disable auto-merge" on a PR stops it.
   GitHub queues a PR only when auto-merge was not enabled by the Actions
   token, so the workflow uses the Dependabot secret
-  `DEPENDABOT_ENQUEUE_TOKEN`: a fine-grained ebirn-machine token for this
-  repository only (Contents, Pull requests and Merge queues: write).
+  `DEPENDABOT_ENQUEUE_TOKEN`: a fine-grained ebirn-machine token (Contents,
+  Pull requests and Merge queues: write). It is an org secret of `oe1ebg`,
+  visible only to the repositories that use it. Renew it there; a
+  repository secret with the same name would override it.
 - **`release.yml`** runs on a `vX.Y.Z` tag. It builds the bundle with fresh
   data, runs the tests with the ADIF cross-checks and the real-data checks
   required, validates the exact tarball (`validate-dist.yml`: unpacked into
