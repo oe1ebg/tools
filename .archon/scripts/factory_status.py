@@ -11,8 +11,11 @@ Archon has no "run started" event, so two modes read the build lane with
     --issue N --state auto   intake sent the issue to a build: "building" when
                              its archon-build-queue run starts within --wait
                              seconds, else "queued" (another build holds the lane)
-    --state building         without --issue, after archon-build-pick ended:
+    --state building         without --issue, after a build round ended ready:
                              "building" on each issue whose build runs now
+    --issue N --lane         after a build round asked, parked or continues:
+                             the issue's state, then the same lane check for
+                             the build the pick starts next
 """
 
 from __future__ import annotations
@@ -150,7 +153,7 @@ def write(repo: str, number: int, state: str, detail: str, skip_if_set: bool = F
     for name in add:
         label, colour, text = STATES[state]
         # create it once; an existing label keeps its colour
-        subprocess.run(["gh", "label", "create", name, "--repo", a.repo, "--color", colour,
+        subprocess.run(["gh", "label", "create", name, "--repo", repo, "--color", colour,
                         "--description", f"Archon factory: {text.split('.')[0]}"[:100]],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         gh("api", "-X", "POST", f"repos/{repo}/issues/{number}/labels", "-f", f"labels[]={name}")
@@ -166,6 +169,7 @@ def main(argv=None) -> int:
     ap.add_argument("--issue", type=int)
     ap.add_argument("--state", required=True, choices=sorted([*STATES, "auto"]))
     ap.add_argument("--detail", default="")
+    ap.add_argument("--lane", action="store_true", help="after the write, mark the builds that run now as building")
     ap.add_argument("--wait", type=int, default=120, help="seconds to wait for a build to start (auto, building without --issue)")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", a.repo):
@@ -182,7 +186,12 @@ def main(argv=None) -> int:
         running = poll(lambda: build_running(archon_json("runs", "--item", f"issue-{a.issue}")), a.wait)
         state = "building" if running else "queued"
     done = write(a.repo, a.issue, state, a.detail)
-    print(json.dumps({"ok": True, "state": state, "label": STATES[state][0], "added": done["added"], "removed": done["removed"]}))
+    out = {"ok": True, "state": state, "label": STATES[state][0], "added": done["added"], "removed": done["removed"]}
+    if a.lane:
+        # the lane is free now; the pick starts the next build (often another issue)
+        issues = poll(lambda: [n for n in running_build_issues(archon_json("items", "--since", "7d", "--limit", "100")) if n != a.issue], a.wait)
+        out["lane"] = [write(a.repo, n, "building", "", skip_if_set=True) for n in issues]
+    print(json.dumps(out))
     return 0
 
 

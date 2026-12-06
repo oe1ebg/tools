@@ -37,7 +37,8 @@ The issue shows the progress in two places:
 Archon has no event when a build round starts. Thus `tools-status` looks at the build lane itself (`archon workflow runs/items --json`):
 
 - after intake (state `auto`), it waits up to 2 minutes for the issue's build. When the build starts, the label is `building`. Otherwise it is `queued`.
-- after each `archon-build-pick` (state `building`, no number), it sets `building` on each issue whose build runs now.
+- after a build round ends `ready` (state `building`, no number), it waits up to 1 minute for the next build that the pick starts and sets `building` on that issue.
+- after a build round ends `asked`, `parked` or `continue` (input `lane: "true"`), it sets the issue's state, then does the same check for the next build.
 
 `tools-status` and `tools-handoff` only observe the issue (`observes: true`). Thus they never leave a "stopped" entry in `archon workflow attention`.
 
@@ -97,10 +98,10 @@ The repository contains only the project files. These steps change files outside
    | --- | --- | --- | --- |
    | `archon-build-queue` | `ready` | `tools-handoff` (isolation `worktree`) | none |
    | `archon-intake` | `deliver`, `plan`, `investigate`, `continue` (one file each) | `tools-status` | `{"state": "auto"}` |
-   | `archon-build-pick` | every outcome (no `outcome` key) | `tools-status` | `{"state": "building"}`, no `number` mapping |
-   | `archon-build-queue` | `continue` | `tools-status` | `{"state": "building"}` |
-   | `archon-build-queue` | `asked` | `tools-status` | `{"state": "question"}` |
-   | `archon-build-queue` | `parked` | `tools-status` | `{"state": "parked"}` |
+   | `archon-build-queue` | `ready` | `tools-status` (a second file) | `{"state": "building"}`, no `number` mapping |
+   | `archon-build-queue` | `continue` | `tools-status` | `{"state": "building", "lane": "true"}` |
+   | `archon-build-queue` | `asked` | `tools-status` | `{"state": "question", "lane": "true"}` |
+   | `archon-build-queue` | `parked` | `tools-status` | `{"state": "parked", "lane": "true"}` |
 
    `on.runEnded.inputs` passes `number`, `repo_host` and `repo_path` from the run that ended.
 8. **Check.** `archon trigger check` shows no problems. `just workflow-test` passes.

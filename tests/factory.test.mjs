@@ -7,8 +7,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -140,5 +141,32 @@ test('build lane: a running archon-build-queue run marks its issue as building',
 test('the status and handoff workflows observe the item (no "stopped" attention entry)', () => {
   for (const w of ['tools-status', 'tools-handoff']) {
     assert.match(readFileSync(join(ROOT, `.archon/workflows/${w}/${w}.yaml`), 'utf8'), /^observes: true$/m, w);
+  }
+});
+
+test('write: sets the comment and the label through gh (a stub gh on PATH)', { skip: SKIP }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'factory-gh-'));
+  try {
+    const log = join(dir, 'calls.log');
+    // answers the reads of write(); logs every call
+    writeFileSync(join(dir, 'gh'), `#!/usr/bin/env python3
+import json, sys
+a = sys.argv[1:]
+open(${JSON.stringify(log)}, "a").write(json.dumps(a) + "\\n")
+if a[:2] == ["api", "user"]: print("ebirn-machine")
+elif a[:2] == ["api", "repos/o/r/issues/5"]: print(json.dumps({"labels": [{"name": "factory: queued"}, {"name": "bug"}]}))
+elif a[:1] == ["api"] and a[1].startswith("repos/o/r/issues/5/comments"): print("[]")
+`);
+    chmodSync(join(dir, 'gh'), 0o755);
+    const out = JSON.parse(execFileSync('python3', ['-c',
+      'import sys, json; sys.path.insert(0, ".archon/scripts"); import factory_status as f; print(json.dumps(f.write("o/r", 5, "building", "")))'],
+      { cwd: ROOT, encoding: 'utf8', env: { ...process.env, FACTORY_GH_TOKEN: '', PATH: dir + delimiter + process.env.PATH } }));
+    assert.deepEqual(out, { issue: 5, state: 'building', added: ['factory: building'], removed: ['factory: queued'] });
+    const calls = readFileSync(log, 'utf8').trim().split('\n').map(l => JSON.parse(l));
+    assert.ok(calls.some(c => c[0] === 'label' && c[1] === 'create' && c.includes('o/r')), 'label create names the repo');
+    assert.ok(calls.some(c => c.includes('repos/o/r/issues/5/labels') && c.includes('labels[]=factory: building')), 'label added');
+    assert.ok(calls.some(c => c.includes('repos/o/r/issues/5/comments') && c.includes('POST')), 'comment posted');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -8,7 +8,9 @@ description: |
   is parked), with the state set in the binding's launch inputs. State "auto"
   (after intake) waits for the issue's build to start: "building", or "queued"
   when another build holds the lane. State "building" without a number (after
-  archon-build-pick) marks the issue whose build the pick started.
+  a build round ended ready) marks the issue whose build the pick started.
+  lane "true" (after a build round asked, parked or continues) sets the state,
+  then does the same for the next build.
   tools-handoff sets "checking", "ready" and "not-ready" itself.
   NOT for: anything that changes code or a pull request.
 
@@ -26,6 +28,9 @@ inputs:
   detail:
     default: ""
     description: Optional one-line detail for the comment.
+  lane:
+    default: ""
+    description: '"true": after the state, mark the build the pick starts next as building.'
   repo_host:
     default: github.com
     description: The forge host.
@@ -48,6 +53,7 @@ nodes:
       set -- --repo "$INPUTS_REPO_PATH" --state "$INPUTS_STATE" --detail "$INPUTS_DETAIL"
       # after a pick (no number): a scheduled pick often starts nothing, so wait less
       if [ -n "$INPUTS_NUMBER" ]; then set -- "$@" --issue "$INPUTS_NUMBER"; else set -- "$@" --wait 60; fi
+      if [ "$INPUTS_LANE" = true ]; then set -- "$@" --lane --wait 60; fi
       python3 .archon/scripts/factory_status.py "$@"
     output_format:
       type: object
