@@ -70,7 +70,7 @@ The repository contains only the project files. These steps change files outside
 
 1. **Account.** ebirn-machine accepts the invitation to `oe1ebg/tools` (role "write"). The SSH signing key of the factory is a "signing key" of ebirn-machine on GitHub.
 2. **Signing.** `FACTORY_SIGNING_CONFIG` in `~/.archon/.env` points to the identity file of the factory (`name`, `email`, `private_key`, `allowed_signers`). The hook `.archon/scripts/worktree-identity.sh` uses it in each run worktree. It does not change the owner's checkouts.
-3. **Token.** All factories on the computer act on GitHub as ebirn-machine. Make a classic personal access token of ebirn-machine with the scope `repo` (one of the repositories is private). Write it as `FACTORY_GH_TOKEN=<token>` into `~/.archon/.env` (mode 600). Then tell Archon's GitHub plugin to use it, in `~/.archon/config.yaml`:
+3. **Token.** All factories on the computer act on GitHub as ebirn-machine. Make a classic personal access token of ebirn-machine with the scopes `repo` (one of the repositories is private) and `workflow`. Without `workflow`, GitHub refuses the push of a build branch when `main` changed a file in `.github/workflows/` while the build ran, because the push then counts as a workflow change. Write it as `FACTORY_GH_TOKEN=<token>` into `~/.archon/.env` (mode 600). Then tell Archon's GitHub plugin to use it, in `~/.archon/config.yaml`:
 
    ```yaml
    forge:

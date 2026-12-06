@@ -70,7 +70,7 @@ Das Repository enthält nur die Projektdateien. Diese Schritte ändern Dateien a
 
 1. **Konto.** ebirn-machine nimmt die Einladung zu `oe1ebg/tools` an (Rolle „write“). Der SSH-Signaturschlüssel der Fabrik ist ein „Signing key“ von ebirn-machine auf GitHub.
 2. **Signatur.** `FACTORY_SIGNING_CONFIG` in `~/.archon/.env` zeigt auf die Identitätsdatei der Fabrik (`name`, `email`, `private_key`, `allowed_signers`). Der Hook `.archon/scripts/worktree-identity.sh` verwendet sie in jedem Lauf-Worktree. Die Checkouts des Eigentümers ändert er nicht.
-3. **Token.** Alle Fabriken auf dem Rechner handeln auf GitHub als ebirn-machine. Ein klassisches Personal Access Token von ebirn-machine mit dem Scope `repo` erstellen (eines der Repositorys ist privat). Es kommt als `FACTORY_GH_TOKEN=<Token>` in `~/.archon/.env` (Dateimodus 600). Dann das GitHub-Plugin von Archon darauf einstellen, in `~/.archon/config.yaml`:
+3. **Token.** Alle Fabriken auf dem Rechner handeln auf GitHub als ebirn-machine. Ein klassisches Personal Access Token von ebirn-machine mit den Scopes `repo` (eines der Repositorys ist privat) und `workflow` erstellen. Ohne `workflow` lehnt GitHub den Push eines Bau-Branches ab, wenn `main` während des Baus eine Datei in `.github/workflows/` geändert hat, weil der Push dann als Workflow-Änderung zählt. Es kommt als `FACTORY_GH_TOKEN=<Token>` in `~/.archon/.env` (Dateimodus 600). Dann das GitHub-Plugin von Archon darauf einstellen, in `~/.archon/config.yaml`:
 
    ```yaml
    forge:
