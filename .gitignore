@@ -38,7 +38,7 @@ bench-ui.json
 bench-tests.json
 .bench/
 tests/e2e/a11y-survey/
-# Archon factory: the ebirn-machine token of this checkout (.github/factory.en.md)
+# Token file of the former SDLC factory in this checkout; keep ignored
 .archon/.env
 # playwright-cli sessions of factory reviews
 .playwright-cli/
