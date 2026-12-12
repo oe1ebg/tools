@@ -205,16 +205,6 @@ xmlcheck:
 eval-location *args:
     node scripts/eval_location.mjs {{args}}
 
-# The dry-run fixtures of the Archon factory's own workflows
-# (.archon/workflows/*/fixtures/*.stubs.yaml): no AI, no network.
-# Needs the archon CLI; see .archon/factory.en.md.
-[doc("Dry-run the Archon factory workflow fixtures (needs archon)")]
-workflow-test:
-    archon validate workflows tools-handoff
-    archon validate workflows tools-status
-    archon workflow test .archon/workflows/tools-handoff
-    archon workflow test .archon/workflows/tools-status
-
 # One test file (short name or path), optionally only the tests whose name
 # matches PATTERN: `just test-file storage` or `just test-file adif 'parse'`.
 # Skips the rest of the suite; run `just test` before pushing.

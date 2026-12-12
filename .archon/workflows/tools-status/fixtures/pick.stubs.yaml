@@ -1,7 +1,0 @@
-# After a build round ended ready: no number, state building marks the issues whose build runs.
-fixture:
-  inputs:
-    state: building
-  expect: completed
-  reached: [status]
-status: {ok: true, state: building, label: "factory: building"}
