@@ -413,32 +413,32 @@
 
 <!-- Help: "? Hilfe" in the header, F1, or ? outside text fields (shared
      js/helpdialog.js). Esc or "Schließen" closes it; the focus goes back. -->
-<dialog id="help-dlg" class="help-dlg" aria-labelledby="help-title">
-  <div class="help-head">
-    <h2 id="help-title">Hilfe zur Meldeaufnahme</h2>
+<dialog id="help-dlg" class="modal help-dlg" aria-labelledby="help-title"><div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down"><div class="modal-content">
+  <div class="modal-header flex-wrap column-gap-3 row-gap-2">
+    <h2 id="help-title" class="modal-title fs-5 me-auto">Hilfe zur Meldeaufnahme</h2>
     <a id="help-manual" href="../notfunk-anleitung/" target="_blank" rel="noopener">Ausführliche Anleitung (online)</a>
-    <button type="button" id="help-close" class="primary">Schließen (Esc)</button>
+    <button type="button" id="help-close" class="btn btn-primary">Schließen (Esc)</button>
   </div>
-  <div class="help-body">
-    <nav class="help-nav" aria-label="Abschnitte der Hilfe">
-      <a href="#h-kb">Tastatur</a><a href="#h-flow">Ablauf</a><a href="#h-who">Wer ist wer</a><a href="#h-where">Orte</a>
-      <a href="#h-when">Zeiten</a><a href="#h-conf">Bestätigungen</a><a href="#h-num">Nummern</a><a href="#h-prio">Dringlichkeit</a>
+  <div class="modal-body help-body"><div class="row">
+    <nav class="help-nav col-lg-3 nav flex-lg-column align-self-start sticky-lg-top" aria-label="Abschnitte der Hilfe">
+      <a class="nav-link px-2 py-1" href="#h-kb">Tastatur</a><a class="nav-link px-2 py-1" href="#h-flow">Ablauf</a><a class="nav-link px-2 py-1" href="#h-who">Wer ist wer</a><a class="nav-link px-2 py-1" href="#h-where">Orte</a>
+      <a class="nav-link px-2 py-1" href="#h-when">Zeiten</a><a class="nav-link px-2 py-1" href="#h-conf">Bestätigungen</a><a class="nav-link px-2 py-1" href="#h-num">Nummern</a><a class="nav-link px-2 py-1" href="#h-prio">Dringlichkeit</a>
     </nav>
-    <div class="help-content">
+    <div class="help-content col-lg-9">
       <section id="h-kb" aria-labelledby="h-kb-t">
-        <h3 id="h-kb-t">Tastatur</h3>
-        <dl class="kb">
-          <dt><kbd>Tab</kbd> / <kbd>Enter</kbd></dt><dd>nächstes Feld; <kbd>⇧</kbd>+<kbd>Tab</kbd> zurück. Im Inhalt macht <kbd>Enter</kbd> eine neue Zeile.</dd>
-          <dt><kbd>1</kbd>–<kbd>7</kbd>, <kbd>←</kbd> <kbd>→</kbd></dt><dd>in Richtung, Übermittlung und Dringlichkeit: Ziffer wählt die n-te Möglichkeit, Pfeiltasten wechseln</dd>
-          <dt><kbd>↓</kbd> <kbd>↑</kbd>, <kbd>Enter</kbd></dt><dd>in Funkstelle, Relais, Ort, Ursprungsstation und Ursprungsort: Vorschläge durchgehen, <kbd>Enter</kbd> übernimmt den markierten. Ohne Markierung übernimmt <kbd>Enter</kbd> nur einen Vorschlag, der das Getippte vervollständigt; sonst bleibt der getippte Text.<br>Im Bezug: Tippen oder <kbd>↓</kbd> zeigt die Meldungen dieses Einsatzes, die neuesten zuerst; das Getippte sucht in Nummer, Betreff, Inhalt und Gegenstelle. <kbd>↓</kbd> <kbd>↑</kbd> und <kbd>Enter</kbd> übernimmt die markierte Meldung; <kbd>Enter</kbd> oder <kbd>Tab</kbd> ohne Markierung lässt den getippten Text stehen (z. B. die Nummer einer anderen Station).</dd>
-          <dt><kbd>Leertaste</kbd></dt><dd>Kästchen setzen oder löschen (Rücklesen)</dd>
-          <dt><kbd>⇧</kbd>+<kbd>Enter</kbd>, <kbd>Strg</kbd>+<kbd>Enter</kbd></dt><dd>speichern, aus jedem Feld (am Mac auch <kbd>⌘</kbd>+<kbd>Enter</kbd>). Fehlt etwas, steht der Hinweis direkt am Feld. Gibt es nur Hinweise (z. B. Funkstelle fehlt), fragt das Formular nach; noch einmal <kbd>⇧</kbd>+<kbd>Enter</kbd> speichert trotzdem.</dd>
-          <dt><kbd>Esc</kbd></dt><dd>schließt zuerst offene Vorschläge. Danach bei ausgefülltem Formular: fragt „Eingabe verwerfen?“; noch einmal <kbd>Esc</kbd> heißt weiter erfassen. Nach dem Verwerfen ist „Rückgängig“ möglich. In einem Feld von „Einsatz“: stellt den Wert zurück, den es vor dem Bearbeiten hatte. In dieser Hilfe: schließt die Hilfe.</dd>
-          <dt><kbd>F1</kbd>, <kbd>?</kbd></dt><dd>diese Hilfe öffnen (<kbd>?</kbd> nur außerhalb von Textfeldern). Die Eingabe bleibt, wie sie ist.</dd>
+        <h3 class="fs-6 mt-3" id="h-kb-t">Tastatur</h3>
+        <dl class="row">
+          <dt class="col-sm-4"><kbd>Tab</kbd> / <kbd>Enter</kbd></dt><dd class="col-sm-8">nächstes Feld; <kbd>⇧</kbd>+<kbd>Tab</kbd> zurück. Im Inhalt macht <kbd>Enter</kbd> eine neue Zeile.</dd>
+          <dt class="col-sm-4"><kbd>1</kbd>–<kbd>7</kbd>, <kbd>←</kbd> <kbd>→</kbd></dt><dd class="col-sm-8">in Richtung, Übermittlung und Dringlichkeit: Ziffer wählt die n-te Möglichkeit, Pfeiltasten wechseln</dd>
+          <dt class="col-sm-4"><kbd>↓</kbd> <kbd>↑</kbd>, <kbd>Enter</kbd></dt><dd class="col-sm-8">in Funkstelle, Relais, Ort, Ursprungsstation und Ursprungsort: Vorschläge durchgehen, <kbd>Enter</kbd> übernimmt den markierten. Ohne Markierung übernimmt <kbd>Enter</kbd> nur einen Vorschlag, der das Getippte vervollständigt; sonst bleibt der getippte Text.<br>Im Bezug: Tippen oder <kbd>↓</kbd> zeigt die Meldungen dieses Einsatzes, die neuesten zuerst; das Getippte sucht in Nummer, Betreff, Inhalt und Gegenstelle. <kbd>↓</kbd> <kbd>↑</kbd> und <kbd>Enter</kbd> übernimmt die markierte Meldung; <kbd>Enter</kbd> oder <kbd>Tab</kbd> ohne Markierung lässt den getippten Text stehen (z. B. die Nummer einer anderen Station).</dd>
+          <dt class="col-sm-4"><kbd>Leertaste</kbd></dt><dd class="col-sm-8">Kästchen setzen oder löschen (Rücklesen)</dd>
+          <dt class="col-sm-4"><kbd>⇧</kbd>+<kbd>Enter</kbd>, <kbd>Strg</kbd>+<kbd>Enter</kbd></dt><dd class="col-sm-8">speichern, aus jedem Feld (am Mac auch <kbd>⌘</kbd>+<kbd>Enter</kbd>). Fehlt etwas, steht der Hinweis direkt am Feld. Gibt es nur Hinweise (z. B. Funkstelle fehlt), fragt das Formular nach; noch einmal <kbd>⇧</kbd>+<kbd>Enter</kbd> speichert trotzdem.</dd>
+          <dt class="col-sm-4"><kbd>Esc</kbd></dt><dd class="col-sm-8">schließt zuerst offene Vorschläge. Danach bei ausgefülltem Formular: fragt „Eingabe verwerfen?“; noch einmal <kbd>Esc</kbd> heißt weiter erfassen. Nach dem Verwerfen ist „Rückgängig“ möglich. In einem Feld von „Einsatz“: stellt den Wert zurück, den es vor dem Bearbeiten hatte. In dieser Hilfe: schließt die Hilfe.</dd>
+          <dt class="col-sm-4"><kbd>F1</kbd>, <kbd>?</kbd></dt><dd class="col-sm-8">diese Hilfe öffnen (<kbd>?</kbd> nur außerhalb von Textfeldern). Die Eingabe bleibt, wie sie ist.</dd>
         </dl>
       </section>
       <section id="h-flow" aria-labelledby="h-flow-t">
-        <h3 id="h-flow-t">Ablauf</h3>
+        <h3 class="fs-6 mt-3" id="h-flow-t">Ablauf</h3>
         <ol class="flow-list">
           <li><b>Wortlaut aufnehmen:</b> Inhalt wörtlich, wie übermittelt.</li>
           <li><b>Rücklesen bestätigen:</b> beim Eingang rücklesen, der Absender bestätigt; beim Ausgang liest die Funkstelle zurück.</li>
@@ -452,77 +452,77 @@
         <p>Der halb ausgefüllte Entwurf wird laufend zwischengesichert („Entwurf gesichert“ oben im Formular) und kommt nach einem Neuladen zurück. Er ist keine gespeicherte Meldung und kann verloren gehen; steht dort „Entwurf nicht gesichert!“ oder ein Hinweis zum Entwurf, ist er gerade nicht im Speicher. Vor einem Update fertige Meldungen speichern und wichtige unfertige Eingaben außerhalb des Meldebuchs kopieren; scheitert das Sichern, wartet das Update („Update wartet: Eingabe klären“), bis die Eingabe geklärt ist.</p>
       </section>
       <section id="h-who" aria-labelledby="h-who-t">
-        <h3 id="h-who-t">Wer ist wer</h3>
-        <dl class="kb">
-          <dt>Von (Absender)</dt><dd>wer die Meldung fachlich aufgibt. <span class="ex">FF Floridsdorf, Einsatzleiter</span></dd>
-          <dt>An (Adressat)</dt><dd>für wen sie bestimmt ist. <span class="ex">Stab</span> <span class="ex">S4</span> Vorgabe: die „Für Stelle“ des Einsatzes.</dd>
-          <dt>Für Stelle</dt><dd>für wen die eigene Station arbeitet <span class="ex">Stab</span>; im Einsatz eingetragen. Steht bei Eingängen automatisch bei An, bei Ausgängen bei Von.</dd>
-          <dt>Funkstelle</dt><dd>die Funkstation, von der die Meldung gehört wurde (Eingang) bzw. an die sie gesendet wird (Ausgang). <span class="ex">OE1ABC</span> Unbekannte Stationen einfach eintippen.</dd>
-          <dt>Ursprungsstation</dt><dd>Station, bei der die Meldung ursprünglich aufgegeben wurde; bei Weitergaben oft nicht die Funkstelle.</dd>
-          <dt>Stationsrufzeichen</dt><dd>das Rufzeichen der eigenen Funkstation <span class="ex">OE1XKS</span>, z. B. einer Klubstation; im Einsatz eingetragen und bei jeder Meldung mitgespeichert. Kann vom Rufzeichen des Operators abweichen.</dd>
-          <dt>Operator</dt><dd>wer hier am Gerät aufnimmt („Aufnahme“ oben im Formular). Beim Schichtwechsel im Feld „Einsatz“ ändern; gespeicherte Meldungen behalten ihren Operator.</dd>
+        <h3 class="fs-6 mt-3" id="h-who-t">Wer ist wer</h3>
+        <dl class="row">
+          <dt class="col-sm-4">Von (Absender)</dt><dd class="col-sm-8">wer die Meldung fachlich aufgibt. <span class="ex">FF Floridsdorf, Einsatzleiter</span></dd>
+          <dt class="col-sm-4">An (Adressat)</dt><dd class="col-sm-8">für wen sie bestimmt ist. <span class="ex">Stab</span> <span class="ex">S4</span> Vorgabe: die „Für Stelle“ des Einsatzes.</dd>
+          <dt class="col-sm-4">Für Stelle</dt><dd class="col-sm-8">für wen die eigene Station arbeitet <span class="ex">Stab</span>; im Einsatz eingetragen. Steht bei Eingängen automatisch bei An, bei Ausgängen bei Von.</dd>
+          <dt class="col-sm-4">Funkstelle</dt><dd class="col-sm-8">die Funkstation, von der die Meldung gehört wurde (Eingang) bzw. an die sie gesendet wird (Ausgang). <span class="ex">OE1ABC</span> Unbekannte Stationen einfach eintippen.</dd>
+          <dt class="col-sm-4">Ursprungsstation</dt><dd class="col-sm-8">Station, bei der die Meldung ursprünglich aufgegeben wurde; bei Weitergaben oft nicht die Funkstelle.</dd>
+          <dt class="col-sm-4">Stationsrufzeichen</dt><dd class="col-sm-8">das Rufzeichen der eigenen Funkstation <span class="ex">OE1XKS</span>, z. B. einer Klubstation; im Einsatz eingetragen und bei jeder Meldung mitgespeichert. Kann vom Rufzeichen des Operators abweichen.</dd>
+          <dt class="col-sm-4">Operator</dt><dd class="col-sm-8">wer hier am Gerät aufnimmt („Aufnahme“ oben im Formular). Beim Schichtwechsel im Feld „Einsatz“ ändern; gespeicherte Meldungen behalten ihren Operator.</dd>
         </dl>
       </section>
       <section id="h-5w" aria-labelledby="h-5w-t">
-        <h3 id="h-5w-t">Meldung von Bürgern: die 5 W</h3>
+        <h3 class="fs-6 mt-3" id="h-5w-t">Meldung von Bürgern: die 5 W</h3>
         <p class="hint">Meldungen aus der Bevölkerung sind oft unvollständig. Unter dem Inhalt steht als Gedächtnisstütze <span class="ex">Wer · Wann · Was · Wo · Wie</span>. Sie ist nur ein Hinweis: Nichts davon ist Pflicht, und der Inhalt wird weiterhin wörtlich aufgenommen.</p>
-        <dl class="kb">
-          <dt>Wer</dt><dd>wer meldet, mit Name und Rückruf, und wer betroffen ist.</dd>
-          <dt>Wann</dt><dd>wann es passiert ist bzw. seit wann.</dd>
-          <dt>Was</dt><dd>was genau passiert ist.</dd>
-          <dt>Wo</dt><dd>Adresse oder Ort; dafür gibt es das Feld Ort.</dd>
-          <dt>Wie</dt><dd>wie schlimm: wie viele Personen, welche Gefahr, was wird gebraucht.</dd>
+        <dl class="row">
+          <dt class="col-sm-4">Wer</dt><dd class="col-sm-8">wer meldet, mit Name und Rückruf, und wer betroffen ist.</dd>
+          <dt class="col-sm-4">Wann</dt><dd class="col-sm-8">wann es passiert ist bzw. seit wann.</dd>
+          <dt class="col-sm-4">Was</dt><dd class="col-sm-8">was genau passiert ist.</dd>
+          <dt class="col-sm-4">Wo</dt><dd class="col-sm-8">Adresse oder Ort; dafür gibt es das Feld Ort.</dd>
+          <dt class="col-sm-4">Wie</dt><dd class="col-sm-8">wie schlimm: wie viele Personen, welche Gefahr, was wird gebraucht.</dd>
         </dl>
         <p class="hint">Beispiel (Stromausfall-Übung): <span class="ex">Frau Huber, Tel. 0660 1234567, meldet: Seit etwa 14:30 ist in der Lichtinsel 12 der Strom aus. Im 3. Stock wohnt ein Herr mit Beatmungsgerät; der Akku hält noch zwei Stunden. Er braucht ein Notstromaggregat.</span> Wer: Frau Huber · Wann: seit 14:30 · Was: Stromausfall · Wo: Lichtinsel 12 · Wie: Beatmungsgerät, zwei Stunden Akku.</p>
       </section>
       <section id="h-where" aria-labelledby="h-where-t">
-        <h3 id="h-where-t">Orte</h3>
-        <dl class="kb">
-          <dt>Ort</dt><dd>wo das gemeldete Ereignis ist. <span class="ex">Brünner Straße 68</span> <span class="ex">JN88EG</span> Ein Vorschlag ergänzt Postleitzahl und Locator; der Inhalt der Meldung bleibt unverändert. Orte aus einer Ortsliste (z. B. <span class="ex">Lichtinsel …</span>) stehen mit ihrer Adresse in den Vorschlägen; ihr genauer Name oder Alias wird automatisch zugeordnet und auf der Karte gezeigt.</dd>
-          <dt>Ursprungsort</dt><dd>wo die Meldung ursprünglich aufgegeben wurde; kann vom Ereignisort abweichen.</dd>
-          <dt>📍 Standort</dt><dd>oben in der Kopfzeile: die Offline-Standortsuche Wien (Adresse, Ort, PLZ, Koordinaten, Locator, UTMREF), zum Prüfen oder Umrechnen einer Ortsangabe; das Formular bleibt, wie es ist.</dd>
-          <dt>Standort der Station (Adresse)</dt><dd>wo das eigene Funkgerät steht <span class="ex">Lichtinsel 12 Floridsdorf</span>; im Einsatz eingetragen, gilt für alle Meldungen. Vorschläge wie bei Ort; die Karte zeigt die Station als ★.</dd>
-          <dt>Ortslisten</dt><dd>unten auf der Seite „Ortslisten … verwalten…“: eigene Orte mit Name, Adresse und Koordinaten (Lichtinseln, K-Vorsorgestandorte, Verbindungsstationen …) aus einer CSV-Datei mit der Kopfzeile <span class="ex">Name;Typ;Adresse;Breite;Länge;Aliase</span>. Sie bleiben auf diesem Gerät, gelten für alle Tools und sind in keiner Sicherung: die Datei aufbewahren. Ersetzen, Rückgängig, Exportieren und Löschen (wiederherstellbar) im selben Dialog.</dd>
+        <h3 class="fs-6 mt-3" id="h-where-t">Orte</h3>
+        <dl class="row">
+          <dt class="col-sm-4">Ort</dt><dd class="col-sm-8">wo das gemeldete Ereignis ist. <span class="ex">Brünner Straße 68</span> <span class="ex">JN88EG</span> Ein Vorschlag ergänzt Postleitzahl und Locator; der Inhalt der Meldung bleibt unverändert. Orte aus einer Ortsliste (z. B. <span class="ex">Lichtinsel …</span>) stehen mit ihrer Adresse in den Vorschlägen; ihr genauer Name oder Alias wird automatisch zugeordnet und auf der Karte gezeigt.</dd>
+          <dt class="col-sm-4">Ursprungsort</dt><dd class="col-sm-8">wo die Meldung ursprünglich aufgegeben wurde; kann vom Ereignisort abweichen.</dd>
+          <dt class="col-sm-4">📍 Standort</dt><dd class="col-sm-8">oben in der Kopfzeile: die Offline-Standortsuche Wien (Adresse, Ort, PLZ, Koordinaten, Locator, UTMREF), zum Prüfen oder Umrechnen einer Ortsangabe; das Formular bleibt, wie es ist.</dd>
+          <dt class="col-sm-4">Standort der Station (Adresse)</dt><dd class="col-sm-8">wo das eigene Funkgerät steht <span class="ex">Lichtinsel 12 Floridsdorf</span>; im Einsatz eingetragen, gilt für alle Meldungen. Vorschläge wie bei Ort; die Karte zeigt die Station als ★.</dd>
+          <dt class="col-sm-4">Ortslisten</dt><dd class="col-sm-8">unten auf der Seite „Ortslisten … verwalten…“: eigene Orte mit Name, Adresse und Koordinaten (Lichtinseln, K-Vorsorgestandorte, Verbindungsstationen …) aus einer CSV-Datei mit der Kopfzeile <span class="ex">Name;Typ;Adresse;Breite;Länge;Aliase</span>. Sie bleiben auf diesem Gerät, gelten für alle Tools und sind in keiner Sicherung: die Datei aufbewahren. Ersetzen, Rückgängig, Exportieren und Löschen (wiederherstellbar) im selben Dialog.</dd>
         </dl>
       </section>
       <section id="h-when" aria-labelledby="h-when-t">
-        <h3 id="h-when-t">Zeiten</h3>
-        <dl class="kb">
-          <dt>Empfangen am / Gesendet am</dt><dd>wann die Meldung übermittelt wurde, in Ortszeit: Datum als <span class="ex">2026-10-08</span>, Uhrzeit im 24-Stunden-Format als <span class="ex">14:05</span> (auch <span class="ex">20261008</span> und <span class="ex">1405</span>). Ein Klick ins Feld (oder 📅 / 🕒) öffnet einen Kalender bzw. eine Uhrzeit-Auswahl. Datum und Uhrzeit zeigen von Anfang an jetzt und laufen mit der Uhr mit (grau), bis die Meldung begonnen wird; dann bleiben sie stehen und sind korrigierbar. Bei Nachträgen vom Papier das tatsächliche Datum und die Uhrzeit eintragen. Die Zeitumstellung braucht keine Eingabe: In der Nacht im Oktober, in der 02:00–02:59 zweimal vorkommt, gilt die eingegebene Uhrzeit als die gerade laufende Stunde (die der Uhr am nächsten), sonst als das erste Mal; im März gibt es 02:00–02:59 nicht, das Formular verlangt dann eine andere Uhrzeit.</dd>
-          <dt>Erfasst am</dt><dd>wann die Meldung hier gespeichert wurde; automatisch.</dd>
-          <dt>Aufgabezeit</dt><dd>wann die Meldung bei der Ursprungsstation aufgegeben wurde; nur die Uhrzeit (die letzte vor der Meldung, nach Mitternacht also vom Vortag).</dd>
-          <dt>Stichzeit</dt><dd>nur bei Lagemeldungen: auf welche Uhrzeit sich die Lage bezieht (wie die Aufgabezeit).</dd>
+        <h3 class="fs-6 mt-3" id="h-when-t">Zeiten</h3>
+        <dl class="row">
+          <dt class="col-sm-4">Empfangen am / Gesendet am</dt><dd class="col-sm-8">wann die Meldung übermittelt wurde, in Ortszeit: Datum als <span class="ex">2026-10-08</span>, Uhrzeit im 24-Stunden-Format als <span class="ex">14:05</span> (auch <span class="ex">20261008</span> und <span class="ex">1405</span>). Ein Klick ins Feld (oder 📅 / 🕒) öffnet einen Kalender bzw. eine Uhrzeit-Auswahl. Datum und Uhrzeit zeigen von Anfang an jetzt und laufen mit der Uhr mit (grau), bis die Meldung begonnen wird; dann bleiben sie stehen und sind korrigierbar. Bei Nachträgen vom Papier das tatsächliche Datum und die Uhrzeit eintragen. Die Zeitumstellung braucht keine Eingabe: In der Nacht im Oktober, in der 02:00–02:59 zweimal vorkommt, gilt die eingegebene Uhrzeit als die gerade laufende Stunde (die der Uhr am nächsten), sonst als das erste Mal; im März gibt es 02:00–02:59 nicht, das Formular verlangt dann eine andere Uhrzeit.</dd>
+          <dt class="col-sm-4">Erfasst am</dt><dd class="col-sm-8">wann die Meldung hier gespeichert wurde; automatisch.</dd>
+          <dt class="col-sm-4">Aufgabezeit</dt><dd class="col-sm-8">wann die Meldung bei der Ursprungsstation aufgegeben wurde; nur die Uhrzeit (die letzte vor der Meldung, nach Mitternacht also vom Vortag).</dd>
+          <dt class="col-sm-4">Stichzeit</dt><dd class="col-sm-8">nur bei Lagemeldungen: auf welche Uhrzeit sich die Lage bezieht (wie die Aufgabezeit).</dd>
         </dl>
       </section>
       <section id="h-conf" aria-labelledby="h-conf-t">
-        <h3 id="h-conf-t">Bestätigungen</h3>
-        <dl class="kb">
-          <dt>Rücklesen</dt><dd>der Wortlaut wurde zurückgelesen und als richtig bestätigt (Eingang: vom Absender, Ausgang: von der Funkstelle).</dd>
-          <dt>Empfang bestätigt</dt><dd>Ausgang: die Funkstelle hat den Empfang bestätigt.</dd>
-          <dt>Übergeben / übernommen</dt><dd>Eingang: an die Meldesammelstelle übergeben, von ihr übernommen (mit Name und Zeitpunkt).</dd>
-          <dt>Fehlversuch / Rückfrage</dt><dd>Ausgang: eine Übertragung hat nicht geklappt oder es gibt eine Rückfrage; wird mit Zeit vermerkt.</dd>
+        <h3 class="fs-6 mt-3" id="h-conf-t">Bestätigungen</h3>
+        <dl class="row">
+          <dt class="col-sm-4">Rücklesen</dt><dd class="col-sm-8">der Wortlaut wurde zurückgelesen und als richtig bestätigt (Eingang: vom Absender, Ausgang: von der Funkstelle).</dd>
+          <dt class="col-sm-4">Empfang bestätigt</dt><dd class="col-sm-8">Ausgang: die Funkstelle hat den Empfang bestätigt.</dd>
+          <dt class="col-sm-4">Übergeben / übernommen</dt><dd class="col-sm-8">Eingang: an die Meldesammelstelle übergeben, von ihr übernommen (mit Name und Zeitpunkt).</dd>
+          <dt class="col-sm-4">Fehlversuch / Rückfrage</dt><dd class="col-sm-8">Ausgang: eine Übertragung hat nicht geklappt oder es gibt eine Rückfrage; wird mit Zeit vermerkt.</dd>
         </dl>
       </section>
       <section id="h-num" aria-labelledby="h-num-t">
-        <h3 id="h-num-t">Nummern</h3>
-        <dl class="kb">
-          <dt>Notfunk-Nr.</dt><dd>unsere laufende Nummer, z. B. <span class="ex">W1-007</span>: lückenlos, wird nie doppelt vergeben, auch nicht nach Löschen.</dd>
-          <dt>Referenz Meldesammelstelle</dt><dd>die Nummer, unter der die Meldesammelstelle die Meldung führt (Geschäftsbuch). Wird bei der Meldung nachgetragen, wenn sie zurückgemeldet wird. Nicht mit der Notfunk-Nr. verwechseln.</dd>
-          <dt>Bezug</dt><dd>Antwort, Korrektur, Ergänzung oder Weiterleitung zu einer anderen Meldung: deren Nummer. Die Liste unter dem Feld zeigt die Meldungen dieses Einsatzes; Tippen sucht darin wie die Suche im Meldebuch. Eine Nummer, die nicht in diesem Einsatz ist, wird als Text gespeichert.</dd>
+        <h3 class="fs-6 mt-3" id="h-num-t">Nummern</h3>
+        <dl class="row">
+          <dt class="col-sm-4">Notfunk-Nr.</dt><dd class="col-sm-8">unsere laufende Nummer, z. B. <span class="ex">W1-007</span>: lückenlos, wird nie doppelt vergeben, auch nicht nach Löschen.</dd>
+          <dt class="col-sm-4">Referenz Meldesammelstelle</dt><dd class="col-sm-8">die Nummer, unter der die Meldesammelstelle die Meldung führt (Geschäftsbuch). Wird bei der Meldung nachgetragen, wenn sie zurückgemeldet wird. Nicht mit der Notfunk-Nr. verwechseln.</dd>
+          <dt class="col-sm-4">Bezug</dt><dd class="col-sm-8">Antwort, Korrektur, Ergänzung oder Weiterleitung zu einer anderen Meldung: deren Nummer. Die Liste unter dem Feld zeigt die Meldungen dieses Einsatzes; Tippen sucht darin wie die Suche im Meldebuch. Eine Nummer, die nicht in diesem Einsatz ist, wird als Text gespeichert.</dd>
         </dl>
       </section>
       <section id="h-prio" aria-labelledby="h-prio-t">
-        <h3 id="h-prio-t">Dringlichkeit</h3>
-        <dl class="kb">
-          <dt>Routine</dt><dd>alles, was in der normalen Reihenfolge bearbeitet wird.</dd>
-          <dt>Dringend</dt><dd>soll vor Routine-Meldungen übermittelt und bearbeitet werden.</dd>
-          <dt>Notfall</dt><dd>Gefahr für Leib und Leben oder unmittelbar drohender großer Schaden: sofort.</dd>
+        <h3 class="fs-6 mt-3" id="h-prio-t">Dringlichkeit</h3>
+        <dl class="row">
+          <dt class="col-sm-4">Routine</dt><dd class="col-sm-8">alles, was in der normalen Reihenfolge bearbeitet wird.</dd>
+          <dt class="col-sm-4">Dringend</dt><dd class="col-sm-8">soll vor Routine-Meldungen übermittelt und bearbeitet werden.</dd>
+          <dt class="col-sm-4">Notfall</dt><dd class="col-sm-8">Gefahr für Leib und Leben oder unmittelbar drohender großer Schaden: sofort.</dd>
         </dl>
         <p class="hint">Vorläufig: die Stufen sind noch mit der Meldesammelstelle abzustimmen.</p>
       </section>
     </div>
-  </div>
-</dialog>
+  </div></div>
+</div></div></dialog>
 
 <footer class="no-print">
   Läuft vollständig offline im Browser; alle Daten bleiben auf diesem Gerät (<span id="st-backend">?</span>).

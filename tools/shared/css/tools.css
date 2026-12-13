@@ -1,6 +1,6 @@
-/* Shared base for the tool pages (all five tools): colour tokens,
-   color-scheme, the common header, the help dialog and a few rules every
-   page needs. Each tool's own
+/* Shared base for the tool pages and the rendered manuals: colour
+   tokens, color-scheme and a few rules the pages need; the common header
+   and the dialog frame are Bootstrap (bootstrap-theme.css). Each tool's own
    style.css builds on it.
 
    The shared theme.js always sets <html data-theme="light|dark"> (also for
@@ -96,37 +96,8 @@
 #col-order button + button{ border-left:1px solid var(--line); }
 #col-order button[aria-pressed="true"]{ background:var(--accent-soft); color:var(--accent-text); }
 
-/* ---------- the help dialog (js/helpdialog.js) ---------- */
-.help-dlg{ background:var(--bg); color:var(--text); border:1px solid var(--line-strong); border-radius:8px; padding:0; box-shadow:0 10px 40px rgba(0,0,0,.35); width:min(860px, calc(100vw - 2em)); max-width:none; max-height:calc(100vh - 2em); }
-.help-dlg::backdrop{ background:rgba(0,0,0,.35); }
-.help-dlg[open]{ display:flex; flex-direction:column; }
-.help-head{ display:flex; flex-wrap:wrap; align-items:center; gap:.5em 1em; padding:.7em 1em; border-bottom:1px solid var(--line); }
-.help-head h2{ margin:0; font-size:18px; flex:1; }
-.help-head a{ color:var(--accent-text); font-size:14.5px; }
-.help-body{ display:grid; grid-template-columns:11em minmax(0, 1fr); min-height:0; overflow:hidden; flex:1; }
-.help-nav{ border-right:1px solid var(--line); padding:.6em; display:flex; flex-direction:column; gap:.1em; overflow:auto; }
-.help-nav a{ color:var(--text); text-decoration:none; padding:.25em .5em; border-radius:4px; font-size:14.5px; }
-.help-nav a:hover, .help-nav a:focus-visible{ background:var(--accent-soft); color:var(--accent-text); }
-.help-content{ overflow:auto; padding:.2em 1.2em 1em; font-size:15px; line-height:1.45; }
-.help-content h3{ font-size:16px; margin:1em 0 .4em; }
-.help-content p{ margin:.4em 0; }
-dl.kb{ display:grid; grid-template-columns:max-content minmax(0, 1fr); gap:.4em 1em; margin:.3em 0; }
-dl.kb dt{ font-weight:600; }
-dl.kb dd{ margin:0; color:var(--text-dim); }
-.help-foot{ margin:0; padding:.4em 1em; border-top:1px solid var(--line); font-size:12.5px; color:var(--text-dim); }
-.help-foot a{ color:var(--accent-text); }
-.help-content kbd{ font:12.5px var(--font-mono); border:1px solid var(--line-strong); border-bottom-width:2px; border-radius:3px; padding:0 .3em; white-space:nowrap; }
-@media (max-width: 640px){
-  .help-body{ grid-template-columns:1fr; overflow:auto; }
-  .help-nav{ flex-direction:row; flex-wrap:wrap; border-right:none; border-bottom:1px solid var(--line); }
-  .help-content{ overflow:visible; }
-  dl.kb{ grid-template-columns:1fr; }
-  dl.kb dd{ margin-bottom:.4em; }
-}
-
-/* ---------- the callsign lists dialog (js/callsignlists.js) ---------- */
-.cl-dlg{ width:min(1100px, calc(100vw - 2em)); }
-.cl-body{ padding:.6em 1em 1em; overflow:auto; }
+/* ---------- the callsign and place lists dialogs (js/callsignlists.js,
+   js/placelists.js): their content; the frame is Bootstrap's modal ---------- */
 .cl-shared{ margin:0 0 .8em; padding:.5em .7em; border:1px solid var(--accent); border-radius:6px; background:var(--accent-soft); color:var(--text); }
 .cl-wrap{ overflow-x:auto; margin:0 0 .8em; }
 .cl-table{ width:100%; border-collapse:collapse; font-size:14.5px; }

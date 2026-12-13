@@ -72,8 +72,8 @@ export function createPlaceLists({ service } = {}) {
   }
 
   function build() {
-    ui.title = el('h2', { id: 'pl-title' }, 'Ortslisten');
-    ui.close = el('button', { type: 'button', class: 'cl-close' }, 'Schließen');
+    ui.title = el('h2', { id: 'pl-title', class: 'modal-title fs-5 me-auto' }, 'Ortslisten');
+    ui.close = el('button', { type: 'button', class: 'btn cl-close' }, 'Schließen');
     ui.shared = el('p', { class: 'cl-shared' });
     ui.empty = el('p', { class: 'hint' });
     ui.head = el('tr', {});
@@ -111,12 +111,13 @@ export function createPlaceLists({ service } = {}) {
     ui.sSearch.addEventListener('keydown', ev => {
       if (ev.key === 'Escape' && ui.sSearch.value) { ev.stopPropagation(); ev.preventDefault(); ui.sSearch.value = ''; renderSearch(); }
     });
-    dlg = el('dialog', { id: 'place-lists-dlg', class: 'help-dlg cl-dlg', 'aria-labelledby': 'pl-title' },
-      el('div', { class: 'help-head' }, ui.title, ui.close),
-      el('div', { class: 'cl-body' }, ui.shared, ui.empty, ui.list,
+    dlg = el('dialog', { id: 'place-lists-dlg', class: 'modal cl-dlg', 'aria-labelledby': 'pl-title' },
+      el('div', { class: 'modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-md-down' }, el('div', { class: 'modal-content' },
+      el('div', { class: 'modal-header flex-wrap gap-2' }, ui.title, ui.close),
+      el('div', { class: 'modal-body cl-body' }, ui.shared, ui.empty, ui.list,
         el('div', { class: 'toolbar' }, ui.add), ui.file, ui.msg, ui.hint,
         el('section', { class: 'cl-test', 'aria-labelledby': 'pl-test-title' }, ui.sTitle,
-          el('div', { class: 'field' }, ui.sLabel, ui.sSearch), ui.sCount, el('div', { class: 'table-wrap cl-wrap' }, ui.sTable))));
+          el('div', { class: 'field' }, ui.sLabel, ui.sSearch), ui.sCount, el('div', { class: 'table-wrap cl-wrap' }, ui.sTable))))));
     dlg.addEventListener('close', () => { if (opener && opener.isConnected) opener.focus(); opener = null; });
     document.body.append(dlg);
   }

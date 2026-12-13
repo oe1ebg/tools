@@ -181,82 +181,82 @@
 
 <!-- Help: "? Help" in the header or ? outside table cells and fields
      (shared ../shared/js/helpdialog.js). Esc or "Close" closes it. -->
-<dialog id="help-dlg" class="help-dlg" aria-labelledby="help-title">
-  <div class="help-head">
-    <h2 id="help-title" data-de="Hilfe">Help</h2>
+<dialog id="help-dlg" class="modal help-dlg" aria-labelledby="help-title"><div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down"><div class="modal-content">
+  <div class="modal-header flex-wrap column-gap-3 row-gap-2">
+    <h2 id="help-title" class="modal-title fs-5 me-auto" data-de="Hilfe">Help</h2>
     <a href="https://github.com/oe1ebg/tools/tree/main/tools/adif#readme" target="_blank" rel="noopener" data-de="Mehr im README (online, Englisch)">More in the README (online)</a>
-    <button type="button" id="help-close" class="primary" data-de="Schließen (Esc)">Close (Esc)</button>
+    <button type="button" id="help-close" class="btn btn-primary" data-de="Schließen (Esc)">Close (Esc)</button>
   </div>
-  <div class="help-body">
-    <nav class="help-nav" aria-label="help sections" data-de-aria-label="Abschnitte der Hilfe">
-      <a href="#h-load" data-de="Laden">Loading</a><a href="#h-edit" data-de="Bearbeiten">Editing</a><a href="#h-check" data-de="Prüfung">Checks</a><a href="#h-find" data-de="Suche und Filter">Search &amp; filter</a><a href="#h-export" data-de="Export">Export</a>
+  <div class="modal-body help-body"><div class="row">
+    <nav class="help-nav col-lg-3 nav flex-lg-column align-self-start sticky-lg-top" aria-label="help sections" data-de-aria-label="Abschnitte der Hilfe">
+      <a class="nav-link px-2 py-1" href="#h-load" data-de="Laden">Loading</a><a class="nav-link px-2 py-1" href="#h-edit" data-de="Bearbeiten">Editing</a><a class="nav-link px-2 py-1" href="#h-check" data-de="Prüfung">Checks</a><a class="nav-link px-2 py-1" href="#h-find" data-de="Suche und Filter">Search &amp; filter</a><a class="nav-link px-2 py-1" href="#h-export" data-de="Export">Export</a>
     </nav>
-    <div class="help-content" data-lang-only="en" lang="en">
+    <div class="help-content col-lg-9" data-lang-only="en" lang="en">
       <section id="h-load" aria-labelledby="h-load-t">
-        <h3 id="h-load-t">Loading</h3>
+        <h3 class="fs-6 mt-3" id="h-load-t">Loading</h3>
         <p>Drag .adi or .adx files onto the page, or use "add file(s)…". Files are added to the current log; "new" starts an empty one, "clear…" removes the whole log from the editor. Nothing leaves the browser.</p>
         <p>"single file ↓" saves the whole editor as one HTML file that works without a server and without internet.</p>
       </section>
       <section id="h-edit" aria-labelledby="h-edit-t">
-        <h3 id="h-edit-t">Editing</h3>
-        <dl class="kb">
-          <dt><kbd>Enter</kbd></dt><dd>take the value and go one row down</dd>
-          <dt><kbd>Esc</kbd></dt><dd>restore the value from before the edit (in a list of suggestions: close the list first)</dd>
-          <dt><kbd>Tab</kbd></dt><dd>next field; at the end of a row, the next row</dd>
-          <dt><kbd>↓</kbd> <kbd>↑</kbd></dt><dd>in CONTEST_ID and SUBMODE: go through the suggestions, <kbd>Enter</kbd> takes one</dd>
-          <dt><kbd>Alt</kbd>+<kbd>↓</kbd></dt><dd>in a date field: open the calendar</dd>
-          <dt><kbd>?</kbd></dt><dd>this help (outside table cells and fields)</dd>
+        <h3 class="fs-6 mt-3" id="h-edit-t">Editing</h3>
+        <dl class="row">
+          <dt class="col-sm-4"><kbd>Enter</kbd></dt><dd class="col-sm-8">take the value and go one row down</dd>
+          <dt class="col-sm-4"><kbd>Esc</kbd></dt><dd class="col-sm-8">restore the value from before the edit (in a list of suggestions: close the list first)</dd>
+          <dt class="col-sm-4"><kbd>Tab</kbd></dt><dd class="col-sm-8">next field; at the end of a row, the next row</dd>
+          <dt class="col-sm-4"><kbd>↓</kbd> <kbd>↑</kbd></dt><dd class="col-sm-8">in CONTEST_ID and SUBMODE: go through the suggestions, <kbd>Enter</kbd> takes one</dd>
+          <dt class="col-sm-4"><kbd>Alt</kbd>+<kbd>↓</kbd></dt><dd class="col-sm-8">in a date field: open the calendar</dd>
+          <dt class="col-sm-4"><kbd>?</kbd></dt><dd class="col-sm-8">this help (outside table cells and fields)</dd>
         </dl>
         <p>The table shows the core fields (CALL, date, time, band, mode …) first; "file order" in the toolbar shows the file's order. Exports always keep the file's order.</p>
         <p>Fields with a fixed list in ADIF (BAND, MODE, DXCC, QSL status …) are drop-downs; the empty choice removes the field. A value is never changed by showing it. Dates are shown as YYYY-MM-DD, times as HH:MM or HH:MM:SS (UTC); the file keeps the ADIF format. Edits that were not exported make the browser ask before the tab closes.</p>
       </section>
       <section id="h-check" aria-labelledby="h-check-t">
-        <h3 id="h-check-t">Checks</h3>
+        <h3 class="fs-6 mt-3" id="h-check-t">Checks</h3>
         <p>Every QSO is checked against ADIF 3.1.8. The issues button lists errors, warnings and notes; "row N" goes to the QSO. After a change of language the messages of a check already made stay as they are; the next check (after an edit, or when the file is loaded again) is in the new language.</p>
       </section>
       <section id="h-find" aria-labelledby="h-find-t">
-        <h3 id="h-find-t">Search &amp; filter</h3>
+        <h3 class="fs-6 mt-3" id="h-find-t">Search &amp; filter</h3>
         <p>The filter bar narrows the table only: text, validation status, field conditions, source file and a QSO_DATE range. Every export still writes the whole log.</p>
       </section>
       <section id="h-export" aria-labelledby="h-export-t">
-        <h3 id="h-export-t">Export</h3>
+        <h3 class="fs-6 mt-3" id="h-export-t">Export</h3>
         <p>"export .adi" and "export .adx" write a fresh ADIF file; CSV and the SOTA CSV are under the other exports. The file name is the field next to the buttons.</p>
       </section>
     </div>
-    <div class="help-content" data-lang-only="de" lang="de" hidden>
+    <div class="help-content col-lg-9" data-lang-only="de" lang="de" hidden>
       <section id="h-load-de" aria-labelledby="h-load-de-t">
-        <h3 id="h-load-de-t">Laden</h3>
+        <h3 class="fs-6 mt-3" id="h-load-de-t">Laden</h3>
         <p>.adi- oder .adx-Dateien auf die Seite ziehen oder „Datei(en) hinzufügen…“ verwenden. Dateien kommen zum aktuellen Log dazu; „neu“ beginnt ein leeres Log, „leeren…“ entfernt das ganze Log aus dem Editor. Nichts verlässt den Browser.</p>
         <p>„eine Datei ↓“ speichert den ganzen Editor als eine HTML-Datei, die ohne Server und ohne Internet funktioniert.</p>
       </section>
       <section id="h-edit-de" aria-labelledby="h-edit-de-t">
-        <h3 id="h-edit-de-t">Bearbeiten</h3>
-        <dl class="kb">
-          <dt><kbd>Enter</kbd></dt><dd>Wert übernehmen und eine Zeile nach unten</dd>
-          <dt><kbd>Esc</kbd></dt><dd>den Wert von vor der Änderung zurückholen (in einer Vorschlagsliste: zuerst die Liste schließen)</dd>
-          <dt><kbd>Tab</kbd></dt><dd>nächstes Feld; am Ende einer Zeile die nächste Zeile</dd>
-          <dt><kbd>↓</kbd> <kbd>↑</kbd></dt><dd>in CONTEST_ID und SUBMODE: durch die Vorschläge gehen, <kbd>Enter</kbd> übernimmt einen</dd>
-          <dt><kbd>Alt</kbd>+<kbd>↓</kbd></dt><dd>in einem Datumsfeld: den Kalender öffnen</dd>
-          <dt><kbd>?</kbd></dt><dd>diese Hilfe (außerhalb von Zellen und Feldern)</dd>
+        <h3 class="fs-6 mt-3" id="h-edit-de-t">Bearbeiten</h3>
+        <dl class="row">
+          <dt class="col-sm-4"><kbd>Enter</kbd></dt><dd class="col-sm-8">Wert übernehmen und eine Zeile nach unten</dd>
+          <dt class="col-sm-4"><kbd>Esc</kbd></dt><dd class="col-sm-8">den Wert von vor der Änderung zurückholen (in einer Vorschlagsliste: zuerst die Liste schließen)</dd>
+          <dt class="col-sm-4"><kbd>Tab</kbd></dt><dd class="col-sm-8">nächstes Feld; am Ende einer Zeile die nächste Zeile</dd>
+          <dt class="col-sm-4"><kbd>↓</kbd> <kbd>↑</kbd></dt><dd class="col-sm-8">in CONTEST_ID und SUBMODE: durch die Vorschläge gehen, <kbd>Enter</kbd> übernimmt einen</dd>
+          <dt class="col-sm-4"><kbd>Alt</kbd>+<kbd>↓</kbd></dt><dd class="col-sm-8">in einem Datumsfeld: den Kalender öffnen</dd>
+          <dt class="col-sm-4"><kbd>?</kbd></dt><dd class="col-sm-8">diese Hilfe (außerhalb von Zellen und Feldern)</dd>
         </dl>
         <p>Die Tabelle zeigt die Kernfelder (CALL, Datum, Zeit, Band, Mode …) zuerst; „wie in der Datei“ in der Werkzeugleiste zeigt die Reihenfolge der Datei. Exporte behalten immer die Reihenfolge der Datei.</p>
         <p>Felder mit fester Liste in ADIF (BAND, MODE, DXCC, QSL-Status …) sind Auswahllisten; die leere Wahl entfernt das Feld. Ein Wert ändert sich nie nur durch das Anzeigen. Daten erscheinen als JJJJ-MM-TT, Zeiten als HH:MM oder HH:MM:SS (UTC); die Datei behält das ADIF-Format. Bei Änderungen, die noch nicht exportiert sind, fragt der Browser vor dem Schließen des Tabs nach.</p>
       </section>
       <section id="h-check-de" aria-labelledby="h-check-de-t">
-        <h3 id="h-check-de-t">Prüfung</h3>
+        <h3 class="fs-6 mt-3" id="h-check-de-t">Prüfung</h3>
         <p>Jedes QSO wird gegen ADIF 3.1.8 geprüft. Der Knopf „Befunde zeigen“ listet Fehler, Warnungen und Hinweise; „Zeile N“ springt zum QSO. Nach einem Wechsel der Sprache bleiben die Meldungen einer schon erfolgten Prüfung, wie sie sind; die nächste Prüfung (nach einer Änderung oder beim erneuten Laden) ist in der neuen Sprache.</p>
       </section>
       <section id="h-find-de" aria-labelledby="h-find-de-t">
-        <h3 id="h-find-de-t">Suche und Filter</h3>
+        <h3 class="fs-6 mt-3" id="h-find-de-t">Suche und Filter</h3>
         <p>Die Filterleiste schränkt nur die Tabelle ein: Text, Prüfstatus, Feldbedingungen, Quelldatei und ein Bereich von QSO_DATE. Jeder Export schreibt trotzdem das ganze Log.</p>
       </section>
       <section id="h-export-de" aria-labelledby="h-export-de-t">
-        <h3 id="h-export-de-t">Export</h3>
+        <h3 class="fs-6 mt-3" id="h-export-de-t">Export</h3>
         <p>„.adi exportieren“ und „.adx exportieren“ schreiben eine neue ADIF-Datei; CSV und das SOTA-CSV stehen bei den anderen Exporten. Der Dateiname ist das Feld neben den Knöpfen.</p>
       </section>
     </div>
-  </div>
-</dialog>
+  </div></div>
+</div></div></dialog>
 
 <!-- Confirmation for "new" and "clear…" (js/app.js, askConfirm). -->
 <dialog id="confirm-dlg" aria-labelledby="confirm-title" aria-describedby="confirm-msg">

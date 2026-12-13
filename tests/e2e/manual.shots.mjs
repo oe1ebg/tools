@@ -188,7 +188,7 @@ test('Notfunk-Meldebuch', async ({ page }) => {
   await page.locator('#m-from').focus();
   await page.keyboard.press('F1');
   await expect(page.locator('#help-dlg')).toBeVisible();
-  await shot(page.locator('#help-dlg'), 'notfunk-hilfe');
+  await shot(page.locator('#help-dlg .modal-content'), 'notfunk-hilfe');
   await page.keyboard.press('Escape');
 });
 
@@ -249,7 +249,7 @@ test('Bestätigungsverkehr', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Hilfe' }).click();
   await expect(page.locator('#help-dlg')).toBeVisible();
-  await shot(page.locator('#help-dlg'), 'confirm-hilfe');
+  await shot(page.locator('#help-dlg .modal-content'), 'confirm-hilfe');
   await page.keyboard.press('Escape');
 
   await page.locator('#btn-export-menu').click();
