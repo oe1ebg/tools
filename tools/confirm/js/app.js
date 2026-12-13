@@ -927,7 +927,7 @@ function buildEntryFields() {
       control = el('input', {
         name: `f_${f.key}`, size: f.type === 'rst' ? 3 : f.size || 12,
         inputmode: f.type === 'rst' ? 'numeric' : f.inputmode, spellcheck: 'false',
-        class: f.type === 'location' ? 'loc-input' : null, autocomplete: 'off', enterkeyhint: 'next',
+        class: f.type === 'location' ? 'loc-input form-control' : 'form-control', autocomplete: 'off', enterkeyhint: 'next',
       });
     }
     // Radio groups get a <div>, not a <label>: nested labels would make a
@@ -1948,9 +1948,9 @@ function buildLogRow(e, { tpl, columns, n, cols }) {
     const what = isComment(e) ? `Kommentar ${time}` : `Nr. ${e.seq} ${e.call}`;
     const actions = [
       // the name starts with the visible "Bearbeiten" (WCAG 2.5.3), the rest is for screen readers
-      el('button', { type: 'button', disabled: state.readOnly, onclick: () => startEdit(e.id) }, 'Bearbeiten', el('span', { class: 'sr-only' }, ` – ${what}`)),
+      el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', disabled: state.readOnly, onclick: () => startEdit(e.id) }, 'Bearbeiten', el('span', { class: 'sr-only' }, ` – ${what}`)),
       ' ',
-      el('button', { type: 'button', class: 'danger', disabled: state.readOnly, 'aria-label': `${what} löschen`, title: 'Löschen',
+      el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary danger', disabled: state.readOnly, 'aria-label': `${what} löschen`, title: 'Löschen',
         onclick: () => setDeleted(e.id, true) }, '✕'),
     ];
     if (isComment(e)) {

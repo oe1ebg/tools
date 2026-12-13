@@ -49,3 +49,71 @@ a, a:hover{ color:var(--accent-text); }
 kbd{ color:inherit; background-color:transparent; }
 h1, h2, h3, h4, h5, h6{ font-weight:600; }
 hr{ color:var(--line); opacity:1; }
+
+/* ---------- components: the OE1EBG look of Bootstrap's classes ----------
+   Sizes as in forms.css (controls 15px, compact ones 13.5–14px, nothing
+   under 12px); touch sizes (44px) come from forms.css. One focus ring for
+   every control: a 2px --accent outline. Bootstrap's own ring is a
+   box-shadow from an rgb copy of its blue, which forced colours remove. */
+
+/* Buttons. After forms.css: .btn re-applies Bootstrap's variables over
+   forms.css's `button, .btn`; button.primary (forms.css) looks the same as
+   .btn-primary. */
+.btn{
+  --bs-btn-padding-x:.9em; --bs-btn-padding-y:.4em;
+  --bs-btn-font-size:15px; --bs-btn-line-height:1.4; --bs-btn-border-radius:5px;
+  --bs-btn-color:var(--text); --bs-btn-bg:var(--bg-raised); --bs-btn-border-color:var(--line-strong);
+  --bs-btn-hover-color:var(--accent-text); --bs-btn-hover-bg:var(--bs-btn-bg); --bs-btn-hover-border-color:var(--accent);
+  --bs-btn-active-color:var(--bs-btn-hover-color); --bs-btn-active-bg:var(--bs-btn-hover-bg); --bs-btn-active-border-color:var(--bs-btn-hover-border-color);
+  --bs-btn-disabled-color:var(--bs-btn-color); --bs-btn-disabled-bg:var(--bs-btn-bg); --bs-btn-disabled-border-color:var(--bs-btn-border-color);
+  --bs-btn-disabled-opacity:.45;
+  padding:var(--bs-btn-padding-y) var(--bs-btn-padding-x);
+  font-size:var(--bs-btn-font-size); line-height:var(--bs-btn-line-height);
+  color:var(--bs-btn-color); background-color:var(--bs-btn-bg);
+  border-color:var(--bs-btn-border-color); border-radius:var(--bs-btn-border-radius);
+}
+/* the one primary action of a view */
+.btn-primary{
+  --bs-btn-color:var(--accent-contrast); --bs-btn-bg:var(--accent); --bs-btn-border-color:var(--accent);
+  --bs-btn-hover-color:var(--accent-contrast); --bs-btn-hover-border-color:var(--accent);
+  font-weight:600;
+}
+/* secondary actions: quieter, no fill */
+.btn-outline-secondary{ --bs-btn-bg:transparent; }
+/* compact: row actions, the switch of a form */
+.btn-sm, .btn-group-sm > .btn{ --bs-btn-padding-x:.6em; --bs-btn-padding-y:.15em; --bs-btn-font-size:13.5px; --bs-btn-border-radius:4px; }
+:root .btn:focus-visible, :root .btn:active:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; box-shadow:none; }
+
+/* Segmented switch: <div class="btn-group" role="group"> of
+   <button class="btn" aria-pressed>. The pressed one is filled and bold
+   (not colour alone, WCAG 1.4.1). */
+.btn-group > .btn[aria-pressed="true"]{
+  --bs-btn-color:var(--accent-contrast); --bs-btn-bg:var(--accent); --bs-btn-border-color:var(--accent);
+  --bs-btn-hover-color:var(--accent-contrast); --bs-btn-hover-border-color:var(--accent);
+  font-weight:700;
+}
+/* (forms.css colours every hovered button with the accent text) */
+.btn-group > .btn[aria-pressed="true"]:hover:not(:disabled){ color:var(--bs-btn-hover-color); }
+.btn-group > .btn[aria-pressed="false"]{ --bs-btn-bg:transparent; --bs-btn-color:var(--text-dim); }
+@media (forced-colors: active){
+  .btn-group > .btn[aria-pressed="true"]{ forced-color-adjust:none; background-color:Highlight; border-color:Highlight; color:HighlightText; }
+}
+
+/* Fields: the size and colours come from forms.css; Bootstrap's focus
+   (a fixed light blue border and shadow) becomes the shared ring. */
+.form-control:focus{ border-color:var(--bs-border-color); box-shadow:none; outline:2px solid var(--accent); outline-offset:-1px; }
+
+/* Tables: no cell fill (row tints and flashes of the tools show), rows
+   divided by a hairline, a quiet header (small capitals, dim, one rule;
+   .sticky-head in tools.css keeps it opaque), tabular figures for times
+   and numbers. */
+.table{
+  --bs-table-color:var(--text); --bs-table-bg:transparent; --bs-table-accent-bg:transparent;
+  --bs-table-border-color:var(--line);
+  margin-bottom:0; font-variant-numeric:tabular-nums;
+}
+.table > :not(caption) > * > *{ padding:.35em .6em; }
+.table > thead th{
+  font-size:12.5px; font-weight:600; text-transform:uppercase; letter-spacing:.05em;
+  color:var(--text-dim); background:var(--bg); border-bottom:1px solid var(--line-strong); box-shadow:0 1px 0 var(--line-strong);
+}

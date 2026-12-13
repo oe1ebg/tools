@@ -24,6 +24,8 @@
   /* also used for hint text: >= 4.5:1 on --bg and --bg-raised */
   --accent-dim: #5563c0;
   --accent-soft: #4560f01a;
+  /* text on an --accent fill (primary buttons, pressed switches) */
+  --accent-contrast: #ffffff;
   --ok: #2e7d32;
   --ok-soft: #2e7d321a;
   /* warning text, also on --warn-soft: >= 4.5:1 */
