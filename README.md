@@ -14,8 +14,9 @@ including servers without internet access. Source code, issues and releases:
 | SOTA Alerts Map | `tools/sota-alerts/` | **yes** (SOTA API, map tiles) |
 | Wavelog import: your logbook's QSOs into the local callsign store | `tools/wavelog-import/` | **yes** (your Wavelog instance, only when you start an import) |
 
-Everything runs in the browser: plain HTML, CSS and ES modules, with no
-framework and no server-side code. All data stays on the device. Each tool's
+Everything runs in the browser: plain HTML, CSS and ES modules, with
+Bootstrap 5.3 for the user interface (vendored in the bundle, never loaded
+from the internet) and no server-side code. All data stays on the device. Each tool's
 `README.md` (and `AGENTS.md`) next to its code has the details.
 `tools/shared/` holds the code several tools use.
 

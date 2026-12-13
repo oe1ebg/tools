@@ -50,7 +50,7 @@ browser loads.
 | `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS: Bootstrap's variables from the tokens, reboot fixes, the shared look of `.btn`, `.btn-group`, `.form-control` and `.table` (pilot, #230) | confirm |
 | `data/` | build-time data, git-ignored (see below) | confirm, notfunk |
 | `vendor/leaflet/` | Leaflet 1.9.4, unmodified (BSD-2) | confirm, sota-alerts |
-| `vendor/bootstrap/` | Bootstrap 5.3.9, `dist/css/bootstrap.min.css` only, without its `sourceMappingURL` comment (MIT); no JS | confirm (pilot, #230) |
+| `vendor/bootstrap/` | Bootstrap 5.3.9 (MIT), pinned and unmodified except for the removed `sourceMappingURL` comment: `dist/css/bootstrap.min.css` today, `dist/js/bootstrap.bundle.min.js` when a tool first needs a JS component. The UI base of every tool ("Theme and CSS") | confirm (the others as they migrate) |
 
 ## Data (`data/`, generated)
 
@@ -508,7 +508,30 @@ service workers are missing on plain `http://` and `file://`.
   the tokens: one light set, one `[data-theme="dark"]` override (theme.js
   always sets the attribute). The single-file bundles inline these files
   through the tool's `…-VENDOR` block.
-  **Bootstrap pilot (#230, Confirm only):** Confirm loads the vendored
+  **Bootstrap first.** Bootstrap 5.3 is the UI framework of all tools.
+  Layout (grid, flex and spacing utilities), components (buttons, button
+  groups, forms, tables, navs, dropdowns, modals, offcanvas, alerts,
+  badges, toasts) and their look come from Bootstrap; we do not build our
+  own versions. Custom CSS/JS is allowed only for what Bootstrap lacks
+  (completion lists, Leaflet maps, ISO date/time fields, dense log tables
+  where Bootstrap's spacing does not fit, forced-colours fixes) and says
+  why in a comment. Our widget JS is replaced by Bootstrap's components
+  where one fits; the application logic stays.
+  **Offline, fully vendored:** every Bootstrap file a page uses lies in
+  `vendor/bootstrap/`, pinned, unmodified (minified, no source-map
+  comment) with its `LICENSE`, and is loaded by a relative URL in the
+  tool's `…-VENDOR` block, so the service worker precaches it and the
+  single-file bundles inline it. No CDN, no Bootstrap Icons or web font
+  from the internet; an icon set would also be vendored, with every
+  `url()` inlined. `tests/bootstrap.test.mjs` checks that every `url()` in
+  the vendored CSS is a `data:` URL and that no page names a remote
+  Bootstrap. The served CSP allows `img-src 'self' data:` for the
+  `data:` SVGs in Bootstrap's CSS (select arrow, check box, switch, close
+  button), so those classes may be used.
+  **Migration:** a tool switches as a whole, one PR per tool, and the PR
+  deletes the custom rules it replaces. Until then a tool keeps
+  `tools.css` + `forms.css`.
+  **State of the Confirm pilot (#230):** Confirm loads the vendored
   `vendor/bootstrap/bootstrap.min.css` first (after theme.js), then
   `tools.css` and `forms.css` over its reboot, then
   `css/bootstrap-theme.css`, then its `style.css`. The theme layer sets
@@ -520,14 +543,10 @@ service workers are missing on plain `http://` and `file://`.
   focus ring (a 2 px `--accent` outline, also in forced colours), control
   sizes, the type sizes of `forms.css` (whose touch rule keeps 44 px
   targets). Text on an `--accent` fill uses the token `--accent-contrast`. Bootstrap classes are added beside
-  the existing hook classes and IDs, never instead of them. Classes whose
-  Bootstrap rules paint a `data:` image (`form-select`, `form-check-input`,
-  `form-switch`, `btn-close`, validation states …) are not used: the served
-  CSP allows `img-src 'self'` only. `tests/bootstrap-pilot.test.mjs` checks
-  this and that no other tool loads Bootstrap; the other tools keep
-  `tools.css` + `forms.css` until their own migration is decided.
+  the existing hook classes and IDs, never instead of them.
 - **Content-Security-Policy:** `deploy/nginx.conf.example` and
-  `htaccess.example` allow scripts and styles of the bundle only, inline
+  `htaccess.example` allow scripts and styles of the bundle only (images
+  of the bundle and `data:`), inline
   scripts by sha256 (today the load-failure banner of confirm and notfunk)
   and 'unsafe-inline' only for the single-file bundles. Editing an inline
   script, adding one, or a new network host for the SOTA Alerts Map needs
