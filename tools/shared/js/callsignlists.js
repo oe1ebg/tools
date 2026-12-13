@@ -115,8 +115,8 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
     ui.msg = el('p', { class: 'cl-msg', role: 'status' });
     ui.file = el('input', { type: 'file', accept: '.txt,.csv,text/plain,text/csv', hidden: true });
     ui.add = el('button', { type: 'button', class: 'primary' });
-    ui.title = el('h2', { id: 'cl-title' });
-    ui.close = el('button', { type: 'button', class: 'cl-close' });
+    ui.title = el('h2', { id: 'cl-title', class: 'modal-title fs-5 me-auto' });
+    ui.close = el('button', { type: 'button', class: 'btn cl-close' });
     ui.shared = el('p', { class: 'cl-shared' });
     ui.hint = el('p', { class: 'hint' });
     ui.wavelog = el('a', { class: 'cl-online', href: '../wavelog-import/', target: '_blank', rel: 'noopener' });
@@ -154,12 +154,13 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
         await run(() => eraseCallsignSource(service.store(), id), tx(`List "${name}" erased for good.`, `Liste „${name}“ endgültig gelöscht.`), b);
       }
     });
-    dlg = el('dialog', { id: 'callsign-lists-dlg', class: 'help-dlg cl-dlg', 'aria-labelledby': 'cl-title' },
-      el('div', { class: 'help-head' }, ui.title, ui.close),
-      el('div', { class: 'cl-body' }, ui.shared,
+    dlg = el('dialog', { id: 'callsign-lists-dlg', class: 'modal cl-dlg', 'aria-labelledby': 'cl-title' },
+      el('div', { class: 'modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-md-down' }, el('div', { class: 'modal-content' },
+      el('div', { class: 'modal-header flex-wrap gap-2' }, ui.title, ui.close),
+      el('div', { class: 'modal-body cl-body' }, ui.shared,
         el('div', { class: 'cl-main-body' }, ui.empty, ui.list, el('div', { class: 'toolbar' }, ui.add, ui.wavelog), ui.file, ui.msg, ui.hint,
           el('section', { class: 'cl-test', 'aria-labelledby': 'cl-test-title' }, ui.sTitle, el('div', { class: 'field' }, ui.sLabel, ui.sSearch), ui.sCount, ui.sMerged, ui.eTitle, ui.sWrap)),
-        ui.view));
+        ui.view))));
     ui.mainBody = dlg.querySelector('.cl-main-body');
     ui.vBack.addEventListener('click', closeView);
     ui.sSearch.addEventListener('input', () => { clearTimeout(ui.sTimer); ui.sTimer = setTimeout(renderTest, 120); });

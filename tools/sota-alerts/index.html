@@ -130,59 +130,59 @@
 
 <!-- Help: "? Help" in the header or ? outside text fields (shared
      ../shared/js/helpdialog.js). Esc or "Close" closes it. -->
-<dialog id="help-dlg" class="help-dlg" aria-labelledby="help-title">
-  <div class="help-head">
-    <h2 id="help-title" data-de="Hilfe">Help</h2>
+<dialog id="help-dlg" class="modal help-dlg" aria-labelledby="help-title"><div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down"><div class="modal-content">
+  <div class="modal-header flex-wrap column-gap-3 row-gap-2">
+    <h2 id="help-title" class="modal-title fs-5 me-auto" data-de="Hilfe">Help</h2>
     <a href="https://github.com/oe1ebg/tools/tree/main/tools/sota-alerts#readme" target="_blank" rel="noopener" data-de="Mehr im README (online, Englisch)">More in the README (online)</a>
-    <button type="button" id="help-close" class="primary" data-de="Schließen (Esc)">Close (Esc)</button>
+    <button type="button" id="help-close" class="btn btn-primary" data-de="Schließen (Esc)">Close (Esc)</button>
   </div>
-  <div class="help-body">
-    <nav class="help-nav" aria-label="help sections" data-de-aria-label="Abschnitte der Hilfe">
-      <a href="#h-map" data-de="Karte und Alerts">Map and alerts</a><a href="#h-compare" data-de="Gipfel vergleichen">Comparing summits</a><a href="#h-share" data-de="Teilen">Sharing</a><a href="#h-data" data-de="Daten und Datenschutz">Data and privacy</a>
+  <div class="modal-body help-body"><div class="row">
+    <nav class="help-nav col-lg-3 nav flex-lg-column align-self-start sticky-lg-top" aria-label="help sections" data-de-aria-label="Abschnitte der Hilfe">
+      <a class="nav-link px-2 py-1" href="#h-map" data-de="Karte und Alerts">Map and alerts</a><a class="nav-link px-2 py-1" href="#h-compare" data-de="Gipfel vergleichen">Comparing summits</a><a class="nav-link px-2 py-1" href="#h-share" data-de="Teilen">Sharing</a><a class="nav-link px-2 py-1" href="#h-data" data-de="Daten und Datenschutz">Data and privacy</a>
     </nav>
-    <div class="help-content" data-lang-only="en" lang="en">
+    <div class="help-content col-lg-9" data-lang-only="en" lang="en">
       <section id="h-map" aria-labelledby="h-map-t">
-        <h3 id="h-map-t">Map and alerts</h3>
+        <h3 class="fs-6 mt-3" id="h-map-t">Map and alerts</h3>
         <p>The map shows the alerts that SOTA's feed currently lists, within the date range in the filters ("today" sets both dates to the current UTC date). Alerts of your own callsigns ("my callsign(s)" in the filters) are green. Times are in UTC or your local time zone (switch in the header).</p>
         <p>Hovering a summit opens its card; a click keeps it open. On a phone, "filters ▾" opens the filters and the list.</p>
       </section>
       <section id="h-compare" aria-labelledby="h-compare-t">
-        <h3 id="h-compare-t">Comparing summits</h3>
+        <h3 class="fs-6 mt-3" id="h-compare-t">Comparing summits</h3>
         <p>"set as reference" in a summit's card (or a click on a list row) picks a reference summit (yellow). Any other summit's card then shows the distance and height difference, and a dashed line connects the two. Pinned summits (pink) stay on the map and in the list.</p>
       </section>
       <section id="h-share" aria-labelledby="h-share-t">
-        <h3 id="h-share-t">Sharing</h3>
+        <h3 class="fs-6 mt-3" id="h-share-t">Sharing</h3>
         <p>"share" copies a link with the date range, band and mode filters, the reference and the pinned summits. Whoever opens it sees the same summits; their own callsigns, theme and time display stay as they are, and their own pins are kept.</p>
       </section>
       <section id="h-data" aria-labelledby="h-data-t">
-        <h3 id="h-data-t">Data and privacy</h3>
+        <h3 class="fs-6 mt-3" id="h-data-t">Data and privacy</h3>
         <p>This map needs the internet: alerts come from SOTA's public API, map tiles from the map server. It is unofficial and not affiliated with the SOTA Association. Summit positions come from a list shipped with the page, so a summit is looked up live only when it is missing there. Your filters and last view stay in this browser. After a change of language, notes already shown stay as they are; new ones come in the new language.</p>
       </section>
     </div>
-    <div class="help-content" data-lang-only="de" lang="de" hidden>
+    <div class="help-content col-lg-9" data-lang-only="de" lang="de" hidden>
       <section id="h-map-de" aria-labelledby="h-map-de-t">
-        <h3 id="h-map-de-t">Karte und Alerts</h3>
+        <h3 class="fs-6 mt-3" id="h-map-de-t">Karte und Alerts</h3>
         <p>Die Karte zeigt die Alerts, die der Feed von SOTA gerade führt, im Zeitraum aus den Filtern („heute“ setzt beide Daten auf das aktuelle UTC-Datum). Alerts der eigenen Rufzeichen („eigene Rufzeichen“ in den Filtern) sind grün. Zeiten in UTC oder in der eigenen Zeitzone (Schalter in der Kopfzeile).</p>
         <p>Mit der Maus über einem Gipfel öffnet sich seine Karte; ein Klick hält sie offen. Am Handy öffnet „Filter ▾“ die Filter und die Liste.</p>
       </section>
       <section id="h-compare-de" aria-labelledby="h-compare-de-t">
-        <h3 id="h-compare-de-t">Gipfel vergleichen</h3>
+        <h3 class="fs-6 mt-3" id="h-compare-de-t">Gipfel vergleichen</h3>
         <p>„als Bezug setzen“ in der Karte eines Gipfels (oder ein Klick auf eine Zeile der Liste) wählt einen Bezugsgipfel (gelb). Die Karte jedes anderen Gipfels zeigt dann Entfernung und Höhenunterschied, eine gestrichelte Linie verbindet die beiden. Angeheftete Gipfel (rosa) bleiben auf der Karte und in der Liste.</p>
       </section>
       <section id="h-share-de" aria-labelledby="h-share-de-t">
-        <h3 id="h-share-de-t">Teilen</h3>
+        <h3 class="fs-6 mt-3" id="h-share-de-t">Teilen</h3>
         <p>„teilen“ kopiert einen Link mit Zeitraum, Band- und Mode-Filter, Bezug und angehefteten Gipfeln. Wer ihn öffnet, sieht dieselben Gipfel; eigene Rufzeichen, Farbschema und Zeitanzeige bleiben, wie sie sind, und eigene Pins bleiben erhalten.</p>
       </section>
       <section id="h-data-de" aria-labelledby="h-data-de-t">
-        <h3 id="h-data-de-t">Daten und Datenschutz</h3>
+        <h3 class="fs-6 mt-3" id="h-data-de-t">Daten und Datenschutz</h3>
         <p>Diese Karte braucht das Internet: Die Alerts kommen von der öffentlichen API von SOTA, die Kartenkacheln vom Kartenserver. Sie ist inoffiziell und nicht mit der SOTA Association verbunden. Gipfelpositionen stammen aus einer Liste, die mit der Seite kommt; nur ein dort fehlender Gipfel wird live nachgeschlagen. Filter und letzter Ausschnitt bleiben in diesem Browser. Nach einem Wechsel der Sprache bleiben schon angezeigte Hinweise, wie sie sind; neue erscheinen in der neuen Sprache.</p>
       </section>
     </div>
-  </div>
+  </div></div>
   <!-- Release (a build of a version tag) and commit, from build-info.js
        (js/app.js, showBuild()). -->
-  <p id="build-line" class="help-foot"></p>
-</dialog>
+  <p id="build-line" class="modal-footer justify-content-start mb-0 small text-body-secondary"></p>
+</div></div></dialog>
 
 <script src="../shared/vendor/leaflet/leaflet.js"></script>
 <!-- build-info.js (written by scripts/build_site.py): release and commit

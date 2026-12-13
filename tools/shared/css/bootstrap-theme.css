@@ -63,7 +63,9 @@
 :root{ scroll-behavior:auto; }
 /* Bootstrap's link and kbd colours come from rgb copies of its palette. */
 a, a:hover{ color:var(--accent-text); }
-kbd{ color:inherit; background-color:transparent; }
+/* A key as a key cap in the text colour (Bootstrap's kbd is inverted:
+   body background on body colour), readable in both themes. */
+kbd{ color:inherit; background-color:transparent; font:12.5px var(--font-mono); border:1px solid var(--line-strong); border-bottom-width:2px; border-radius:3px; padding:0 .3em; white-space:nowrap; }
 h1, h2, h3, h4, h5, h6{ font-weight:600; }
 hr{ color:var(--line); opacity:1; }
 
@@ -95,6 +97,8 @@ hr{ color:var(--line); opacity:1; }
   --bs-btn-hover-color:var(--accent-contrast); --bs-btn-hover-border-color:var(--accent);
   font-weight:600;
 }
+/* (forms.css colours every hovered button with the accent text) */
+.btn-primary:hover:not(:disabled){ color:var(--bs-btn-hover-color); }
 /* secondary actions: quieter, no fill */
 .btn-outline-secondary{ --bs-btn-bg:transparent; }
 /* compact: row actions (two must fit beside a callsign on a 360 px phone
@@ -116,6 +120,26 @@ hr{ color:var(--line); opacity:1; }
 @media (forced-colors: active){
   .btn-group > .btn[aria-pressed="true"]{ forced-color-adjust:none; background-color:Highlight; border-color:Highlight; color:HighlightText; }
 }
+
+/* Links of a .nav (the help's sections): the shared focus ring, not
+   Bootstrap's box-shadow, which forced colours remove. */
+:root .nav-link:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; box-shadow:none; }
+
+/* Dialogs: a native <dialog class="modal"> with Bootstrap's modal markup
+   inside (.modal-dialog › .modal-content › .modal-header, .modal-body,
+   .modal-footer), opened by showModal(); helpdialog.js says why not
+   Bootstrap's Modal JS. Bootstrap's .modal is display:none until its JS
+   shows it: here [open] does. The dialog is the full-screen positioning
+   layer (Bootstrap's .modal), so the browser's dialog box is reset. That
+   layer also carries Bootstrap's backdrop look (black at .5): ::backdrop
+   does not inherit custom properties before Chrome 122 / Safari 17.4. */
+dialog.modal{
+  max-width:none; max-height:none; margin:0; padding:0; border:0; color:inherit;
+  background-color:rgba(var(--bs-black-rgb), .5);
+  --bs-modal-header-border-color:var(--line); --bs-modal-footer-border-color:var(--line);
+}
+dialog.modal[open]{ display:block; }
+dialog.modal::backdrop{ background:transparent; }
 
 /* Fields: the size and colours come from forms.css; Bootstrap's focus
    (a fixed light blue border and shadow) becomes the shared ring. */
@@ -145,6 +169,8 @@ hr{ color:var(--line); opacity:1; }
   --bs-badge-font-size:12.5px; --bs-badge-font-weight:400; --bs-badge-color:var(--text-dim);
   color:var(--bs-badge-color); line-height:1.4; border:1px solid var(--line);
 }
+/* a chip that is a button: a target of at least 24 px (WCAG 2.5.8) */
+button.badge.chip{ min-height:24px; }
 .badge.chip.ok{ --bs-badge-color:var(--ok); border-color:currentColor; }
 .badge.chip.warn{ --bs-badge-color:var(--warn); border-color:currentColor; }
 .badge.chip.err{ --bs-badge-color:var(--err); border-color:currentColor; }

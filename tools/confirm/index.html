@@ -277,40 +277,40 @@
 
 <!-- Help: "? Hilfe" in the header or ? outside text fields (shared
      js/helpdialog.js). Esc or "Schließen" closes it; the focus goes back. -->
-<dialog id="help-dlg" class="help-dlg" aria-labelledby="help-title">
-  <div class="help-head">
-    <h2 id="help-title">Hilfe</h2>
+<dialog id="help-dlg" class="modal help-dlg" aria-labelledby="help-title"><div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down"><div class="modal-content">
+  <div class="modal-header flex-wrap column-gap-3 row-gap-2">
+    <h2 id="help-title" class="modal-title fs-5 me-auto">Hilfe</h2>
     <a id="help-manual" href="../confirm-anleitung/" target="_blank" rel="noopener">Ausführliche Anleitung mit Bildern (online)</a>
-    <button type="button" id="help-close" class="primary">Schließen (Esc)</button>
+    <button type="button" id="help-close" class="btn btn-primary">Schließen (Esc)</button>
   </div>
-  <div class="help-body">
-    <nav class="help-nav" aria-label="Abschnitte der Hilfe">
-      <a href="#h-kb">Tastatur und Eingabe</a><a href="#h-logs">Logs und Sicherung</a>
+  <div class="modal-body help-body"><div class="row">
+    <nav class="help-nav col-lg-3 nav flex-lg-column align-self-start sticky-lg-top" aria-label="Abschnitte der Hilfe">
+      <a class="nav-link px-2 py-1" href="#h-kb">Tastatur und Eingabe</a><a class="nav-link px-2 py-1" href="#h-logs">Logs und Sicherung</a>
     </nav>
-    <div class="help-content">
+    <div class="help-content col-lg-9">
       <section id="h-kb" aria-labelledby="h-kb-t">
-        <h3 id="h-kb-t">Tastatur und Eingabe</h3>
-        <dl class="kb">
-          <dt><kbd>Tab</kbd> / <kbd>Enter</kbd></dt><dd>nächstes Feld</dd>
-          <dt><kbd>↓</kbd>, dann <kbd>Enter</kbd></dt><dd>Vorschlag aus der Liste übernehmen (Rufzeichen, Standort, Relais)</dd>
-          <dt><kbd>1</kbd>–<kbd>5</kbd>, <kbd>⌫</kbd></dt><dd>Auswahlfelder (z. B. Sirene, Kategorie) setzen bzw. leeren</dd>
-          <dt><kbd>⇧</kbd>+<kbd>Enter</kbd></dt><dd>Zeile speichern, aus jedem Feld</dd>
-          <dt><kbd>Esc</kbd></dt><dd>Zeile verwerfen (mit „Rückgängig“); in dieser Hilfe: schließt sie</dd>
-          <dt><strong>!</strong> im Rufzeichen</dt><dd>Operator-Kommentar statt Check-in (Frequenzwechsel, Übergabe, Unterbrechung …); zählt nicht als Station</dd>
-          <dt>Zeit</dt><dd>leer = Zeitpunkt des Speicherns; Korrektur als HH:MM oder JJJJ-MM-TT HH:MM (in der oben gewählten Zeitzone)</dd>
-          <dt>Relais</dt><dd>vorbelegt mit dem Relais aus „Betrieb“; leer = direkt (ohne Relais); sonst Rufzeichen, Ort oder Frequenz eines anderen Relais</dd>
-          <dt><kbd>?</kbd></dt><dd>diese Hilfe öffnen (außerhalb von Textfeldern); die Eingabe bleibt, wie sie ist</dd>
+        <h3 class="fs-6 mt-3" id="h-kb-t">Tastatur und Eingabe</h3>
+        <dl class="row">
+          <dt class="col-sm-4"><kbd>Tab</kbd> / <kbd>Enter</kbd></dt><dd class="col-sm-8">nächstes Feld</dd>
+          <dt class="col-sm-4"><kbd>↓</kbd>, dann <kbd>Enter</kbd></dt><dd class="col-sm-8">Vorschlag aus der Liste übernehmen (Rufzeichen, Standort, Relais)</dd>
+          <dt class="col-sm-4"><kbd>1</kbd>–<kbd>5</kbd>, <kbd>⌫</kbd></dt><dd class="col-sm-8">Auswahlfelder (z. B. Sirene, Kategorie) setzen bzw. leeren</dd>
+          <dt class="col-sm-4"><kbd>⇧</kbd>+<kbd>Enter</kbd></dt><dd class="col-sm-8">Zeile speichern, aus jedem Feld</dd>
+          <dt class="col-sm-4"><kbd>Esc</kbd></dt><dd class="col-sm-8">Zeile verwerfen (mit „Rückgängig“); in dieser Hilfe: schließt sie</dd>
+          <dt class="col-sm-4"><strong>!</strong> im Rufzeichen</dt><dd class="col-sm-8">Operator-Kommentar statt Check-in (Frequenzwechsel, Übergabe, Unterbrechung …); zählt nicht als Station</dd>
+          <dt class="col-sm-4">Zeit</dt><dd class="col-sm-8">leer = Zeitpunkt des Speicherns; Korrektur als HH:MM oder JJJJ-MM-TT HH:MM (in der oben gewählten Zeitzone)</dd>
+          <dt class="col-sm-4">Relais</dt><dd class="col-sm-8">vorbelegt mit dem Relais aus „Betrieb“; leer = direkt (ohne Relais); sonst Rufzeichen, Ort oder Frequenz eines anderen Relais</dd>
+          <dt class="col-sm-4"><kbd>?</kbd></dt><dd class="col-sm-8">diese Hilfe öffnen (außerhalb von Textfeldern); die Eingabe bleibt, wie sie ist</dd>
         </dl>
       </section>
       <section id="h-logs" aria-labelledby="h-logs-t">
-        <h3 id="h-logs-t">Logs und Sicherung</h3>
+        <h3 class="fs-6 mt-3" id="h-logs-t">Logs und Sicherung</h3>
         <p>Jedes Log (ein Rundspruch, eine Übung) hat Angaben zum Betrieb (Operator, Station, Frequenz, Relais) und Zeilen. „+ Neues Log“ legt eines an; „← Logs“ führt zurück zur Liste.</p>
         <p>Alles bleibt in diesem Browser auf diesem Gerät. „Alles sichern (JSON)“ und „Sichern (JSON)“ im Log laden eine Sicherung herunter, „Wiederherstellen…“ liest sie wieder ein. Ob die Datei angekommen ist, meldet der Browser nicht: bitte selbst prüfen.</p>
         <p>„Bearbeiten“ ändert eine Zeile (die vorige Fassung bleibt gespeichert), ✕ löscht sie; gelöschte Zeilen lassen sich wiederherstellen.</p>
       </section>
     </div>
-  </div>
-</dialog>
+  </div></div>
+</div></div></dialog>
 
 <dialog id="dlg" aria-labelledby="dlg-title">
   <form method="dialog">

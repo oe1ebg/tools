@@ -96,7 +96,8 @@ test('no tool source names a remote Bootstrap, Bootstrap Icons, CDN or web font'
 
 test('the theme layer takes its colours from the tools.css tokens', () => {
   const css = read(THEME).replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(css), 'no literal colours');
+  // rgba(var(--bs-…-rgb), a) composes a Bootstrap triplet, no literal
+  assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\((?!var\()|hsla?\(/i.test(css), 'no literal colours');
 });
 
 // ---------- colour modes: the OE1EBG blue as Bootstrap's primary ----------
@@ -146,3 +147,4 @@ test('the primary tokens keep WCAG AA contrast in both modes (SC 1.4.3, 1.4.11)'
     assert.ok(ratio(accent, bg) >= 3, `${mode}: --accent against --bg`);
   }
 });
+

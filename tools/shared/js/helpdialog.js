@@ -7,6 +7,14 @@
 // scroll inside the dialog without changing the page's address; with a
 // help in two languages (data-lang-only blocks, i18n.js) a link goes to
 // the shown one (its section id, or that id + "-de").
+//
+// The frame is Bootstrap's modal markup in a native <dialog class="modal">
+// (bootstrap-theme.css, "Dialogs"), not Bootstrap's Modal JS: every other
+// dialog of the tools is a native <dialog> too (one mechanism); showModal()
+// puts it in the top layer (above the sticky header and the update bar),
+// makes the page inert and closes it on Esc, while Bootstrap's Modal only
+// traps the focus and gives it back only when opened through its data
+// attributes (not for ? or F1); and no page has to load the JS bundle.
 
 import { $, isComposing } from './dom.js';
 
