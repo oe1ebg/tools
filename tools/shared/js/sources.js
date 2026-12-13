@@ -57,6 +57,12 @@ export const DATA_SOURCES = {
     license: 'BSD-2',
     licenseUrl: 'https://github.com/Leaflet/Leaflet/blob/main/LICENSE',
   },
+  bootstrap: {
+    label: 'Bootstrap (CSS)',
+    url: 'https://getbootstrap.com/',
+    license: 'MIT',
+    licenseUrl: 'https://github.com/twbs/bootstrap/blob/v5.3.9/LICENSE',
+  },
   osm: {
     label: '© OpenStreetMap-Mitwirkende',
     url: 'https://www.openstreetmap.org/copyright',

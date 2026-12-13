@@ -24,12 +24,17 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <!-- iOS ignores SVG and manifest icons for the home screen -->
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- Theme first (sets data-theme before anything paints), then the styles.
-     Inlined into confirm-offline.html and precached like the rest. -->
+<!-- Theme first (sets data-theme before anything paints), then the styles:
+     the vendored Bootstrap CSS as the base (pilot, #230), the shared tokens
+     and components over its reboot, the OE1EBG theme layer for Bootstrap's
+     components after forms.css, the tool's own last. Inlined into
+     confirm-offline.html and precached like the rest. -->
 <!-- CONFIRM-VENDOR-BEGIN -->
 <script src="../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../shared/vendor/bootstrap/bootstrap.min.css">
 <link rel="stylesheet" href="../shared/css/tools.css">
 <link rel="stylesheet" href="../shared/css/forms.css">
+<link rel="stylesheet" href="../shared/css/bootstrap-theme.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../shared/vendor/leaflet/leaflet.css">
 <script src="../shared/vendor/leaflet/leaflet.js"></script>
@@ -200,7 +205,7 @@
         <button type="button" data-mode="checkin" aria-pressed="true">Check-in</button>
         <button type="button" data-mode="comment" aria-pressed="false" title="Operator-Kommentar: Operatorwechsel, Frequenzwechsel, Unterbrechung … (auch: ! am Anfang des Rufzeichens)">Kommentar</button>
       </div>
-      <div class="row">
+      <div class="entry-row">
         <!-- empty = the time of saving; the placeholder runs with the clock
              and names the zone (js/app.js tickClock()) -->
         <label class="field"><span id="time-label">Zeit</span>
@@ -226,7 +231,7 @@
           <div id="c-cat" class="radio-group" role="radiogroup" aria-labelledby="c-cat-label"></div>
           <span class="ac-hints" aria-hidden="true"></span>
         </div>
-        <div id="f-fields" class="row ci-only"></div>
+        <div id="f-fields" class="entry-row ci-only"></div>
         <div class="field rpt-line ci-only"><span id="f-rpt-label">Relais</span>
           <div class="rpt-line-row">
             <div class="ac-wrap">
@@ -338,7 +343,7 @@
       <dt>Österreich</dt>
       <dd class="src-list"><span id="st-location-at"></span></dd>
       <dt>Orte und Karte</dt>
-      <dd class="src-list"><span id="st-location-osm"></span><span id="st-map-lib"></span></dd>
+      <dd class="src-list"><span id="st-location-osm"></span><span id="st-map-lib"></span><span id="st-style-lib"></span></dd>
       <!-- Relative link to the site's data-sources page (/data-sources/ next to
            /confirm/); adjust if this tool moves (e.g. to /tools/confirm/).
            Hidden in the file:// bundle, where it would not resolve. -->

@@ -1,14 +1,9 @@
 /* Confirmation log (Bestätigungsverkehr). Colour tokens, color-scheme,
-   [hidden] and .sr-only come from the shared tools.css. */
+   [hidden] and .sr-only come from the shared tools.css; the page base
+   (body font, size, colours) and the shared components (buttons, fields,
+   the log table) from Bootstrap with the shared OE1EBG theme layer
+   (bootstrap-theme.css). Only Confirm's own layout is here. */
 
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:var(--font-ui);
-  font-size:15px;
-  line-height:1.4;
-}
 table.log td .date{ font-size:12.5px; color:var(--text-dim); }
 
 main{ max-width:1200px; margin:0 auto; padding:1em; }
@@ -150,7 +145,7 @@ details.hdr .body{ padding:0 1em 1em; }
    hint line high between all rows: the rows are evenly spaced, and a hint
    appearing never moves anything */
 #entry-form{ --hint-h:calc(1.35 * 13.5px); }
-#entry-form .row{ display:flex; flex-wrap:wrap; gap:calc(var(--hint-h) + .3em) .9em; align-items:flex-start; }
+#entry-form .entry-row{ display:flex; flex-wrap:wrap; gap:calc(var(--hint-h) + .3em) .9em; align-items:flex-start; }
 #entry-form .field{ position:relative; }
 #entry-form .ac-hints{ position:absolute; top:100%; left:0; margin-top:.1em; }
 #entry-form .ac-hints[aria-hidden="true"]{ display:none; }
@@ -165,7 +160,7 @@ details.hdr .body{ padding:0 1em 1em; }
 /* wide screens: the room the short fields (time, callsigns, RST) leave
    goes to Name and the place (QTH / Standort) */
 @media (min-width: 641px){
-  #entry-form .row > #f-fields{ flex:1 1 24em; min-width:0; }
+  #entry-form .entry-row > #f-fields{ flex:1 1 24em; min-width:0; }
   /* a few fields (Name, RST, QTH) stay on one line together: the note
      wraps first. Many fields (Zivilschutz) may wrap. */
   #entry-form #f-fields:not(:has(> :nth-child(5))){ flex-wrap:nowrap; min-width:min-content; }
@@ -174,7 +169,7 @@ details.hdr .body{ padding:0 1em 1em; }
   #entry-form #f-fields > .ac-field{ flex:2 1 14em; min-width:10em; }
   #entry-form #f-fields > .ac-field .ac-wrap, #entry-form #f-fields > .ac-field input{ width:100%; box-sizing:border-box; }
   /* the note: free text, a line of its own (readable) */
-  #entry-form .row > label.field:has(#f-note){ flex:1 1 100%; }
+  #entry-form .entry-row > label.field:has(#f-note){ flex:1 1 100%; }
   #f-note{ width:100%; box-sizing:border-box; }
 }
 #entry-form .chain-left .chain-more{ justify-content:flex-start; flex-wrap:wrap; }
@@ -278,7 +273,7 @@ table.log tr.marker.row-editing .marker-row::before{ content:"✎"; content:"✎
 .marker-row .act button{ padding:.1em .45em; font-size:13.5px; }
 .badge{
   display:inline-block; margin-left:.35em; padding:0 .4em; border-radius:999px;
-  font-size:12.5px; font-weight:700; background:var(--warn); color:var(--bg);
+  font-size:12.5px; font-weight:700; line-height:1.5; background:var(--warn); color:var(--bg);
 }
 .rpt{ font-size:12.5px; color:var(--accent-text); }
 /* the log's compact cells (logColumns(), app.js columnCell()) */
@@ -300,7 +295,7 @@ table.log td.col-rst{ white-space:nowrap; }
 .yes, .no{ white-space:nowrap; }
 .yes{ color:var(--ok); }
 .no{ color:var(--err); }
-.yes > .mark, .no > .mark{ font-weight:700; font-size:1.1em; }
+.yes > .yn-mark, .no > .yn-mark{ font-weight:700; font-size:1.1em; }
 .chain-sub{ white-space:nowrap; }
 /* Column widths (every template): the short columns as wide as their
    content (width:1% + nowrap), Standort and Notiz share the rest. Wide
@@ -394,7 +389,7 @@ footer details.vendor-license pre{ white-space:pre-wrap; }
   main{ padding:.6em; }
   #f-call{ width:100%; }
   /* entry form: one field per row, full width (easy to hit, easy to read) */
-  #entry-form .row > .field, #entry-form #f-fields > .field, #entry-form #f-fields > .field-chain{ flex:1 1 100%; min-width:0; }
+  #entry-form .entry-row > .field, #entry-form #f-fields > .field, #entry-form #f-fields > .field-chain{ flex:1 1 100%; min-width:0; }
   #entry-form .chain-more{ contain:none; flex-direction:column; }
   #entry-form .chain-more > .field{ width:auto; }
   /* narrow: the place's line ("✓ …, PLZ · locator (automatisch) ändern") gets two lines */
@@ -405,9 +400,9 @@ footer details.vendor-license pre{ white-space:pre-wrap; }
   #entry-form #f-fields > div.field:not(.ac-field), #entry-form #f-fields > .field[data-field="plz"],
   #entry-form #f-fields > .field[data-field^="rst_"]{ flex:0 1 auto; }
   #entry-form #f-fields > .field[data-field="plz"] input, #entry-form #f-fields > .field[data-field^="rst_"] input{ width:6em; }
-  #entry-form .row input:not([type=checkbox]):not([type=radio]){ width:100%; box-sizing:border-box; }
+  #entry-form .entry-row input:not([type=checkbox]):not([type=radio]){ width:100%; box-sizing:border-box; }
   #entry-form .rpt-line-row .ac-wrap{ flex:1; }
-  #entry-form .row > #f-fields{ flex:1 1 100%; }
+  #entry-form .entry-row > #f-fields{ flex:1 1 100%; }
   #entry-form .field .ac-wrap{ width:100%; }
   /* the export menu opens to the right of its button (which wraps to the
      left here) and never wider than the screen */

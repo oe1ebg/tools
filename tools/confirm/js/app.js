@@ -1020,7 +1020,7 @@ function buildEntryFields() {
 // Version) may still make it taller.
 function lockEntryHeight() {
   const form = $('#entry-form');
-  const row = form.querySelector(':scope > .row');
+  const row = form.querySelector(':scope > .entry-row');
   if (!row.offsetWidth) return; // hidden: measured when it shows (observer)
   row.style.minHeight = '';
   const own = row.offsetHeight;
@@ -2019,7 +2019,7 @@ function columnCell(c, e, tpl) {
   if (first.key === 'atalert') {
     const ok = v.atalert === 'ja';
     // the phone and its version on a line of their own (never broken inside)
-    return [el('span', { class: ok ? 'yes' : 'no' }, el('span', { class: 'mark', 'aria-hidden': 'true' }, ok ? '✓' : '✕'), '\u00a0', vs[0]),
+    return [el('span', { class: ok ? 'yes' : 'no' }, el('span', { class: 'yn-mark', 'aria-hidden': 'true' }, ok ? '✓' : '✕'), '\u00a0', vs[0]),
       vs.length > 1 ? el('div', { class: 'chain-sub' }, vs.slice(1).join(' · ')) : null];
   }
   return vs.join(' · ');
@@ -2709,6 +2709,7 @@ async function main() {
   loadRepeaterFooter();
   fill($('#st-map-wien'), sourceItem('districts', 'Karte'));
   fill($('#st-map-lib'), sourceItem('leaflet', 'Kartenbibliothek'));
+  fill($('#st-style-lib'), sourceItem('bootstrap', 'Gestaltung'));
   fill($('#st-source'), ' · ', repoLink('Quellcode', 'tools/confirm'));
   route();
   // Everything is wired: the browser tests wait for this.
