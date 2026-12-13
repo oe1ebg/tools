@@ -80,8 +80,9 @@ hr{ color:var(--line); opacity:1; }
 }
 /* secondary actions: quieter, no fill */
 .btn-outline-secondary{ --bs-btn-bg:transparent; }
-/* compact: row actions, the switch of a form */
-.btn-sm, .btn-group-sm > .btn{ --bs-btn-padding-x:.6em; --bs-btn-padding-y:.15em; --bs-btn-font-size:13.5px; --bs-btn-border-radius:4px; }
+/* compact: row actions (two must fit beside a callsign on a 360 px phone
+   card, tests/e2e/cards.spec.mjs), the switch of a form; 24 px high */
+.btn-sm, .btn-group-sm > .btn{ --bs-btn-padding-x:.45em; --bs-btn-padding-y:.15em; --bs-btn-font-size:13.5px; --bs-btn-border-radius:4px; }
 :root .btn:focus-visible, :root .btn:active:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; box-shadow:none; }
 
 /* Segmented switch: <div class="btn-group" role="group"> of
