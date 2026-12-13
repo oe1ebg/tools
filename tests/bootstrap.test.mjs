@@ -148,3 +148,24 @@ test('the primary tokens keep WCAG AA contrast in both modes (SC 1.4.3, 1.4.11)'
   }
 });
 
+// ---------- the legacy sheets: each rule marked with the tools that need it ----------
+
+// tools.css and forms.css keep only what tools not migrated yet need. Every
+// rule sits under a /* needed by: tool, … */ mark that names tools which
+// load the sheet (or "manuals" for tools.css, scripts/build_site.py), so a
+// migration can drop its name and the last one can delete the files.
+test('every rule left in tools.css and forms.css is marked with tools that load it', () => {
+  const pages = readdirSync(TOOLS).filter(d => existsSync(join(TOOLS, d, 'index.html')));
+  for (const [name, extra] of [['tools.css', ['manuals']], ['forms.css', []]]) {
+    const css = read(join(TOOLS, 'shared', 'css', name));
+    const loaders = pages.filter(d => read(join(TOOLS, d, 'index.html')).includes(`href="../shared/css/${name}"`));
+    const parts = css.split(/\/\*\s*needed by:/);
+    assert.ok(parts.length > 1, `${name}: no marks`);
+    assert.ok(!/\{/.test(parts[0].replace(/\/\*[\s\S]*?\*\//g, '')), `${name}: a rule before the first mark`);
+    for (const part of parts.slice(1)) {
+      const names = /^([\s\w,-]*)/.exec(part)[1].split(',').map(n => n.trim()).filter(Boolean);
+      assert.ok(names.length, `${name}: an empty mark`);
+      for (const n of names) assert.ok(loaders.includes(n) || extra.includes(n), `${name}: "${n}" does not load it`);
+    }
+  }
+});

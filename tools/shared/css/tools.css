@@ -1,12 +1,20 @@
-/* Shared base for the tool pages and the rendered manuals: colour
-   tokens, color-scheme and a few rules the pages need; the common header
-   and the dialog frame are Bootstrap (bootstrap-theme.css). Each tool's own
-   style.css builds on it.
+/* Shared base for the tool pages and the rendered manuals: the colour
+   tokens and color-scheme, plus the custom rules that tools not migrated to
+   Bootstrap yet still need. The common header and the dialog frame are
+   Bootstrap now (bootstrap-theme.css). Each rule group is marked with the
+   tools that still need it ("needed by:", tool directory names, "manuals"
+   for the pages of scripts/build_site.py; tests/bootstrap.test.mjs checks
+   the marks): a tool's migration drops its name and deletes what nobody
+   needs any more, so the last one can delete the file. The tokens must
+   move first (bootstrap-theme.css and the manuals read them).
 
    The shared theme.js always sets <html data-theme="light|dark"> (also for
    "auto"), so there is one light set here and one dark override. A page
    without JS stays light. */
 
+/* needed by: adif, confirm, netlog, notfunk, sota-alerts, wavelog-import,
+   manuals (the tokens; bootstrap-theme.css, forms.css and docs.css read
+   them) */
 :root{
   color-scheme: light;
   --bg: #ffffff;
@@ -62,6 +70,8 @@
 *{ box-sizing: border-box; }
 [hidden]{ display:none !important; }
 
+/* needed by: adif, confirm, netlog, notfunk, sota-alerts (Bootstrap's
+   name is .visually-hidden) */
 /* Visually hidden, still read by screen readers (table captions, icon
    button names). */
 .sr-only{
@@ -74,10 +84,12 @@
    @media (pointer: coarse) (a blanket rule here would also shrink the
    bigger ones, like confirm's callsign field). */
 
+/* needed by: adif, netlog, sota-alerts (custom: js/isodate.js) */
 /* The hidden <input type="date"> behind the date fields' calendar button
    (js/isodate.js): only its picker shows. */
 .iso-date-picker{ position:fixed; width:1px; height:1px; padding:0; border:0; opacity:0; pointer-events:none; }
 
+/* needed by: confirm, netlog, notfunk (custom: offline.js) */
 /* A waiting update (offline.js): a bar over the top of the page, above the
    sticky header; not modal ("Später" puts the button back in the header). */
 .update-bar{ position:fixed; top:0; left:0; right:0; z-index:40; display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
@@ -85,10 +97,12 @@
 .update-bar-text{ font-weight:600; }
 .update-bar button{ min-height:32px; }
 
+/* needed by: netlog */
 /* The way back to the overview (Netlog's "← Sitzungen"): a target of at
    least 24 px too (WCAG 2.5.8). */
 :root #back-link{ display:inline-flex; align-items:center; min-height:24px; }
 
+/* needed by: adif */
 /* A segmented choice outside the header (the header's toggles are
    Bootstrap's .btn-group). */
 #col-order{ display:inline-flex; flex-wrap:wrap; max-width:100%; border:1px solid var(--line); border-radius:4px; overflow:hidden; }
@@ -96,6 +110,8 @@
 #col-order button + button{ border-left:1px solid var(--line); }
 #col-order button[aria-pressed="true"]{ background:var(--accent-soft); color:var(--accent-text); }
 
+/* needed by: confirm, netlog, notfunk, wavelog-import (custom: the
+   content of the shared list dialogs) */
 /* ---------- the callsign and place lists dialogs (js/callsignlists.js,
    js/placelists.js): their content; the frame is Bootstrap's modal ---------- */
 .cl-shared{ margin:0 0 .8em; padding:.5em .7em; border:1px solid var(--accent); border-radius:6px; background:var(--accent-soft); color:var(--text); }
@@ -152,6 +168,7 @@
   .cl-entries td:empty{ display:none; }
 }
 
+/* needed by: confirm, notfunk (custom: Bootstrap has no sticky table head) */
 /* ---------- tables: column names that stay in view (.sticky-head) ---------- */
 /* On the wrapper around a <table>: the column names stay in view while the
    page scrolls, right below the sticky page header (--site-header-h, kept
@@ -172,6 +189,7 @@
 /* the line under the header stays with it while it sticks */
 .sticky-head thead th{ box-shadow:0 1px 0 var(--text-dim); }
 
+/* needed by: confirm, notfunk (custom: the row in the edit form) */
 /* ---------- tables: the row being edited (table.row-marks) ---------- */
 /* On the <table>; JS sets .row-editing on the <tr> whose record is in the
    edit form. Framed in the form's editing colour and marked "✎" (not by
