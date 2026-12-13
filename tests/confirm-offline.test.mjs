@@ -97,6 +97,11 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   if (hasData) assert.ok(scripts.some(s => /^\s*globalThis\.OE1EBG_DATA = \{/.test(s)), 'data inlined');
   // the licence of the inlined third-party code travels with the file
   assert.match(html, /<details class="vendor-license"><summary>Lizenztext leaflet<\/summary><pre>BSD 2-Clause License[\s\S]*Redistribution and use/);
+  // the vendored Bootstrap CSS (pilot, #230) and its theme layer, inlined with their licence
+  assert.ok(html.includes('Bootstrap  v5.3.9'), 'Bootstrap CSS inlined');
+  assert.ok(html.includes('The OE1EBG theme layer for the vendored Bootstrap'), 'bootstrap-theme.css inlined');
+  assert.ok(!html.includes('bootstrap.min.css.map'), 'no source map reference');
+  assert.match(html, /<details class="vendor-license"><summary>Lizenztext bootstrap<\/summary><pre>The MIT License/);
   assert.ok(!html.includes('<!-- CONFIRM-LICENSES -->'));
   // the size stated next to the download link matches the real file
   if (hasData) {
@@ -112,7 +117,8 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   // tools/shared/ files the tool loads are precached via ../shared/ URLs,
   // and every entry exists (cache.addAll() fails the install otherwise)
   if (hasData) for (const f of ['callsigns-oe', 'repeaters-at', 'vienna-locations', 'austria-areas', 'vienna-map']) assert.ok(pre.includes(`"../shared/data/${f}.json"`), f);
-  for (const f of ['"../shared/js/maidenhead.js"', '"../shared/js/location/index.js"', '"../shared/vendor/leaflet/leaflet.js"']) assert.ok(pre.includes(f), f);
+  for (const f of ['"../shared/js/maidenhead.js"', '"../shared/js/location/index.js"', '"../shared/vendor/leaflet/leaflet.js"',
+    '"../shared/vendor/bootstrap/bootstrap.min.css"', '"../shared/css/bootstrap-theme.css"']) assert.ok(pre.includes(f), f);
   const ctx = { self: {} };
   vm.runInNewContext(pre, ctx);
   for (const f of ctx.self.CONFIRM_PRECACHE.files) {

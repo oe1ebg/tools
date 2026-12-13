@@ -1,0 +1,51 @@
+/* The OE1EBG theme layer for the vendored Bootstrap 5.3 CSS (the upstream
+   bootstrap.min.css without its source-map comment, in the shared vendor
+   directory). Pilot (#230): only Confirm loads Bootstrap and this
+   file. Order in the page's VENDOR block: theme.js, bootstrap.min.css,
+   tools.css, forms.css, this file, the tool's style.css.
+
+   tools.css stays the one owner of colours and of the theme: this file sets
+   Bootstrap's custom properties from its tokens (var(--…)), never a literal
+   colour. Bootstrap's [data-bs-theme] is not used: theme.js sets
+   data-theme, the tokens follow it, so one :root block serves both themes.
+   Bootstrap classes whose rules paint data: images (the select arrow, check
+   boxes, switches, the close button, validation icons …) are not used: the
+   served CSP allows img-src 'self' only (tests/bootstrap-pilot.test.mjs). */
+
+/* ---------- Bootstrap's variables from the tokens ---------- */
+:root{
+  --bs-body-bg:var(--bg);
+  --bs-body-color:var(--text);
+  --bs-body-font-family:var(--font-ui);
+  --bs-body-font-size:15px;
+  --bs-body-line-height:1.4;
+  --bs-font-sans-serif:var(--font-ui);
+  --bs-font-monospace:var(--font-mono);
+  --bs-emphasis-color:var(--text);
+  --bs-secondary-color:var(--text-dim);
+  --bs-tertiary-color:var(--text-dim);
+  --bs-secondary-bg:var(--bg-raised);
+  --bs-tertiary-bg:var(--bg-raised);
+  --bs-heading-color:inherit;
+  --bs-link-color:var(--accent-text);
+  --bs-link-hover-color:var(--accent-text);
+  --bs-code-color:inherit;
+  --bs-highlight-color:inherit;
+  --bs-highlight-bg:var(--warn-soft);
+  --bs-border-color:var(--line-strong);
+  --bs-border-color-translucent:var(--line);
+  --bs-border-radius:4px;
+  --bs-border-radius-sm:4px;
+  --bs-border-radius-lg:6px;
+  --bs-focus-ring-color:var(--accent);
+}
+
+/* ---------- reboot: what differs from the tools' look ---------- */
+/* No smooth scrolling for focus and anchors (the tools scroll on purpose
+   where they want it smooth). */
+:root{ scroll-behavior:auto; }
+/* Bootstrap's link and kbd colours come from rgb copies of its palette. */
+a, a:hover{ color:var(--accent-text); }
+kbd{ color:inherit; background-color:transparent; }
+h1, h2, h3, h4, h5, h6{ font-weight:600; }
+hr{ color:var(--line); opacity:1; }

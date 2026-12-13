@@ -47,8 +47,10 @@ browser loads.
 | `js/sw-move.js` | move worker for installs from before `/tools/` (see below); staged as `/confirm/sw.js` and `/notfunk/sw.js` | old installs of confirm, notfunk |
 | `css/tools.css` | colour/font tokens, `[hidden]`, `.sr-only`, the common header, toggles, the help dialog | all tools |
 | `css/forms.css` | buttons, fields, completion dropdowns, radio chips, banners, chips | confirm, notfunk, netlog |
+| `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS: Bootstrap's variables from the tokens, reboot fixes, the shared look of `.btn`, `.btn-group`, `.form-control` and `.table` (pilot, #230) | confirm |
 | `data/` | build-time data, git-ignored (see below) | confirm, notfunk |
 | `vendor/leaflet/` | Leaflet 1.9.4, unmodified (BSD-2) | confirm, sota-alerts |
+| `vendor/bootstrap/` | Bootstrap 5.3.9, `dist/css/bootstrap.min.css` only, without its `sourceMappingURL` comment (MIT); no JS | confirm (pilot, #230) |
 
 ## Data (`data/`, generated)
 
@@ -387,7 +389,7 @@ and `checkOldInstall()`. The redirects stay.
 - **Offline tools precache what they use.** `scripts/offline_tool.py` (run
   by `build_confirm.py`, `build_notfunk.py` and `build_netlog.py`, the last
   with `bundle=None`: no single-file version) adds every shared module the tool imports, the
-  files in its `<PREFIX>-VENDOR` block (styles, Leaflet) and the
+  files in its `<PREFIX>-VENDOR` block (styles, Bootstrap, Leaflet) and the
   `loadDataFile()` data files to `precache.js`. A shared file a tool loads
   some other way must be added there by hand. `sw-core.js` is the
   exception: it is part of the service worker, which the browser keeps
@@ -506,6 +508,22 @@ service workers are missing on plain `http://` and `file://`.
   the tokens: one light set, one `[data-theme="dark"]` override (theme.js
   always sets the attribute). The single-file bundles inline these files
   through the tool's `…-VENDOR` block.
+  **Bootstrap pilot (#230, Confirm only):** Confirm loads the vendored
+  `vendor/bootstrap/bootstrap.min.css` first (after theme.js), then
+  `tools.css` and `forms.css` over its reboot, then
+  `css/bootstrap-theme.css`, then its `style.css`. The theme layer sets
+  Bootstrap's `--bs-*` variables from the tokens only (no literal colours,
+  no `[data-bs-theme]`) and holds the reusable look of the Bootstrap
+  components the tool uses (`.btn`, `.btn-primary`,
+  `.btn-outline-secondary`, `.btn-group`, `.form-control`, `.table`): one
+  focus ring (a 2 px `--accent` outline, also in forced colours), control
+  sizes, the type sizes of `forms.css`. Bootstrap classes are added beside
+  the existing hook classes and IDs, never instead of them. Classes whose
+  Bootstrap rules paint a `data:` image (`form-select`, `form-check-input`,
+  `form-switch`, `btn-close`, validation states …) are not used: the served
+  CSP allows `img-src 'self'` only. `tests/bootstrap-pilot.test.mjs` checks
+  this and that no other tool loads Bootstrap; the other tools keep
+  `tools.css` + `forms.css` until their own migration is decided.
 - **Content-Security-Policy:** `deploy/nginx.conf.example` and
   `htaccess.example` allow scripts and styles of the bundle only, inline
   scripts by sha256 (today the load-failure banner of confirm and notfunk)

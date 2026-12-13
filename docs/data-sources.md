@@ -204,3 +204,8 @@ picker and help texts are derived from the field list of the
   © 2010–2023 Volodymyr Agafonkin, © 2010–2011 CloudMade.
   [BSD 2-Clause](https://github.com/Leaflet/Leaflet/blob/main/LICENSE),
   [leafletjs.com](https://leafletjs.com/).
+- **Bootstrap 5.3.9** – CSS only (no JavaScript), vendored, used by the
+  confirmation log (a pilot for a common look of the tools), with its
+  licence file. © 2011–2026 The Bootstrap Authors.
+  [MIT](https://github.com/twbs/bootstrap/blob/v5.3.9/LICENSE),
+  [getbootstrap.com](https://getbootstrap.com/).
