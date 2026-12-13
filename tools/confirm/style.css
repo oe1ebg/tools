@@ -110,7 +110,7 @@ main{ max-width:1200px; margin:0 auto; padding:1em; }
 
 /* ---------- log view ---------- */
 /* title row: the title takes the room the buttons used to take */
-#log-title{ font-size:18px; font-weight:600; border:1px solid transparent; background:none; min-width:10em; flex:1; text-overflow:ellipsis; }
+#log-title{ font-size:22px; font-weight:700; border:1px solid transparent; background:none; min-width:10em; flex:1; text-overflow:ellipsis; }
 /* "Exportieren" menu */
 .menu{ position:relative; }
 .menu-list{ position:absolute; right:0; top:calc(100% + 4px); z-index:20; min-width:17em; display:flex; flex-direction:column; gap:1px;
@@ -168,13 +168,15 @@ details.hdr .body{ padding:0 1em 1em; }
   #entry-form #f-fields > .field[data-field="name"] input{ width:100%; box-sizing:border-box; }
   #entry-form #f-fields > .ac-field{ flex:2 1 14em; min-width:10em; }
   #entry-form #f-fields > .ac-field .ac-wrap, #entry-form #f-fields > .ac-field input{ width:100%; box-sizing:border-box; }
-  /* the note: free text, a line of its own (readable) */
-  #entry-form .entry-row > label.field:has(#f-note){ flex:1 1 100%; }
+  /* the note: free text, in the same row where there is room, else on a
+     line of its own */
+  #entry-form .entry-row > label.field:has(#f-note){ flex:1 1 14em; }
   #f-note{ width:100%; box-sizing:border-box; }
 }
 #entry-form .chain-left .chain-more{ justify-content:flex-start; flex-wrap:wrap; }
 #entry-form .chain-left .chain-more > .field{ flex:0 1 auto; width:auto; }
-.entry-actions{ display:flex; flex-wrap:wrap; gap:.4em .6em; align-items:center; margin-top:.5em; padding-top:.6em; border-top:1px solid var(--line); }
+/* below the last row of fields: room for its hints (one line) */
+.entry-actions{ display:flex; flex-wrap:wrap; gap:.4em .6em; align-items:center; margin-top:calc(var(--hint-h) + .3em); padding-top:.6em; border-top:1px solid var(--line); }
 .entry-actions .kbd-hint{ flex:1 1 24em; margin:0; }
 .entry-actions #form-status{ margin:0; min-height:0; }
 .entry-actions #form-status:empty{ display:none; }
@@ -191,10 +193,9 @@ table.log tr.fresh td:first-child{ box-shadow:inset 3px 0 0 var(--ok); }
 .form-actions .rpt-line-row{ gap:.6em; }
 /* operator comment mode ("!" in the callsign field): check-in fields hidden */
 #entry-form.comment-mode .ci-only, #entry-form:not(.comment-mode) .c-only{ display:none; }
-/* Check-in | Kommentar: a control of the form, larger than the header's */
-.toggle.entry-mode{ margin-bottom:.5em; vertical-align:middle; }
+/* Check-in | Kommentar: a compact switch (.btn-group, bootstrap-theme.css) */
+#entry-mode{ margin-bottom:.4em; }
 .mode-warn{ color:var(--warn); }
-.toggle.entry-mode button{ font-size:14px; padding:.25em .9em; min-height:28px; }
 #entry-form.comment-mode:not(.editing){ border-style:dashed; }
 #f-ctext{ width:100%; font-size:16px; padding:.25em .4em; }
 .c-text{ flex:1; min-width:16em; }
@@ -203,6 +204,8 @@ table.log tr.fresh td:first-child{ box-shadow:inset 3px 0 0 var(--ok); }
   /* the longest callsign: "PP/AA0BBB/SS", 12 characters */
   text-transform:uppercase; width:calc(12ch + 1em); box-sizing:border-box; padding:.2em .4em;
 }
+/* the callsign is the field of the row: its caption in full text colour */
+#entry-form label[for="f-call"]{ color:var(--text); font-weight:700; }
 #f-call::placeholder{ font-family:var(--font-ui); font-size:14.5px; font-weight:400; text-transform:none; color:var(--text-dim); }
 /* RST gegeben / erhalten: one group, two narrow fields (59, 599 for CW;
    placeholder "geg" / "erh"; on phones wider, see below); "/" goes from the first to the second */
@@ -243,10 +246,9 @@ table.log tr.fresh td:first-child{ box-shadow:inset 3px 0 0 var(--ok); }
 .edit-tag{ font-weight:700; color:var(--warn); }
 
 .table-wrap{ overflow-x:auto; border:1px solid var(--line); border-radius:6px; position:relative; } /* positioned: hidden button texts (.sr-only) stay inside the scrolling */
-table.log{ width:100%; border-collapse:collapse; font-size:14.5px; }
-table.log th, table.log td{ padding:.35em .6em; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
-/* column names: .sticky-head (the shared stylesheet) */
-table.log th{ font-size:12.5px; text-transform:uppercase; letter-spacing:.05em; }
+/* dividers, header and padding: .table (bootstrap-theme.css); the header
+   stays in view: .sticky-head (tools.css) */
+table.log{ font-size:14.5px; }
 table.log td.mono{ font-family:var(--font-mono); white-space:nowrap; }
 table.log td.call{ font-family:var(--font-mono); font-weight:600; font-size:14px; white-space:nowrap; }
 table.log tr.match td{ background:var(--warn-soft); }
@@ -256,7 +258,6 @@ table.log td.act{ white-space:nowrap; text-align:right; }
 .src.src-search{ color:var(--ok); border-color:currentColor; }
 .src.src-callbook{ color:var(--warn); border-color:currentColor; border-style:dashed; }
 .src.src-previous{ color:var(--accent-dim); border-color:currentColor; }
-table.log td.act button{ padding:.1em .45em; font-size:13.5px; }
 /* operator comments / log markers: full-width banner rows */
 table.log tr.marker td{
   background:var(--accent-soft); padding:.35em .6em;
@@ -270,7 +271,6 @@ table.log tr.marker.row-editing .marker-row::before{ content:"✎"; content:"✎
 .marker-text{ flex:1; min-width:12em; font-weight:500; }
 .marker-op{ font-family:var(--font-mono); font-size:13.5px; color:var(--text-dim); white-space:nowrap; }
 .marker-row .act{ white-space:nowrap; }
-.marker-row .act button{ padding:.1em .45em; font-size:13.5px; }
 .badge{
   display:inline-block; margin-left:.35em; padding:0 .4em; border-radius:999px;
   font-size:12.5px; font-weight:700; line-height:1.5; background:var(--warn); color:var(--bg);

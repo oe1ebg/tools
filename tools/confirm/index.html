@@ -201,21 +201,21 @@
       <!-- What this line is: a check-in or an operator comment (operator
            change, frequency change, pause …); "!" at the start of the
            callsign switches too (js/app.js setCommentMode()). -->
-      <div id="entry-mode" class="toggle entry-mode" role="group" aria-label="Art der Zeile">
-        <button type="button" data-mode="checkin" aria-pressed="true">Check-in</button>
-        <button type="button" data-mode="comment" aria-pressed="false" title="Operator-Kommentar: Operatorwechsel, Frequenzwechsel, Unterbrechung … (auch: ! am Anfang des Rufzeichens)">Kommentar</button>
+      <div id="entry-mode" class="btn-group btn-group-sm" role="group" aria-label="Art der Zeile">
+        <button type="button" class="btn" data-mode="checkin" aria-pressed="true">Check-in</button>
+        <button type="button" class="btn" data-mode="comment" aria-pressed="false" title="Operator-Kommentar: Operatorwechsel, Frequenzwechsel, Unterbrechung … (auch: ! am Anfang des Rufzeichens)">Kommentar</button>
       </div>
       <div class="entry-row">
         <!-- empty = the time of saving; the placeholder runs with the clock
              and names the zone (js/app.js tickClock()) -->
         <label class="field"><span id="time-label">Zeit</span>
-          <input id="f-time" placeholder="jetzt" aria-describedby="time-help" autocomplete="off" enterkeyhint="next">
+          <input id="f-time" class="form-control" placeholder="jetzt" aria-describedby="time-help" autocomplete="off" enterkeyhint="next">
           <span id="time-help" class="sr-only"></span>
           <span class="ac-hints" aria-hidden="true"></span>
         </label>
         <div class="field ac-field ci-only"><label for="f-call" title="Rufzeichen der Gegenstation">Rufzeichen</label>
           <div class="ac-wrap">
-            <input id="f-call" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="next" aria-describedby="call-info call-warn" title="Rufzeichen der Station, die sich meldet. Mit ! beginnen = Operator-Kommentar (Frequenzwechsel, Übergabe, Unterbrechung …)">
+            <input id="f-call" class="form-control" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="next" aria-describedby="call-info call-warn" title="Rufzeichen der Station, die sich meldet. Mit ! beginnen = Operator-Kommentar (Frequenzwechsel, Übergabe, Unterbrechung …)">
             <div id="call-suggest" class="ac-pop"></div>
           </div>
           <div class="ac-hints">
@@ -224,7 +224,7 @@
           </div>
         </div>
         <div class="field c-only c-text"><label for="f-ctext">Operator-Kommentar</label>
-          <input id="f-ctext" autocomplete="off" enterkeyhint="done" placeholder="z. B. Wechsel auf 145.500, Netz pausiert, Relais ausgefallen …">
+          <input id="f-ctext" class="form-control" autocomplete="off" enterkeyhint="done" placeholder="z. B. Wechsel auf 145.500, Netz pausiert, Relais ausgefallen …">
           <span class="ac-hints" aria-hidden="true"></span>
         </div>
         <div class="field c-only"><span id="c-cat-label">Kategorie (Ziffer, ⌫ leert)</span>
@@ -235,19 +235,19 @@
         <div class="field rpt-line ci-only"><span id="f-rpt-label">Relais</span>
           <div class="rpt-line-row">
             <div class="ac-wrap">
-              <input id="f-rpt-q" size="11" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" aria-labelledby="f-rpt-label" placeholder="direkt" title="Vorbelegt mit dem Relais aus „Betrieb“; leer = direkt (ohne Relais). Anderes Relais für diese Zeile: Rufzeichen, Ort oder Frequenz eingeben.">
+              <input id="f-rpt-q" class="form-control" size="11" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" aria-labelledby="f-rpt-label" placeholder="direkt" title="Vorbelegt mit dem Relais aus „Betrieb“; leer = direkt (ohne Relais). Anderes Relais für diese Zeile: Rufzeichen, Ort oder Frequenz eingeben.">
               <div id="f-rpt-sug" class="ac-pop"></div>
             </div>
           </div>
           <span class="ac-hints" aria-hidden="true"></span>
         </div>
-        <label class="field ci-only grow-sm"><span>Notiz</span><input id="f-note" autocomplete="off" enterkeyhint="done">
+        <label class="field ci-only grow-sm"><span>Notiz</span><input id="f-note" class="form-control" autocomplete="off" enterkeyhint="done">
           <span class="ac-hints" aria-hidden="true"></span></label>
       </div>
       <div id="repeat-box" hidden></div>
       <div class="entry-actions over-suggestions">
-        <button type="submit" class="primary" id="btn-save" aria-keyshortcuts="Shift+Enter" title="Zeile speichern (Shift+Enter, aus jedem Feld)">Speichern <span aria-hidden="true">⇧⏎</span></button>
-        <button type="button" id="btn-discard" aria-keyshortcuts="Escape" title="Alle Eingaben dieser Zeile verwerfen (mit Rückgängig)">Verwerfen (Esc)</button>
+        <button type="submit" class="primary btn btn-primary" id="btn-save" aria-keyshortcuts="Shift+Enter" title="Zeile speichern (Shift+Enter, aus jedem Feld)">Speichern <span aria-hidden="true">⇧⏎</span></button>
+        <button type="button" class="btn btn-outline-secondary" id="btn-discard" aria-keyshortcuts="Escape" title="Alle Eingaben dieser Zeile verwerfen (mit Rückgängig)">Verwerfen (Esc)</button>
         <div id="form-status" role="status"></div>
         <div class="hint kbd-hint"><kbd>⇧</kbd>+<kbd>Enter</kbd> speichert · <strong>!</strong> am Anfang des Rufzeichens = Kommentar</div>
       </div>
@@ -260,7 +260,7 @@
 
     <div id="log-status" class="log-status" role="status" aria-live="polite"></div>
     <div class="table-wrap sticky-head">
-      <table class="log row-marks">
+      <table class="log row-marks table">
         <caption class="sr-only">Log-Zeilen</caption>
         <thead id="log-head"></thead>
         <tbody id="log-body"></tbody>
