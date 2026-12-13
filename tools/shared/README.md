@@ -27,7 +27,7 @@ browser loads.
 | `js/rowcache.js` | keyed row reuse for big tables (`syncRows`): a re-render creates only rows whose signature changed (confirm log, notfunk book; issue #15) | confirm, notfunk |
 | `js/dom.js` | DOM helpers (`el`, `fill`, `popover`, `revertOnEscape` (Esc puts a text field back to its value from the focus), …); the one module touching the DOM directly, besides the UI modules below | all tools |
 | `js/i18n.js` | German and English for the ADIF editor and SOTA Alerts: `tx(en, de)` where a text is built, `data-de*` and `data-lang-only` in the HTML, the DE/EN switch (`#lang-toggle`), the start language from the saved choice or the browser; English in Node | adif (also the shared ADIF parser and validator), sota-alerts |
-| `js/helpdialog.js` | the help dialog: `#btn-help` in the header, ? outside text fields (more keys per tool), Esc closes, focus returns | confirm, notfunk, adif, sota-alerts (netlog: own `help.js`, same button and key) |
+| `js/helpdialog.js` | the help dialog (a native `<dialog class="modal">` with Bootstrap's modal markup): `#btn-help` in the header, ? outside text fields (more keys per tool), Esc closes, focus returns | confirm, notfunk, adif, sota-alerts (netlog: own `help.js`, same button and key) |
 | `js/time.js` | ids, "now", ISO UTC timestamps shown/typed in UTC or local time (the device's or a named zone via Intl, incl. the repeated/skipped hour at the DST change), `laterIso()` (a changed record's `updated`, always after the previous one: row caches compare it) | confirm, notfunk, netlog |
 | `js/isodate.js` | ISO dates in text fields: `isoDateFromText()` (pure), and `isoBindDateField()` for a field and its calendar button, which opens the browser's date picker through `showPicker()` on a hidden `<input type="date">` and only takes its value (UI) | adif, sota-alerts, netlog |
 | `js/stickyhead.js` | `trackSiteHeaderHeight()`: keeps `--site-header-h` (height of `#site-header`) current so sticky table heads sit below the page header; use with `.sticky-head` (see *Shared UI classes*) | confirm |
@@ -42,12 +42,12 @@ browser loads.
 | `js/locationui.js` | the "Standortsuche" panel and the location index loader (UI); its settings keep their `oe1ebg-confirm-*` keys | confirm, notfunk |
 | `js/locfield.js` | location input field with lookup, chip and suggestions (UI) | confirm, notfunk |
 | `js/sources.js` | dataset/licence links, map links, version line; the only module with external URLs (links only, never fetched) | confirm, notfunk, netlog |
-| `js/offline.js` | offline readiness of a page: registers the tool's `sw.js`, version, user-triggered updates (UI) | confirm, notfunk, netlog |
+| `js/offline.js` | offline readiness of a page: registers the tool's `sw.js`, version, user-triggered updates (UI); `chipState()`, the one writer of a status chip's `ok`/`warn`/`err` class | confirm, notfunk, netlog |
 | `js/sw-core.js` | service worker logic (cache-first, own caches only); a tool's `sw.js` sets `self.OE1EBG_SW` and imports it | confirm, notfunk, netlog |
 | `js/sw-move.js` | move worker for installs from before `/tools/` (see below); staged as `/confirm/sw.js` and `/notfunk/sw.js` | old installs of confirm, notfunk |
-| `css/tools.css` | colour/font tokens, `[hidden]`, `.sr-only`, the common header, toggles, the help dialog | all tools |
-| `css/forms.css` | buttons, fields, completion dropdowns, radio chips, banners, chips | confirm, notfunk, netlog |
-| `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS: Bootstrap's variables from the tokens, reboot fixes, the shared look of `.btn`, `.btn-group`, `.form-control` and `.table` (pilot, #230) | confirm |
+| `css/tools.css` | colour/font tokens, `[hidden]`, and the custom rules that tools not migrated yet still need, each marked `needed by:` | all tools, the manuals |
+| `css/forms.css` | buttons, fields, completion dropdowns, radio chips, banners, chips outside the header, reboot compensations; each rule marked `needed by:` | confirm, notfunk, netlog, wavelog-import |
+| `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS: Bootstrap's variables from the tokens (`--bs-primary` is the OE1EBG blue), reboot fixes, the shared look of `.btn`, `.btn-group`, `.badge.chip`, `.form-control`, `.table`, the `<dialog class="modal">` frame, and what the common header needs beyond Bootstrap | all tools |
 | `data/` | build-time data, git-ignored (see below) | confirm, notfunk |
 | `vendor/leaflet/` | Leaflet 1.9.4, unmodified (BSD-2) | confirm, sota-alerts |
 | `vendor/bootstrap/` | Bootstrap 5.3.9 (MIT), pinned and unmodified except for the removed `sourceMappingURL` comment: `dist/css/bootstrap.min.css` and `dist/js/bootstrap.bundle.min.js` (with Popper). The UI base of every tool ("Theme and CSS"). A tool adds the JS bundle to its VENDOR block when it first uses a JS component (dropdown, collapse, offcanvas, toast); the precache and the single-file bundle take it from there | CSS: all tools; JS: none yet |
@@ -503,7 +503,10 @@ service workers are missing on plain `http://` and `file://`.
   `<meta charset="utf-8">`, viewport, `<meta name="color-scheme" content="light dark">`,
   one `<h1>`, one `<main>`.
 - **Theme and CSS:** `<script src="../shared/js/theme.js"></script>` first in
-  `<head>`, then `../shared/css/tools.css`, then the tool's `style.css`. No
+  `<head>`, then `../shared/vendor/bootstrap/bootstrap.min.css`,
+  `../shared/css/tools.css`, [`../shared/css/forms.css`],
+  `../shared/css/bootstrap-theme.css`, then the tool's `style.css`
+  (`tests/tools-html.test.mjs` checks the order). No
   inline `<style>`, no `style=""`, no `on…=""` attributes. Colours only from
   the tokens: one light set, one `[data-theme="dark"]` override (theme.js
   always sets the attribute). The single-file bundles inline these files
@@ -529,9 +532,15 @@ service workers are missing on plain `http://` and `file://`.
   `data:` SVGs in Bootstrap's CSS (select arrow, check box, switch, close
   button), so those classes may be used.
   **Migration:** a tool switches as a whole, one PR per tool, and the PR
-  deletes the custom rules it replaces. Until then a tool keeps
-  `tools.css` + `forms.css`.
-  **State of the Confirm pilot (#230):** Confirm loads the vendored
+  deletes the custom rules it replaces. `tools.css` and `forms.css` keep
+  only what tools not migrated yet need; every rule group there is marked
+  `/* needed by: tool, … */` (tool directory names; `manuals` for the
+  rendered manuals, which load `tools.css`), and `tests/bootstrap.test.mjs`
+  checks that each named tool loads the file. A migration removes its name
+  from the marks and deletes the rules nobody needs any more; the last one
+  deletes the files (the tokens move first: the theme layer and the
+  manuals read them).
+  **The Bootstrap base (#234):** every tool loads the vendored
   `vendor/bootstrap/bootstrap.min.css` first (after theme.js), then
   `tools.css` and `forms.css` over its reboot, then
   `css/bootstrap-theme.css`, then its `style.css`. The theme layer sets
@@ -540,13 +549,26 @@ service workers are missing on plain `http://` and `file://`.
   its dark-mode component rules follow the theme; the OE1EBG blue is
   `--bs-primary` and its `-rgb`, `-text-emphasis`, `-bg-subtle` and
   `-border-subtle`) and holds the reusable look of the Bootstrap
-  components the tool uses (`.btn`, `.btn-primary`,
+  components the tools use (`.btn`, `.btn-primary`,
   `.btn-outline-secondary`, `.btn-sm`, `.btn-group` with `aria-pressed`
-  buttons, `.form-control`, `.table`): one
+  buttons, `.badge.chip`, `.nav-link`, `.form-control`, `.table`): one
   focus ring (a 2 px `--accent` outline, also in forced colours), control
   sizes, the type sizes of `forms.css` (whose touch rule keeps 44 px
-  targets). Text on an `--accent` fill uses the token `--accent-contrast`. Bootstrap classes are added beside
-  the existing hook classes and IDs, never instead of them.
+  targets). Text on an `--accent` fill uses the token `--accent-contrast`.
+  Bootstrap classes are added beside the existing hook classes and IDs,
+  never instead of them.
+  **Dialogs** are a native `<dialog class="modal">`, opened with
+  `showModal()`, around Bootstrap's modal markup (`.modal-dialog` ›
+  `.modal-content` › `.modal-header`, `.modal-body`, `.modal-footer`); the
+  theme layer shows `dialog.modal[open]`. Not Bootstrap's Modal JS: the
+  native dialog gives the top layer, an inert page, Esc and (with our
+  code) the focus back for every way of opening it; `js/helpdialog.js`
+  says more. The help dialog and the callsign and place list dialogs use
+  this frame.
+  **Status chips** are `.badge.rounded-pill.chip` (`.chip-btn` on a
+  button); their state class `ok`/`warn`/`err` is set only through
+  `chipState()` / `setChip()` in `js/offline.js`, which keeps the other
+  classes.
 - **Content-Security-Policy:** `deploy/nginx.conf.example` and
   `htaccess.example` allow scripts and styles of the bundle only (images
   of the bundle and `data:`), inline
@@ -580,15 +602,17 @@ service workers are missing on plain `http://` and `file://`.
 
   "…" means the action asks for something (a file) first. A backup is
   never called an export.
-- **Common header** (`css/tools.css`, #108): `#site-header` holds, in this
+- **Common header** (#108; Bootstrap utilities, `.btn`, `.btn-group`,
+  `.badge` in the markup, the rest in `css/bootstrap-theme.css`):
+  `#site-header` holds, in this
   order, `#home-link` ("← Alle Tools"), the `h1.title`, links about the tool
   (`.hdr-link`: manual, single file, source), `.hdr-status` (status chips and
   the update button; it takes the room left and wraps inside itself, a chip
   wraps its text rather than covering a neighbour) and `.hdr-controls` (clock,
   time zone, language, theme as `.toggle` groups, and `#btn-help` "? Hilfe"
   last). Help is always the last control, at the right of the first line;
-  on a phone the first line keeps the way back, the manual, the clock and
-  the help. `tests/e2e/header-layout.spec.mjs` checks the order, the place of the
+  on a phone (below Bootstrap's md, 768 px) the first line keeps the way
+  back, the manual, the clock and the help. `tests/e2e/header-layout.spec.mjs` checks the order, the place of the
   help, the ? key and that nothing overlaps.
 - **Tables on phones:** a log table that would need sideways scrolling
   becomes cards below 640 px (Confirm's log, Notfunk's message book): the

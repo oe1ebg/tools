@@ -6,10 +6,18 @@
 
    Sizes are for hectic use and readers of every age: fields, buttons and
    option chips 15px, labels 12.5px, hints and info lines 13.5px, nothing
-   under 12px. */
+   under 12px.
 
+   Like tools.css, each rule group is marked with the tools that still need
+   it ("needed by:"); a tool's migration drops its name and deletes what
+   nobody needs any more. */
+
+/* needed by: confirm, netlog, notfunk, wavelog-import (the base of the forms) */
 .spacer{ flex:1; }
 
+/* needed by: confirm, netlog, notfunk (chips outside the header: confirm's
+   #export-nudge, notfunk's #form-reply and staff chip, the location
+   candidates; header chips are .badge.chip, bootstrap-theme.css) */
 .chip{
   font-size:12.5px; padding:.15em .6em; border-radius:999px;
   border:1px solid var(--line); color:var(--text-dim); white-space:nowrap;
@@ -18,6 +26,7 @@
 .chip.warn{ color:var(--warn); border-color:currentColor; }
 .chip.err{ color:var(--err); border-color:currentColor; }
 
+/* needed by: confirm, netlog, notfunk, wavelog-import */
 .toolbar{ display:flex; align-items:center; gap:.5em; flex-wrap:wrap; margin-bottom:1em; }
 
 button, .btn{
@@ -46,6 +55,7 @@ input:focus, select:focus, textarea:focus{ outline:2px solid var(--accent); outl
 label.field, div.field{ display:flex; flex-direction:column; gap:.2em; font-size:12.5px; color:var(--text-dim); }
 label.field > span, div.field > span, div.field > label{ text-transform:uppercase; letter-spacing:.04em; font-weight:500; }
 
+/* needed by: confirm, netlog, notfunk (custom: Bootstrap has no completion list) */
 /* completion: info right under the field, suggestions as a dropdown */
 .ac-wrap{ position:relative; }
 .ac-pop{
@@ -72,6 +82,7 @@ label.field > span, div.field > span, div.field > label{ text-transform:uppercas
 .ac-info.known{ color:var(--ok); }
 .ac-info.unknown, .ac-info.warn{ color:var(--warn); }
 
+/* needed by: confirm, netlog, notfunk */
 .banner{
   padding:.6em 1em; margin-bottom:1em; border-radius:4px;
   border:1px solid currentColor;
@@ -86,12 +97,14 @@ label.field > span, div.field > span, div.field > label{ text-transform:uppercas
 .banner.move p{ margin:0; flex:1 1 32ch; min-width:0; }
 .banner.move button{ margin-left:0; }
 
+/* needed by: confirm, netlog, notfunk, wavelog-import */
 label.check{ display:flex; align-items:center; gap:.4em; font-size:15px; }
 label.check input[type=checkbox]{ width:1.15em; height:1.15em; margin:0; }
 div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text); }
 
 .hint{ font-size:13.5px; color:var(--text-dim); }
 
+/* needed by: confirm, notfunk */
 .radio-group{ display:flex; flex-wrap:wrap; gap:.3em; }
 .radio-group label{
   font-size:15px; color:var(--text); text-transform:none; letter-spacing:0;
@@ -110,6 +123,7 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
 }
 .radio-group label[hidden]{ display:none; }
 
+/* needed by: confirm, netlog, notfunk, wavelog-import */
 /* touch screens: every control at least 44px high */
 @media (pointer: coarse){
   button, .btn, .radio-group label{ min-height:44px; box-sizing:border-box; }
@@ -120,10 +134,12 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
   button.link, #site-header .btn{ min-height:0; }
 }
 
+/* needed by: confirm, netlog, notfunk */
 /* A status chip never pushes a narrow page sideways (WCAG 1.4.10): its
    text wraps instead. */
 @media (max-width: 480px){ .chip{ white-space:normal; max-width:100%; } }
 
+/* needed by: confirm, notfunk (custom: js/locationui.js) */
 /* ---------- location lookup (../js/locationui.js): the search panel
    ("📍 Standort") and the candidates, also in the location fields ---------- */
 #loc-q{ width:100%; font-size:16px; }
@@ -152,6 +168,7 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
 .nt.hist{ border-style:dashed; }
 .lc-actions{ display:flex; gap:.35em; flex-wrap:wrap; margin-top:.35em; }
 
+/* needed by: confirm, notfunk (custom: the map, js/basemap.js) */
 /* ---------- offline map (../js/basemap.js): Confirm, Notfunk ---------- */
 #map-panel{ margin-bottom:1em; }
 /* isolation: keep Leaflet's internal z-indices (400-1000) below the sticky header */
@@ -193,6 +210,7 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
 .pin-tip-body .map-links{ display:flex; margin:.3em 0 0; }
 #btn-map.active{ border-color:var(--accent); color:var(--accent-text); }
 
+/* needed by: confirm, netlog, notfunk */
 /* .over-suggestions: the action row under a field with an .ac-pop list
    (Save, Discard …). With a mouse the open list (z-index 30) lies over it:
    the whole list stays readable. On touch screens and phones the row stays
