@@ -98,3 +98,51 @@ test('the theme layer takes its colours from the tools.css tokens', () => {
   const css = read(THEME).replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(css), 'no literal colours');
 });
+
+// ---------- colour modes: the OE1EBG blue as Bootstrap's primary ----------
+
+// The tools.css tokens of one mode (the dark block overrides the light one).
+function tokens(mode) {
+  const css = read(TOOLS_CSS).replace(/\/\*[\s\S]*?\*\//g, '');
+  const block = sel => {
+    const i = css.indexOf(`${sel}{`);
+    assert.ok(i >= 0, sel);
+    return Object.fromEntries([...css.slice(i, css.indexOf('}', i)).matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
+  };
+  return { ...block(':root'), ...(mode === 'dark' ? block(':root[data-theme="dark"]') : {}) };
+}
+// [r, g, b, a] (0-255, alpha 0-1) of #rgb(a) / #rrggbb(aa) / hsla()
+function rgba(v) {
+  let m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(v);
+  if (m) return [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)).concat(m[2] ? parseInt(m[2], 16) / 255 : 1);
+  m = /^hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*(?:,\s*([\d.]+))?\s*\)$/.exec(v);
+  assert.ok(m, `colour ${v}`);
+  const [h, s, l] = [+m[1], +m[2] / 100, +m[3] / 100];
+  const f = n => { const k = (n + h / 30) % 12; return 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+  return [f(0), f(8), f(4), m[4] === undefined ? 1 : +m[4]];
+}
+// a translucent colour over an opaque one
+const over = (fg, bg) => fg.slice(0, 3).map((c, i) => c * fg[3] + bg[i] * (1 - fg[3])).concat(1);
+const lum = c => c.slice(0, 3).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; })
+  .reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+test('--bs-primary-rgb is --accent of tools.css in both modes', () => {
+  const rgb = /--bs-primary-rgb:\s*([\d\s,]+);/.exec(read(THEME))[1].split(',').map(Number);
+  for (const mode of ['light', 'dark']) assert.deepEqual(rgba(tokens(mode)['--accent']), [...rgb, 1], mode);
+});
+
+test('the primary tokens keep WCAG AA contrast in both modes (SC 1.4.3, 1.4.11)', () => {
+  for (const mode of ['light', 'dark']) {
+    const t = tokens(mode);
+    const bg = rgba(t['--bg']);
+    const raised = over(rgba(t['--bg-raised']), bg);
+    const accent = over(rgba(t['--accent']), bg);
+    const text = rgba(t['--accent-text']);
+    assert.ok(ratio(over(rgba(t['--accent-contrast']), accent), accent) >= 4.5, `${mode}: text on --accent`);
+    assert.ok(ratio(over(text, bg), bg) >= 4.5, `${mode}: --accent-text on --bg`);
+    assert.ok(ratio(over(text, raised), raised) >= 4.5, `${mode}: --accent-text on --bg-raised`);
+    assert.ok(ratio(over(text, over(rgba(t['--accent-soft']), bg)), over(rgba(t['--accent-soft']), bg)) >= 4.5, `${mode}: --accent-text on --accent-soft`);
+    assert.ok(ratio(accent, bg) >= 3, `${mode}: --accent against --bg`);
+  }
+});
