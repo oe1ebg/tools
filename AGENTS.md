@@ -55,9 +55,22 @@ Context: the tools are used while operating: during a live net or exercise, ofte
   - for new widgets, a screen-reader spot check (VoiceOver or NVDA).
   - Record unresolved findings in an issue with SC references.
 
+## Specifications (OpenSpec)
+
+`openspec/specs/<capability>/spec.md` says what the tools do: requirements (SHALL) with WHEN/THEN scenarios, and the tests that cover them. A spec holds what and why; the tool's README holds how (implementation, code layout). When a README or an issue disagrees with a spec, the spec wins. When the code disagrees with a spec, report it and do not change either to match. The invariants above apply to every spec. There is no separate ADR folder: a change's `design.md` records its decisions, and a decision that outlives the change goes into `openspec/specs/<capability>/design.md`. `openspec/config.yaml` holds the writing rules for each artifact. Specs are in English (ASD-STE100). The baseline is being written now: a capability without a spec falls back to the nested `AGENTS.md` and README.
+
+Every change of behaviour, including factory runs, follows this cycle in one PR:
+
+1. Read the specs of the area (`just spec list --specs`, `just spec show <capability>`).
+2. Create `openspec/changes/<N>-<slug>/` (`N` is the issue number): `proposal.md` (why, what, issue, affected tools), delta specs in `specs/<capability>/spec.md` (`## ADDED|MODIFIED|REMOVED|RENAMED Requirements`), `tasks.md`, and `design.md` when the change makes a decision. A MODIFIED requirement repeats the whole requirement with all its scenarios.
+3. Implement, add the tests the scenarios need, and tick the tasks.
+4. `just spec-validate`, then `just spec archive <N>-<slug> --yes`: this merges the deltas into `openspec/specs/` and moves the change to `openspec/changes/archive/`. Commit both; the PR leaves no active change behind.
+
+A change that does not alter behaviour (refactor, tooling, CI, docs) needs no OpenSpec change. An issue with no acceptance criteria whose requirement the specs do not settle is not ready: ask the owner. Planning without code is allowed: a PR with only an active change in `openspec/changes/` is a proposal for the owner to review; building it later continues that change.
+
 ## Read before changing an area
 
-Read applicable nested `AGENTS.md` files and the documents below before editing. Shared changes affect every consuming tool.
+Read the specs of the area (`openspec/specs/`, see above), the applicable nested `AGENTS.md` files and the documents below before editing. Shared changes affect every consuming tool.
 
 | Area | Required context |
 | --- | --- |
@@ -87,6 +100,8 @@ Run `just` to list recipes; `Justfile` is authoritative for arguments and prereq
 | `just crosscheck` | Build pinned Go tools and require ADIF cross-checks |
 | `just screenshots` | Generate the manual screenshots (`build/manual-img/`, not committed) into the staged bundle; `just build` does it too (`MANUAL_IMAGES=auto\|require\|never`) |
 | `just dist` | Build and package a release tarball |
+| `just spec <args>` | The pinned OpenSpec CLI (`list --specs`, `show <capability>`, `archive <change> --yes`) |
+| `just spec-validate` | Strict check of all specs, changes and the archive (CI job `spec`) |
 
 Data recipes cache downloads in `.cache/`. `refresh-*` and `build-adif-spec` rewrite committed snapshots and are intentional data-maintenance operations. Edit sources rather than generated output. `scripts/build_site.py` stages tools without Markdown/dotfiles and renders manuals; generated `site/` is the browser-test target.
 
@@ -104,6 +119,7 @@ Choose checks by the changed behaviour and consumers. Add regression tests for c
 | ADIF parsing, validation, export | Conformance, official fixtures, snapshots, cross-checks, affected browser specs |
 | Deployment/release workflows | Relevant workflow/header tests and validation of the exact artifact where applicable |
 | Documentation only | Verify paths, commands, and consistency; rendered-manual changes also need staging/layout checks |
+| Specs (`openspec/`) | `just spec-validate`; each changed scenario has a test or a manual check |
 
 Browser fixtures fail on page/console errors, CSP violations, same-origin HTTP errors, and unstubbed foreign requests. SOTA tests stub APIs and tiles. Preserve these checks. Report checks run, unavailable dependencies, skipped tests, and remaining uncertainty explicitly. Real-data and Go cross-check tests can skip locally unless required; a passing suite with skips does not establish those checks passed. Update snapshots only for intended output changes.
 
@@ -126,8 +142,8 @@ Browser fixtures fail on page/console errors, CSP violations, same-origin HTTP e
 
 ## Reviews and CI
 
-Review the current PR head against its stated scope and issue acceptance criteria. Support findings with a reproduction or specific code path and explain the impact. Separate defects from suggestions and unverified concerns. Green CI establishes coverage of the checks that ran; verify their scope and skips. Distinguish completion of a PR from completion of its parent issue.
+Review the current PR head against its stated scope, the requirements and scenarios its OpenSpec change adds or modifies, and the issue acceptance criteria. Code that breaks a scenario of `openspec/specs/` is a defect; a behaviour change without a spec change is a finding. Support findings with a reproduction or specific code path and explain the impact. Separate defects from suggestions and unverified concerns. Green CI establishes coverage of the checks that ran; verify their scope and skips. Distinguish completion of a PR from completion of its parent issue.
 
-Workflow files define CI scope. `ci.yml` checks changes, builds, and validates applicable browser projects. Its `ci-result` job always runs and passes only when every check the run had to make passed; it is the required check of the `main` ruleset (with PRs only, rebase merge only, linear history, merge queue; admins may bypass). `ci.yml` also runs on `merge_group`; keep that trigger. Dependabot's minor/patch and Docker digest updates enter the queue after `ci-result` passes (`dependabot-automerge.yml`); that is the owner's standing authorization for them, not for other PRs. Keep it in sync when adding or renaming check jobs. A run whose git tree already passed with the same or wider scope in all five browser projects skips the checks (`scripts/ci_verified.py`, marker artifacts). Keep the marker strict: same-repository `ci.yml`, a successful run, and a scope that covers the current one. Release/data workflows require real-data and ADIF cross-checks and validate the exact tarball through `validate-dist.yml` before publication. Preserve these gates. Pin actions to full SHAs with version comments, images to tag/digest pairs, and dependencies through the existing version files/locks. See `README.md`, “Releases and data refresh”, for operational details.
+Workflow files define CI scope. `ci.yml` checks changes, builds, and validates applicable browser projects. Its `spec` job validates `openspec/` in every run. Its `ci-result` job always runs and passes only when every check the run had to make passed; it is the required check of the `main` ruleset (with PRs only, rebase merge only, linear history, merge queue; admins may bypass). `ci.yml` also runs on `merge_group`; keep that trigger. Dependabot's minor/patch and Docker digest updates enter the queue after `ci-result` passes (`dependabot-automerge.yml`); that is the owner's standing authorization for them, not for other PRs. Keep it in sync when adding or renaming check jobs. A run whose git tree already passed with the same or wider scope in all five browser projects skips the checks (`scripts/ci_verified.py`, marker artifacts). Keep the marker strict: same-repository `ci.yml`, a successful run, and a scope that covers the current one. Release/data workflows require real-data and ADIF cross-checks and validate the exact tarball through `validate-dist.yml` before publication. Preserve these gates. Pin actions to full SHAs with version comments, images to tag/digest pairs, and dependencies through the existing version files/locks. See `README.md`, “Releases and data refresh”, for operational details.
 
 `pages.yml` publishes previews (`main/`, `pr/<N>/`, `release/<tag>/`, `release/data-latest/`, generated index) to the `gh-pages` branch; see `README.md`, “GitHub Pages previews”. `build` and `releases` are read-only; `deploy` (`contents: write`) treats their artifacts as data and runs only the default branch's `scripts/pages_*.py` and `build_pages_index.py` (tests: `tests/pages.test.mjs`; the index page goes through the Nu Html Checker from `tests/fixtures/pages/`). Pages sends none of the nginx headers, so previews do not replace `validate`. Concurrency is per entry (GitHub keeps one pending run per group); writes serialize through the lease push. All entries share one origin: the tools' storage and the `tools-<tool>-*` service-worker caches are shared (a worker deletes the other entries' caches on activation). Keep the identifiers and the documented warning. `pages.yml` changes need no `ci.yml` filter entry; `scripts/`, `tests/*.mjs` and `tests/fixtures/pages/` are in the `site` filter.

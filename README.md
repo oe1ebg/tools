@@ -496,6 +496,10 @@ request's own run uses the workflow file of its branch, as every
 branch, which write access already allows. `tests/pages.test.mjs` exercises
 the scripts against a throwaway bare repository.
 
+## Specifications (OpenSpec)
+
+What each tool does is specified in [`openspec/specs/`](openspec/specs/), as requirements with scenarios ([OpenSpec](https://github.com/Fission-AI/OpenSpec)). Each change of behaviour adds an OpenSpec change and archives it in the same PR. `just spec list --specs` lists the capabilities; `just spec-validate` checks them. The rules are in `AGENTS.md`, "Specifications (OpenSpec)". In Claude Code, the skills in `.claude/skills/openspec-*` (`/openspec-propose`, `/openspec-explore`, …) help to plan a change.
+
 ## Factory (Archon)
 
 The [Archon](https://archon.diy/) Software Factory on the owner's computer changes issues into pull requests; the owner reviews and merges them. Setup and operation: [.github/factory.en.md](.github/factory.en.md) ([Deutsch](.github/factory.de.md)).

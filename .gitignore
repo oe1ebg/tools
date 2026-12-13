@@ -25,6 +25,7 @@ dist
 build
 # Browser tests (tests/e2e/): Playwright installed on demand, its output, vnu.jar
 tests/e2e/node_modules
+scripts/openspec/node_modules
 tests/e2e/test-results
 tests/e2e/test-results-shots
 tests/e2e/test-results.json
@@ -42,3 +43,7 @@ tests/e2e/a11y-survey/
 .archon/.env
 # playwright-cli sessions of factory reviews
 .playwright-cli/
+
+# Claude Code: local worktrees and settings (the OpenSpec skills in .claude/skills/ are committed)
+.claude/worktrees/
+.claude/settings.local.json

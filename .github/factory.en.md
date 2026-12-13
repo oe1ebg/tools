@@ -7,7 +7,7 @@ The factory changes GitHub issues into pull requests (PRs). It is the Archon Sof
 ## Sequence
 
 1. The owner puts an issue in the factory's order (label binding of the host).
-2. The factory plans the work, builds it in its own worktree from `main`, runs the checks of `AGENTS.md` and opens a PR from its GitHub App. It records the PR on the issue.
+2. The factory plans the work, builds it in its own worktree from `main`, runs the checks of `AGENTS.md` and opens a PR from its GitHub App. It records the PR on the issue. A change of behaviour goes through the OpenSpec cycle of `AGENTS.md`, "Specifications (OpenSpec)": the PR contains the archived change in `openspec/changes/archive/` and the updated specs in `openspec/specs/`. Review the spec diff together with the code.
 3. The factory waits for the required check `ci-result` (all five browser projects). The browser tests are also the smoke test of the Pages preview (`https://oe1ebg.github.io/tools/pr/<N>/`); `pages.yml` posts the preview link.
 4. The factory reports on the PR, with a list of manual tests.
 5. The owner tests the preview and reviews the PR. `land_gate` is `shadow`: the factory judges and asks, and the owner merges through the merge queue (rebase). The factory never tags and never pushes to `main`.

@@ -7,7 +7,7 @@ Die Fabrik macht aus GitHub-Issues Pull Requests (PRs). Sie ist die Archon Softw
 ## Ablauf
 
 1. Der Eigentümer legt ein Issue in den Auftrag der Fabrik (Label-Bindung des Rechners).
-2. Die Fabrik plant die Arbeit, baut sie in einem eigenen Worktree ausgehend von `main`, führt die Prüfungen aus `AGENTS.md` aus und öffnet einen PR über ihre GitHub-App. Sie hält den PR am Issue fest.
+2. Die Fabrik plant die Arbeit, baut sie in einem eigenen Worktree ausgehend von `main`, führt die Prüfungen aus `AGENTS.md` aus und öffnet einen PR über ihre GitHub-App. Sie hält den PR am Issue fest. Eine Änderung des Verhaltens geht durch den OpenSpec-Ablauf aus `AGENTS.md`, „Specifications (OpenSpec)“: Der PR enthält die archivierte Änderung in `openspec/changes/archive/` und die aktualisierten Specs in `openspec/specs/`. Den Spec-Diff zusammen mit dem Code prüfen.
 3. Die Fabrik wartet auf die verpflichtende Prüfung `ci-result` (alle fünf Browser-Projekte). Die Browser-Tests sind zugleich der Rauchtest der Pages-Vorschau (`https://oe1ebg.github.io/tools/pr/<N>/`); `pages.yml` schreibt den Vorschau-Link.
 4. Die Fabrik berichtet im PR, mit einer Liste manueller Tests.
 5. Der Eigentümer testet die Vorschau und sieht den PR durch. `land_gate` ist `shadow`: Die Fabrik beurteilt und fragt, der Eigentümer führt über die Merge-Queue zusammen (Rebase). Die Fabrik setzt nie Tags und schreibt nie direkt auf `main`.

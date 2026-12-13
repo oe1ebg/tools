@@ -1,0 +1,52 @@
+name: Feature or change
+description: New or changed behaviour of a tool. The factory builds it as an OpenSpec change.
+title: "feat(<tool>): "
+body:
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Tool
+      multiple: true
+      options:
+        - Confirm
+        - Notfunk-Meldebuch
+        - Netlog
+        - ADIF editor
+        - SOTA Alerts
+        - Wavelog import
+        - Shared (all tools)
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem, and who has it (for example the operator at the Verbindungsstation during an exercise).
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What should change
+      description: The behaviour, not the code.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: One line per check. WHEN … THEN … is best; German is fine.
+      placeholder: |
+        - WHEN the operator presses Enter in the last field THEN the message is saved
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: Requirements it changes (optional)
+      description: The capability in openspec/specs/ and the requirement name, when you know it.
+      placeholder: "date-time-format: ISO 8601 dates"
+  - type: textarea
+    id: scope
+    attributes:
+      label: Not in scope (optional)

@@ -102,8 +102,16 @@ test('ci.yml: ci-result always runs and needs every check job', () => {
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
   const gate = ci.slice(ci.indexOf('\n  ci-result:\n') + 1);
   assert.ok(ci.includes('\n  ci-result:\n'), 'ci-result job');
-  assert.match(gate, /needs: \[changes, test, bundle, validate\]/);
+  assert.match(gate, /needs: \[changes, spec, test, bundle, validate\]/);
   assert.match(gate, /if: \$\{\{ always\(\) \}\}/);
+  // the OpenSpec check runs in every run, also for a verified tree
+  assert.match(gate, /want spec "\$SPEC" success/);
+  const job = name => ci.slice(ci.indexOf(`\n  ${name}:\n`) + 1).split(/\n  [a-z-]+:\n/)[0];
+  const spec = job('spec');
+  assert.doesNotMatch(spec, /if:/);
+  assert.match(spec, /npm ci --prefix scripts\/openspec/);
+  assert.match(spec, /validate --all --strict/);
+  assert.match(spec, /validate --archived/);
   // a skipped check passes only when the scope or a verified tree skips it
   assert.match(gate, /want test "\$TEST" success/);
   assert.match(gate, /want validate "\$VALIDATE" success/);

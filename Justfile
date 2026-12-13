@@ -225,6 +225,28 @@ test-file file pattern="":
     fi
     exec node --test "$found"
 
+# The OpenSpec CLI, pinned in scripts/openspec/package-lock.json and installed
+# into the ignored scripts/openspec/node_modules/ on first use (needs the
+# network once). Telemetry is off. `just spec list --specs`, `just spec show
+# <capability>`, `just spec archive <change> --yes`. See openspec/ and AGENTS.md,
+# "Specifications (OpenSpec)".
+[doc("Run the pinned OpenSpec CLI (specs and changes in openspec/)")]
+spec *args:
+    #!/usr/bin/env sh
+    set -eu
+    bin=scripts/openspec/node_modules/.bin/openspec
+    if [ ! -x "$bin" ]; then
+      npm ci --prefix scripts/openspec --no-audit --no-fund >&2
+    fi
+    OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=1 exec "$bin" {{args}}
+
+# Strict structure check of every spec and active change, and of the
+# archive: no archived change has an unchecked task.
+[doc("Validate the OpenSpec specs, changes and archive (strict)")]
+spec-validate:
+    just spec validate --all --strict --no-interactive
+    just spec validate --archived --no-interactive
+
 # Version of the pinned Playwright image (tests/e2e/images.Dockerfile); the
 # npm package must match it.
 playwright_version := `sed -nE 's#^FROM mcr\.microsoft\.com/playwright:v([0-9]+\.[0-9]+\.[0-9]+)-.*#\1#p' tests/e2e/images.Dockerfile`
