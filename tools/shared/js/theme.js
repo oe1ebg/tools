@@ -10,8 +10,9 @@
 // while the page is open), so the CSS needs exactly one light and one dark
 // token set (tools.css). It sets Bootstrap's colour mode, data-bs-theme,
 // to the same value at the same time, so Bootstrap's dark-mode component
-// rules (select arrow, switches, close button) follow the theme too. Buttons with data-theme-choice="light|auto|dark"
-// become the toggle (aria-pressed shows the active one). One choice for all
+// rules (select arrow, switches, close button) follow the theme too.
+// Buttons with data-theme-choice="light|auto|dark" become the toggle
+// (aria-pressed shows the active one). One choice for all
 // tools, stored under oe1ebg-theme; the tools' old keys are still read.
 //
 // ES5 on purpose: it runs before anything else and must not be the reason a
