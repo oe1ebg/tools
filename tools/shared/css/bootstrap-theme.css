@@ -8,9 +8,10 @@
    Bootstrap's custom properties from its tokens (var(--…)), never a literal
    colour. Bootstrap's [data-bs-theme] is not used: theme.js sets
    data-theme, the tokens follow it, so one :root block serves both themes.
-   Bootstrap classes whose rules paint data: images (the select arrow, check
-   boxes, switches, the close button, validation icons …) are not used: the
-   served CSP allows img-src 'self' only (tests/bootstrap-pilot.test.mjs). */
+   Bootstrap's data: images (the select arrow, check boxes, switches, the
+   close button …) are allowed by the served CSP (img-src 'self' data:).
+   Rules for Bootstrap in all tools: the README next to this directory
+   ("Theme and CSS"); checks: tests/bootstrap.test.mjs. */
 
 /* ---------- Bootstrap's variables from the tokens ---------- */
 :root{

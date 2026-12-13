@@ -214,7 +214,7 @@ test('the Wavelog import page may reach any https host (the user types the addre
   assert.notEqual(p, CSP.default);
   assert.deepEqual(directive(p, 'connect-src'), ["'self'", 'https:', 'http://localhost:*', 'http://127.0.0.1:*']);
   assert.deepEqual(directive(p, 'script-src'), ["'self'"]);
-  assert.deepEqual(directive(p, 'img-src'), ["'self'"]);
+  assert.deepEqual(directive(p, 'img-src'), ["'self'", 'data:']);
   assert.ok(!CSP.default.includes('https:'));
   for (const uri of ['/tools/netlog/index.html', '/tools/confirm/index.html', '/tools/notfunk/index.html']) {
     assert.deepEqual(directive(policyFor(uri), 'connect-src'), ["'self'"], uri);
