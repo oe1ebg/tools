@@ -135,3 +135,56 @@ hr{ color:var(--line); opacity:1; }
   font-size:12.5px; font-weight:600; text-transform:uppercase; letter-spacing:.05em;
   color:var(--text-dim); background:var(--bg); border-bottom:1px solid var(--line-strong); box-shadow:0 1px 0 var(--line-strong);
 }
+
+/* Status chips: <span class="badge rounded-pill chip [ok|warn|err]"> (or a
+   <button> with .chip-btn). The text states the state; the colour and the
+   border only add to it (WCAG 1.4.1). chipState() in offline.js is the one
+   writer of the state class. */
+.badge.chip{
+  --bs-badge-padding-x:.6em; --bs-badge-padding-y:.15em;
+  --bs-badge-font-size:12.5px; --bs-badge-font-weight:400; --bs-badge-color:var(--text-dim);
+  color:var(--bs-badge-color); line-height:1.4; border:1px solid var(--line);
+}
+.badge.chip.ok{ --bs-badge-color:var(--ok); border-color:currentColor; }
+.badge.chip.warn{ --bs-badge-color:var(--warn); border-color:currentColor; }
+.badge.chip.err{ --bs-badge-color:var(--err); border-color:currentColor; }
+
+/* ---------- the common header (#site-header, every tool; #108 C1, C3) ----------
+   In this order: the way back ("← Alle Tools"), the title and links about
+   the tool (manual, single file, source); then .hdr-status (status chips,
+   update button), which takes the room left and wraps inside itself; then
+   .hdr-controls (clock, time zone, language, theme and "? Hilfe"), which
+   stays together at the right, help always last. Layout, buttons, toggles
+   (.btn-group) and chips (.badge) are Bootstrap classes in the markup; here
+   only what Bootstrap lacks. */
+#site-header{
+  /* not .sticky-top's 1020: the tools' own layers (menus 20, suggestion
+     lists 30 and 31, the update bar 40) are built on a header at 10 */
+  z-index:10;
+  /* translucent over the scrolled page: Bootstrap has no backdrop utility */
+  background:var(--header-bg);
+  -webkit-backdrop-filter:blur(8px); /* Safari < 18 */
+  backdrop-filter:blur(8px);
+  --bs-border-color:var(--line); /* the quiet hairline of .border-bottom */
+  font-size:14.5px; /* between Bootstrap's type steps */
+}
+/* basis 0: Bootstrap's .flex-grow-1 and .flex-fill keep the basis auto,
+   which would push the controls onto a line of their own */
+.hdr-status{ flex:1 1 0; min-width:0; }
+/* The offline chip goes from "offline: prüfe…" to "offline: lädt…" (seconds
+   on a slow line, while the page can already be used) to "offline bereit ✓":
+   all of them fit this width, so the change cannot wrap the header bar and
+   move the page under the pointer (#36). Only failures are wider. */
+#st-offline{ min-width:9em; }
+/* Phone (below Bootstrap's md, where .d-md-flex stops): the first line
+   keeps the way back, the manual, the clock and the help; status chips and
+   settings flow together below. The two groups dissolve into the header's
+   flex line (display:contents, which Bootstrap has no utility for), and the
+   order puts their items in place. */
+@media (max-width: 767.98px){
+  .hdr-controls, .hdr-status{ display:contents; }
+  #site-header > *, .hdr-controls > *, .hdr-status > *{ order:2; }
+  #site-header > #home-link, #site-header > #manual-link, .hdr-controls > .clock{ order:0; }
+  .hdr-controls > #btn-help{ order:1; margin-left:auto; }
+  #site-header::after{ content:""; order:1; flex-basis:100%; height:0; } /* status and settings flow on below */
+}

@@ -4,7 +4,7 @@
 // commit. Design and data model: ../README.md.
 
 import { $, el, fill } from '../../shared/js/dom.js';
-import { initOffline, setOfflineText } from '../../shared/js/offline.js';
+import { initOffline, setOfflineText, chipState } from '../../shared/js/offline.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
 import { openStorageWithNotices } from '../../shared/js/storageui.js';
 import { requestPersistence, StorageClosedError } from '../../shared/js/storage.js';
@@ -493,7 +493,7 @@ function renderStatusSummary() {
   const worst = items.some(([s]) => s === 'err') ? 'err' : items.length ? 'warn' : 'ok';
   const chip = $('#st-summary');
   setText(chip, !items.length ? t('status.sumOk') : items.length === 1 ? t(items[0][1]) : t('status.sumMany', { n: items.length }));
-  chip.className = `chip chip-btn ${worst}`;
+  chipState(chip, worst);
   chip.title = t('status.sumTitle');
   $('#st-backup-none').hidden = !$('#st-backup').hidden;
 }
@@ -517,7 +517,7 @@ function renderBackupChip() {
   const at = app.data.backups && app.data.backups.get(app.s.id);
   const since = app.sd.notes.filter(n => !at || n.updated > at).length;
   chip.hidden = !at && !since;
-  chip.className = `chip chip-btn${since ? ' warn' : ''}`;
+  chipState(chip, since ? 'warn' : '');
   setText(chip, at
     ? `${t('backup.started', { time: hm(at) + ' ' + zone(at) })} · ${since ? t('backup.since', { n: since }) : t('backup.nothingSince')}`
     : t('backup.none', { n: since }));
@@ -529,7 +529,7 @@ function renderSaveChip() {
   const text = t(key, vars);
   setText(chip, text);
   chip.title = text; // the chip has a fixed width; the whole text on hover
-  chip.className = `chip${cls ? ` ${cls}` : ''}`;
+  chipState(chip, cls);
 }
 
 // The undo/redo buttons name the step they would undo (async: the
@@ -814,12 +814,12 @@ async function initPersistence() {
   const chip = $('#st-storage');
   if (app.store.kind === 'memory') {
     setText(chip, t('storage.memory'));
-    chip.className = 'chip err';
+    chipState(chip, 'err');
     return;
   }
   const r = await requestPersistence();
   setText(chip, t(r === 'persisted' ? 'storage.persisted' : 'storage.notPersisted'));
-  chip.className = `chip ${r === 'persisted' ? 'ok' : 'warn'}`;
+  chipState(chip, r === 'persisted' ? 'ok' : 'warn');
   chip.title = t(r === 'persisted' ? 'storage.persistedTitle' : 'storage.notPersistedTitle');
 }
 

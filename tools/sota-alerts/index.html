@@ -30,26 +30,26 @@
 </head>
 <body>
 
-<header id="site-header">
-  <a id="home-link" href="../" data-de="← Alle Tools">← All tools</a>
-  <h1 class="title">SOTA Alerts Map</h1>
-  <a class="hdr-link" href="https://github.com/oe1ebg/tools/tree/main/tools/sota-alerts" target="_blank" rel="noopener" title="source code on GitHub" data-de-title="Quellcode auf GitHub"><span data-de="Quellcode">source</span>&nbsp;<span aria-hidden="true">↗</span><span class="sr-only" data-de="(öffnet in neuem Tab)">(opens in a new tab)</span></a>
+<header id="site-header" class="d-flex flex-wrap align-items-center column-gap-2 row-gap-1 sticky-top border-bottom px-2 px-md-3 py-1">
+  <a id="home-link" class="d-inline-block py-1 text-body-secondary text-decoration-none" href="../" data-de="← Alle Tools">← All tools</a>
+  <h1 class="title h6 mb-0 fw-semibold text-uppercase d-none d-md-block">SOTA Alerts Map</h1>
+  <a class="hdr-link btn btn-sm btn-outline-secondary" href="https://github.com/oe1ebg/tools/tree/main/tools/sota-alerts" target="_blank" rel="noopener" title="source code on GitHub" data-de-title="Quellcode auf GitHub"><span data-de="Quellcode">source</span>&nbsp;<span aria-hidden="true">↗</span><span class="sr-only" data-de="(öffnet in neuem Tab)">(opens in a new tab)</span></a>
   <span class="hdr-note" data-de="inoffiziell · verwendet die öffentliche API von SOTA, nicht mit der SOTA Association verbunden">unofficial · uses SOTA's public API, not affiliated with the SOTA Association</span>
-  <div class="hdr-controls">
-    <div id="time-toggle" class="toggle" role="group" aria-label="time display" data-de-aria-label="Zeitanzeige" title="show alert times in UTC or your local time zone" data-de-title="Zeiten der Alerts in UTC oder in der eigenen Zeitzone zeigen">
-      <button type="button" data-time-choice="utc" aria-pressed="false">UTC</button>
-      <button type="button" data-time-choice="local" aria-pressed="false">local</button>
+  <div class="hdr-controls d-md-flex flex-wrap justify-content-end align-items-center gap-2 ms-auto">
+    <div id="time-toggle" class="btn-group btn-group-sm toggle" role="group" aria-label="time display" data-de-aria-label="Zeitanzeige" title="show alert times in UTC or your local time zone" data-de-title="Zeiten der Alerts in UTC oder in der eigenen Zeitzone zeigen">
+      <button type="button" class="btn" data-time-choice="utc" aria-pressed="false">UTC</button>
+      <button type="button" class="btn" data-time-choice="local" aria-pressed="false">local</button>
     </div>
-    <div id="lang-toggle" class="toggle" role="group" aria-label="language" data-de-aria-label="Sprache">
-      <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
-      <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+    <div id="lang-toggle" class="btn-group btn-group-sm toggle" role="group" aria-label="language" data-de-aria-label="Sprache">
+      <button type="button" class="btn" data-lang="de" lang="de" aria-pressed="false">DE</button>
+      <button type="button" class="btn" data-lang="en" lang="en" aria-pressed="false">EN</button>
     </div>
-    <div id="theme-toggle" class="toggle" role="group" aria-label="color theme" data-de-aria-label="Farbschema">
-      <button type="button" data-theme-choice="light" aria-pressed="false" title="light theme" data-de-title="helles Farbschema" data-de="hell">light</button>
-      <button type="button" data-theme-choice="auto" aria-pressed="false" title="match system theme" data-de-title="wie das System" data-de="auto">auto</button>
-      <button type="button" data-theme-choice="dark" aria-pressed="false" title="dark theme" data-de-title="dunkles Farbschema" data-de="dunkel">dark</button>
+    <div id="theme-toggle" class="btn-group btn-group-sm toggle" role="group" aria-label="color theme" data-de-aria-label="Farbschema">
+      <button type="button" class="btn" data-theme-choice="light" aria-pressed="false" title="light theme" data-de-title="helles Farbschema" data-de="hell">light</button>
+      <button type="button" class="btn" data-theme-choice="auto" aria-pressed="false" title="match system theme" data-de-title="wie das System" data-de="auto">auto</button>
+      <button type="button" class="btn" data-theme-choice="dark" aria-pressed="false" title="dark theme" data-de-title="dunkles Farbschema" data-de="dunkel">dark</button>
     </div>
-    <button id="btn-help" type="button" aria-haspopup="dialog" aria-controls="help-dlg" aria-keyshortcuts="?" title="help: the map, alerts, summits, sharing (? outside text fields)" data-de-title="Hilfe: Karte, Alerts, Gipfel, Teilen (? außerhalb von Textfeldern)"><span aria-hidden="true">?</span> <span data-de="Hilfe">Help</span></button>
+    <button id="btn-help" type="button" class="btn btn-sm btn-outline-secondary" aria-haspopup="dialog" aria-controls="help-dlg" aria-keyshortcuts="?" title="help: the map, alerts, summits, sharing (? outside text fields)" data-de-title="Hilfe: Karte, Alerts, Gipfel, Teilen (? außerhalb von Textfeldern)"><span aria-hidden="true">?</span> <span data-de="Hilfe">Help</span></button>
   </div>
 </header>
 

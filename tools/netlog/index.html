@@ -39,45 +39,45 @@
 
 <!-- The static text is English; js/i18n.js sets every data-i18n text and
      data-i18n-attr attribute in the chosen language (German or English). -->
-<header id="site-header">
-  <a id="home-link" href="../" data-i18n="header.allTools">← All tools</a>
-  <h1 class="title">Netlog</h1>
+<header id="site-header" class="d-flex flex-wrap align-items-center column-gap-2 row-gap-1 sticky-top border-bottom px-2 px-md-3 py-1">
+  <a id="home-link" class="d-inline-block py-1 text-body-secondary text-decoration-none" href="../" data-i18n="header.allTools">← All tools</a>
+  <h1 class="title h6 mb-0 fw-semibold text-uppercase d-none d-md-block">Netlog</h1>
   <span id="session-line" class="session-line"></span>
   <span class="undo-redo" role="group" data-i18n-attr="aria-label:undo.group" aria-label="Undo and redo">
     <button type="button" id="btn-undo" class="icon" disabled data-i18n-attr="aria-label:undo.button" aria-label="Undo">↺</button>
     <button type="button" id="btn-redo" class="icon" disabled data-i18n-attr="aria-label:undo.redoButton" aria-label="Redo">↻</button>
   </span>
-  <div class="hdr-status">
-    <span id="mode-indicator" class="chip mode" role="status"></span>
-    <span id="st-save" class="chip" role="status" aria-live="polite"></span>
+  <div class="hdr-status d-md-flex flex-wrap align-items-center gap-2">
+    <span id="mode-indicator" class="badge rounded-pill chip text-wrap mw-100 mode" role="status"></span>
+    <span id="st-save" class="badge rounded-pill chip text-wrap mw-100" role="status" aria-live="polite"></span>
     <div class="st-wrap">
-      <button type="button" id="st-summary" class="chip chip-btn" aria-expanded="false" aria-controls="st-panel"></button>
+      <button type="button" id="st-summary" class="badge rounded-pill chip text-wrap mw-100 chip-btn" aria-expanded="false" aria-controls="st-panel"></button>
       <div id="st-panel" class="st-panel" role="group" data-i18n-attr="aria-label:status.panel" aria-label="Offline, storage and backup" hidden>
-        <p><span class="st-label" data-i18n="status.offlineLabel">Offline use</span> <span id="st-offline" class="chip">offline: …</span></p>
-        <p><span class="st-label" data-i18n="status.storageLabel">Storage</span> <span id="st-storage" class="chip">…</span></p>
+        <p><span class="st-label" data-i18n="status.offlineLabel">Offline use</span> <span id="st-offline" class="badge rounded-pill chip text-wrap mw-100">offline: …</span></p>
+        <p><span class="st-label" data-i18n="status.storageLabel">Storage</span> <span id="st-storage" class="badge rounded-pill chip text-wrap mw-100">…</span></p>
         <p><span class="st-label" data-i18n="status.backupLabel">Backup</span>
-          <button type="button" id="st-backup" class="chip chip-btn" hidden data-i18n-attr="title:backup.chipTitle" title="Start the download of this session's backup (JSON) now; whether the file arrived, the browser does not say"></button>
+          <button type="button" id="st-backup" class="badge rounded-pill chip text-wrap mw-100 chip-btn" hidden data-i18n-attr="title:backup.chipTitle" title="Start the download of this session's backup (JSON) now; whether the file arrived, the browser does not say"></button>
           <span id="st-backup-none" class="hint" data-i18n="status.noSession">open a session to back it up</span></p>
       </div>
     </div>
-    <button id="btn-update" type="button" class="primary" hidden data-i18n="header.update">Use the new version</button>
+    <button id="btn-update" type="button" class="btn btn-sm btn-primary text-wrap mw-100" hidden data-i18n="header.update">Use the new version</button>
   </div>
-  <div class="hdr-controls">
+  <div class="hdr-controls d-md-flex flex-wrap justify-content-end align-items-center gap-2 ms-auto">
     <span id="clock" class="clock" role="timer" aria-label="Time (UTC)"><b id="clock-utc">--:--</b> <span id="clock-zone">UTC</span></span>
-    <div id="time-toggle" class="toggle" role="group" data-i18n-attr="aria-label:header.timeMode; title:header.timeTitle" aria-label="Time display" title="Show times in UTC or local time; storage is always UTC.">
-      <button type="button" data-time="utc" aria-pressed="true" data-i18n="header.utc">UTC</button>
-      <button type="button" data-time="local" aria-pressed="false" data-i18n="header.local">local</button>
+    <div id="time-toggle" class="btn-group btn-group-sm toggle" role="group" data-i18n-attr="aria-label:header.timeMode; title:header.timeTitle" aria-label="Time display" title="Show times in UTC or local time; storage is always UTC.">
+      <button type="button" class="btn" data-time="utc" aria-pressed="true" data-i18n="header.utc">UTC</button>
+      <button type="button" class="btn" data-time="local" aria-pressed="false" data-i18n="header.local">local</button>
     </div>
-    <div id="lang-toggle" class="toggle" role="group" data-i18n-attr="aria-label:header.language" aria-label="Language">
-      <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
-      <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+    <div id="lang-toggle" class="btn-group btn-group-sm toggle" role="group" data-i18n-attr="aria-label:header.language" aria-label="Language">
+      <button type="button" class="btn" data-lang="de" lang="de" aria-pressed="false">DE</button>
+      <button type="button" class="btn" data-lang="en" lang="en" aria-pressed="false">EN</button>
     </div>
-    <div id="theme-toggle" class="toggle" role="group" data-i18n-attr="aria-label:header.theme" aria-label="Colour scheme">
-      <button type="button" data-theme-choice="light" aria-pressed="false" data-i18n="header.light">light</button>
-      <button type="button" data-theme-choice="auto" aria-pressed="false" data-i18n="header.auto">auto</button>
-      <button type="button" data-theme-choice="dark" aria-pressed="false" data-i18n="header.dark">dark</button>
+    <div id="theme-toggle" class="btn-group btn-group-sm toggle" role="group" data-i18n-attr="aria-label:header.theme" aria-label="Colour scheme">
+      <button type="button" class="btn" data-theme-choice="light" aria-pressed="false" data-i18n="header.light">light</button>
+      <button type="button" class="btn" data-theme-choice="auto" aria-pressed="false" data-i18n="header.auto">auto</button>
+      <button type="button" class="btn" data-theme-choice="dark" aria-pressed="false" data-i18n="header.dark">dark</button>
     </div>
-    <button id="btn-help" type="button" aria-haspopup="dialog" aria-controls="help-dlg" aria-keyshortcuts="?" data-i18n-attr="title:help.open" title="Help and keyboard shortcuts (?)"><span aria-hidden="true">?</span> <span data-i18n="header.help">Help</span></button>
+    <button id="btn-help" type="button" class="btn btn-sm btn-outline-secondary" aria-haspopup="dialog" aria-controls="help-dlg" aria-keyshortcuts="?" data-i18n-attr="title:help.open" title="Help and keyboard shortcuts (?)"><span aria-hidden="true">?</span> <span data-i18n="header.help">Help</span></button>
   </div>
 </header>
 
