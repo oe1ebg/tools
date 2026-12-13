@@ -146,6 +146,9 @@ details.hdr .body{ padding:0 1em 1em; }
    appearing never moves anything */
 #entry-form{ --hint-h:calc(1.35 * 13.5px); }
 #entry-form .entry-row{ display:flex; flex-wrap:wrap; gap:calc(var(--hint-h) + .3em) .9em; align-items:flex-start; }
+/* the last row of fields has hints too (callsign, place, all in one row on
+   wide screens): their line below it */
+#entry-form > .entry-row{ margin-bottom:var(--hint-h); }
 #entry-form .field{ position:relative; }
 #entry-form .ac-hints{ position:absolute; top:100%; left:0; margin-top:.1em; }
 #entry-form .ac-hints[aria-hidden="true"]{ display:none; }
@@ -175,8 +178,7 @@ details.hdr .body{ padding:0 1em 1em; }
 }
 #entry-form .chain-left .chain-more{ justify-content:flex-start; flex-wrap:wrap; }
 #entry-form .chain-left .chain-more > .field{ flex:0 1 auto; width:auto; }
-/* below the last row of fields: room for its hints (one line) */
-.entry-actions{ display:flex; flex-wrap:wrap; gap:.4em .6em; align-items:center; margin-top:calc(var(--hint-h) + .3em); padding-top:.6em; border-top:1px solid var(--line); }
+.entry-actions{ display:flex; flex-wrap:wrap; gap:.4em .6em; align-items:center; margin-top:.5em; padding-top:.6em; border-top:1px solid var(--line); }
 .entry-actions .kbd-hint{ flex:1 1 24em; margin:0; }
 .entry-actions #form-status{ margin:0; min-height:0; }
 .entry-actions #form-status:empty{ display:none; }
