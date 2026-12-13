@@ -50,7 +50,7 @@ browser loads.
 | `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS: Bootstrap's variables from the tokens, reboot fixes, the shared look of `.btn`, `.btn-group`, `.form-control` and `.table` (pilot, #230) | confirm |
 | `data/` | build-time data, git-ignored (see below) | confirm, notfunk |
 | `vendor/leaflet/` | Leaflet 1.9.4, unmodified (BSD-2) | confirm, sota-alerts |
-| `vendor/bootstrap/` | Bootstrap 5.3.9 (MIT), pinned and unmodified except for the removed `sourceMappingURL` comment: `dist/css/bootstrap.min.css` today, `dist/js/bootstrap.bundle.min.js` when a tool first needs a JS component. The UI base of every tool ("Theme and CSS") | confirm (the others as they migrate) |
+| `vendor/bootstrap/` | Bootstrap 5.3.9 (MIT), pinned and unmodified except for the removed `sourceMappingURL` comment: `dist/css/bootstrap.min.css` and `dist/js/bootstrap.bundle.min.js` (with Popper). The UI base of every tool ("Theme and CSS"). A tool adds the JS bundle to its VENDOR block when it first uses a JS component (dropdown, collapse, offcanvas, toast); the precache and the single-file bundle take it from there | CSS: all tools; JS: none yet |
 
 ## Data (`data/`, generated)
 
