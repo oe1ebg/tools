@@ -1,13 +1,18 @@
 /* The OE1EBG theme layer for the vendored Bootstrap 5.3 CSS (the upstream
    bootstrap.min.css without its source-map comment, in the shared vendor
-   directory). Pilot (#230): only Confirm loads Bootstrap and this
-   file. Order in the page's VENDOR block: theme.js, bootstrap.min.css,
-   tools.css, forms.css, this file, the tool's style.css.
+   directory). Every tool loads it. Order in the page's VENDOR block (or
+   <head>): theme.js, bootstrap.min.css, tools.css, [forms.css], this
+   file, the tool's style.css.
 
-   tools.css stays the one owner of colours and of the theme: this file sets
-   Bootstrap's custom properties from its tokens (var(--…)), never a literal
-   colour. Bootstrap's [data-bs-theme] is not used: theme.js sets
-   data-theme, the tokens follow it, so one :root block serves both themes.
+   tools.css stays the one owner of colours: this file sets Bootstrap's
+   custom properties from its tokens (var(--…)), never a literal colour
+   (the one exception, --bs-primary-rgb, is explained there). theme.js sets
+   data-theme and Bootstrap's data-bs-theme to the same value; the tokens
+   follow data-theme, so one :root block here serves both modes and, coming
+   after bootstrap.min.css, wins over its [data-bs-theme=dark] block at the
+   same specificity. What data-bs-theme adds: Bootstrap's dark-mode
+   component rules (the select arrow, switches, the close button,
+   color-scheme) follow the theme.
    Bootstrap's data: images (the select arrow, check boxes, switches, the
    close button …) are allowed by the served CSP (img-src 'self' data:).
    Rules for Bootstrap in all tools: the README next to this directory
@@ -39,6 +44,17 @@
   --bs-border-radius-sm:4px;
   --bs-border-radius-lg:6px;
   --bs-focus-ring-color:var(--accent);
+  /* the OE1EBG blue as Bootstrap's primary (text-primary, bg-primary,
+     border-primary, alert-primary …). -rgb must be a literal triplet
+     (Bootstrap composes rgba(var(--bs-primary-rgb), …); color-mix() is
+     above the Safari 15.4 / Chrome 109 floor): it equals --accent in
+     tools.css, the same in both modes, and tests/bootstrap.test.mjs checks
+     that and the contrast of these tokens. */
+  --bs-primary:var(--accent);
+  --bs-primary-rgb:69,96,240;
+  --bs-primary-text-emphasis:var(--accent-text);
+  --bs-primary-bg-subtle:var(--accent-soft);
+  --bs-primary-border-subtle:var(--accent);
 }
 
 /* ---------- reboot: what differs from the tools' look ---------- */

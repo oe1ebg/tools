@@ -8,7 +8,9 @@
 // It always sets the resolved theme, data-theme="light|dark" on the root
 // element ("auto" follows prefers-color-scheme, also when the OS switches
 // while the page is open), so the CSS needs exactly one light and one dark
-// token set (tools.css). Buttons with data-theme-choice="light|auto|dark"
+// token set (tools.css). It sets Bootstrap's colour mode, data-bs-theme,
+// to the same value at the same time, so Bootstrap's dark-mode component
+// rules (select arrow, switches, close button) follow the theme too. Buttons with data-theme-choice="light|auto|dark"
 // become the toggle (aria-pressed shows the active one). One choice for all
 // tools, stored under oe1ebg-theme; the tools' old keys are still read.
 //
@@ -36,7 +38,9 @@
 
   function apply() {
     var dark = choice === 'dark' || (choice === 'auto' && !!mq && mq.matches);
-    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var mode = dark ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', mode);
+    document.documentElement.setAttribute('data-bs-theme', mode);
     var buttons = document.querySelectorAll('[data-theme-choice]');
     for (var i = 0; i < buttons.length; i++) {
       var on = buttons[i].getAttribute('data-theme-choice') === choice;

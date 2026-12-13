@@ -535,8 +535,11 @@ service workers are missing on plain `http://` and `file://`.
   `vendor/bootstrap/bootstrap.min.css` first (after theme.js), then
   `tools.css` and `forms.css` over its reboot, then
   `css/bootstrap-theme.css`, then its `style.css`. The theme layer sets
-  Bootstrap's `--bs-*` variables from the tokens only (no literal colours,
-  no `[data-bs-theme]`) and holds the reusable look of the Bootstrap
+  Bootstrap's `--bs-*` variables from the tokens only (no literal colours;
+  theme.js sets Bootstrap's `data-bs-theme` together with `data-theme`, so
+  its dark-mode component rules follow the theme; the OE1EBG blue is
+  `--bs-primary` and its `-rgb`, `-text-emphasis`, `-bg-subtle` and
+  `-border-subtle`) and holds the reusable look of the Bootstrap
   components the tool uses (`.btn`, `.btn-primary`,
   `.btn-outline-secondary`, `.btn-sm`, `.btn-group` with `aria-pressed`
   buttons, `.form-control`, `.table`): one
