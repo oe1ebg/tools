@@ -515,9 +515,11 @@ service workers are missing on plain `http://` and `file://`.
   Bootstrap's `--bs-*` variables from the tokens only (no literal colours,
   no `[data-bs-theme]`) and holds the reusable look of the Bootstrap
   components the tool uses (`.btn`, `.btn-primary`,
-  `.btn-outline-secondary`, `.btn-group`, `.form-control`, `.table`): one
+  `.btn-outline-secondary`, `.btn-sm`, `.btn-group` with `aria-pressed`
+  buttons, `.form-control`, `.table`): one
   focus ring (a 2 px `--accent` outline, also in forced colours), control
-  sizes, the type sizes of `forms.css`. Bootstrap classes are added beside
+  sizes, the type sizes of `forms.css` (whose touch rule keeps 44 px
+  targets). Text on an `--accent` fill uses the token `--accent-contrast`. Bootstrap classes are added beside
   the existing hook classes and IDs, never instead of them. Classes whose
   Bootstrap rules paint a `data:` image (`form-select`, `form-check-input`,
   `form-switch`, `btn-close`, validation states …) are not used: the served
