@@ -1,0 +1,8 @@
+{
+  "name": "oe1ebg-tools-openspec",
+  "private": true,
+  "description": "Pinned OpenSpec CLI for the specifications in openspec/ (just spec, just spec-validate)",
+  "dependencies": {
+    "@fission-ai/openspec": "2.2.0"
+  }
+}

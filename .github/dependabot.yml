@@ -50,3 +50,17 @@ updates:
     groups:
       python-minor-patch:
         update-types: [minor, patch]
+
+  # scripts/openspec/package.json + package-lock.json: the OpenSpec CLI
+  # (just spec, the `spec` job of ci.yml). A release must be two weeks old.
+  # After an update, run `just spec update` and commit the refreshed skills
+  # in .agents/skills/ when they changed.
+  - package-ecosystem: npm
+    directory: /scripts/openspec
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      openspec-minor-patch:
+        update-types: [minor, patch]

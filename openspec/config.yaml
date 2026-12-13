@@ -1,0 +1,36 @@
+schema: spec-driven
+
+# Read by every OpenSpec step and skill. The full project rules are in
+# AGENTS.md; this context only points there and adds what OpenSpec needs.
+context: |
+  Project: standalone browser tools for radio amateurs (Confirm, Notfunk-Meldebuch, Netlog, ADIF editor, SOTA Alerts, Wavelog import). Plain HTML/CSS/ES modules with vendored Bootstrap; static, offline-capable bundles; no server code.
+  Read AGENTS.md first. Its invariants apply to every change (offline, stable identifiers, data preservation, ISO dates, browser floor, CSP, single-file bundles) and its section "Specifications (OpenSpec)" sets the change cycle.
+  Users: operators during a live net or an emergency exercise, mostly in German (de-AT), often on a phone, often offline.
+  Specs describe what a tool does for its users (WHAT and WHY). Code layout and implementation stay in the tool's README.md.
+  Write specs, proposals, designs and tasks in English that follows ASD-STE100 Simplified Technical English. Quote user-facing text in German and English.
+
+rules:
+  proposal:
+    - Name the GitHub issue (`Fixes #N` or `Refs #N`) and the tools it affects; a change to tools/shared names every consuming tool.
+    - State what is out of scope.
+    - A change that only refactors, or only touches tooling, CI or docs, sets `skip_specs` and says why no requirement changes.
+  specs:
+    - One requirement per rule, worded with SHALL / SHALL NOT; every requirement has at least one scenario with WHEN and THEN.
+    - Describe behaviour a user or a stored file can observe, not code structure.
+    - Under each requirement, a line `Tests:` names the test files that cover it, or says `no test`.
+    - Cite the WCAG 2.2 success criterion, the ADIF 3.1.7 section or the issue a requirement comes from.
+    - A requirement on user-facing text gives the German and the English text.
+  design:
+    - Write a design when the change makes a decision; it replaces an ADR. Give the context, the decision, the alternatives and why they were rejected, and the consequences.
+    - A decision that outlives the change also goes into openspec/specs/<capability>/design.md.
+  tasks:
+    - Group tasks by tool. Each scenario of the delta specs maps to a test task or a manual check task.
+    - End with the checks that the AGENTS.md "Verification" table names for the change, `just spec-validate`, and archiving the change.
+
+operations:
+  apply:
+    guidance:
+      - Follow AGENTS.md; a spec never overrides an invariant there. When the code and a spec disagree, stop and say so instead of changing either to match.
+  archive:
+    guidance:
+      - Archive in the same pull request, before it is ready for review, so main always holds the current specs (`just spec archive <change> --yes`).

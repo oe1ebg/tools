@@ -505,12 +505,40 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+  # The OpenSpec specs and changes (openspec/): strict structure, and no
+  # archived change with an unchecked task. Seconds, so it runs in every
+  # run, also on an already verified tree, without a path filter. The CLI
+  # is pinned in scripts/openspec/package-lock.json; telemetry is off.
+  spec:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      OPENSPEC_TELEMETRY: '0'
+      DO_NOT_TRACK: '1'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install the pinned OpenSpec CLI
+        run: npm ci --prefix scripts/openspec --no-audit --no-fund
+
+      - name: Validate specs and changes
+        run: |
+          scripts/openspec/node_modules/.bin/openspec validate --all --strict --no-interactive
+          scripts/openspec/node_modules/.bin/openspec validate --archived --no-interactive
+
   # The one check the ruleset of main requires: it always runs and passes
   # only when every check this run had to make passed. A skipped job
   # reports no check of its own (a skipped matrix job not even under its
   # expanded name), so the jobs above cannot be required one by one.
   ci-result:
-    needs: [changes, test, bundle, validate]
+    needs: [changes, spec, test, bundle, validate]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions: {}
@@ -518,6 +546,7 @@ jobs:
       - name: Every required check passed
         env:
           CHANGES: ${{ needs.changes.result }}
+          SPEC: ${{ needs.spec.result }}
           TEST: ${{ needs.test.result }}
           BUNDLE: ${{ needs.bundle.result }}
           VALIDATE: ${{ needs.validate.result }}
@@ -531,6 +560,7 @@ jobs:
             echo "::error::$job: $got (expected: $*)"; fail=1
           }
           want changes "$CHANGES" success
+          want spec "$SPEC" success
           if [ "$VERIFIED" = true ]; then
             for j in test:"$TEST" bundle:"$BUNDLE" validate:"$VALIDATE"; do want "${j%%:*}" "${j#*:}" skipped success; done
           else
@@ -543,5 +573,5 @@ jobs:
               want validate "$VALIDATE" skipped
             fi
           fi
-          echo "changes=$CHANGES test=$TEST bundle=$BUNDLE validate=$VALIDATE site=$SITE verified=$VERIFIED" >> "$GITHUB_STEP_SUMMARY"
+          echo "changes=$CHANGES spec=$SPEC test=$TEST bundle=$BUNDLE validate=$VALIDATE site=$SITE verified=$VERIFIED" >> "$GITHUB_STEP_SUMMARY"
           exit "$fail"

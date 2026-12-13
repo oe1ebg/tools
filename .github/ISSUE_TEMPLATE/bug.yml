@@ -1,0 +1,44 @@
+name: Bug
+description: A tool does not do what it should.
+title: "fix(<tool>): "
+body:
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Tool
+      multiple: true
+      options:
+        - Confirm
+        - Notfunk-Meldebuch
+        - Netlog
+        - ADIF editor
+        - SOTA Alerts
+        - Wavelog import
+        - Shared (all tools)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you did, from the start. Use test data, never real personal data.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+      description: When you know it, name the requirement in openspec/specs/ that it breaks.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser, device, version
+      description: The version is in the footer or the help of the tool.
