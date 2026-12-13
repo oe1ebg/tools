@@ -1978,7 +1978,7 @@ function buildLogRow(e, { tpl, columns, n, cols }) {
       el('td', { class: 'mono col-time', title: fullTime(e.ts) }, timeBits),
       // the name from the callsign list under the callsign, where the
       // template has no Name column (there it stands in that column)
-      el('td', { class: 'call col-call' }, e.call, n > 1 ? el('span', { class: 'badge', title: `Check-in Nr. ${n}` }, `${n}×`) : null,
+      el('td', { class: 'call col-call' }, e.call, n > 1 ? el('span', { class: 'badge rounded-pill checkin', title: `Check-in Nr. ${n}` }, `${n}×`) : null,
         !nf && cb ? el('div', { class: 'cb-name', title: 'laut Rufzeichenliste' }, cb) : null),
       columns.map(c => el('td', { 'data-label': c.head, class: `col-${c.kind}` },
         c.kind === 'name' ? [name || '', cb && cb !== name ? el('div', { class: 'cb-name', title: 'laut Rufzeichenliste' }, cb) : null] : columnCell(c, e, tpl))),

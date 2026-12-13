@@ -35,7 +35,7 @@ import { initLocationPanel, loadLocationIndex } from '../../shared/js/locationui
 import { locate } from '../../shared/js/location/index.js';
 import { notfunkOpenMap, notfunkCloseMap, notfunkRefreshMap, notfunkMapVisible, notfunkMiniMap } from './mapview.js';
 import { sourceItem, standDate, trackOnline, mapLinks, repoLink } from '../../shared/js/sources.js';
-import { initOffline, setChip } from '../../shared/js/offline.js';
+import { initOffline, setChip, chipState } from '../../shared/js/offline.js';
 import {
   DIRECTIONS, CHANNELS, MESSAGE_TYPES, PRIORITIES, REF_KINDS, statusLabel, statusEntry, timeLabel, readBackLabel,
   editMessage, messageFields, softDelete, restoreDeleted, setStatus, addAttempt, currentStatus, filterMessages,
@@ -1973,7 +1973,7 @@ function renderBackupChip() {
   const since = state.msgs.filter(m => !at || m.updated > at).length;
   chip.hidden = !at && !since;
   // no green "ok": a started download is not a verified backup
-  chip.className = `chip chip-btn${since ? ' warn' : ''}`;
+  chipState(chip, since ? 'warn' : '');
   setText(chip, at
     ? `Sicherung gestartet ${viennaTime(at)}${since ? ` · ${since} ${since === 1 ? 'Meldung' : 'Meldungen'} ungesichert` : ' · nichts ungesichert'}`
     : `Noch keine Sicherung · ${since} ${since === 1 ? 'Meldung' : 'Meldungen'}`);

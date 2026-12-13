@@ -39,26 +39,26 @@
 </head>
 <body>
 
-<header id="site-header" class="no-print">
-  <a id="home-link" href="../">← Alle Tools</a>
-  <h1 class="title">Notfunk-Meldebuch</h1>
-  <a id="manual-link" class="hdr-link" href="../notfunk-anleitung/" target="_blank" rel="noopener" title="Ausführliche Anleitung mit Bildern (online)">Anleitung</a>
-  <button id="btn-loc" type="button" aria-expanded="false" aria-controls="loc-panel" title="Offline-Standortsuche Wien: Adresse, Ort, PLZ, Koordinaten, Locator, UTMREF"><span aria-hidden="true">📍</span> Standort</button>
-  <div class="hdr-status">
-    <span id="st-exercise" class="chip exercise-chip" hidden title="Dieser Einsatz ist eine Übung: jede Meldung am Funk mit „ACHTUNG ÜBUNG“ einleiten und beenden">ÜBUNG</span>
-    <span id="st-offline" class="chip">offline: prüfe…</span>
-    <span id="st-storage" class="chip">Speicher: prüfe…</span>
-    <button type="button" id="st-backup" class="chip chip-btn" hidden title="Download der Sicherung (JSON) dieses Einsatzes jetzt starten; ob die Datei angekommen ist, meldet der Browser nicht"></button>
-    <button id="btn-update" type="button" class="primary" hidden title="Zur neuen Version wechseln, die schon geladen ist (die Seite lädt neu; gespeicherte Daten und die laufende Eingabe bleiben erhalten)">Neue Version verwenden</button>
+<header id="site-header" class="no-print d-flex flex-wrap align-items-center column-gap-2 row-gap-1 sticky-top border-bottom px-2 px-md-3 py-1">
+  <a id="home-link" class="d-inline-block py-1 text-body-secondary text-decoration-none" href="../">← Alle Tools</a>
+  <h1 class="title h6 mb-0 fw-semibold text-uppercase d-none d-md-block">Notfunk-Meldebuch</h1>
+  <a id="manual-link" class="hdr-link btn btn-sm btn-outline-secondary" href="../notfunk-anleitung/" target="_blank" rel="noopener" title="Ausführliche Anleitung mit Bildern (online)">Anleitung</a>
+  <button id="btn-loc" type="button" class="btn btn-sm btn-outline-secondary" aria-expanded="false" aria-controls="loc-panel" title="Offline-Standortsuche Wien: Adresse, Ort, PLZ, Koordinaten, Locator, UTMREF"><span aria-hidden="true">📍</span> Standort</button>
+  <div class="hdr-status d-md-flex flex-wrap justify-content-end align-items-center gap-2">
+    <span id="st-exercise" class="badge rounded-pill chip text-wrap mw-100 exercise-chip" hidden title="Dieser Einsatz ist eine Übung: jede Meldung am Funk mit „ACHTUNG ÜBUNG“ einleiten und beenden">ÜBUNG</span>
+    <span id="st-offline" class="badge rounded-pill chip text-wrap mw-100">offline: prüfe…</span>
+    <span id="st-storage" class="badge rounded-pill chip text-wrap mw-100">Speicher: prüfe…</span>
+    <button type="button" id="st-backup" class="badge rounded-pill chip text-wrap mw-100 chip-btn" hidden title="Download der Sicherung (JSON) dieses Einsatzes jetzt starten; ob die Datei angekommen ist, meldet der Browser nicht"></button>
+    <button id="btn-update" type="button" class="btn btn-sm btn-primary text-wrap mw-100" hidden title="Zur neuen Version wechseln, die schon geladen ist (die Seite lädt neu; gespeicherte Daten und die laufende Eingabe bleiben erhalten)">Neue Version verwenden</button>
   </div>
-  <div class="hdr-controls">
+  <div class="hdr-controls d-md-flex flex-wrap justify-content-end align-items-center gap-2 ms-auto">
     <span id="clock" class="clock" role="timer" aria-label="Uhrzeit (Ortszeit)"><b id="clock-local">--:--</b></span>
-    <div id="theme-toggle" class="toggle" role="group" aria-label="Farbschema">
-      <button type="button" data-theme-choice="light" aria-pressed="false">hell</button>
-      <button type="button" data-theme-choice="auto" aria-pressed="false">auto</button>
-      <button type="button" data-theme-choice="dark" aria-pressed="false">dunkel</button>
+    <div id="theme-toggle" class="btn-group btn-group-sm toggle" role="group" aria-label="Farbschema">
+      <button type="button" class="btn" data-theme-choice="light" aria-pressed="false">hell</button>
+      <button type="button" class="btn" data-theme-choice="auto" aria-pressed="false">auto</button>
+      <button type="button" class="btn" data-theme-choice="dark" aria-pressed="false">dunkel</button>
     </div>
-    <button id="btn-help" type="button" aria-haspopup="dialog" aria-controls="help-dlg" aria-keyshortcuts="F1 ?" title="Hilfe zur Meldeaufnahme (F1, oder ? außerhalb von Textfeldern)"><span aria-hidden="true">?</span> Hilfe</button>
+    <button id="btn-help" type="button" class="btn btn-sm btn-outline-secondary" aria-haspopup="dialog" aria-controls="help-dlg" aria-keyshortcuts="F1 ?" title="Hilfe zur Meldeaufnahme (F1, oder ? außerhalb von Textfeldern)"><span aria-hidden="true">?</span> Hilfe</button>
   </div>
 </header>
 

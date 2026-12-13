@@ -78,13 +78,6 @@
    (js/isodate.js): only its picker shows. */
 .iso-date-picker{ position:fixed; width:1px; height:1px; padding:0; border:0; opacity:0; pointer-events:none; }
 
-/* Header controls (time zone, language, theme, help): at least 24×24 CSS
-   px everywhere (WCAG 2.5.8). :root lifts the specificity above the
-   tools' own `min-height:0`. */
-:root #theme-toggle button, :root #time-toggle button, :root .toggle button,
-:root button[data-theme-choice], :root button[data-time-choice], :root button[data-time-mode],
-:root button[data-lang], :root #btn-help{ min-height:24px; min-width:24px; }
-
 /* A waiting update (offline.js): a bar over the top of the page, above the
    sticky header; not modal ("Später" puts the button back in the header). */
 .update-bar{ position:fixed; top:0; left:0; right:0; z-index:40; display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
@@ -92,50 +85,16 @@
 .update-bar-text{ font-weight:600; }
 .update-bar button{ min-height:32px; }
 
-/* The way back to the overview: a target of at least 24 px too. */
-:root #back-link, :root #home-link{ display:inline-flex; align-items:center; min-height:24px; }
+/* The way back to the overview (Netlog's "← Sitzungen"): a target of at
+   least 24 px too (WCAG 2.5.8). */
+:root #back-link{ display:inline-flex; align-items:center; min-height:24px; }
 
-/* ---------- the common header (#108 C1, C3) ----------
-   Every tool, in this order: the way back ("← Alle Tools"), the title and
-   links about the tool (manual, single file, source); then .hdr-status
-   (status chips, update button), which takes the room left and wraps
-   inside itself; then .hdr-controls (clock, time zone, language, theme
-   and "? Hilfe"), which stays together at the right, help always last.
-   On a phone the first line keeps the way back, the manual, the clock and
-   the help; status chips and settings flow together below. */
-#site-header{
-  position:sticky; top:0; z-index:10;
-  display:flex; align-items:center; gap:.4em .6em; flex-wrap:wrap;
-  padding:.45em 1em;
-  background:var(--header-bg);
-  -webkit-backdrop-filter:blur(8px); /* Safari < 18 */
-  backdrop-filter:blur(8px);
-  border-bottom:1px solid var(--line);
-  font-size:14.5px;
-}
-#site-header a{ color:var(--text-dim); text-decoration:none; }
-#site-header a:hover{ color:var(--accent-text); }
-#site-header .title{ font-size:inherit; margin:0; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
-#site-header .hdr-link{ display:inline-flex; align-items:center; min-height:24px; border:1px solid var(--line); border-radius:4px; padding:.05em .5em; font-size:13.5px; }
-.hdr-status{ flex:1 1 0; min-width:0; display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:.4em .5em; }
-/* a chip never spills out of the group: its text wraps instead */
-#site-header .hdr-status > *{ max-width:100%; white-space:normal; text-align:center; }
-.hdr-controls{ margin-left:auto; display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:.4em .6em; }
-#btn-help{ order:99; font-size:13.5px; padding:.15em .6em; }
-/* segmented choices (time zone, language, theme) */
-.toggle{ display:inline-flex; flex-wrap:wrap; max-width:100%; border:1px solid var(--line); border-radius:4px; overflow:hidden; }
-.toggle button{ background:none; border:none; border-radius:0; color:var(--text-dim); font:inherit; font-size:12.5px; padding:.2em .6em; cursor:pointer; }
-.toggle button + button{ border-left:1px solid var(--line); }
-.toggle button.active, .toggle button[aria-pressed="true"]{ background:var(--accent-soft); color:var(--accent-text); }
-@media (max-width: 640px){
-  #site-header{ padding:.4em .6em; }
-  #site-header .title{ display:none; }
-  .hdr-controls, .hdr-status{ display:contents; }
-  #site-header > *, .hdr-controls > *, .hdr-status > *{ order:2; }
-  #site-header > #home-link, #site-header > #manual-link, .hdr-controls > .clock{ order:0; }
-  .hdr-controls > #btn-help{ order:1; margin-left:auto; }
-  #site-header::after{ content:""; order:1; flex-basis:100%; height:0; } /* status and settings flow on below */
-}
+/* A segmented choice outside the header (the header's toggles are
+   Bootstrap's .btn-group). */
+#col-order{ display:inline-flex; flex-wrap:wrap; max-width:100%; border:1px solid var(--line); border-radius:4px; overflow:hidden; }
+#col-order button{ background:none; border:none; border-radius:0; color:var(--text-dim); font:inherit; font-size:12.5px; padding:.2em .6em; cursor:pointer; min-height:24px; }
+#col-order button + button{ border-left:1px solid var(--line); }
+#col-order button[aria-pressed="true"]{ background:var(--accent-soft); color:var(--accent-text); }
 
 /* ---------- the help dialog (js/helpdialog.js) ---------- */
 .help-dlg{ background:var(--bg); color:var(--text); border:1px solid var(--line-strong); border-radius:8px; padding:0; box-shadow:0 10px 40px rgba(0,0,0,.35); width:min(860px, calc(100vw - 2em)); max-width:none; max-height:calc(100vh - 2em); }

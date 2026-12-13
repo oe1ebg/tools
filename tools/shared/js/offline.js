@@ -65,10 +65,18 @@ export function setOfflineText(strings) {
   OT = strings ? { ...OFFLINE_TEXT_DE, ...strings } : OFFLINE_TEXT_DE;
 }
 
+// The state of a status chip (<span class="badge rounded-pill chip">,
+// bootstrap-theme.css): ok, warn, err or none. Only the state class
+// changes; the chip's other classes (badge, chip-btn, …) stay.
+export function chipState(c, cls) {
+  c.classList.remove('ok', 'warn', 'err');
+  if (cls) c.classList.add(cls);
+}
+
 export function setChip(id, text, cls) {
   const c = $(id);
   c.textContent = text;
-  c.className = 'chip' + (cls ? ' ' + cls : '');
+  chipState(c, cls);
 }
 
 // Footer version from build-info.js (or inlined in the offline file); the
@@ -170,7 +178,7 @@ export async function initOffline({ build = null, beforeReload = async () => tru
   let stallTimer = null; // reload if the worker asked to take over does not (#97)
   let current = null; // { action, what, intro, res } of the banner shown
 
-  const updChip = el('span', { id: 'st-update', class: 'chip warn', role: 'status', hidden: true });
+  const updChip = el('span', { id: 'st-update', class: 'badge rounded-pill chip text-wrap mw-100 warn', role: 'status', hidden: true });
   ($('#btn-update') || $('#st-offline')).after(updChip);
   // A waiting update is offered in a bar over the top of the page (not
   // modal: no focus taken, nothing blocked while a net is running), with

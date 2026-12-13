@@ -488,7 +488,8 @@ body.compact #toolbar{ column-gap:.6em; }
 /* On a phone the page header goes too, and the toolbar and the filter line
    become one row each that scrolls sideways. */
 @media (max-width: 600px){
-  body.compact #site-header:not(:focus-within){ display:none; }
+  /* !important: over the header's Bootstrap .d-flex utility */
+  body.compact #site-header:not(:focus-within){ display:none !important; }
   body.compact #toolbar, body.compact .flt-line{ flex-wrap:nowrap; overflow-x:auto; }
   body.compact #toolbar > *, body.compact .flt-line > *{ flex-shrink:0; }
 }
