@@ -1,19 +1,19 @@
 /* Confirmation log (Bestätigungsverkehr). Colour tokens, color-scheme,
    [hidden] and .sr-only come from the shared tools.css; the page base
    (body font, size, colours) and the shared components (buttons, fields,
-   the log table) from Bootstrap with the shared OE1EBG theme layer
-   (bootstrap-theme.css). Only Confirm's own layout is here. */
+   the log table, the logs view's cards and tabs, the banners, the header
+   forms' grid) from Bootstrap with the shared OE1EBG theme layer
+   (bootstrap-theme.css). Only what Bootstrap lacks is here. */
 
 table.log td .date{ font-size:12.5px; color:var(--text-dim); }
 
 main{ max-width:1200px; margin:0 auto; padding:1em; }
-/* view titles (Logs, Standortsuche) */
-.toolbar h2{ font-size:18px; margin:0; letter-spacing:.03em; }
-.toolbar.tight{ margin-bottom:.5em; }
 .toolbar.form-foot{ margin:1em 0 0; }
-.grow{ flex:1; min-width:16em; }
+/* the text beside the buttons (log cards, the offline card): takes the
+   room left, on a line of its own below 16em (Bootstrap's .flex-grow-1
+   keeps the basis auto: long text would push the buttons below always) */
+.grow{ flex:1 1 0; min-width:min(16em, 100%); }
 .grow-sm{ flex:1; min-width:10em; }
-.grid-form.spaced{ margin-top:.6em; }
 
 .ac-info button.link{ font-size:13.5px; }
 .ac-info.prefilled{ color:var(--accent-text); font-style:italic; }
@@ -41,72 +41,16 @@ main{ max-width:1200px; margin:0 auto; padding:1em; }
 #call-info, #call-warn{ -webkit-line-clamp:1; }
 
 
-/* ---------- events view ---------- */
-.tabs{ display:inline-flex; border:1px solid var(--line); border-radius:4px; overflow:hidden; }
-.tabs button{ border:none; border-radius:0; background:none; }
-.tabs button.active{ background:var(--accent-soft); color:var(--accent-text); }
-#event-list{ list-style:none; margin:0; padding:0; display:grid; gap:.6em; }
-.event-card{
-  border:1px solid var(--line); border-radius:6px; padding:.7em 1em;
-  display:flex; gap:1em; align-items:center; flex-wrap:wrap;
-  background:var(--bg-raised);
-}
-.event-card .info{ flex:1; min-width:16em; }
+/* ---------- logs view ---------- */
+/* a click on a log card opens it (app.js renderEventList); Bootstrap has
+   no hover state for a clickable card */
 .event-card.clickable{ cursor:pointer; }
-.event-card.clickable:hover, .event-card.clickable:focus-visible{ border-color:var(--accent); outline:none; }
-.event-card .t{ font-weight:600; font-size:17px; }
-.event-card .meta{ color:var(--text-dim); font-size:13.5px; }
-.event-card .actions{ display:flex; gap:.4em; flex-wrap:wrap; }
+.event-card.clickable:hover{ border-color:var(--accent); }
+/* the log table's empty row */
 .empty{ color:var(--text-dim); padding:2em; text-align:center; }
-.panel{
-  border:1px solid var(--line); border-radius:6px; padding:1em; margin-bottom:1em;
-  background:var(--bg-raised);
-}
-.grid-form{ display:flex; flex-wrap:wrap; gap:.6em 1em; align-items:flex-end; }
-/* Long option texts ("Vorlage") must not widen the page at phone widths. */
-.grid-form > .field{ max-width:100%; }
-.grid-form select{ max-width:100%; }
-/* Header forms: a grid of equal columns instead of free wrapping, so the
-   groups (Station / Betriebsart / Verbindung) line up. A column (13.5em)
-   holds a 20-character locator at the 15px field size; callsigns, MHz,
-   CTCSS/DCS take one, QTH, Relais
-   and Weg two (`span` in HEADER_FIELDS), headings and the mode chips the
-   whole row. Inputs fill their cell; the info line wraps to it. Top-aligned
-   like the entry form: hints never move inputs. */
-#log-header, #new-header{ display:grid; grid-template-columns:repeat(auto-fill, minmax(13.5em, 1fr)); align-items:start; }
-#log-header > *, #new-header > *{ min-width:0; }
-#log-header > .sub, #new-header > .sub, #log-header > .wide, #new-header > .wide{ grid-column:1 / -1; }
-#log-header > .span-2, #new-header > .span-2{ grid-column:span 2; }
-#log-header.route-rpt > .sig-start, #new-header.route-rpt > .sig-start{ grid-column-start:1; }
-#log-header input:not([type]), #new-header input:not([type]){ width:100%; box-sizing:border-box; }
-/* callsigns as wide as the longest: 12 characters ("PP/AA0BBB/SS"), a
-   repeater's 6 */
-#log-header input.call-input, #new-header input.call-input{ width:calc(12ch + 1em); max-width:100%; }
-#log-header input[data-hkey="repeaterCall"], #new-header input[data-hkey="repeaterCall"]{ width:calc(6ch + 1.6em); }
-/* phones: two columns; the locator gets a whole row (narrowSpan) */
-@media (max-width: 640px){
-  #log-header, #new-header{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  #log-header > .nspan-2, #new-header > .nspan-2{ grid-column:span 2; }
-}
-/* "+ Neues Log": title and template side by side, stacked on phones */
-.grid-form.new-meta{ display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); }
-.new-meta > .field{ min-width:0; }
-.new-meta input, .new-meta select{ width:100%; box-sizing:border-box; }
-@media (max-width: 640px){ .grid-form.new-meta{ grid-template-columns:minmax(0, 1fr); } }
-/* "+ Neues Log": sample line of the chosen template, same columns as the log */
-.tpl-preview{ margin-top:.8em; border:1px dashed var(--line); border-radius:4px; padding:.5em .7em; background:var(--bg); }
-.tpl-preview > summary{ cursor:pointer; font-size:13.5px; color:var(--text-dim); }
-.tpl-preview[open] > summary{ margin-bottom:.4em; }
-.tpl-preview .scroll{ overflow-x:auto; }
-.tpl-preview table{ border-collapse:collapse; font-size:13.5px; }
-.tpl-preview th{ text-align:left; font-weight:500; font-size:12.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-dim); padding:.15em .8em .25em 0; white-space:nowrap; border-bottom:1px solid var(--line); }
-.tpl-preview td{ padding:.25em .8em .1em 0; white-space:nowrap; color:var(--text-dim); }
-.tpl-preview .tpl{ color:var(--accent-text); }
-.call-input, .grid-input{ font-family:var(--font-mono); }
-.grid-form .sub{ width:100%; font-size:12.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.06em; margin-top:.4em; }
-.grid-form .sub .sub-note{ text-transform:none; letter-spacing:0; }
-.grid-form .field.wide{ width:100%; }
-.hint.adif-mode{ font-family:var(--font-mono); font-size:12.5px; margin-top:.2em; text-transform:none; letter-spacing:0; min-height:1.35em; }
+/* the offline card's icon: Bootstrap has no size utility in em; text on
+   an accent fill uses --accent-contrast */
+.offline-icon{ width:2em; height:2em; color:var(--accent-contrast); }
 
 /* ---------- log view ---------- */
 /* title row: the title takes the room the buttons used to take */
@@ -358,21 +302,6 @@ footer .sources dt{ color:var(--text); white-space:nowrap; }
 footer .sources dd{ margin:0; }
 footer .src-list > span:not(:empty) ~ span:not(:empty)::before{ content:" · "; }
 @media (max-width: 640px){ footer .sources dl{ grid-template-columns:1fr; } footer .sources dd{ margin-bottom:.4em; } }
-/* "Ohne Internet arbeiten" on the log overview: about the tool, not a log,
-   so nothing like a log card (no grey card, no primary button): set off
-   from the list by a rule, dashed accent frame, tinted, download icon. */
-.offline-card{ display:flex; flex-wrap:wrap; gap:.6em 1em; align-items:center; margin-top:1.6em;
-  border:1px dashed var(--accent-dim); border-radius:6px; padding:.7em 1em; background:var(--accent-soft);
-  position:relative; }
-.offline-card::before{ content:""; position:absolute; left:0; right:0; top:calc(-.8em - 1px); border-top:1px solid var(--line); }
-.offline-card .icon{ flex:none; width:2em; height:2em; border-radius:50%; display:grid; place-items:center;
-  background:var(--accent); color:#fff; font-size:15px; }
-.offline-card .txt{ flex:1 1 20em; min-width:0; }
-.offline-card h2{ font-size:14px; margin:0 0 .15em; color:var(--accent-text); }
-.offline-card p{ margin:0; font-size:13.5px; color:var(--text-dim); }
-.offline-card .btn{ text-decoration:none; display:inline-flex; gap:.4em; align-items:center;
-  background:var(--bg); border-color:var(--accent-dim); color:var(--accent-text); }
-.offline-card .btn:hover{ border-color:var(--accent); }
 .source{ white-space:normal; }
 footer details.vendor-license{ margin-top:.4em; }
 footer details.vendor-license pre{ white-space:pre-wrap; }

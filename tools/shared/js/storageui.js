@@ -3,22 +3,23 @@
 // the database over) and the offer to move records a session without
 // IndexedDB left in the localStorage fallback.
 //
-// They use their own box (`.storage-note`, inserted after the page's
-// banner) and never touch the banner itself, so its classes (`err`,
-// `no-print`) stay as the page set them for save errors.
+// They use their own box (`.storage-note`, a Bootstrap alert inserted
+// after the page's banner; its kind through alertState()) and never touch
+// the banner itself, so its classes stay as the page set them for save
+// errors.
 
-import { el, fill } from './dom.js';
+import { el, fill, alertState, alertButton } from './dom.js';
 
 const storageNotes = new WeakMap();
 
 function showStorageNote(anchor, kind, ...content) {
   let note = storageNotes.get(anchor);
   if (!note) {
-    note = el('div', { class: 'banner storage-note no-print' });
+    note = el('div', { class: 'storage-note no-print' });
     anchor.after(note);
     storageNotes.set(anchor, note);
   }
-  note.className = `banner storage-note no-print ${kind}`;
+  alertState(note, kind);
   note.setAttribute('role', kind === 'err' ? 'alert' : 'status');
   fill(note, ...content);
   note.hidden = false;
@@ -30,7 +31,7 @@ function hideStorageNote(anchor) {
   if (note) note.hidden = true;
 }
 
-const reloadButton = (label = 'Neu laden') => el('button', { type: 'button', onclick: () => location.reload() }, label);
+const reloadButton = (label = 'Neu laden') => alertButton(label, () => location.reload());
 
 // The texts of the opening notices; a tool in another language passes its
 // own (any subset) as `strings`.
@@ -96,14 +97,11 @@ function keptNotice(store, anchor, found) {
   const n = Object.keys(KEPT_REASONS).reduce((sum, r) => sum + (reasons[r] || 0), 0);
   showStorageNote(anchor, 'warn',
     `${n} Einträge im Ersatzspeicher (localStorage) wurden nicht übernommen und bleiben dort erhalten (${keptReasonsText(reasons)}). `,
-    el('button', { type: 'button', onclick: () => downloadFallback(store).catch(e => console.error(e)) }, 'Als JSON sichern'),
-    el('button', {
-      type: 'button',
-      onclick: async () => {
-        try { await store.dismissConflicts(); } catch (e) { console.warn(e); }
-        hideStorageNote(anchor);
-      },
-    }, 'Ausblenden'));
+    alertButton('Als JSON sichern', () => downloadFallback(store).catch(e => console.error(e))),
+    alertButton('Ausblenden', async () => {
+      try { await store.dismissConflicts(); } catch (e) { console.warn(e); }
+      hideStorageNote(anchor);
+    }));
 }
 
 // IndexedDB is in use, but the localStorage fallback still holds records:
@@ -125,7 +123,7 @@ export async function offerFallbackMigration(store, anchor) {
   }
   const offer = (...before) => showStorageNote(anchor, before.length ? 'err' : 'warn', ...before,
     `Im Ersatzspeicher (localStorage) liegen noch ${found.pending} Datensätze aus einer Sitzung ohne IndexedDB; sie werden hier nicht angezeigt.`,
-    el('button', { type: 'button', onclick: run }, before.length ? 'Nochmals versuchen' : 'In IndexedDB übernehmen'));
+    alertButton(before.length ? 'Nochmals versuchen' : 'In IndexedDB übernehmen', run));
   async function run(ev) {
     ev.currentTarget.disabled = true;
     try {
