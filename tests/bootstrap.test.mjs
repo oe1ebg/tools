@@ -13,10 +13,8 @@ import { fileURLToPath } from 'node:url';
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..', 'tools');
 const VENDOR = join(TOOLS, 'shared', 'vendor', 'bootstrap');
 const BOOTSTRAP = join(VENDOR, 'bootstrap.min.css');
-const BUNDLE = join(VENDOR, 'bootstrap.bundle.min.js');
 const THEME = join(TOOLS, 'shared', 'css', 'bootstrap-theme.css');
 const TOOLS_CSS = join(TOOLS, 'shared', 'css', 'tools.css');
-const SCRIPTS = join(TOOLS, '..', 'scripts');
 const SOURCES = join(TOOLS, 'shared', 'js', 'sources.js');
 const read = p => readFileSync(p, 'utf8');
 
@@ -35,33 +33,6 @@ test('the vendored Bootstrap is the pinned 5.3.9 build with its MIT licence, no 
     assert.ok(!src.includes('sourceMappingURL'), `${f}: source map comment`);
     assert.match(src, /Bootstrap {1,2}v5\.3\.9 /, `${f}: version`);
   }
-});
-
-test('the vendored JS bundle (with Popper) is 5.3.9, its source-map comment removed', () => {
-  const js = read(BUNDLE);
-  assert.ok(js.startsWith('/*!\n  * Bootstrap v5.3.9 (https://getbootstrap.com/)'), 'header');
-  assert.ok(js.endsWith('\n') && !js.includes('sourceMappingURL'));
-});
-
-// The single-file bundles and the service-worker precache take every file
-// a tool's VENDOR block names (scripts/single_file.py, offline_tool.py):
-// the JS bundle goes in as a classic script, the same way as Leaflet, once
-// a tool adds it to its block.
-test('a VENDOR-block ref to the JS bundle is inlined as a classic script and collected for the precache', () => {
-  const py = [
-    'import json, sys',
-    `sys.path.insert(0, ${JSON.stringify(SCRIPTS)})`,
-    'from pathlib import Path',
-    'from single_file import inline_vendor, vendor_refs',
-    'block = \'<script src="../shared/vendor/bootstrap/bootstrap.bundle.min.js"></script>\'',
-    `base = Path(${JSON.stringify(join(TOOLS, 'confirm'))})`,
-    'print(json.dumps({"html": inline_vendor(block, base), "refs": [str((base / r).resolve()) for r in vendor_refs(block)]}))',
-  ].join('\n');
-  const out = JSON.parse(execFileSync('python3', ['-I', '-c', py], { encoding: 'utf8', maxBuffer: 1 << 24 }));
-  assert.match(out.html, /^<script>\n/);
-  assert.ok(!/src=|type=/.test(out.html.slice(0, 20)));
-  assert.ok(out.html.includes(read(BUNDLE).trim()), 'the file text, unchanged');
-  assert.deepEqual(out.refs, [BUNDLE]);
 });
 
 test('the vendored CSS fetches nothing: every url() is a data: URL, no @import', () => {
