@@ -174,19 +174,20 @@ test('Exportieren menu: keyboard, Esc returns the focus, CSV options keep it ope
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
 });
 
-// "+ Neues Log" opens in place (a collapse, not a dialog): the title gets
-// the focus; Abbrechen and Esc close it and the focus goes back (#252).
 // "Zusammenfassung" opens the summary text in the shared dialog frame
 // (<dialog class="modal">, as the help): the text is there, the copy
-// button reports in the dialog, Esc closes it.
+// button reports in the dialog, Esc closes it. The text has the first
+// focus, also when a short window makes the dialog body scroll.
 test('Zusammenfassung: the summary dialog shows the text, copies it and closes with Esc', async ({ page }) => {
   await openNewLog(page, 'E2E Zusammenfassung');
   await logCall(page, 'OE1ABC');
+  await page.setViewportSize({ width: 640, height: 450 });
   await page.locator('#btn-export-menu').click();
   await page.locator('#export-list [data-export="summary"]').click();
   const dlg = page.getByRole('dialog', { name: 'Zusammenfassung' });
   await expect(dlg).toBeVisible();
   await expect(page.locator('#dlg-text')).toHaveValue(/OE1ABC/);
+  await expect(page.locator('#dlg-text')).toBeFocused();
   await page.locator('#dlg-copy').click();
   await expect(page.locator('#dlg-status')).toHaveText(/kopiert ✓|Kopieren nicht möglich/);
   await page.keyboard.press('Escape');
@@ -194,6 +195,8 @@ test('Zusammenfassung: the summary dialog shows the text, copies it and closes w
   await expect(page.locator('#view-log')).toBeVisible();
 });
 
+// "+ Neues Log" opens in place (a collapse, not a dialog): the title gets
+// the focus; Abbrechen and Esc close it and the focus goes back (#252).
 test('+ Neues Log: opens with the title focused, typing at once keeps every key, Abbrechen and Esc return the focus', async ({ page }) => {
   await page.goto('tools/confirm/');
   await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
