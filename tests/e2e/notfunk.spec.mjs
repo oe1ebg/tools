@@ -999,11 +999,14 @@ test('offline location search: Standort in the header finds a landmark', async (
   await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
   const btn = page.getByRole('button', { name: /Standort/ });
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
-  await btn.click();
+  // Enter, then typing at once: no key is lost while the panel opens (#252)
+  await btn.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Donauturm');
   await expect(page.locator('#loc-panel')).toBeVisible();
   await expect(btn).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#loc-q')).toBeFocused();
-  await page.locator('#loc-q').fill('Donauturm');
+  await expect(page.locator('#loc-q')).toHaveValue('Donauturm');
   await expect(page.locator('#loc-results .loc-cand').first()).toContainText('Donauturm', { timeout: 30_000 });
   await expect(page.locator('#loc-status')).toHaveClass(/ok/);
   await page.locator('#loc-close').click();
