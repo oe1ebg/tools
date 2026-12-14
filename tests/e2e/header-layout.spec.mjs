@@ -43,6 +43,14 @@ for (const t of TOOLS) {
     const back = await page.locator('#home-link').boundingBox();
     expect(bb.y).toBeLessThan(back.y + back.height);
     expect(hb.x + hb.width - (bb.x + bb.width)).toBeLessThan(40);
+    // theme.js sets Bootstrap's colour mode with data-theme ("auto" follows
+    // the system), so Bootstrap's dark component rules follow the theme
+    const html = page.locator('html');
+    for (const mode of ['dark', 'light']) {
+      await page.emulateMedia({ colorScheme: mode });
+      await expect(html).toHaveAttribute('data-theme', mode);
+      await expect(html).toHaveAttribute('data-bs-theme', mode);
+    }
 
     await page.locator('#home-link').focus();
     await page.keyboard.press('?');
