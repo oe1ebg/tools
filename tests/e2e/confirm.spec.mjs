@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join as pathJoin } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test, expect, downloadText, offlineSettled } from './fixtures.mjs';
 import { readADI } from '../adif-spec.mjs';
 
@@ -129,6 +130,28 @@ test('two immediate submits create one line with number 1', async ({ page }) => 
   await logCall(page, 'OE3XYZ');
   const again = JSON.parse(await downloadText(await exportAs(page, 'json')));
   expect(again.events[0].entries.map(e => e.seq).sort()).toEqual([1, 2]);
+});
+
+// The logs view on Bootstrap (#250): a restore from examples/backups shows
+// its result as a warning alert with role=status and the OK button
+// focused; the logs are cards; the tabs are a switch (aria-pressed).
+test('a restore shows an alert, the logs as cards, the tabs as a switch', async ({ page }) => {
+  await page.goto('tools/confirm/');
+  await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
+  await offlineSettled(page);
+  await page.locator('#import-file').setInputFiles(fileURLToPath(new URL('../../examples/backups/confirm-full.json', import.meta.url)));
+  const msg = page.locator('#import-msg');
+  await expect(msg).toContainText('4 Logs importiert');
+  await expect(msg).toHaveClass('alert alert-warning');
+  await expect(msg).toHaveAttribute('role', 'status');
+  await expect(msg.getByRole('button', { name: 'OK' })).toBeFocused();
+  const cards = page.locator('#event-list > li.event-card.card');
+  await expect(cards).toHaveCount(4);
+  await expect(cards.first().getByRole('button', { name: /öffnen/ })).toBeVisible();
+  const archive = page.locator('#event-tabs').getByRole('button', { name: 'Archiv' });
+  await archive.click();
+  await expect(archive).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#event-tabs').getByRole('button', { name: 'Aktiv' })).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('importing a backup that reuses a line id leaves the existing log untouched', async ({ page }) => {

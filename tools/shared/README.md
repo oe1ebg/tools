@@ -548,15 +548,19 @@ service workers are missing on plain `http://` and `file://`.
   theme.js sets Bootstrap's `data-bs-theme` together with `data-theme`, so
   its dark-mode component rules follow the theme; the OE1EBG blue is
   `--bs-primary` and its `-rgb`, `-text-emphasis`, `-bg-subtle` and
-  `-border-subtle`) and holds the reusable look of the Bootstrap
+  `-border-subtle`; `--ok`, `--warn` and `--err` are the `-text-emphasis`,
+  `-bg-subtle` and `-border-subtle` of success, warning and danger) and holds the reusable look of the Bootstrap
   components the tools use (`.btn`, `.btn-primary`,
   `.btn-outline-secondary`, `.btn-sm`, `.btn-group` with `aria-pressed`
-  buttons, `.badge.chip`, `.nav-link`, `.form-control`, `.table`): one
+  buttons, `.badge.chip`, `.nav-link`, `.form-control`, `.form-select`,
+  `.table`, `.card`, `.alert`): one
   focus ring (a 2 px `--accent` outline, also in forced colours), control
   sizes, the type sizes of `forms.css` (whose touch rule keeps 44 px
   targets). Text on an `--accent` fill uses the token `--accent-contrast`.
   Bootstrap classes are added beside the existing hook classes and IDs,
-  never instead of them.
+  never instead of them. The `.bg-body*` utilities read Bootstrap's own
+  rgb copies of its palette, not the tokens: use the components (a
+  `.card` is raised) or a token instead.
   **Dialogs** are a native `<dialog class="modal">`, opened with
   `showModal()`, around Bootstrap's modal markup (`.modal-dialog` ›
   `.modal-content` › `.modal-header`, `.modal-body`, `.modal-footer`); the
@@ -569,6 +573,15 @@ service workers are missing on plain `http://` and `file://`.
   button); their state class `ok`/`warn`/`err` is set only through
   `chipState()` / `setChip()` in `js/offline.js`, which keeps the other
   classes.
+  **Banners** are Bootstrap alerts, `<div class="alert alert-…"
+  role="alert|status">` (`alert` for errors, `status` for the rest); the
+  kind `ok`/`warn`/`err` (`alert-success`/`-warning`/`-danger`, from the
+  tokens) is set only through `alertState()` in `js/dom.js`, which keeps
+  the other classes, and their buttons come from `alertButton()`. The
+  shared storage notices (`js/storageui.js`) and the update-problem banner
+  (`js/offline.js`) use them in every tool; Confirm's own banners too.
+  Netlog's and Notfunk's own banners keep the legacy `.banner` of
+  `forms.css` until their migration.
 - **Content-Security-Policy:** `deploy/nginx.conf.example` and
   `htaccess.example` allow scripts and styles of the bundle only (images
   of the bundle and `data:`), inline

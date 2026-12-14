@@ -12,12 +12,12 @@
    it ("needed by:"); a tool's migration drops its name and deletes what
    nobody needs any more. */
 
-/* needed by: confirm, netlog, notfunk, wavelog-import (the base of the forms) */
+/* needed by: netlog, notfunk, wavelog-import (the base of the forms) */
 .spacer{ flex:1; }
 
-/* needed by: confirm, netlog, notfunk (chips outside the header: confirm's
-   #export-nudge, notfunk's #form-reply and staff chip, the location
-   candidates; header chips are .badge.chip, bootstrap-theme.css) */
+/* needed by: netlog, notfunk (chips outside the header: notfunk's
+   #form-reply and staff chip; header chips and confirm's #export-nudge are
+   .badge.chip, bootstrap-theme.css) */
 .chip{
   font-size:12.5px; padding:.15em .6em; border-radius:999px;
   border:1px solid var(--line); color:var(--text-dim); white-space:nowrap;
@@ -82,7 +82,8 @@ label.field > span, div.field > span, div.field > label{ text-transform:uppercas
 .ac-info.known{ color:var(--ok); }
 .ac-info.unknown, .ac-info.warn{ color:var(--warn); }
 
-/* needed by: confirm, netlog, notfunk */
+/* needed by: netlog, notfunk (confirm's banners and the shared storage
+   and update notices are Bootstrap alerts: alertState() in dom.js) */
 .banner{
   padding:.6em 1em; margin-bottom:1em; border-radius:4px;
   border:1px solid currentColor;
@@ -135,7 +136,7 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
   button.link, #site-header .btn-group > .btn, #site-header a.btn{ min-height:0; }
 }
 
-/* needed by: confirm, netlog, notfunk */
+/* needed by: netlog, notfunk */
 /* A status chip never pushes a narrow page sideways (WCAG 1.4.10): its
    text wraps instead. */
 @media (max-width: 480px){ .chip{ white-space:normal; max-width:100%; } }
@@ -229,8 +230,10 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
    moved to Bootstrap yet, the old look comes back here; the tool's
    migration deletes the rule with the file. */
 /* needed by: netlog, wavelog-import (Bootstrap's .card is a bordered flex
-   column; these .card sections are plain blocks) */
-.card{ display:block; position:static; min-width:auto; height:auto; color:inherit; background-color:transparent; border:0; border-radius:0; }
+   column; their .card sections, in netlog's section.view and
+   wavelog-import's main.page, are plain blocks; :where() keeps the
+   specificity of .card, so their own rules still win) */
+.card:where(.view section, .page > section){ display:block; position:static; min-width:auto; height:auto; color:inherit; background-color:transparent; border:0; border-radius:0; }
 /* needed by: netlog (Bootstrap's responsive h3 size and heading weight
    on the offline card) */
 .offline-card h3{ font-size:1.17em; font-weight:700; line-height:normal; }

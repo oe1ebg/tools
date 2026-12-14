@@ -21,7 +21,7 @@ import { normalizeCall, isPlausibleCall } from '../../shared/js/callbook.js';
 import { createCallsignService } from '../../shared/js/callsign-service.js';
 import { createCallsignLists } from '../../shared/js/callsignlists.js';
 import { initHelpDialog } from '../../shared/js/helpdialog.js';
-import { $, el, fill, copyToClipboard, popover, focusNext, submitForm, isComposing, trackExpanded, rowRoles, tableRoles, revertOnEscape } from '../../shared/js/dom.js';
+import { $, el, fill, alertState, alertButton, copyToClipboard, popover, focusNext, submitForm, isComposing, trackExpanded, rowRoles, tableRoles, revertOnEscape } from '../../shared/js/dom.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
 import { initLocationPanel, loadLocationIndex, setUtmReference, logUtmDigits } from '../../shared/js/locationui.js';
 import { locate } from '../../shared/js/location/index.js';
@@ -86,7 +86,7 @@ function showSaveError(err) {
   fill(b, 
     'SPEICHERN FEHLGESCHLAGEN – die Eingabe ist noch im Formular. Bitte sofort als CSV/JSON exportieren. ',
     el('small', {}, `(${err && (err.message || err.name) || err})`),
-    el('button', { type: 'button', onclick: () => { b.hidden = true; } }, 'ausblenden'),
+    alertButton('ausblenden', () => { b.hidden = true; }),
   );
   b.hidden = false;
 }
@@ -206,8 +206,9 @@ async function initPersistence() {
 // other route's values are kept), `modes` fields only for those modes
 // (signalling, see SIGNALLING in js/model.js). `bool` is a two-option
 // radio group for a boolean header value: [falseValue, trueValue].
-// `span` is the width in columns of the header grid (style.css), default
-// 1; `narrowSpan` the width in its two phone columns, default `span`.
+// `span` is the width in columns of the header grid (Bootstrap's
+// row-cols, place() turns it into col classes), default 1; `narrowSpan`
+// the width in its two phone columns, default `span`.
 // `bare`: a radio group on a row of its own, named only by its section
 // heading (aria-label), like the mode chips.
 const ROUTES = [['direct', 'direkt (Simplex)'], ['rpt', 'über Relais']];
@@ -225,7 +226,8 @@ const HEADER_FIELDS = [
   { key: 'repeaterCall', label: 'Relais', title: 'Rufzeichen, Ort oder Frequenz (MHz) eines Relais eingeben', call: true, repeater: true, size: 6, route: 'rpt', span: 2 },
   { key: 'repeaterFreq', label: 'Ausgabe MHz', size: 9, inputmode: 'decimal', route: 'rpt' },
   { key: 'repeaterShift', label: 'Shift MHz', size: 6, inputmode: 'decimal', route: 'rpt', txHint: true },
-  // via repeater the signalling starts a row of its own (.sig-start)
+  // via repeater the signalling starts a row of its own (sigStart: a row
+  // break before it, place())
   ...Object.entries(SIGNALLING).flatMap(([mode, list]) => list.map(([key, label, placeholder], i) => ({
     key, label, placeholder, size: 6, modes: [mode], sigStart: i === 0,
   }))),
@@ -252,19 +254,30 @@ function buildHeaderForm(container, header, onChange) {
     onChange(h);
   };
 
-  // Visibility by route/mode is set in renderHeaderHints().
+  // Visibility by route/mode is set in renderHeaderHints(). The widths
+  // (HEADER_FIELDS span/narrowSpan) become Bootstrap's col classes here
+  // only: the container's row-cols give one column (two on phones, three
+  // from md, four from lg); col-12 a whole row on phones (and gives way to
+  // row-cols at md); col-md-8 col-lg-6 two columns from md. Headings and
+  // the bare radio rows take the whole row at every width (w-100).
   const place = (f, node) => {
-    if (f.span > 1) node.classList.add(`span-${f.span}`);
-    if (f.narrowSpan > 1) node.classList.add(`nspan-${f.narrowSpan}`);
+    if ((f.narrowSpan || f.span || 1) >= 2) node.classList.add('col-12');
+    if (f.span >= 2) node.classList.add('col-md-8', 'col-lg-6');
     if (f.route) node.dataset.route = f.route;
     if (f.modes) node.dataset.modes = f.modes.join(' ');
-    if (f.sigStart) node.classList.add('sig-start');
     container.append(node);
   };
+  let sigBreak = false;
   for (const f of HEADER_FIELDS) {
     if (f.sub) {
-      container.append(el('div', { class: 'sub' }, f.sub, f.note ? el('span', { class: 'sub-note' }, ` · ${f.note}`) : null));
+      container.append(el('div', { class: 'w-100 small fw-semibold text-body-secondary mt-3' }, f.sub, f.note ? el('span', { class: 'fw-normal' }, ` · ${f.note}`) : null));
       continue;
+    }
+    // via repeater, the signalling starts on a new line: a row break, shown
+    // only via repeater (no height: after the last field it adds no gap)
+    if (f.sigStart && !sigBreak) {
+      sigBreak = true;
+      place({ route: 'rpt' }, el('div', { class: 'w-100 mt-0', 'aria-hidden': 'true' }));
     }
     if (f.radio) {
       const name = id(f.key);
@@ -281,12 +294,12 @@ function buildHeaderForm(container, header, onChange) {
         }));
       // The mode and the route have their section heading: no second label (aria-label on the group).
       const bare = f.adif || f.bare;
-      place(f, el('div', { class: bare ? 'field wide' : 'field' }, bare ? null : el('span', {}, f.label), group));
+      place(f, el('div', { class: bare ? 'field w-100' : 'field' }, bare ? null : el('span', {}, f.label), group));
       continue;
     }
     const input = el('input', {
       id: id(f.key), 'data-hkey': f.key, value: header[f.key] || '', size: f.size, inputmode: f.inputmode,
-      spellcheck: 'false', autocomplete: 'off', class: f.call ? 'call-input' : f.grid ? 'grid-input' : null, placeholder: f.placeholder, title: f.title,
+      spellcheck: 'false', autocomplete: 'off', class: f.call ? 'form-control font-monospace call-input' : f.grid ? 'form-control font-monospace grid-input' : 'form-control', placeholder: f.placeholder, title: f.title,
       autocapitalize: f.call || f.grid ? 'characters' : null, autocorrect: f.call || f.grid ? 'off' : null,
       enterkeyhint: 'next',
     });
@@ -404,7 +417,6 @@ function renderHeaderHints(container) {
   if (!hints) return;
   const h = readHeaderForm(container);
   const route = h.viaRepeater ? 'rpt' : 'direct';
-  container.classList.toggle('route-rpt', h.viaRepeater);
   container.querySelectorAll('[data-route]').forEach(n => { n.hidden = n.dataset.route !== route; });
   container.querySelectorAll('[data-modes]').forEach(n => { n.hidden = !n.dataset.modes.split(' ').includes(h.mode); });
   const out = parseMHz(h.repeaterFreq), shift = parseMHz(h.repeaterShift);
@@ -523,7 +535,7 @@ async function renderEventList() {
   const list = $('#event-list');
   list.replaceChildren();
   if (!visible.length) {
-    list.append(el('li', { class: 'empty' },
+    list.append(el('li', { class: 'text-body-secondary text-center p-4' },
       state.tab === 'active' ? 'Noch keine Logs. „+ Neues Log“ legt eines an.' : 'Leer.'));
     return;
   }
@@ -531,14 +543,14 @@ async function renderEventList() {
     const st = stats(counts.get(ev.id) || []);
     const actions = [];
     if (!ev.deleted) {
-      actions.push(el('button', { type: 'button', class: 'primary', 'aria-label': `„${ev.title}“ öffnen`, onclick: () => { location.hash = `#/e/${ev.id}`; } }, 'Öffnen'));
-      actions.push(el('button', { type: 'button', onclick: () => duplicateEvent(ev) }, 'Duplizieren'));
-      actions.push(el('button', { type: 'button', onclick: () => updateEvent(ev, { archived: !ev.archived }) }, ev.archived ? 'Reaktivieren' : 'Archivieren'));
-      actions.push(el('button', { type: 'button', class: 'danger', onclick: () => {
+      actions.push(el('button', { type: 'button', class: 'primary btn btn-primary', 'aria-label': `„${ev.title}“ öffnen`, onclick: () => { location.hash = `#/e/${ev.id}`; } }, 'Öffnen'));
+      actions.push(el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => duplicateEvent(ev) }, 'Duplizieren'));
+      actions.push(el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => updateEvent(ev, { archived: !ev.archived }) }, ev.archived ? 'Reaktivieren' : 'Archivieren'));
+      actions.push(el('button', { type: 'button', class: 'btn btn-outline-secondary danger', onclick: () => {
         if (confirm(`„${ev.title}“ in den Papierkorb verschieben? (Kann wiederhergestellt werden.)`)) updateEvent(ev, { deleted: nowIso() });
       } }, 'Löschen'));
     } else {
-      actions.push(el('button', { type: 'button', onclick: () => updateEvent(ev, { deleted: null }) }, 'Wiederherstellen'));
+      actions.push(el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => updateEvent(ev, { deleted: null }) }, 'Wiederherstellen'));
     }
     // A click anywhere on the card opens the log (buttons keep their own
     // action). Keyboard and screen readers use the "Öffnen" button: a
@@ -546,18 +558,18 @@ async function renderEventList() {
     const openLog = () => { location.hash = `#/e/${ev.id}`; };
     const clickable = !ev.deleted;
     list.append(el('li', {
-      class: clickable ? 'event-card clickable' : 'event-card',
+      class: clickable ? 'event-card clickable card' : 'event-card card',
       title: clickable ? 'Log öffnen' : null,
       onclick: clickable ? e => { if (!e.target.closest('button')) openLog(); } : null,
-    },
-      el('div', { class: 'info' },
-        el('div', { class: 't' }, ev.title),
-        el('div', { class: 'meta' },
+    }, el('div', { class: 'card-body py-2 d-flex flex-wrap align-items-center gap-3' },
+      el('div', { class: 'grow' },
+        el('div', { class: 'fs-6 fw-semibold' }, ev.title),
+        el('div', { class: 'small text-body-secondary' },
           `${splitTime(ev.created, timeMode()).date} · ${templateFor(ev.template).label} · ${st.unique} Stationen / ${st.total} Check-ins`),
-        el('div', { class: 'meta' }, headerSummary(ev.header || {})),
+        el('div', { class: 'small text-body-secondary' }, headerSummary(ev.header || {})),
       ),
-      el('div', { class: 'actions' }, actions),
-    ));
+      el('div', { class: 'd-flex flex-wrap gap-2' }, actions),
+    )));
   }
 }
 
@@ -614,15 +626,17 @@ function renderTemplatePreview(key) {
   const columns = logColumns(tpl);
   const sample = { id: 'sample', call: 'OE1ABC', fields: values, loc: null };
   // The <summary> is static in index.html (a <details> without one is invalid).
+  // On a phone the line scrolls sideways: a focusable region, so the
+  // keyboard can scroll it too (WCAG 2.1.1).
   fill($('#new-template-sample'),
-    el('div', { class: 'scroll' }, el('table', { class: 'sample' },
-      el('tr', {}, ['Nr', 'Zeit', 'Rufzeichen'].map(t => el('th', {}, t)),
-        columns.map(c => el('th', { class: 'tpl', title: c.title }, c.head)), el('th', {}, 'Relais'), el('th', {}, 'Notiz')),
-      el('tr', {}, el('td', { class: 'mono' }, '1'), el('td', { class: 'mono' }, '18:42Z'),
-        el('td', { class: 'call' }, 'OE1ABC'),
+    el('div', { class: 'table-responsive mt-2', tabindex: '0', role: 'region', 'aria-label': 'Beispielzeile' }, el('table', { class: 'table table-sm w-auto text-nowrap small mb-0 sample' },
+      el('thead', {}, el('tr', {}, ['Nr', 'Zeit', 'Rufzeichen'].map(t => el('th', {}, t)),
+        columns.map(c => el('th', { class: 'tpl text-primary-emphasis', title: c.title }, c.head)), el('th', {}, 'Relais'), el('th', {}, 'Notiz'))),
+      el('tbody', {}, el('tr', {}, el('td', { class: 'mono text-body-secondary' }, '1'), el('td', { class: 'mono text-body-secondary' }, '18:42Z'),
+        el('td', { class: 'call text-body-secondary' }, 'OE1ABC'),
         // the place as typed (a sample is not looked up)
-        columns.map(c => el('td', { class: `tpl col-${c.kind}` }, c.kind === 'location' || c.kind === 'name' ? values[c.fields[0].key] || '' : columnCell(c, sample, tpl))),
-        el('td', { class: 'mono' }, 'OE1XUU'), el('td', {}, '')))));
+        columns.map(c => el('td', { class: `tpl col-${c.kind} text-primary-emphasis` }, c.kind === 'location' || c.kind === 'name' ? values[c.fields[0].key] || '' : columnCell(c, sample, tpl))),
+        el('td', { class: 'mono text-body-secondary' }, 'OE1XUU'), el('td', {}, ''))))));
 }
 
 // Pre-fill a new event with the header of the most recently created one —
@@ -762,7 +776,7 @@ function setReadOnly(ro, msg) {
   state.readOnly = ro;
   const b = $('#lock-banner');
   if (ro) {
-    fill(b, msg, el('button', { type: 'button', onclick: () => acquireLock(true).then(restoreDraft) }, 'Hier bearbeiten'));
+    fill(b, msg, alertButton('Hier bearbeiten', () => acquireLock(true).then(restoreDraft)));
     b.hidden = false;
   } else {
     b.hidden = true;
@@ -2127,8 +2141,8 @@ async function takeSnapshot(reason) {
 // blocks the page and is suppressed in some browsers/embeddings).
 function showImportMsg(kind, ...content) {
   const box = $('#import-msg');
-  const ok = el('button', { type: 'button', onclick: () => { box.hidden = true; } }, 'OK');
-  box.className = `banner ${kind}`;
+  const ok = alertButton('OK', () => { box.hidden = true; });
+  alertState(box, kind);
   fill(box, ...content, ' ', ok);
   box.hidden = false;
   ok.focus();
@@ -2301,23 +2315,23 @@ function updateExportNudge() {
 
 function showExportRefused(msg) {
   const box = $('#export-msg');
-  fill(box, el('b', {}, 'Nicht gesichert. '), msg, el('button', { type: 'button', onclick: () => { box.hidden = true; } }, 'OK'));
+  fill(box, el('b', {}, 'Nicht gesichert. '), msg, alertButton('OK', () => { box.hidden = true; }));
   box.hidden = false;
 }
 
 function showEmptyAdif(entries) {
   const box = $('#export-msg');
   const comments = entries.some(e => !e.deleted && isComment(e));
-  const ok = el('button', { type: 'button', onclick: () => { box.hidden = true; } }, 'OK');
+  const ok = alertButton('OK', () => { box.hidden = true; });
   fill(box, el('b', {}, 'Kein ADIF erstellt. '),
     'Das Log hat noch keine Check-ins. Operator-Kommentare (Zeilen mit !) und gelöschte Zeilen kommen nicht ins ADIF.',
     ok,
-    comments ? el('button', { type: 'button', onclick: () => {
+    comments ? alertButton('Als CSV mit Kommentaren exportieren', () => {
       box.hidden = true;
       $('#csv-comments').checked = true;
       $('#csv-comments').dispatchEvent(new Event('change'));
       doExport('csv');
-    } }, 'Als CSV mit Kommentaren exportieren') : null);
+    }) : null);
   box.hidden = false;
   ok.focus();
 }
@@ -2326,7 +2340,7 @@ function showEmptyAdif(entries) {
 // (= + - @): they got a leading ' (../shared/js/csv.js). Say so.
 function showCsvGuarded(n) {
   const box = $('#export-msg');
-  const ok = el('button', { type: 'button', onclick: () => { box.hidden = true; } }, 'OK');
+  const ok = alertButton('OK', () => { box.hidden = true; });
   fill(box, el('strong', {}, `CSV: ${n} ${n === 1 ? 'Wert' : 'Werte'} mit vorangestelltem ' `),
     "Sie beginnen mit =, +, -, @ oder einem Steuerzeichen; Tabellenprogramme würden sie sonst als Formel ausführen. Zahlen wie -10 bleiben unverändert; ADIF und JSON-Sicherung enthalten die Werte ohne '.",
     ok);
@@ -2338,13 +2352,13 @@ function showCsvGuarded(n) {
 function showAdifIssues(issues) {
   const box = $('#export-msg');
   const shown = issues.slice(0, 8);
-  const go = el('button', { type: 'button', onclick: () => { box.hidden = true; doExport('adif', true); } }, 'Trotzdem exportieren');
+  const go = alertButton('Trotzdem exportieren', () => { box.hidden = true; doExport('adif', true); });
   fill(box, el('strong', {}, `ADIF: ${issues.length} Zeile(n) unvollständig. `),
     'Logbuchprogramme brauchen Frequenz und Betriebsart; Werte, die kein Rufzeichen oder Locator sind, landen im Kommentar.',
-    el('ul', {}, shown.map(i => el('li', {}, `Nr. ${i.nr} ${i.call}: ${i.problems.join(', ')}`)),
+    el('ul', { class: 'mb-0' }, shown.map(i => el('li', {}, `Nr. ${i.nr} ${i.call}: ${i.problems.join(', ')}`)),
       issues.length > shown.length ? el('li', {}, `… und ${issues.length - shown.length} weitere`) : null),
     go,
-    el('button', { type: 'button', onclick: () => { box.hidden = true; $('#hdr-panel').open = true; } }, 'Betrieb bearbeiten'));
+    alertButton('Betrieb bearbeiten', () => { box.hidden = true; $('#hdr-panel').open = true; }));
   box.hidden = false;
   go.focus();
 }
@@ -2502,10 +2516,7 @@ function wire() {
   // events view
   document.querySelectorAll('#event-tabs button').forEach(b => b.addEventListener('click', () => {
     state.tab = b.dataset.tab;
-    document.querySelectorAll('#event-tabs button').forEach(x => {
-      x.classList.toggle('active', x === b);
-      x.setAttribute('aria-pressed', String(x === b));
-    });
+    document.querySelectorAll('#event-tabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     renderEventList();
   }));
   $('#btn-new-event').addEventListener('click', () => openNewEventForm());
@@ -2677,7 +2688,7 @@ async function main() {
   $('#st-backend').textContent = state.store.kind === 'indexeddb' ? 'IndexedDB' : 'localStorage (Ersatzspeicher)';
   if (state.store.kind !== 'indexeddb') {
     const b = $('#banner');
-    b.className = 'banner warn';
+    alertState(b, 'warn');
     b.textContent = 'IndexedDB nicht verfügbar – Daten liegen im kleineren localStorage. Häufig exportieren.';
     b.hidden = false;
   } else {

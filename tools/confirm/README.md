@@ -1043,7 +1043,7 @@ any tiles**.
   `tools/shared/css/tools.css` (colour tokens, one light and one dark set),
   `forms.css`, the OE1EBG theme layer `bootstrap-theme.css` (Bootstrap's
   variables from the tokens, the look of `.btn`, `.btn-group`,
-  `.form-control`, `.table`) and `tools/shared/js/theme.js`
+  `.form-control`, `.table`, `.card`, `.alert`) and `tools/shared/js/theme.js`
   (light/auto/dark, the same for all tools); the order and the rules are
   in `tools/shared/README.md` ("Theme and CSS"). The markup keeps its IDs
   and hook classes (`primary`, `call-input`, `field`, `log`, …) for the JS

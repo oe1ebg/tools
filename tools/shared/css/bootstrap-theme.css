@@ -55,6 +55,19 @@
   --bs-primary-text-emphasis:var(--accent-text);
   --bs-primary-bg-subtle:var(--accent-soft);
   --bs-primary-border-subtle:var(--accent);
+  /* the banners' kinds (alert-success, -warning, -danger; alertState() in
+     dom.js): the status tokens, text >= 4.5:1 on their soft fill over
+     --bg (tests/bootstrap.test.mjs). --ok on --ok-soft is just below that:
+     success text in the text colour, the fill and border say the kind. */
+  --bs-success-text-emphasis:var(--text);
+  --bs-success-bg-subtle:var(--ok-soft);
+  --bs-success-border-subtle:var(--ok);
+  --bs-warning-text-emphasis:var(--warn);
+  --bs-warning-bg-subtle:var(--warn-soft);
+  --bs-warning-border-subtle:var(--warn);
+  --bs-danger-text-emphasis:var(--err);
+  --bs-danger-bg-subtle:var(--err-soft);
+  --bs-danger-border-subtle:var(--err);
 }
 
 /* ---------- reboot: what differs from the tools' look ---------- */
@@ -141,9 +154,23 @@ dialog.modal{
 dialog.modal[open]{ display:block; }
 dialog.modal::backdrop{ background:transparent; }
 
+/* Cards (Confirm's log cards and panels): the raised surface and the quiet
+   hairline of the tools. Not the .bg-body-* utilities: they read
+   Bootstrap's literal rgb copies, not the tokens. */
+.card{ --bs-card-bg:var(--bg-raised); --bs-card-border-color:var(--line); --bs-card-border-radius:6px; --bs-card-inner-border-radius:5px; }
+
+/* Banners: <div class="alert alert-…" role="alert|status">, the kind set
+   only by alertState() and their buttons by alertButton() (dom.js). Dense
+   like the old banners; the text states the kind, the colour only adds to
+   it (WCAG 1.4.1). */
+.alert{ --bs-alert-padding-x:1em; --bs-alert-padding-y:.6em; --bs-alert-margin-bottom:1em; }
+/* the update-problem buttons while a check runs (offline.js setBusy):
+   Bootstrap styles only :disabled */
+.alert .btn[aria-disabled="true"]{ opacity:.55; cursor:progress; }
+
 /* Fields: the size and colours come from forms.css; Bootstrap's focus
    (a fixed light blue border and shadow) becomes the shared ring. */
-.form-control:focus{ border-color:var(--bs-border-color); box-shadow:none; outline:2px solid var(--accent); outline-offset:-1px; }
+.form-control:focus, .form-select:focus{ border-color:var(--bs-border-color); box-shadow:none; outline:2px solid var(--accent); outline-offset:-1px; }
 
 /* Tables: no cell fill (row tints and flashes of the tools show), rows
    divided by a hairline, a quiet header (small capitals, dim, one rule;
