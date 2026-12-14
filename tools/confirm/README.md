@@ -1037,8 +1037,10 @@ any tiles**.
 ## Code layout
 
 - `index.html`: the markup; `style.css`: the tool's own layout, on top of
-  the vendored Bootstrap 5.3.9 CSS (`tools/shared/vendor/bootstrap/`, CSS
-  only; Confirm is the pilot, #230; Bootstrap is the UI base of all
+  the vendored Bootstrap 5.3.9 CSS and JS bundle
+  (`tools/shared/vendor/bootstrap/`; the JS for the dropdowns
+  "Exportieren" and "Leerformular" and the collapse panels "+ Neues Log"
+  and "📍 Standort", #252; Confirm is the pilot, #230; Bootstrap is the UI base of all
   tools, see `tools/shared/README.md`, "Theme and CSS"), the shared
   `tools/shared/css/tools.css` (colour tokens, one light and one dark set),
   `forms.css`, the OE1EBG theme layer `bootstrap-theme.css` (Bootstrap's

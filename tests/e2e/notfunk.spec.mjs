@@ -1008,10 +1008,14 @@ test('offline location search: Standort in the header finds a landmark', async (
   await expect(page.locator('#loc-status')).toHaveClass(/ok/);
   await page.locator('#loc-close').click();
   await expect(page.locator('#loc-panel')).toBeHidden();
+  // the focus goes back to the button (#252)
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
 
   await openNewOp(page, 'E2E Standort', 's1');
   await page.locator('#m-text').fill('Halb getippt');
   await btn.click();
+  await expect(page.locator('#loc-q')).toBeFocused();
   await page.locator('#loc-q').fill('Stephansplatz');
   await expect(page.locator('#loc-results .loc-cand').first()).toContainText('Stephansplatz', { timeout: 30_000 });
   await btn.click();

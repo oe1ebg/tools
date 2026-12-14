@@ -84,8 +84,10 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   // the inlined tools/shared/data/ files, when they have been built
   const hasData = sharedDataBuilt();
-  // theme, Leaflet, load-failure fallback, (inlined data when built), app bundle
-  assert.equal(scripts.length, hasData ? 5 : 4);
+  // theme, Bootstrap's JS (dropdowns, collapse; #252), Leaflet, load-failure
+  // fallback, (inlined data when built), app bundle
+  assert.equal(scripts.length, hasData ? 6 : 5);
+  assert.ok(scripts.some(s => s.includes('Bootstrap v5.3.9 (https://getbootstrap.com/)')), 'Bootstrap JS inlined');
   assert.ok(scripts.some(s => s.includes('Leaflet 1.9.4')), 'Leaflet inlined');
   assert.ok(scripts[0].includes('OE1EBG_THEME'), 'theme script inlined, first');
   assert.ok(html.includes('.leaflet-control-layers-toggle{ background-image:none'), 'tool CSS inlined');
@@ -118,7 +120,8 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   // and every entry exists (cache.addAll() fails the install otherwise)
   if (hasData) for (const f of ['callsigns-oe', 'repeaters-at', 'vienna-locations', 'austria-areas', 'vienna-map']) assert.ok(pre.includes(`"../shared/data/${f}.json"`), f);
   for (const f of ['"../shared/js/maidenhead.js"', '"../shared/js/location/index.js"', '"../shared/vendor/leaflet/leaflet.js"',
-    '"../shared/vendor/bootstrap/bootstrap.min.css"', '"../shared/css/bootstrap-theme.css"']) assert.ok(pre.includes(f), f);
+    '"../shared/vendor/bootstrap/bootstrap.min.css"', '"../shared/vendor/bootstrap/bootstrap.bundle.min.js"',
+    '"../shared/css/bootstrap-theme.css"']) assert.ok(pre.includes(f), f);
   const ctx = { self: {} };
   vm.runInNewContext(pre, ctx);
   for (const f of ctx.self.CONFIRM_PRECACHE.files) {

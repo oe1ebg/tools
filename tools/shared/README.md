@@ -39,7 +39,7 @@ browser loads.
 | `js/repeaterui.js` | repeater completion and description (UI) | confirm, notfunk |
 | `js/basemap.js` | the offline base map of Vienna on Leaflet (districts, water, roads, Locator/UTM grids, layer control; `vienna-map.json`, no tiles); each tool draws its pins on it | confirm, notfunk |
 | `js/mapgrid.js` | the Maidenhead and UTM grid lines and labels for the map (pure) | confirm, notfunk |
-| `js/locationui.js` | the "Standortsuche" panel and the location index loader (UI); its settings keep their `oe1ebg-confirm-*` keys | confirm, notfunk |
+| `js/locationui.js` | the "Standortsuche" panel (a Bootstrap collapse, `#btn-loc` toggles it; needs the JS bundle) and the location index loader (UI); its settings keep their `oe1ebg-confirm-*` keys | confirm, notfunk |
 | `js/locfield.js` | location input field with lookup, chip and suggestions (UI) | confirm, notfunk |
 | `js/sources.js` | dataset/licence links, map links, version line; the only module with external URLs (links only, never fetched) | confirm, notfunk, netlog |
 | `js/offline.js` | offline readiness of a page: registers the tool's `sw.js`, version, user-triggered updates (UI); `chipState()`, the one writer of a status chip's `ok`/`warn`/`err` class | confirm, notfunk, netlog |
@@ -50,7 +50,7 @@ browser loads.
 | `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS: Bootstrap's variables from the tokens (`--bs-primary` is the OE1EBG blue), reboot fixes, the shared look of `.btn`, `.btn-group`, `.badge.chip`, `.form-control`, `.table`, the `<dialog class="modal">` frame, and what the common header needs beyond Bootstrap | all tools |
 | `data/` | build-time data, git-ignored (see below) | confirm, notfunk |
 | `vendor/leaflet/` | Leaflet 1.9.4, unmodified (BSD-2) | confirm, sota-alerts |
-| `vendor/bootstrap/` | Bootstrap 5.3.9 (MIT), pinned and unmodified except for the removed `sourceMappingURL` comment: `dist/css/bootstrap.min.css` and `dist/js/bootstrap.bundle.min.js` (with Popper). The UI base of every tool ("Theme and CSS"). A tool adds the JS bundle to its VENDOR block when it first uses a JS component (dropdown, collapse, offcanvas, toast); the precache and the single-file bundle take it from there | CSS: all tools; JS: none yet |
+| `vendor/bootstrap/` | Bootstrap 5.3.9 (MIT), pinned and unmodified except for the removed `sourceMappingURL` comment: `dist/css/bootstrap.min.css` and `dist/js/bootstrap.bundle.min.js` (with Popper). The UI base of every tool ("Theme and CSS"). A tool adds the JS bundle to its VENDOR block when it first uses a JS component (dropdown, collapse, offcanvas, toast); the precache and the single-file bundle take it from there | CSS: all tools; JS: confirm, notfunk |
 
 ## Data (`data/`, generated)
 
@@ -506,7 +506,9 @@ service workers are missing on plain `http://` and `file://`.
   `<head>`, then `../shared/vendor/bootstrap/bootstrap.min.css`,
   `../shared/css/tools.css`, [`../shared/css/forms.css`],
   `../shared/css/bootstrap-theme.css`, then the tool's `style.css`
-  (`tests/tools-html.test.mjs` checks the order). No
+  (`tests/tools-html.test.mjs` checks the order); a tool that uses
+  Bootstrap's JS components loads `../shared/vendor/bootstrap/bootstrap.bundle.min.js`
+  after `bootstrap.min.css` (confirm, notfunk). No
   inline `<style>`, no `style=""`, no `on…=""` attributes. Colours only from
   the tokens: one light set, one `[data-theme="dark"]` override (theme.js
   always sets the attribute). The single-file bundles inline these files
@@ -553,7 +555,7 @@ service workers are missing on plain `http://` and `file://`.
   components the tools use (`.btn`, `.btn-primary`,
   `.btn-outline-secondary`, `.btn-sm`, `.btn-group` with `aria-pressed`
   buttons, `.badge.chip`, `.nav-link`, `.form-control`, `.form-select`,
-  `.table`, `.card`, `.alert`): one
+  `.table`, `.card`, `.alert`, `.dropdown-menu` in the menus' layer 20): one
   focus ring (a 2 px `--accent` outline, also in forced colours), control
   sizes, the type sizes of `forms.css` (whose touch rule keeps 44 px
   targets). Text on an `--accent` fill uses the token `--accent-contrast`.
@@ -596,7 +598,8 @@ service workers are missing on plain `http://` and `file://`.
 - **Controls:** everything clickable is a `<button type="button">` (or a
   link), with a name (`aria-label` when the text is a symbol); toggles carry
   `aria-pressed`, panel buttons `aria-expanded` + `aria-controls`
-  (`trackExpanded()`); every field has a `<label>` or `aria-label`;
+  (Bootstrap keeps them for a `data-bs-toggle="collapse"` or `"dropdown"`
+  button; for a panel not migrated yet, `trackExpanded()`); every field has a `<label>` or `aria-label`;
   decorative glyphs are `aria-hidden`; status lines are `role="status"` /
   `aria-live` and only rewritten when their text changes.
 - **Words for actions** (#108 C2; `AGENTS.md`, "UX and accessibility"):

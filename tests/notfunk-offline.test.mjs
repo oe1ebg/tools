@@ -60,9 +60,11 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   assert.ok(!/<link[^>]+href="(?!data:)/.test(html), 'no external links');
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   const hasData = sharedDataBuilt();
-  // theme, Leaflet (the map, #108), load-failure fallback, (inlined data
-  // when built), app bundle
-  assert.equal(scripts.length, hasData ? 5 : 4);
+  // theme, Bootstrap's JS (the location search is a collapse, #252),
+  // Leaflet (the map, #108), load-failure fallback, (inlined data when
+  // built), app bundle
+  assert.equal(scripts.length, hasData ? 6 : 5);
+  assert.ok(scripts.some(s => s.includes('Bootstrap v5.3.9 (https://getbootstrap.com/)')), 'Bootstrap JS inlined');
   assert.ok(scripts.some(s => s.includes('Leaflet 1.9.4')), 'Leaflet inlined');
   assert.ok(html.includes('.leaflet-control-layers-toggle{ background-image:none'), 'shared map CSS inlined');
   assert.match(html, /<details class="vendor-license"><summary>Lizenztext leaflet<\/summary><pre>BSD 2-Clause License/);
@@ -82,7 +84,8 @@ test('offline bundle builds into one self-contained, parseable file', () => {
     assert.ok(Math.abs(stated - actual) < 1, `index.html says ~${stated} MB, the file has ${actual.toFixed(1)} MB`);
   }
   // precache: the tool, the shared modules and styles it loads, the data
-  for (const f of ['"./"', '"index.html"', '"js/app.js"', '"js/numbering.js"', '"manifest.webmanifest"', '"../shared/css/forms.css"', '"../shared/js/offline.js"']) assert.ok(pre.includes(f), f);
+  for (const f of ['"./"', '"index.html"', '"js/app.js"', '"js/numbering.js"', '"manifest.webmanifest"', '"../shared/css/forms.css"', '"../shared/js/offline.js"',
+    '"../shared/vendor/bootstrap/bootstrap.bundle.min.js"']) assert.ok(pre.includes(f), f);
   if (hasData) for (const f of ['callsigns-oe', 'repeaters-at', 'vienna-locations', 'austria-areas']) assert.ok(pre.includes(`"../shared/data/${f}.json"`), f);
   assert.ok(!pre.includes('"sw.js"') && !pre.includes('"notfunk-offline.html"'));
   const ctx = { self: {} };

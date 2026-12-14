@@ -21,7 +21,7 @@ import { normalizeCall, isPlausibleCall } from '../../shared/js/callbook.js';
 import { createCallsignService } from '../../shared/js/callsign-service.js';
 import { createCallsignLists } from '../../shared/js/callsignlists.js';
 import { initHelpDialog } from '../../shared/js/helpdialog.js';
-import { $, el, fill, alertState, alertButton, copyToClipboard, popover, focusNext, submitForm, isComposing, trackExpanded, rowRoles, tableRoles, revertOnEscape } from '../../shared/js/dom.js';
+import { $, el, fill, alertState, alertButton, copyToClipboard, popover, focusNext, submitForm, isComposing, rowRoles, tableRoles, revertOnEscape } from '../../shared/js/dom.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
 import { initLocationPanel, loadLocationIndex, setUtmReference, logUtmDigits } from '../../shared/js/locationui.js';
 import { locate } from '../../shared/js/location/index.js';
@@ -604,9 +604,32 @@ async function updateEvent(ev, patch) {
   await renderEventList();
 }
 
+// "+ Neues Log" is a Bootstrap collapse, the one owner of its open state
+// and of aria-expanded on #btn-new-event: the button toggles it, opening
+// fills the form (show.bs.collapse) and focuses the title (shown.bs.collapse,
+// after the animation). A prefill ("als neues Log") waits in pendingPrefill
+// until it opens.
+let pendingPrefill = null;
+const newEventCollapse = () => bootstrap.Collapse.getOrCreateInstance($('#new-event'), { toggle: false });
+
 function openNewEventForm(prefill) {
   const form = $('#new-event');
-  form.hidden = false;
+  if (form.classList.contains('show')) {
+    fillNewEventForm(prefill);
+    form.title.focus();
+  } else {
+    pendingPrefill = prefill;
+    newEventCollapse().show();
+  }
+}
+
+function closeNewEventForm(focusButton) {
+  newEventCollapse().hide();
+  if (focusButton) $('#btn-new-event').focus();
+}
+
+function fillNewEventForm(prefill) {
+  const form = $('#new-event');
   form.title.value = prefill?.title || '';
   const sel = $('#new-template');
   fill(sel, ...TEMPLATES.map(t => el('option', { value: t.key }, `${t.label} – ${t.hint}`)));
@@ -615,7 +638,6 @@ function openNewEventForm(prefill) {
   renderTemplatePreview(sel.value);
   const header = prefill?.header || lastHeader() || emptyHeader();
   buildHeaderForm($('#new-header'), header, () => {});
-  form.title.focus();
 }
 
 // What the chosen template changes: a sample line as the log shows it (its
@@ -1974,14 +1996,14 @@ function buildLogRow(e, { tpl, columns, n, cols }) {
       return el('tr', { 'data-id': e.id, class: e.auto ? 'marker auto' : 'marker' },
         el('td', { class: 'marker-nr' }),
         el('td', { colspan: String(cols - 1) },
-          el('div', { class: 'marker-row' },
-            el('span', { class: 'mono marker-time', title: fullTime(e.ts) }, timeBits),
-            el('span', { class: 'marker-cat' }, e.category || 'Kommentar'),
-            el('span', { class: 'marker-text' }, e.text || ''),
+          el('div', { class: 'marker-row d-flex flex-wrap align-items-baseline column-gap-3 row-gap-1' },
+            el('span', { class: 'font-monospace text-nowrap', title: fullTime(e.ts) }, timeBits),
+            el('span', { class: 'badge chip text-uppercase fw-bold text-primary-emphasis border-primary' }, e.category || 'Kommentar'),
+            el('span', { class: 'marker-text fw-medium' }, e.text || ''),
             // the operator only when not the log's (as for check-ins)
-            el('span', { class: 'marker-op mono', title: 'Operator zu diesem Zeitpunkt (abweichend vom Betrieb)' },
+            el('span', { class: 'font-monospace text-nowrap text-body-secondary small', title: 'Operator zu diesem Zeitpunkt (abweichend vom Betrieb)' },
               opText(s) && opText(s) !== opText(state.event.header) ? `Op ${opText(s)}` : ''),
-            el('span', { class: 'act' }, actions))));
+            el('span', { class: 'act text-nowrap' }, actions))));
     }
     const nf = nameField(tpl);
     const name = nf ? e.fields?.[nf.key] : '';
@@ -1998,7 +2020,7 @@ function buildLogRow(e, { tpl, columns, n, cols }) {
         c.kind === 'name' ? [name || '', cb && cb !== name ? el('div', { class: 'cb-name', title: 'laut Rufzeichenliste' }, cb) : null] : columnCell(c, e, tpl))),
       el('td', { 'data-label': 'Relais', class: 'col-rpt' }, routeCell(e)),
       el('td', { 'data-label': 'Notiz', class: 'col-note' }, deviations(e), e.note || ''),
-      el('td', { class: 'act' }, actions),
+      el('td', { class: 'act text-nowrap text-end' }, actions),
     );
 }
 
@@ -2238,43 +2260,32 @@ function download(text, name, type) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-/* --- "Exportieren" menu (disclosure: a button and a list of buttons) --- */
+/* --- "Exportieren" and "Leerformular" menus: Bootstrap dropdowns ---
+   Bootstrap owns the open state and aria-expanded, closes on Esc (focus
+   back to the button), on a click outside and when the focus leaves, and
+   moves through the entries with ↑/↓. */
 
-function closeExportMenu(focusButton = false) {
-  closeMenu('#export-menu', focusButton);
-}
-
-function closeMenu(menu, focusButton = false) {
-  const m = $(menu);
-  m.querySelector('.menu-list').hidden = true;
-  if (focusButton) m.querySelector(':scope > button').focus();
-}
-
-// A button with a list below it (Exportieren, Leerformular): opens on a
-// click, the first entry focused; Esc, a click or focus elsewhere close it.
-function initMenu(menu) {
-  const m = $(menu);
-  const btn = m.querySelector(':scope > button');
-  const list = m.querySelector('.menu-list');
-  trackExpanded(btn, list);
-  btn.addEventListener('click', () => {
-    list.hidden = !list.hidden;
-    if (!list.hidden) list.querySelector('button').focus();
-  });
-  list.addEventListener('keydown', ev => {
-    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeMenu(menu, true); }
-  });
-  document.addEventListener('pointerdown', ev => { if (!m.contains(ev.target)) closeMenu(menu); });
-  m.addEventListener('focusout', ev => {
-    if (ev.relatedTarget && !m.contains(ev.relatedTarget)) closeMenu(menu);
-  });
+// "Exportieren" stays open while the CSV options change (auto-close
+// "outside", index.html); choosing an export closes it.
+function closeExportMenu() {
+  bootstrap.Dropdown.getOrCreateInstance($('#btn-export-menu')).hide();
 }
 
 function initExportMenu() {
-  initMenu('#export-menu');
   // the empty form from the overview: one entry per template
-  fill($('#paper-list'), TEMPLATES.map(t => el('button', { type: 'button', onclick: () => { closeMenu('#paper-menu'); printPaper(t); } }, t.label)));
-  initMenu('#paper-menu');
+  fill($('#paper-list'), TEMPLATES.map(t => el('button', { type: 'button', class: 'dropdown-item', onclick: () => printPaper(t) }, t.label)));
+  // Opened by a click, Enter or Space, the first entry has the focus, as
+  // with ↓ (Bootstrap moves it only on ↓)
+  for (const menu of ['#export-menu', '#paper-menu']) {
+    $(menu).addEventListener('shown.bs.dropdown', () => $(menu).querySelector('.dropdown-item').focus());
+  }
+  // Bootstrap takes ↑/↓ from a <select> in a menu (it lets only input and
+  // textarea keep them): the CSV separator keeps its own keys. Bootstrap
+  // listens on the document in the capture phase, so only a capturing
+  // listener on window comes first.
+  window.addEventListener('keydown', ev => {
+    if (ev.target.id === 'csv-sep' && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) ev.stopPropagation();
+  }, true);
 }
 
 function showText(title, text) {
@@ -2519,10 +2530,13 @@ function wire() {
     document.querySelectorAll('#event-tabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     renderEventList();
   }));
-  $('#btn-new-event').addEventListener('click', () => openNewEventForm());
-  trackExpanded($('#btn-new-event'), $('#new-event'));
-  trackExpanded($('#btn-loc'), $('#loc-panel'));
-  $('#btn-cancel-new').addEventListener('click', () => { $('#new-event').hidden = true; });
+  // "+ Neues Log" (a collapse, see openNewEventForm())
+  $('#new-event').addEventListener('show.bs.collapse', () => {
+    fillNewEventForm(pendingPrefill);
+    pendingPrefill = null;
+  });
+  $('#new-event').addEventListener('shown.bs.collapse', () => { $('#new-event').title.focus(); });
+  $('#btn-cancel-new').addEventListener('click', () => closeNewEventForm(true));
   // Same keys as the entry form: Enter = next field, Shift+Enter = create,
   // Esc = cancel (open dropdowns take Enter/Esc first).
   headerKeys($('#new-event'));
@@ -2531,8 +2545,7 @@ function wire() {
       ev.preventDefault();
       submitForm($('#new-event'));
     } else if (ev.key === 'Escape') {
-      $('#new-event').hidden = true;
-      $('#btn-new-event').focus();
+      closeNewEventForm(true);
     }
   });
   // Log header: Enter in the last field goes on to the callsign.
@@ -2548,7 +2561,7 @@ function wire() {
     ev.preventDefault();
     const form = ev.target;
     createEvent(form.title.value, form.template.value, readHeaderForm($('#new-header')));
-    form.hidden = true;
+    closeNewEventForm(false);
   });
   $('#btn-import').addEventListener('click', () => $('#import-file').click());
   $('#import-file').addEventListener('change', ev => {
