@@ -230,6 +230,9 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
 /* needed by: netlog, wavelog-import (Bootstrap's .card is a bordered flex
    column; these .card sections are plain blocks) */
 .card{ display:block; position:static; min-width:auto; height:auto; color:inherit; background-color:transparent; border:0; border-radius:0; }
+/* needed by: netlog (Bootstrap's responsive h3 size and heading weight
+   on the offline card) */
+.offline-card h3{ font-size:1.17em; font-weight:700; line-height:normal; }
 /* needed by: wavelog-import (Bootstrap's responsive h2 size) */
 .page > .card > h2{ font-size:1.5em; margin:.83em 0; line-height:1.2; }
 /* needed by: notfunk (Bootstrap floats a legend across its fieldset) */
