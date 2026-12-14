@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { test, expect, downloadText, offlineSettled } from './fixtures.mjs';
 import { readADI } from '../adif-spec.mjs';
 
-async function openNewLog(page, title) {
+async function openNewLog(page, title, template = null) {
   await page.goto('tools/confirm/');
   // (the <h1> is hidden at phone widths)
   await expect(page).toHaveTitle('Bestätigungsverkehr');
@@ -22,6 +22,7 @@ async function openNewLog(page, title) {
   await expect(page.locator('#new-event input[name="title"]')).toBeFocused();
   await expect(page.locator('#new-event.show')).toBeVisible();
   await page.locator('#new-event input[name="title"]').fill(title);
+  if (template) await page.locator('#new-template').selectOption(template);
   await page.getByRole('button', { name: /Log anlegen/ }).click();
   await expect(page.locator('#view-log')).toBeVisible();
   await expect(page.locator('#log-title')).toHaveValue(title);
@@ -483,20 +484,8 @@ test('the form switches between check-in and operator comment', async ({ page })
 // The info lines under the fields have a fixed slot: no control of the
 // entry form, the form itself or the status line above the log moves while
 // they appear (page coordinates: focusing a field may scroll).
-async function openTemplateLog(page, title, template) {
-  await page.goto('tools/confirm/');
-  await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
-  await offlineSettled(page);
-  await page.getByRole('button', { name: '+ Neues Log' }).click();
-  await page.locator('#new-event input[name="title"]').fill(title);
-  await page.locator('#new-template').selectOption(template);
-  await page.getByRole('button', { name: /Log anlegen/ }).click();
-  await expect(page.locator('#view-log')).toBeVisible();
-  await expect(page.locator('#f-fields > *').first()).toBeVisible();
-}
-
 test('the entry form does not move while its info lines appear', async ({ page }) => {
-  await openTemplateLog(page, 'E2E Hinweise', 'zivilschutz');
+  await openNewLog(page, 'E2E Hinweise', 'zivilschutz');
   const boxes = () => page.evaluate(() => [
     ...document.querySelectorAll('#entry-form input:not([type=radio]), #entry-form .radio-group label, #entry-form button:not(.ac-pop *, .ac-hints *)'),
     document.querySelector('#entry-form'), document.querySelector('#log-status'),
@@ -529,7 +518,7 @@ test('the entry form does not move while its info lines appear', async ({ page }
 // empty band.
 test('on a wide screen Name, RST and QTH stay on one line, and so does a comment', async ({ page }) => {
   await page.setViewportSize({ width: 1300, height: 900 });
-  await openTemplateLog(page, 'E2E Eine Zeile', 'rst');
+  await openNewLog(page, 'E2E Eine Zeile', 'rst');
   const top = async key => (await page.locator(`#f-fields [data-field="${key}"]`).boundingBox()).y;
   expect(await top('qth')).toBe(await top('name'));
   expect(await top('rst_sent')).toBe(await top('name'));
@@ -545,7 +534,7 @@ test('on a wide screen Name, RST and QTH stay on one line, and so does a comment
 // AT-Alert's block (placeChains()): the fields its answer shows go under
 // it, in its block.
 test('the fields an AT-Alert answer shows go under it, without scrolling sideways at 320 px', async ({ page }) => {
-  await openTemplateLog(page, 'E2E AT-Alert', 'zivilschutz');
+  await openNewLog(page, 'E2E AT-Alert', 'zivilschutz');
   const at = page.locator('#f-fields [data-field="atalert"]');
   const handy = page.locator('#f-fields [data-field="platform"]');
   const version = page.locator('#f-fields [data-field="os_version"]');
