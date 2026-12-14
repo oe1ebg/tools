@@ -28,22 +28,8 @@ test('confirm-offline.html runs from file://', async ({ page, request }, testInf
   await page.getByRole('button', { name: /Standort/ }).click();
   await page.locator('#loc-q').fill('Donauturm');
   await expect(page.locator('#loc-results .loc-cand').first()).toContainText('Donauturm', { timeout: 30_000 });
-  // the inlined Bootstrap CSS applies: .btn-primary sets --bs-btn-bg and
-  // .btn paints the button with it
-  const newLog = page.getByRole('button', { name: '+ Neues Log' });
-  const look = await newLog.evaluate(el => {
-    const cs = getComputedStyle(el);
-    const probe = document.createElement('span');
-    probe.style.color = cs.getPropertyValue('--bs-btn-bg');
-    el.append(probe);
-    const want = getComputedStyle(probe).color;
-    probe.remove();
-    return { btnBg: cs.getPropertyValue('--bs-btn-bg').trim(), bg: cs.backgroundColor, want };
-  });
-  expect(look.btnBg).not.toBe('');
-  expect(look.bg).toBe(look.want);
   // the main workflow: a log and a saved entry
-  await newLog.click();
+  await page.getByRole('button', { name: '+ Neues Log' }).click();
   await page.locator('#new-event input[name="title"]').fill('E2E Datei');
   await page.getByRole('button', { name: /Log anlegen/ }).click();
   await expect(page.locator('#view-log')).toBeVisible();

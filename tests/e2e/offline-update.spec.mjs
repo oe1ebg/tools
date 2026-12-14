@@ -773,13 +773,11 @@ for (const tool of Object.keys(TOOLS)) {
 }
 
 // Confirm installed from the server works without it: after "offline
-// bereit", offline, a reload starts from the cache and an entry is saved;
-// every request stays on the tool's origin (the fixture fails on console
-// errors and CSP violations).
-test('confirm: offline after "offline bereit", a reload and an entry saves', async ({ page, context, browserName, baseURL }) => {
+// bereit", offline, a reload starts from the cache and an entry is saved
+// (the fixture fails on requests to another host, console errors and CSP
+// violations).
+test('confirm: offline after "offline bereit", a reload and an entry saves', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'service workers: Chromium only');
-  const requests = [];
-  page.on('request', req => requests.push(req.url()));
   await openReady(page, 'confirm');
   await context.setOffline(true);
   await page.reload();
@@ -789,8 +787,6 @@ test('confirm: offline after "offline bereit", a reload and an entry saves', asy
   await page.locator('#f-call').press('Shift+Enter');
   await expect(page.locator('#log-body')).toContainText('OE1ABC');
   await context.setOffline(false);
-  const origin = new URL(baseURL).origin;
-  expect(requests.filter(u => !u.startsWith(origin + '/') && !u.startsWith('blob:') && !u.startsWith('data:'))).toEqual([]);
 });
 
 // The repair never mixes releases: with a cache of release A and a server that
