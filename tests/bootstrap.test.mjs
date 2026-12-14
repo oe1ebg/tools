@@ -119,6 +119,42 @@ test('the primary tokens keep WCAG AA contrast in both modes (SC 1.4.3, 1.4.11)'
   }
 });
 
+// The banners' kinds (alertState() in dom.js) are the status tokens: their
+// text on their soft fill, over the page (banners are not in cards).
+test('the alert variants map to the status tokens and keep AA contrast (SC 1.4.3)', () => {
+  const css = read(THEME);
+  for (const [variant, token, text] of [['success', 'ok', 'text'], ['warning', 'warn', 'warn'], ['danger', 'err', 'err']]) {
+    assert.match(css, new RegExp(`--bs-${variant}-text-emphasis:var\\(--${text}\\);`), variant);
+    assert.match(css, new RegExp(`--bs-${variant}-bg-subtle:var\\(--${token}-soft\\);`), variant);
+    assert.match(css, new RegExp(`--bs-${variant}-border-subtle:var\\(--${token}\\);`), variant);
+    for (const mode of ['light', 'dark']) {
+      const t = tokens(mode);
+      const fill = over(rgba(t[`--${token}-soft`]), rgba(t['--bg']));
+      assert.ok(ratio(over(rgba(t[`--${text}`]), fill), fill) >= 4.5, `${mode}: --${text} on --${token}-soft`);
+    }
+  }
+});
+
+// Confirm's banners are Bootstrap alerts with their roles; its views use
+// Bootstrap's cards, button group and grid, not the old custom classes.
+test('Confirm: banners are .alert, no legacy view classes in the markup', () => {
+  const html = read(join(TOOLS, 'confirm', 'index.html'));
+  for (const [, cls] of html.matchAll(/class="([^"]*)"/g)) {
+    for (const old of ['banner', 'panel', 'tabs', 'grid-form', 'offline-card', 'tpl-preview']) {
+      assert.ok(!cls.split(/\s+/).includes(old), `class "${old}" in "${cls}"`);
+    }
+  }
+  const roles = { banner: 'alert', 'old-install': 'status', 'import-msg': 'status', 'lock-banner': 'status', 'export-msg': 'status' };
+  for (const [id, role] of Object.entries(roles)) {
+    const tag = new RegExp(`<div id="${id}"[^>]*>`).exec(html)?.[0];
+    assert.ok(tag, id);
+    assert.match(tag, /class="alert alert-(danger|warning)\b/, id);
+    assert.match(tag, new RegExp(`role="${role}"`), id);
+  }
+  assert.match(html, /<noscript><div class="alert alert-danger">/);
+  assert.match(html, /id="export-nudge" class="badge rounded-pill chip warn\b/);
+});
+
 // ---------- the legacy sheets: each rule marked with the tools that need it ----------
 
 // tools.css and forms.css keep only what tools not migrated yet need. Every

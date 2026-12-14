@@ -28,6 +28,25 @@ export function fill(node, ...children) {
   return node;
 }
 
+// The kind of a banner (a Bootstrap .alert with role=alert or status,
+// bootstrap-theme.css maps the variants to the tokens): ok, warn or err.
+// The one writer of the variant class: only it changes; the banner's other
+// classes (storage-note, no-print, …) stay. The text states the kind, the
+// colour only adds to it (WCAG 1.4.1).
+const ALERT_VARIANT = { ok: 'alert-success', warn: 'alert-warning', err: 'alert-danger' };
+export function alertState(node, kind) {
+  node.classList.remove(...Object.values(ALERT_VARIANT));
+  node.classList.add('alert', ALERT_VARIANT[kind]);
+}
+
+// A button in a banner (dismiss, retry, an action): quiet and compact, set
+// off from the text. attrs.class adds hooks (update-action, …).
+const ALERT_BUTTON = 'btn btn-sm btn-outline-secondary ms-2';
+export function alertButton(label, onclick, attrs = {}) {
+  const { class: cls, ...rest } = attrs;
+  return el('button', { type: 'button', ...rest, class: cls ? `${ALERT_BUTTON} ${cls}` : ALERT_BUTTON, onclick }, label);
+}
+
 // Tables shown as cards on small screens (rows with display: grid): WebKit
 // then no longer exposes them as tables, so the roles are set explicitly.
 // rowRoles() for a row (header or body), tableRoles() once for the table.

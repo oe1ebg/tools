@@ -6,7 +6,7 @@
 // save fails. Updates are looked for on reconnect, when the page comes back
 // to the foreground and hourly, never required.
 
-import { $, el, fill } from './dom.js';
+import { $, el, fill, alertState, alertButton } from './dom.js';
 import { versionItems } from './sources.js';
 
 // How long an update waits for the new worker to take over before the page
@@ -215,9 +215,10 @@ export async function initOffline({ build = null, beforeReload = async () => tru
   const pTitle = el('strong', { id: 'update-problem-title', tabindex: '-1' });
   const pText = el('span', { id: 'update-problem-text' });
   const pNote = el('span', { id: 'update-problem-note' });
-  const pCopy = el('textarea', { id: 'update-problem-copy', readonly: true, rows: 4, 'aria-label': OT.copyLabel, hidden: true });
+  const pCopy = el('textarea', { id: 'update-problem-copy', class: 'form-control my-2', readonly: true, rows: 4, 'aria-label': OT.copyLabel, hidden: true });
   const pButtons = el('span', { id: 'update-problem-buttons' });
-  const problem = el('div', { id: 'update-problem', class: 'banner err', role: 'alert', hidden: true }, pTitle, ' ', pText, ' ', pNote, pCopy, pButtons);
+  const problem = el('div', { id: 'update-problem', role: 'alert', hidden: true }, pTitle, ' ', pText, ' ', pNote, pCopy, pButtons);
+  alertState(problem, 'err');
   ($('#site-header') || document.body.firstElementChild).after(problem);
   const setIfChanged = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   // The update button says that the update waits for the user while the
@@ -291,15 +292,15 @@ export async function initOffline({ build = null, beforeReload = async () => tru
     buttonsKey = key;
     const hadFocus = pButtons.contains(document.activeElement);
     pButtons.replaceChildren(
-      ...res.actions.map((a, i) => el('button', { type: 'button', class: 'update-action', id: `btn-update-action-${i}`, onclick: () => runAction(i) }, a.label)),
-      el('button', { type: 'button', id: 'btn-update-retry', onclick: () => { if (!busy) afterSave(current.action, current.what, current.intro); } }, OT.retry),
-      el('button', { type: 'button', id: 'btn-update-anyway', onclick: () => {
+      ...res.actions.map((a, i) => alertButton(a.label, () => runAction(i), { class: 'update-action', id: `btn-update-action-${i}` })),
+      alertButton(OT.retry, () => { if (!busy) afterSave(current.action, current.what, current.intro); }, { id: 'btn-update-retry' }),
+      alertButton(OT.anyway, () => {
         if (busy) return;
         if (!globalThis.confirm(OT.anywayConfirm(current.res.discards || OT.discardsDefault))) return;
         const { action } = current;
         hideProblem();
         action(true);
-      } }, OT.anyway),
+      }, { id: 'btn-update-anyway' }),
     );
     if (hadFocus) pButtons.querySelector('button')?.focus();
   };

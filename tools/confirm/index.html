@@ -68,52 +68,50 @@
 </header>
 
 <main>
-  <div id="banner" class="banner err" role="alert" hidden></div>
-  <noscript><div class="banner err">Dieses Werkzeug benötigt JavaScript.</div></noscript>
+  <div id="banner" class="alert alert-danger" role="alert" hidden></div>
+  <noscript><div class="alert alert-danger">Dieses Werkzeug benötigt JavaScript.</div></noscript>
   <!-- Install from before the move to /tools/ (checkOldInstall in offline.js) -->
-  <div id="old-install" class="banner warn move" role="status" hidden>
-    <p id="old-install-text">Diese App hat eine neue Adresse: <strong>oe1ebg.at/tools/confirm/</strong>. Es geht nichts verloren, alle Logs sind auch hier da. Bitte die App von hier neu zum Startbildschirm hinzufügen und dann die alte Installation entfernen.</p>
-    <button type="button" id="btn-old-remove">Alte Installation entfernen</button>
-    <button type="button" id="btn-old-later">Später</button>
+  <div id="old-install" class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="status" hidden>
+    <p id="old-install-text" class="mb-0 flex-grow-1">Diese App hat eine neue Adresse: <strong>oe1ebg.at/tools/confirm/</strong>. Es geht nichts verloren, alle Logs sind auch hier da. Bitte die App von hier neu zum Startbildschirm hinzufügen und dann die alte Installation entfernen.</p>
+    <button type="button" id="btn-old-remove" class="btn btn-sm btn-outline-secondary">Alte Installation entfernen</button>
+    <button type="button" id="btn-old-later" class="btn btn-sm btn-outline-secondary">Später</button>
   </div>
 
   <!-- ===== Standortsuche (offline, Wien) ===== -->
-  <section id="loc-panel" class="panel no-print" hidden>
-    <div class="toolbar tight">
-      <h2>Standortsuche Wien</h2>
+  <section id="loc-panel" class="card card-body mb-3 no-print" hidden>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <h2 class="fs-5 mb-0">Standortsuche Wien</h2>
       <span id="loc-status" class="hint"></span>
-      <span class="spacer"></span>
-      <label class="check">Locator
-        <select id="loc-prec"><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="10">10</option></select> Zeichen
+      <label class="check ms-auto">Locator
+        <select id="loc-prec" class="form-select form-select-sm w-auto d-inline-block"><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="10">10</option></select> Zeichen
       </label>
       <label class="check" title="Genauigkeit der UTM-Gitterreferenz (UTMREF/MGRS) in der Anzeige; Exporte immer auf 1 m">UTMREF
-        <select id="loc-utm-prec"><option value="10">1 m</option><option value="8">10 m</option><option value="6">100 m</option></select>
+        <select id="loc-utm-prec" class="form-select form-select-sm w-auto d-inline-block"><option value="10">1 m</option><option value="8">10 m</option><option value="6">100 m</option></select>
       </label>
       <label class="check" title="UTMREF auch in der Info-Zeile des Standortfelds und in der Log-Tabelle zeigen"><input type="checkbox" id="loc-utm-log"> UTMREF im Log zeigen</label>
       <label class="check" title="Ab welcher Sicherheit das Standortfeld im Log den besten Treffer selbst übernimmt">Im Log automatisch übernehmen ab
-        <select id="loc-auto"><option value="exact">exakt</option><option value="high">hoch</option><option value="likely">wahrscheinlich</option><option value="never">nie</option></select>
+        <select id="loc-auto" class="form-select form-select-sm w-auto d-inline-block"><option value="exact">exakt</option><option value="high">hoch</option><option value="likely">wahrscheinlich</option><option value="never">nie</option></select>
       </label>
-      <button type="button" id="loc-close">schließen</button>
+      <button type="button" id="loc-close" class="btn btn-outline-secondary">schließen</button>
     </div>
-    <input id="loc-q" type="search" aria-label="Standort suchen" placeholder="Adresse, Ort, PLZ, Koordinaten, Locator oder UTMREF" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <input id="loc-q" class="form-control" type="search" aria-label="Standort suchen" placeholder="Adresse, Ort, PLZ, Koordinaten, Locator oder UTMREF" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     <div class="hint" id="loc-examples-wrap">Beispiele: <span id="loc-examples"></span></div>
     <div id="loc-results"></div>
   </section>
 
   <!-- ===== Logs ===== -->
   <section id="view-events" hidden>
-    <div class="toolbar">
-      <h2>Logs</h2>
-      <div class="tabs" id="event-tabs" role="group" aria-label="Logs anzeigen">
-        <button type="button" data-tab="active" class="active" aria-pressed="true">Aktiv</button>
-        <button type="button" data-tab="archived" aria-pressed="false">Archiv</button>
-        <button type="button" data-tab="deleted" aria-pressed="false">Papierkorb</button>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h2 class="fs-5 mb-0">Logs</h2>
+      <div id="event-tabs" class="btn-group" role="group" aria-label="Logs anzeigen">
+        <button type="button" class="btn" data-tab="active" aria-pressed="true">Aktiv</button>
+        <button type="button" class="btn" data-tab="archived" aria-pressed="false">Archiv</button>
+        <button type="button" class="btn" data-tab="deleted" aria-pressed="false">Papierkorb</button>
       </div>
-      <span class="spacer"></span>
-      <button type="button" id="btn-new-event" class="primary" aria-expanded="false" aria-controls="new-event">+ Neues Log</button>
-      <button type="button" id="btn-import" title="Eine Sicherung (JSON) einlesen: Logs aus der Datei übernehmen">Wiederherstellen…</button>
+      <button type="button" id="btn-new-event" class="primary btn btn-primary ms-auto" aria-expanded="false" aria-controls="new-event">+ Neues Log</button>
+      <button type="button" id="btn-import" class="btn btn-outline-secondary" title="Eine Sicherung (JSON) einlesen: Logs aus der Datei übernehmen">Wiederherstellen…</button>
       <input type="file" id="import-file" accept=".json,application/json" multiple hidden>
-      <button type="button" id="btn-backup-all">Alles sichern (JSON)</button>
+      <button type="button" id="btn-backup-all" class="btn btn-outline-secondary">Alles sichern (JSON)</button>
       <!-- an empty form to print in advance, per template, as a PDF (js/paperpdf.js) -->
       <div class="menu no-print" id="paper-menu">
         <button type="button" id="btn-paper-menu" aria-expanded="false" aria-controls="paper-list" title="Leeres Blatt mit 15 Zeilen als PDF zum Ausdrucken, für ein Netz ohne Gerät oder wenn eines ausfällt">Leerformular <span aria-hidden="true">▾</span></button>
@@ -121,37 +119,41 @@
       </div>
     </div>
 
-    <div id="import-msg" class="banner warn" role="status" hidden></div>
+    <div id="import-msg" class="alert alert-warning" role="status" hidden></div>
 
-    <form id="new-event" class="panel" hidden autocomplete="off">
-      <div class="grid-form new-meta">
-        <label class="field grow"><span>Titel</span>
-          <input name="title" required enterkeyhint="next" placeholder="z. B. Rundspruch OE1 – Bestätigungsverkehr">
+    <form id="new-event" class="card card-body mb-3" hidden autocomplete="off">
+      <div class="row g-2">
+        <label class="field col-md-7"><span>Titel</span>
+          <input name="title" class="form-control" required enterkeyhint="next" placeholder="z. B. Rundspruch OE1 – Bestätigungsverkehr">
         </label>
-        <label class="field"><span>Vorlage</span><select name="template" id="new-template"></select></label>
+        <label class="field col-md-5"><span>Vorlage</span><select name="template" id="new-template" class="form-select"></select></label>
       </div>
-      <details id="new-template-preview" class="tpl-preview">
-        <summary>So sieht eine Logzeile mit dieser Vorlage aus</summary>
+      <details id="new-template-preview" class="border rounded p-2 mt-3">
+        <summary class="small text-body-secondary">So sieht eine Logzeile mit dieser Vorlage aus</summary>
         <div id="new-template-sample"></div>
       </details>
-      <div id="new-header" class="grid-form spaced"></div>
-      <div class="toolbar form-foot">
-        <button type="submit" class="primary" aria-keyshortcuts="Shift+Enter" title="Log anlegen (Shift+Enter, aus jedem Feld)">Log anlegen <span aria-hidden="true">⇧⏎</span></button>
-        <button type="button" id="btn-cancel-new">Abbrechen (Esc)</button>
+      <div id="new-header" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2"></div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <button type="submit" class="primary btn btn-primary" aria-keyshortcuts="Shift+Enter" title="Log anlegen (Shift+Enter, aus jedem Feld)">Log anlegen <span aria-hidden="true">⇧⏎</span></button>
+        <button type="button" id="btn-cancel-new" class="btn btn-outline-secondary">Abbrechen (Esc)</button>
         <span class="hint">Tab/Enter nächstes Feld · ↓ Vorschläge, Enter übernimmt</span>
       </div>
     </form>
 
-    <ul id="event-list"></ul>
+    <ul id="event-list" class="list-unstyled d-grid gap-2 mb-0"></ul>
 
-    <!-- Hidden in the file:// bundle (it is the offline file). -->
-    <aside id="offline-card" class="offline-card" aria-labelledby="offline-card-title">
-      <span class="icon" aria-hidden="true">⬇</span>
-      <div class="txt">
-        <h2 id="offline-card-title">Ohne Internet arbeiten</h2>
-        <p>Das Werkzeug als eine HTML-Datei mit allen Daten, ~7 MB, für USB-Stick oder Laptop: läuft ohne Server und ohne Internet. Vor dem Einsatz herunterladen (nur online möglich).</p>
+    <!-- About the tool, not a log: set off from the list by a rule, as a
+         tinted alert with a download icon, not like a log card.
+         Hidden in the file:// bundle (it is the offline file). -->
+    <aside id="offline-card" class="mt-4 pt-3 border-top" aria-labelledby="offline-card-title">
+      <div class="alert alert-primary d-flex flex-wrap align-items-center gap-3 mb-0">
+        <span class="offline-icon rounded-circle bg-primary d-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true">⬇</span>
+        <div class="grow">
+          <h2 id="offline-card-title" class="fs-6 mb-1">Ohne Internet arbeiten</h2>
+          <p class="mb-0 small text-body-secondary">Das Werkzeug als eine HTML-Datei mit allen Daten, ~7 MB, für USB-Stick oder Laptop: läuft ohne Server und ohne Internet. Vor dem Einsatz herunterladen (nur online möglich).</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="confirm-offline.html" download="bestaetigungsverkehr-offline.html">Offline-Datei herunterladen</a>
       </div>
-      <a class="btn" href="confirm-offline.html" download="bestaetigungsverkehr-offline.html">Offline-Datei herunterladen</a>
     </aside>
   </section>
 
@@ -161,7 +163,7 @@
       <button type="button" id="btn-back">← Logs</button>
       <input id="log-title" aria-label="Titel des Logs">
       <span class="stat"><b id="st-unique">0</b> Stationen · <b id="st-total">0</b> Check-ins</span>
-      <span id="export-nudge" class="chip warn" hidden></span>
+      <span id="export-nudge" class="badge rounded-pill chip warn text-wrap mw-100" hidden></span>
       <button type="button" id="btn-map" aria-pressed="false" aria-controls="map-panel" title="Karte mit allen Stationen (offline)">Karte</button>
       <div class="menu no-print" id="export-menu">
         <button type="button" id="btn-export-menu" aria-expanded="false" aria-controls="export-list">Exportieren <span aria-hidden="true">▾</span></button>
@@ -183,13 +185,13 @@
       </div>
     </div>
 
-    <div id="lock-banner" class="banner warn" role="status" hidden></div>
-    <div id="export-msg" class="banner warn" hidden role="status"></div>
+    <div id="lock-banner" class="alert alert-warning" role="status" hidden></div>
+    <div id="export-msg" class="alert alert-warning" hidden role="status"></div>
 
     <details class="hdr" id="hdr-panel">
       <summary><b>Betrieb</b> <span class="hdr-sum" id="hdr-sum"></span></summary>
       <div class="body">
-        <div id="log-header" class="grid-form"></div>
+        <div id="log-header" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2"></div>
         <div class="hdr-actions"><button type="button" id="btn-hdr-undo" disabled title="Betrieb wie beim Öffnen; automatische Marker dieser Änderungen kommen in den Papierkorb">Rückgängig</button></div>
         <p class="hint">Änderungen am Betrieb gelten für neue Zeilen. Bereits geloggte Zeilen behalten Operator, Station, Frequenz und Relais vom Zeitpunkt des Eintrags.
           Ein Wechsel von Operator oder Relais/Frequenz schreibt automatisch einen Marker ins Log (Text ergänzbar).<br>
