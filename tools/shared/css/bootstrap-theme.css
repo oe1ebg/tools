@@ -70,17 +70,24 @@
   --bs-danger-border-subtle:var(--err);
 }
 
-/* ---------- reboot: what differs from the tools' look ---------- */
-/* No smooth scrolling for focus and anchors (the tools scroll on purpose
-   where they want it smooth). */
+/* ---------- reboot: where Bootstrap's defaults do not fit the tools ---------- */
+/* Bootstrap scrolls smoothly by default. The tools scroll instantly unless
+   a call asks for smooth (Confirm's app.js does where it wants it).
+   Scripts measure right after they scroll (Notfunk: scrollIntoView, then
+   scrollBy by the overlap), restore positions (Netlog's nav.js) and follow
+   the keyboard row by row (ADIF editor, Netlog): a smooth scroll lags
+   behind the keys and breaks the measurement. */
 :root{ scroll-behavior:auto; }
-/* Bootstrap's link and kbd colours come from rgb copies of its palette. */
+/* Bootstrap colours links from --bs-link-color-rgb, a literal triplet that
+   cannot follow the tokens per theme (color-mix() is above the browser
+   floor). --accent-text is the link colour with AA contrast on --bg in
+   both themes (SC 1.4.3). */
 a, a:hover{ color:var(--accent-text); }
-/* A key as a key cap in the text colour (Bootstrap's kbd is inverted:
-   body background on body colour), readable in both themes. */
+/* Bootstrap's kbd is inverted (body background on body colour): too heavy
+   in running text, and a white block in the dark theme. Here a key cap in
+   the text colour, readable in both themes and, by its border, in forced
+   colours. */
 kbd{ color:inherit; background-color:transparent; font:12.5px var(--font-mono); border:1px solid var(--line-strong); border-bottom-width:2px; border-radius:3px; padding:0 .3em; white-space:nowrap; }
-h1, h2, h3, h4, h5, h6{ font-weight:600; }
-hr{ color:var(--line); opacity:1; }
 
 /* ---------- components: the OE1EBG look of Bootstrap's classes ----------
    Sizes as in forms.css (controls 15px, compact ones 13.5–14px, nothing
