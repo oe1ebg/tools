@@ -129,9 +129,10 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
   button, .btn, .radio-group label{ min-height:44px; box-sizing:border-box; }
   .radio-group label{ display:inline-flex; align-items:center; }
   label.check{ min-height:44px; }
-  /* inline links and the header's buttons and toggles stay compact (.btn-sm,
-     24 px and more; the header must not cover the page on a phone) */
-  button.link, #site-header .btn{ min-height:0; }
+  /* inline links, and the header's toggles and links stay compact (.btn-sm,
+     24 px and more; the header must not cover the page on a phone); the
+     header's buttons (Standort, help, update) keep 44 px */
+  button.link, #site-header .btn-group > .btn, #site-header a.btn{ min-height:0; }
 }
 
 /* needed by: confirm, netlog, notfunk */
