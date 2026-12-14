@@ -94,3 +94,19 @@ for (const t of TOOLS) {
     }
   });
 }
+
+// On touch screens the header's buttons keep a 44 px target (AGENTS.md:
+// frequent actions about 44 px on touch; forms.css, pointer:coarse); only
+// the toggles and the links stay compact. "📍 Standort" is the one header
+// button used while operating.
+test.describe('touch', () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 800 } });
+  for (const t of TOOLS.filter(x => ['tools/confirm/', 'tools/notfunk/'].includes(x.path))) {
+    test(`${t.path}: "Standort" in the header is a 44 px touch target`, async ({ page }) => {
+      await open(page, t);
+      test.skip(!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)), 'this browser does not emulate a coarse pointer');
+      const box = await page.locator('#btn-loc').boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    });
+  }
+});

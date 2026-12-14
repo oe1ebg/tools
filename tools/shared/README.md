@@ -626,7 +626,9 @@ service workers are missing on plain `http://` and `file://`.
   `css/forms.css`): fields, buttons and option chips 15px, field labels
   12.5px, hints and info lines 13.5px, page text 15px; nothing under 12px
   on screen. Under `@media (pointer: coarse)` every button, option chip
-  and checkbox label is at least 44px high. A bigger size where it
+  and checkbox label is at least 44px high; only inline links and the
+  header's toggles and links stay compact (24 px or more), the header's
+  buttons (Standort, help, update) keep 44 px. A bigger size where it
   matters is fine (confirm's callsign field, 24px).
 - **Touch:** fields at 16px or more under `@media (pointer: coarse)` (iOS
   zooms into smaller ones), `enterkeyhint`, `autocorrect="off"` and
