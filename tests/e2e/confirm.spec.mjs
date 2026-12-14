@@ -145,8 +145,12 @@ test('Exportieren menu: keyboard, Esc returns the focus, CSV options keep it ope
   await page.keyboard.press('ArrowDown');
   await expect(list).toBeVisible();
   await expect(list.locator('[data-export="csv"]')).toBeFocused();
-  // the CSV options: a click keeps the menu open, ↓ changes the separator
-  await page.locator('#csv-comments').click();
+  // the CSV options: a click keeps the menu open, ↓ changes the separator.
+  // A click on the label text, not the checkbox: Bootstrap never closes a
+  // menu for a click on an <input>, so only the label proves auto-close
+  // "outside".
+  await page.getByText('mit Operator-Kommentaren').click();
+  await expect(page.locator('#csv-comments')).toBeChecked();
   await expect(list).toBeVisible();
   // (a synthetic key: a real ↓ opens the native list on some platforms)
   await page.locator('#csv-sep').focus();
