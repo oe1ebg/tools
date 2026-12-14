@@ -202,6 +202,20 @@ button.badge.chip{ min-height:24px; }
 .badge.chip.warn{ --bs-badge-color:var(--warn); border-color:currentColor; }
 .badge.chip.err{ --bs-badge-color:var(--err); border-color:currentColor; }
 
+/* Dropdown menus (.dropdown-menu with Bootstrap's Dropdown JS): in the
+   tools' layer for menus, 20 (the list at #site-header below), not
+   Bootstrap's 1000, which would cover the sticky header, the suggestion
+   lists and the update bar. Hover, focus and a pressed entry: the accent
+   tint, not Bootstrap's literal blue; the shared focus ring, because
+   forced colours drop the tint. */
+.dropdown-menu{
+  --bs-dropdown-zindex:20;
+  --bs-dropdown-border-color:var(--line-strong); --bs-dropdown-divider-bg:var(--line);
+  --bs-dropdown-link-hover-bg:var(--accent-soft);
+  --bs-dropdown-link-active-color:var(--accent-text); --bs-dropdown-link-active-bg:var(--accent-soft);
+}
+:root .dropdown-item:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+
 /* ---------- the common header (#site-header, every tool; #108 C1, C3) ----------
    In this order: the way back ("← Alle Tools"), the title and links about
    the tool (manual, single file, source); then .hdr-status (status chips,

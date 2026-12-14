@@ -999,21 +999,31 @@ test('offline location search: Standort in the header finds a landmark', async (
   await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
   const btn = page.getByRole('button', { name: /Standort/ });
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
-  await btn.click();
+  // Enter, then typing at once: no key is lost while the panel opens (#252)
+  await btn.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Donauturm');
   await expect(page.locator('#loc-panel')).toBeVisible();
   await expect(btn).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#loc-q')).toBeFocused();
-  await page.locator('#loc-q').fill('Donauturm');
+  await expect(page.locator('#loc-q')).toHaveValue('Donauturm');
   await expect(page.locator('#loc-results .loc-cand').first()).toContainText('Donauturm', { timeout: 30_000 });
   await expect(page.locator('#loc-status')).toHaveClass(/ok/);
+  // (Bootstrap ignores a close while the panel still opens, 0.35 s)
+  await expect(page.locator('#loc-panel.show')).toBeVisible();
   await page.locator('#loc-close').click();
   await expect(page.locator('#loc-panel')).toBeHidden();
+  // the focus goes back to the button (#252)
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
 
   await openNewOp(page, 'E2E Standort', 's1');
   await page.locator('#m-text').fill('Halb getippt');
   await btn.click();
+  await expect(page.locator('#loc-q')).toBeFocused();
   await page.locator('#loc-q').fill('Stephansplatz');
   await expect(page.locator('#loc-results .loc-cand').first()).toContainText('Stephansplatz', { timeout: 30_000 });
+  await expect(page.locator('#loc-panel.show')).toBeVisible();
   await btn.click();
   await expect(page.locator('#loc-panel')).toBeHidden();
   await expect(page.locator('#m-text')).toHaveValue('Halb getippt');

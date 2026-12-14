@@ -27,11 +27,13 @@
 <!-- Theme first (sets data-theme before anything paints), then the styles:
      the vendored Bootstrap CSS as the base (pilot, #230), the shared tokens
      and components over its reboot, the OE1EBG theme layer for Bootstrap's
-     components after forms.css, the tool's own last. Inlined into
+     components after forms.css, the tool's own last; Bootstrap's JS bundle
+     for the dropdowns and collapse panels. Inlined into
      confirm-offline.html and precached like the rest. -->
 <!-- CONFIRM-VENDOR-BEGIN -->
 <script src="../shared/js/theme.js"></script>
 <link rel="stylesheet" href="../shared/vendor/bootstrap/bootstrap.min.css">
+<script src="../shared/vendor/bootstrap/bootstrap.bundle.min.js"></script>
 <link rel="stylesheet" href="../shared/css/tools.css">
 <link rel="stylesheet" href="../shared/css/forms.css">
 <link rel="stylesheet" href="../shared/css/bootstrap-theme.css">
@@ -46,7 +48,7 @@
   <a id="home-link" class="d-inline-block py-1 text-body-secondary text-decoration-none" href="../">← Alle Tools</a>
   <h1 class="title h6 mb-0 fw-semibold text-uppercase d-none d-md-block">Bestätigungsverkehr</h1>
   <a id="manual-link" class="hdr-link btn btn-sm btn-outline-secondary" href="../confirm-anleitung/" target="_blank" rel="noopener" title="Ausführliche Anleitung mit Bildern (online)">Anleitung</a>
-  <button id="btn-loc" type="button" class="btn btn-sm btn-outline-secondary" aria-expanded="false" aria-controls="loc-panel" title="Offline-Standortsuche Wien: Adresse, Ort, PLZ, Koordinaten, Locator, UTMREF"><span aria-hidden="true">📍</span> Standort</button>
+  <button id="btn-loc" type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#loc-panel" aria-expanded="false" aria-controls="loc-panel" title="Offline-Standortsuche Wien: Adresse, Ort, PLZ, Koordinaten, Locator, UTMREF"><span aria-hidden="true">📍</span> Standort</button>
   <div class="hdr-status d-md-flex flex-wrap justify-content-end align-items-center gap-2">
     <span id="st-offline" class="badge rounded-pill chip text-wrap mw-100">offline: prüfe…</span>
     <span id="st-storage" class="badge rounded-pill chip text-wrap mw-100">Speicher: prüfe…</span>
@@ -78,7 +80,9 @@
   </div>
 
   <!-- ===== Standortsuche (offline, Wien) ===== -->
-  <section id="loc-panel" class="card card-body mb-3 no-print" hidden>
+  <!-- a Bootstrap collapse (a disclosure, not a dialog: the log stays in
+       view and usable); shared js/locationui.js -->
+  <section id="loc-panel" class="collapse no-print"><div class="card card-body mb-3">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
       <h2 class="fs-5 mb-0">Standortsuche Wien</h2>
       <span id="loc-status" class="hint"></span>
@@ -97,7 +101,7 @@
     <input id="loc-q" class="form-control" type="search" aria-label="Standort suchen" placeholder="Adresse, Ort, PLZ, Koordinaten, Locator oder UTMREF" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     <div class="hint" id="loc-examples-wrap">Beispiele: <span id="loc-examples"></span></div>
     <div id="loc-results"></div>
-  </section>
+  </div></section>
 
   <!-- ===== Logs ===== -->
   <section id="view-events" hidden>
@@ -108,20 +112,23 @@
         <button type="button" class="btn" data-tab="archived" aria-pressed="false">Archiv</button>
         <button type="button" class="btn" data-tab="deleted" aria-pressed="false">Papierkorb</button>
       </div>
-      <button type="button" id="btn-new-event" class="primary btn btn-primary ms-auto" aria-expanded="false" aria-controls="new-event">+ Neues Log</button>
+      <button type="button" id="btn-new-event" class="primary btn btn-primary ms-auto" data-bs-toggle="collapse" data-bs-target="#new-event" aria-expanded="false" aria-controls="new-event">+ Neues Log</button>
       <button type="button" id="btn-import" class="btn btn-outline-secondary" title="Eine Sicherung (JSON) einlesen: Logs aus der Datei übernehmen">Wiederherstellen…</button>
       <input type="file" id="import-file" accept=".json,application/json" multiple hidden>
       <button type="button" id="btn-backup-all" class="btn btn-outline-secondary">Alles sichern (JSON)</button>
       <!-- an empty form to print in advance, per template, as a PDF (js/paperpdf.js) -->
-      <div class="menu no-print" id="paper-menu">
-        <button type="button" id="btn-paper-menu" aria-expanded="false" aria-controls="paper-list" title="Leeres Blatt mit 15 Zeilen als PDF zum Ausdrucken, für ein Netz ohne Gerät oder wenn eines ausfällt">Leerformular <span aria-hidden="true">▾</span></button>
-        <div id="paper-list" class="menu-list" hidden></div>
+      <div class="dropdown no-print" id="paper-menu">
+        <button type="button" id="btn-paper-menu" class="btn btn-outline-secondary" data-bs-toggle="dropdown" aria-expanded="false" aria-controls="paper-list" title="Leeres Blatt mit 15 Zeilen als PDF zum Ausdrucken, für ein Netz ohne Gerät oder wenn eines ausfällt">Leerformular <span aria-hidden="true">▾</span></button>
+        <div id="paper-list" class="dropdown-menu dropdown-menu-end shadow"></div>
       </div>
     </div>
 
     <div id="import-msg" class="alert alert-warning" role="status" hidden></div>
 
-    <form id="new-event" class="card card-body mb-3" hidden autocomplete="off">
+    <!-- a Bootstrap collapse, like the location search (js/app.js
+         openNewEventForm()); the card inside keeps the height animation
+         smooth -->
+    <form id="new-event" class="collapse" autocomplete="off"><div class="card card-body mb-3">
       <div class="row g-2">
         <label class="field col-md-7"><span>Titel</span>
           <input name="title" class="form-control" required enterkeyhint="next" placeholder="z. B. Rundspruch OE1 – Bestätigungsverkehr">
@@ -138,7 +145,7 @@
         <button type="button" id="btn-cancel-new" class="btn btn-outline-secondary">Abbrechen (Esc)</button>
         <span class="hint">Tab/Enter nächstes Feld · ↓ Vorschläge, Enter übernimmt</span>
       </div>
-    </form>
+    </div></form>
 
     <ul id="event-list" class="list-unstyled d-grid gap-2 mb-0"></ul>
 
@@ -165,22 +172,24 @@
       <span class="stat"><b id="st-unique">0</b> Stationen · <b id="st-total">0</b> Check-ins</span>
       <span id="export-nudge" class="badge rounded-pill chip warn text-wrap mw-100" hidden></span>
       <button type="button" id="btn-map" aria-pressed="false" aria-controls="map-panel" title="Karte mit allen Stationen (offline)">Karte</button>
-      <div class="menu no-print" id="export-menu">
-        <button type="button" id="btn-export-menu" aria-expanded="false" aria-controls="export-list">Exportieren <span aria-hidden="true">▾</span></button>
-        <div id="export-list" class="menu-list" hidden>
-          <div class="menu-csv">
-            <button type="button" data-export="csv">CSV</button>
-            <label class="check" title="; für Excel mit deutschen Ländereinstellungen, , für Excel mit englischen">Trennzeichen
+      <!-- Bootstrap dropdowns; "outside": changing the CSV options keeps it
+           open (js/app.js initExportMenu()) -->
+      <div class="dropdown no-print" id="export-menu">
+        <button type="button" id="btn-export-menu" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-controls="export-list">Exportieren <span aria-hidden="true">▾</span></button>
+        <div id="export-list" class="dropdown-menu dropdown-menu-end shadow">
+          <div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 pe-3 pb-2 mb-2 border-bottom">
+            <button type="button" class="dropdown-item w-auto" data-export="csv">CSV</button>
+            <label class="check small text-body-secondary" title="; für Excel mit deutschen Ländereinstellungen, , für Excel mit englischen">Trennzeichen
               <select id="csv-sep"><option value=";">;</option><option value=",">,</option></select></label>
-            <label class="check" title="Eigene Zeilen im CSV, Spalten typ (checkin/kommentar) und kategorie. ADIF und KML enthalten nie Kommentare."><input type="checkbox" id="csv-comments"> mit Operator-Kommentaren</label>
+            <label class="check small text-body-secondary ps-3" title="Eigene Zeilen im CSV, Spalten typ (checkin/kommentar) und kategorie. ADIF und KML enthalten nie Kommentare."><input type="checkbox" id="csv-comments"> mit Operator-Kommentaren</label>
           </div>
-          <button type="button" data-export="adif">ADIF (.adi)</button>
-          <button type="button" data-export="kml" title="Stationen mit Standort (Google Earth, Google My Maps)">KML (Karte)</button>
-          <button type="button" data-export="summary">Zusammenfassung</button>
-          <hr>
-          <button type="button" data-export="json" title="Vollständige Sicherung dieses Logs">Sichern (JSON)</button>
-          <button type="button" data-export="print" title="Das ganze Log als PDF, quer (A4), älteste Zeile zuerst">Drucken</button>
-          <button type="button" data-export="paper" title="Leeres Blatt mit 15 Zeilen in den Spalten dieses Logs als PDF, im Voraus drucken (für ein Netz ohne Gerät oder wenn eines ausfällt)">Leerformular (PDF)</button>
+          <button type="button" class="dropdown-item" data-export="adif">ADIF (.adi)</button>
+          <button type="button" class="dropdown-item" data-export="kml" title="Stationen mit Standort (Google Earth, Google My Maps)">KML (Karte)</button>
+          <button type="button" class="dropdown-item" data-export="summary">Zusammenfassung</button>
+          <hr class="dropdown-divider">
+          <button type="button" class="dropdown-item" data-export="json" title="Vollständige Sicherung dieses Logs">Sichern (JSON)</button>
+          <button type="button" class="dropdown-item" data-export="print" title="Das ganze Log als PDF, quer (A4), älteste Zeile zuerst">Drucken</button>
+          <button type="button" class="dropdown-item" data-export="paper" title="Leeres Blatt mit 15 Zeilen in den Spalten dieses Logs als PDF, im Voraus drucken (für ein Netz ohne Gerät oder wenn eines ausfällt)">Leerformular (PDF)</button>
         </div>
       </div>
     </div>

@@ -24,11 +24,13 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <!-- iOS ignores SVG and manifest icons for the home screen -->
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- Theme first (sets data-theme before anything paints), then the styles.
+<!-- Theme first (sets data-theme before anything paints), then the styles
+     and Bootstrap's JS bundle (the location search is a collapse).
      Inlined into notfunk-offline.html and precached like the rest. -->
 <!-- NOTFUNK-VENDOR-BEGIN -->
 <script src="../shared/js/theme.js"></script>
 <link rel="stylesheet" href="../shared/vendor/bootstrap/bootstrap.min.css">
+<script src="../shared/vendor/bootstrap/bootstrap.bundle.min.js"></script>
 <link rel="stylesheet" href="../shared/css/tools.css">
 <link rel="stylesheet" href="../shared/css/forms.css">
 <link rel="stylesheet" href="../shared/css/bootstrap-theme.css">
@@ -43,7 +45,7 @@
   <a id="home-link" class="d-inline-block py-1 text-body-secondary text-decoration-none" href="../">← Alle Tools</a>
   <h1 class="title h6 mb-0 fw-semibold text-uppercase d-none d-md-block">Notfunk-Meldebuch</h1>
   <a id="manual-link" class="hdr-link btn btn-sm btn-outline-secondary" href="../notfunk-anleitung/" target="_blank" rel="noopener" title="Ausführliche Anleitung mit Bildern (online)">Anleitung</a>
-  <button id="btn-loc" type="button" class="btn btn-sm btn-outline-secondary" aria-expanded="false" aria-controls="loc-panel" title="Offline-Standortsuche Wien: Adresse, Ort, PLZ, Koordinaten, Locator, UTMREF"><span aria-hidden="true">📍</span> Standort</button>
+  <button id="btn-loc" type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#loc-panel" aria-expanded="false" aria-controls="loc-panel" title="Offline-Standortsuche Wien: Adresse, Ort, PLZ, Koordinaten, Locator, UTMREF"><span aria-hidden="true">📍</span> Standort</button>
   <div class="hdr-status d-md-flex flex-wrap justify-content-end align-items-center gap-2">
     <span id="st-exercise" class="badge rounded-pill chip text-wrap mw-100 exercise-chip" hidden title="Dieser Einsatz ist eine Übung: jede Meldung am Funk mit „ACHTUNG ÜBUNG“ einleiten und beenden">ÜBUNG</span>
     <span id="st-offline" class="badge rounded-pill chip text-wrap mw-100">offline: prüfe…</span>
@@ -77,7 +79,9 @@
 
   <!-- ===== Einsätze ===== -->
   <!-- ===== Standortsuche (offline, Wien; shared js/locationui.js, as in Confirm) ===== -->
-  <section id="loc-panel" class="panel no-print" hidden>
+  <!-- a Bootstrap collapse; the frame stays Notfunk's .panel until its own
+       migration -->
+  <section id="loc-panel" class="collapse no-print"><div class="panel">
     <div class="toolbar tight">
       <h2>Standortsuche Wien</h2>
       <span id="loc-status" class="hint"></span>
@@ -97,7 +101,7 @@
     <input id="loc-q" type="search" aria-label="Standort suchen" placeholder="Adresse, Ort, PLZ, Koordinaten, Locator oder UTMREF" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     <div class="hint" id="loc-examples-wrap">Beispiele: <span id="loc-examples"></span></div>
     <div id="loc-results"></div>
-  </section>
+  </div></section>
 
   <section id="view-ops" class="no-print" aria-labelledby="ops-title">
     <div class="toolbar">

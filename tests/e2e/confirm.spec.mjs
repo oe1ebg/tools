@@ -17,6 +17,10 @@ async function openNewLog(page, title) {
   await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
   await offlineSettled(page);
   await page.getByRole('button', { name: '+ Neues Log' }).click();
+  // the title has the focus at once; the buttons below it are clipped
+  // until the panel has finished opening
+  await expect(page.locator('#new-event input[name="title"]')).toBeFocused();
+  await expect(page.locator('#new-event.show')).toBeVisible();
   await page.locator('#new-event input[name="title"]').fill(title);
   await page.getByRole('button', { name: /Log anlegen/ }).click();
   await expect(page.locator('#view-log')).toBeVisible();
@@ -104,11 +108,99 @@ test('logs a check-in and exports CSV and ADIF', async ({ page }) => {
 test('offline location search finds a landmark', async ({ page }) => {
   await page.goto('tools/confirm/');
   await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
-  await page.getByRole('button', { name: /Standort/ }).click();
+  const btn = page.getByRole('button', { name: /Standort/ });
+  // Enter, then typing at once: the search field has every key, none is
+  // lost while the panel opens (#252)
+  await btn.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Donauturm');
   await expect(page.locator('#loc-panel')).toBeVisible();
-  await page.locator('#loc-q').fill('Donauturm');
+  await expect(page.locator('#loc-q')).toBeFocused();
+  await expect(page.locator('#loc-q')).toHaveValue('Donauturm');
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#loc-results .loc-cand').first()).toContainText('Donauturm', { timeout: 30_000 });
   await expect(page.locator('#loc-status')).toHaveClass(/ok/);
+  // (Bootstrap ignores a close while the panel still opens, 0.35 s)
+  await expect(page.locator('#loc-panel.show')).toBeVisible();
+  // "schließen" closes it, the focus goes back to the button (#252)
+  await page.locator('#loc-close').click();
+  await expect(page.locator('#loc-panel')).toBeHidden();
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+});
+
+// "Exportieren" is a Bootstrap dropdown with the keys of the APG menu
+// button: Enter (or ↓) opens it with the first entry focused, ↑/↓ move,
+// Esc closes it and the focus goes back; the CSV options keep it open and
+// the separator keeps its own arrow keys (#252).
+test('Exportieren menu: keyboard, Esc returns the focus, CSV options keep it open', async ({ page }) => {
+  await openNewLog(page, 'E2E Menü');
+  const btn = page.locator('#btn-export-menu');
+  const list = page.locator('#export-list');
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await btn.focus();
+  await page.keyboard.press('Enter');
+  await expect(list).toBeVisible();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  await expect(list.locator('[data-export="csv"]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(list.locator('[data-export="adif"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+
+  await page.keyboard.press('ArrowDown');
+  await expect(list).toBeVisible();
+  await expect(list.locator('[data-export="csv"]')).toBeFocused();
+  // the CSV options: a click keeps the menu open, ↓ changes the separator.
+  // A click on the label text, not the checkbox: Bootstrap never closes a
+  // menu for a click on an <input>, so only the label proves auto-close
+  // "outside".
+  await page.getByText('mit Operator-Kommentaren').click();
+  await expect(page.locator('#csv-comments')).toBeChecked();
+  await expect(list).toBeVisible();
+  // (a synthetic key: a real ↓ opens the native list on some platforms)
+  await page.locator('#csv-sep').focus();
+  const kept = await page.locator('#csv-sep').evaluate(sel =>
+    sel.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })));
+  expect(kept).toBe(true); // not prevented: the select changes its value
+  await expect(page.locator('#csv-sep')).toBeFocused();
+  await expect(list).toBeVisible();
+  // a click outside closes it
+  await page.locator('#log-title').click();
+  await expect(list).toBeHidden();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+});
+
+// "+ Neues Log" opens in place (a collapse, not a dialog): the title gets
+// the focus; Abbrechen and Esc close it and the focus goes back (#252).
+test('+ Neues Log: opens with the title focused, typing at once keeps every key, Abbrechen and Esc return the focus', async ({ page }) => {
+  await page.goto('tools/confirm/');
+  await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
+  const btn = page.getByRole('button', { name: '+ Neues Log' });
+  const title = page.locator('#new-event input[name="title"]');
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await btn.click();
+  await expect(title).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  // (Bootstrap ignores a toggle while the panel still opens, 0.35 s)
+  const open = page.locator('#new-event.show');
+  await expect(open).toBeVisible();
+  await page.getByRole('button', { name: 'Abbrechen (Esc)' }).click();
+  await expect(page.locator('#new-event')).toBeHidden();
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  // Enter, then typing at once: the title has every key (none is lost
+  // while the form opens)
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Rundspruch');
+  await expect(title).toBeFocused();
+  await expect(title).toHaveValue('Rundspruch');
+  await expect(open).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#new-event')).toBeHidden();
+  await expect(btn).toBeFocused();
 });
 
 test('two immediate submits create one line with number 1', async ({ page }) => {
