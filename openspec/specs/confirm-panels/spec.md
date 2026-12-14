@@ -8,14 +8,19 @@ The "+ Neues Log" panel of Confirm. The operator prepares a new log while the li
 
 ### Requirement: New log panel opens in place
 
-"+ Neues Log" SHALL open the form for a new log in place, below the toolbar of the list of logs, not as a dialog. When the form is open, "Titel" SHALL have the focus. The button SHALL state with `aria-expanded` if the form is open. (WAI-ARIA APG disclosure; WCAG 2.4.3, 4.1.2; issue #252.)
+"+ Neues Log" SHALL open the form for a new log in place, below the toolbar of the list of logs, not as a dialog. When the form opens, "Titel" SHALL have the focus at once, before the opening animation ends, so no typed character is lost. The button SHALL state with `aria-expanded` if the form is open. (WAI-ARIA APG disclosure; WCAG 2.4.3, 4.1.2; issue #252.)
 
-Tests: `tests/e2e/confirm.spec.mjs` ("+ Neues Log: opens with the title focused, Abbrechen and Esc return the focus").
+Tests: `tests/e2e/confirm.spec.mjs` ("+ Neues Log: opens with the title focused, typing at once keeps every key, …").
 
 #### Scenario: Open the form
 
 - **WHEN** the operator activates "+ Neues Log"
 - **THEN** the form opens below the toolbar, "Titel" has the focus, and the button has `aria-expanded="true"`
+
+#### Scenario: Type at once
+
+- **WHEN** the operator presses Enter on "+ Neues Log" and types a title at once
+- **THEN** "Titel" holds the whole title
 
 ### Requirement: Cancel returns the focus
 

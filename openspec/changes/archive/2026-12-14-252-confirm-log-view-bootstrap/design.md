@@ -6,7 +6,7 @@ Issue #252 asks to replace Confirm's own menu and panel widgets with Bootstrap 5
 
 ### Both panels are a collapse, not an offcanvas
 
-Bootstrap's offcanvas is a dialog: it traps the focus and covers the page. The operator looks up a place or prepares a new log while the log stays visible and usable. A collapse follows the APG disclosure pattern, which is what the panels were before. Focus: when a panel opens, the first field (the title, the search field) gets the focus after the opening animation; when the panel closes from inside, the focus goes back to the button that opens it.
+Bootstrap's offcanvas is a dialog: it traps the focus and covers the page. The operator looks up a place or prepares a new log while the log stays visible and usable. A collapse follows the APG disclosure pattern, which is what the panels were before. Focus: when a panel opens, the first field (the title, the search field) gets the focus as soon as the panel starts to open, not after the animation, so the keys an operator types at once are not lost; when the panel closes from inside, the focus goes back to the button that opens it.
 
 Rejected: offcanvas (modal, hides the log, a focus trap during a live net).
 

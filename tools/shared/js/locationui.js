@@ -312,9 +312,12 @@ export function initLocationPanel() {
   prec.addEventListener('change', () => { prefSet(LOC_PREC_KEY, prec.value); run(); });
 
   // The panel is a Bootstrap collapse (#btn-loc toggles it and Bootstrap
-  // keeps its aria-expanded): opening loads the index, the search field
-  // gets the focus once it is open; "schließen" gives it back to the button.
+  // keeps its aria-expanded): opening loads the index; the search field
+  // gets the focus as soon as the panel starts to open (Bootstrap makes it
+  // displayed right after show.bs.collapse), not after the animation, so
+  // nothing typed at once is lost; "schließen" gives it back to the button.
   const open = async () => {
+    queueMicrotask(() => input.focus());
     setPanelStatus('Wien-Daten werden geladen…');
     const idx = await loadLocationIndex();
     if (!idx) {
@@ -325,7 +328,6 @@ export function initLocationPanel() {
     run();
   };
   panel.addEventListener('show.bs.collapse', open);
-  panel.addEventListener('shown.bs.collapse', () => input.focus());
   $('#loc-close').addEventListener('click', () => {
     bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false }).hide();
     $('#btn-loc').focus();

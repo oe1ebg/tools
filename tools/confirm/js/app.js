@@ -606,9 +606,9 @@ async function updateEvent(ev, patch) {
 
 // "+ Neues Log" is a Bootstrap collapse, the one owner of its open state
 // and of aria-expanded on #btn-new-event: the button toggles it, opening
-// fills the form (show.bs.collapse) and focuses the title (shown.bs.collapse,
-// after the animation). A prefill ("als neues Log") waits in pendingPrefill
-// until it opens.
+// fills the form and focuses the title as soon as it starts to open
+// (show.bs.collapse), so nothing typed at once is lost. A prefill ("als
+// neues Log") waits in pendingPrefill until it opens.
 let pendingPrefill = null;
 const newEventCollapse = () => bootstrap.Collapse.getOrCreateInstance($('#new-event'), { toggle: false });
 
@@ -2534,8 +2534,11 @@ function wire() {
   $('#new-event').addEventListener('show.bs.collapse', () => {
     fillNewEventForm(pendingPrefill);
     pendingPrefill = null;
+    // Bootstrap makes the form displayed (.collapsing) right after this
+    // event: focus then, not after the animation, or the first keys go to
+    // the button and are lost.
+    queueMicrotask(() => $('#new-event').title.focus());
   });
-  $('#new-event').addEventListener('shown.bs.collapse', () => { $('#new-event').title.focus(); });
   $('#btn-cancel-new').addEventListener('click', () => closeNewEventForm(true));
   // Same keys as the entry form: Enter = next field, Shift+Enter = create,
   // Esc = cancel (open dropdowns take Enter/Esc first).

@@ -17,8 +17,10 @@ async function openNewLog(page, title) {
   await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
   await offlineSettled(page);
   await page.getByRole('button', { name: '+ Neues Log' }).click();
-  // the panel is open when the title has the focus
+  // the title has the focus at once; the buttons below it are clipped
+  // until the panel has finished opening
   await expect(page.locator('#new-event input[name="title"]')).toBeFocused();
+  await expect(page.locator('#new-event.show')).toBeVisible();
   await page.locator('#new-event input[name="title"]').fill(title);
   await page.getByRole('button', { name: /Log anlegen/ }).click();
   await expect(page.locator('#view-log')).toBeVisible();
@@ -107,11 +109,15 @@ test('offline location search finds a landmark', async ({ page }) => {
   await page.goto('tools/confirm/');
   await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
   const btn = page.getByRole('button', { name: /Standort/ });
-  await btn.click();
+  // Enter, then typing at once: the search field has every key, none is
+  // lost while the panel opens (#252)
+  await btn.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Donauturm');
   await expect(page.locator('#loc-panel')).toBeVisible();
   await expect(page.locator('#loc-q')).toBeFocused();
+  await expect(page.locator('#loc-q')).toHaveValue('Donauturm');
   await expect(btn).toHaveAttribute('aria-expanded', 'true');
-  await page.locator('#loc-q').fill('Donauturm');
   await expect(page.locator('#loc-results .loc-cand').first()).toContainText('Donauturm', { timeout: 30_000 });
   await expect(page.locator('#loc-status')).toHaveClass(/ok/);
   // "schließen" closes it, the focus goes back to the button (#252)
@@ -167,7 +173,7 @@ test('Exportieren menu: keyboard, Esc returns the focus, CSV options keep it ope
 
 // "+ Neues Log" opens in place (a collapse, not a dialog): the title gets
 // the focus; Abbrechen and Esc close it and the focus goes back (#252).
-test('+ Neues Log: opens with the title focused, Abbrechen and Esc return the focus', async ({ page }) => {
+test('+ Neues Log: opens with the title focused, typing at once keeps every key, Abbrechen and Esc return the focus', async ({ page }) => {
   await page.goto('tools/confirm/');
   await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
   const btn = page.getByRole('button', { name: '+ Neues Log' });
@@ -176,12 +182,20 @@ test('+ Neues Log: opens with the title focused, Abbrechen and Esc return the fo
   await btn.click();
   await expect(title).toBeFocused();
   await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  // (Bootstrap ignores a toggle while the panel still opens, 0.35 s)
+  const open = page.locator('#new-event.show');
+  await expect(open).toBeVisible();
   await page.getByRole('button', { name: 'Abbrechen (Esc)' }).click();
   await expect(page.locator('#new-event')).toBeHidden();
   await expect(btn).toBeFocused();
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  // Enter, then typing at once: the title has every key (none is lost
+  // while the form opens)
   await page.keyboard.press('Enter');
+  await page.keyboard.type('Rundspruch');
   await expect(title).toBeFocused();
+  await expect(title).toHaveValue('Rundspruch');
+  await expect(open).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#new-event')).toBeHidden();
   await expect(btn).toBeFocused();
