@@ -120,6 +120,8 @@ test('offline location search finds a landmark', async ({ page }) => {
   await expect(btn).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#loc-results .loc-cand').first()).toContainText('Donauturm', { timeout: 30_000 });
   await expect(page.locator('#loc-status')).toHaveClass(/ok/);
+  // (Bootstrap ignores a close while the panel still opens, 0.35 s)
+  await expect(page.locator('#loc-panel.show')).toBeVisible();
   // "schließen" closes it, the focus goes back to the button (#252)
   await page.locator('#loc-close').click();
   await expect(page.locator('#loc-panel')).toBeHidden();
