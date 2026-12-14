@@ -2229,7 +2229,6 @@ async function main() {
   // "📍 Standort": the offline location search (as in Confirm); it also
   // builds the big location index in the background, after the page is up
   initLocationPanel();
-  trackExpanded($('#btn-loc'), $('#loc-panel'));
   await route();
   // Everything is wired: the tests (and nothing else) wait for this.
   globalThis.NOTFUNK_READY = true;

@@ -55,15 +55,9 @@ main{ max-width:1200px; margin:0 auto; padding:1em; }
 /* ---------- log view ---------- */
 /* title row: the title takes the room the buttons used to take */
 #log-title{ font-size:22px; font-weight:700; border:1px solid transparent; background:none; min-width:10em; flex:1; text-overflow:ellipsis; }
-/* "Exportieren" menu */
-.menu{ position:relative; }
-.menu-list{ position:absolute; right:0; top:calc(100% + 4px); z-index:20; min-width:17em; display:flex; flex-direction:column; gap:1px;
-  padding:.35em; background:var(--bg); border:1px solid var(--line-strong); border-radius:6px; box-shadow:0 6px 18px #0003; }
-.menu-list > button{ text-align:left; border:none; background:none; padding:.45em .6em; }
-.menu-list > button:hover:not(:disabled), .menu-list > button:focus-visible{ background:var(--accent-soft); }
-.menu-list hr{ border:none; border-top:1px solid var(--line); margin:.25em 0; width:100%; }
-.menu-csv{ display:flex; flex-wrap:wrap; gap:.3em .8em; align-items:center; padding:.3em .3em .45em; border-bottom:1px solid var(--line); margin-bottom:.2em; }
-.menu-csv label.check{ font-size:13.5px; color:var(--text-dim); }
+/* custom: a dropdown menu is only as wide as its button's box allows, so
+   the CSV options would wrap word by word */
+#export-list{ --bs-dropdown-min-width:17em; }
 #log-title:hover{ border-color:var(--line); }
 .stat{ font-family:var(--font-mono); font-size:14.5px; color:var(--text-dim); }
 .stat b{ color:var(--text); font-size:17px; }
@@ -198,7 +192,6 @@ table.log{ font-size:14.5px; }
 table.log td.mono{ font-family:var(--font-mono); white-space:nowrap; }
 table.log td.call{ font-family:var(--font-mono); font-weight:600; font-size:14px; white-space:nowrap; }
 table.log tr.match td{ background:var(--warn-soft); }
-table.log td.act{ white-space:nowrap; text-align:right; }
 /* location source: own fixed-width column, so labels never shift the text */
 .src{ display:inline-block; min-width:3.8em; text-align:center; font-size:12.5px; line-height:1.5; padding:0 .3em; border-radius:3px; border:1px solid var(--line); color:var(--text-dim); white-space:nowrap; }
 .src.src-search{ color:var(--ok); border-color:currentColor; }
@@ -210,13 +203,11 @@ table.log tr.marker td{
 }
 table.log tr.marker.row-editing td{ background:var(--warn-soft); }
 table.log tr.marker.row-editing .marker-row::before{ content:"✎"; content:"✎" / "wird bearbeitet"; color:var(--warn); font-weight:700; }
-.marker-row{ display:flex; flex-wrap:wrap; gap:.3em .9em; align-items:baseline; }
-.marker-time{ font-family:var(--font-mono); white-space:nowrap; }
-.marker-cat{ font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--accent-text);
-  border:1px solid var(--accent); border-radius:4px; padding:0 .4em; white-space:nowrap; }
-.marker-text{ flex:1; min-width:12em; font-weight:500; }
-.marker-op{ font-family:var(--font-mono); font-size:13.5px; color:var(--text-dim); white-space:nowrap; }
-.marker-row .act{ white-space:nowrap; }
+/* (the row's layout and type: utilities and .badge.chip in renderLog) */
+/* custom: the comment shares the line with the time, the category and the
+   buttons (basis 0), and wraps below them only when narrow; .flex-grow-1
+   keeps the basis auto */
+.marker-text{ flex:1; min-width:12em; }
 /* the repeat check-in count beside a callsign: Bootstrap's .badge */
 .badge.checkin{
   --bs-badge-padding-x:.4em; --bs-badge-padding-y:0; --bs-badge-font-size:12.5px; --bs-badge-color:var(--bg);
@@ -307,9 +298,6 @@ footer details.vendor-license{ margin-top:.4em; }
 footer details.vendor-license pre{ white-space:pre-wrap; }
 
 /* ---------- map: shared forms.css ---------- */
-.csv-group{ display:inline-flex; }
-.csv-group button{ border-top-right-radius:0; border-bottom-right-radius:0; }
-.csv-group select{ border-top-left-radius:0; border-bottom-left-radius:0; border-left:none; font-family:var(--font-mono); padding:.3em .3em; }
 
 /* iOS Safari zooms into focused fields with text under 16px. */
 @media (pointer: coarse){
@@ -336,10 +324,9 @@ footer details.vendor-license pre{ white-space:pre-wrap; }
   #entry-form .rpt-line-row .ac-wrap{ flex:1; }
   #entry-form .entry-row > #f-fields{ flex:1 1 100%; }
   #entry-form .field .ac-wrap{ width:100%; }
-  /* the export menu opens to the right of its button (which wraps to the
-     left here) and never wider than the screen */
-  .menu-list{ left:0; right:auto; max-width:calc(100vw - 1.5em); box-sizing:border-box; }
-  /* the log as cards (#108 B1): time, number, callsign and the buttons on
+  /* custom: Bootstrap has no table-to-card layout (and its .table-<variant>
+     colours are fixed, not themed), so the phone cards are this block.
+     The log as cards (#108 B1): time, number, callsign and the buttons on
      the first line, the other columns flow below with their names (empty
      ones left out). The column heads stay for screen readers (roles:
      app.js). */
