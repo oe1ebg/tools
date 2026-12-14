@@ -1009,6 +1009,8 @@ test('offline location search: Standort in the header finds a landmark', async (
   await expect(page.locator('#loc-q')).toHaveValue('Donauturm');
   await expect(page.locator('#loc-results .loc-cand').first()).toContainText('Donauturm', { timeout: 30_000 });
   await expect(page.locator('#loc-status')).toHaveClass(/ok/);
+  // (Bootstrap ignores a close while the panel still opens, 0.35 s)
+  await expect(page.locator('#loc-panel.show')).toBeVisible();
   await page.locator('#loc-close').click();
   await expect(page.locator('#loc-panel')).toBeHidden();
   // the focus goes back to the button (#252)
@@ -1021,6 +1023,7 @@ test('offline location search: Standort in the header finds a landmark', async (
   await expect(page.locator('#loc-q')).toBeFocused();
   await page.locator('#loc-q').fill('Stephansplatz');
   await expect(page.locator('#loc-results .loc-cand').first()).toContainText('Stephansplatz', { timeout: 30_000 });
+  await expect(page.locator('#loc-panel.show')).toBeVisible();
   await btn.click();
   await expect(page.locator('#loc-panel')).toBeHidden();
   await expect(page.locator('#m-text')).toHaveValue('Halb getippt');
