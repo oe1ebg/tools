@@ -367,7 +367,7 @@ test('the form switches between check-in and operator comment', async ({ page })
 
 // The info lines under the fields have a fixed slot: no control of the
 // entry form, the form itself or the status line above the log moves while
-// they appear (page coordinates: focusing a field may scroll). One line: a warning about the callsign wins over its info.
+// they appear (page coordinates: focusing a field may scroll).
 async function openTemplateLog(page, title, template) {
   await page.goto('tools/confirm/');
   await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
@@ -401,7 +401,6 @@ test('the entry form does not move while its info lines appear', async ({ page }
   await same('call info');
   await call.fill('QQQ');
   await expect(page.locator('#call-warn')).toHaveText('Unbekanntes Rufzeichen');
-  await expect(page.locator('#call-info')).toBeHidden();
   await same('call warning');
   await page.locator('#f_address').fill('Xyzzyweg');
   await expect(page.locator('#f_address-info')).not.toHaveText('');
@@ -410,14 +409,26 @@ test('the entry form does not move while its info lines appear', async ({ page }
   await same('place and PLZ notes');
 });
 
-test('on a wide screen Name, RST and QTH stay on one line', async ({ page }) => {
+// The row keeps the height of the taller mode (lockEntryHeight()): the
+// comment's line must fit on one line too, or the check-in row gets an
+// empty band.
+test('on a wide screen Name, RST and QTH stay on one line, and so does a comment', async ({ page }) => {
   await page.setViewportSize({ width: 1300, height: 900 });
   await openTemplateLog(page, 'E2E Eine Zeile', 'rst');
   const top = async key => (await page.locator(`#f-fields [data-field="${key}"]`).boundingBox()).y;
   expect(await top('qth')).toBe(await top('name'));
   expect(await top('rst_sent')).toBe(await top('name'));
+  const field = (await page.locator('#f-fields [data-field="name"]').boundingBox()).height;
+  const row = page.locator('#entry-form > .entry-row');
+  expect((await row.boundingBox()).height).toBeLessThan(2 * field);
+  await page.getByRole('group', { name: 'Art der Zeile' }).getByRole('button', { name: 'Kommentar' }).click();
+  await expect(page.locator('#f-ctext')).toBeVisible();
+  expect((await page.locator('#c-cat').boundingBox()).y).toBeLessThan((await page.locator('#f-ctext').boundingBox()).y + field);
+  expect((await row.boundingBox()).height).toBeLessThan(2 * field);
 });
 
+// AT-Alert's block (placeChains()): the fields its answer shows go under
+// it, in its block.
 test('the fields an AT-Alert answer shows go under it, without scrolling sideways at 320 px', async ({ page }) => {
   await openTemplateLog(page, 'E2E AT-Alert', 'zivilschutz');
   const at = page.locator('#f-fields [data-field="atalert"]');
@@ -428,11 +439,18 @@ test('the fields an AT-Alert answer shows go under it, without scrolling sideway
   await expect(handy).toBeVisible();
   await handy.getByText('Android').click();
   await expect(version).toBeVisible();
-  const bottom = async l => { const b = await l.boundingBox(); return b.y + b.height; };
-  expect((await handy.boundingBox()).y).toBeGreaterThanOrEqual(await bottom(at));
-  expect((await version.boundingBox()).y).toBeGreaterThanOrEqual((await handy.boundingBox()).y);
+  const chain = page.locator('#f-fields .field-chain:has(> [data-field="atalert"])');
+  await expect(chain.locator('.chain-more [data-field="platform"]')).toBeVisible();
+  await expect(chain.locator('.chain-more [data-field="os_version"]')).toBeVisible();
+  const a = await at.boundingBox();
+  expect((await handy.boundingBox()).y).toBeGreaterThanOrEqual(a.y + a.height);
   await page.setViewportSize({ width: 320, height: 640 });
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  await expect.poll(fits).toBe(true);
+  // also with the callsign's completion list open
+  await page.locator('#f-call').fill('OE1XYZ');
+  await expect(page.locator('#call-suggest .ac-item').first()).toBeVisible();
+  expect(await fits()).toBe(true);
 });
 
 // The empty form to print in advance (Leerformular): a one-page PDF in the

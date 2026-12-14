@@ -197,7 +197,9 @@
       </div>
     </details>
 
-    <form id="entry-form" class="mb-3 px-3 py-2" autocomplete="off">
+    <!-- px-2 on phones: a completion list (up to 92vw wide, forms.css)
+         under the callsign stays inside a 320 px screen -->
+    <form id="entry-form" class="mb-3 px-2 px-sm-3 py-2" autocomplete="off">
       <!-- What this line is: a check-in or an operator comment (operator
            change, frequency change, pause …); "!" at the start of the
            callsign switches too (js/app.js setCommentMode()). -->
@@ -224,7 +226,7 @@
             <div id="call-warn" class="ac-info warn"></div>
           </div>
         </div>
-        <div class="d-flex flex-column position-relative flex-grow-1 c-only c-text"><label for="f-ctext" class="small text-uppercase fw-medium text-body-secondary text-nowrap">Operator-Kommentar</label>
+        <div class="d-flex flex-column position-relative c-only c-text"><label for="f-ctext" class="small text-uppercase fw-medium text-body-secondary text-nowrap">Operator-Kommentar</label>
           <input id="f-ctext" class="form-control" autocomplete="off" enterkeyhint="done" placeholder="z. B. Wechsel auf 145.500, Netz pausiert, Relais ausgefallen …">
         </div>
         <div class="d-flex flex-column position-relative c-only"><span id="c-cat-label" class="small text-uppercase fw-medium text-body-secondary text-nowrap">Kategorie (Ziffer, ⌫ leert)</span>

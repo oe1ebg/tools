@@ -167,13 +167,14 @@ details.hdr .body{ padding:0 1em 1em; }
      wraps first. Many fields (Zivilschutz) may wrap. (!important: beats
      the flex-wrap utility) */
   #entry-form #f-fields:not(:has(> :nth-child(5))){ flex-wrap:nowrap !important; min-width:min-content; }
-  #entry-form #f-fields > [data-field="name"]{ flex:1 1 9em; min-width:7em; }
+  /* (widths in px: the wrappers' em is the body's 15px, which wraps the row earlier) */
+  #entry-form #f-fields > [data-field="name"]{ flex:1 1 112px; min-width:88px; }
   #entry-form #f-fields > [data-field="name"] input{ width:100%; box-sizing:border-box; }
-  #entry-form #f-fields > .ac-field{ flex:2 1 14em; min-width:10em; }
+  #entry-form #f-fields > .ac-field{ flex:2 1 175px; min-width:125px; }
   #entry-form #f-fields > .ac-field .ac-wrap, #entry-form #f-fields > .ac-field input{ width:100%; box-sizing:border-box; }
   /* the note: free text, in the same row where there is room, else on a
      line of its own */
-  #entry-form .entry-row > label:has(#f-note){ flex:1 1 14em; min-width:10em; }
+  #entry-form .entry-row > label:has(#f-note){ flex:1 1 175px; min-width:125px; }
   #f-note{ width:100%; box-sizing:border-box; }
 }
 #entry-form .chain-left .chain-more{ justify-content:flex-start; flex-wrap:wrap; }
@@ -198,7 +199,9 @@ table.log tr.fresh td:first-child{ box-shadow:inset 3px 0 0 var(--ok); }
 .mode-warn{ color:var(--warn); }
 #entry-form.comment-mode:not(.editing){ border-style:dashed; }
 #f-ctext{ font-size:16px; padding:.25em .4em; }
-.c-text{ min-width:16em; }
+/* basis 0: the comment text shares its line with Kategorie (Bootstrap's
+   flex-grow-1 keeps the content width as basis) */
+.c-text{ flex:1 1 0; min-width:200px; }
 #f-call{
   font-family:var(--font-mono); font-size:24px; font-weight:600;
   /* the longest callsign: "PP/AA0BBB/SS", 12 characters */
