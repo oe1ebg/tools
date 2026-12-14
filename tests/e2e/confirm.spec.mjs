@@ -355,6 +355,84 @@ test('the form switches between check-in and operator comment', async ({ page })
   // after saving: back to check-ins
   await expect(checkin).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#f-call')).toBeVisible();
+  // comment mode hides every check-in field and shows the comment's, over
+  // the d-flex of the field wrappers
+  await comment.click();
+  for (const id of ['#f-fields', '#f-rpt-q', '#f-note', '#f-call']) await expect(page.locator(id)).toBeHidden();
+  for (const id of ['#f-ctext', '#c-cat']) await expect(page.locator(id)).toBeVisible();
+  await checkin.click();
+  for (const id of ['#f-fields', '#f-rpt-q', '#f-note', '#f-call']) await expect(page.locator(id)).toBeVisible();
+  await expect(page.locator('#f-ctext')).toBeHidden();
+});
+
+// The info lines under the fields have a fixed slot: no control of the
+// entry form, the form itself or the status line above the log moves while
+// they appear (page coordinates: focusing a field may scroll). One line: a warning about the callsign wins over its info.
+async function openTemplateLog(page, title, template) {
+  await page.goto('tools/confirm/');
+  await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
+  await offlineSettled(page);
+  await page.getByRole('button', { name: '+ Neues Log' }).click();
+  await page.locator('#new-event input[name="title"]').fill(title);
+  await page.locator('#new-template').selectOption(template);
+  await page.getByRole('button', { name: /Log anlegen/ }).click();
+  await expect(page.locator('#view-log')).toBeVisible();
+  await expect(page.locator('#f-fields > *').first()).toBeVisible();
+}
+
+test('the entry form does not move while its info lines appear', async ({ page }) => {
+  await openTemplateLog(page, 'E2E Hinweise', 'zivilschutz');
+  const boxes = () => page.evaluate(() => [
+    ...document.querySelectorAll('#entry-form input:not([type=radio]), #entry-form .radio-group label, #entry-form button:not(.ac-pop *, .ac-hints *)'),
+    document.querySelector('#entry-form'), document.querySelector('#log-status'),
+  ].filter(n => n.offsetParent).map(n => {
+    const r = n.getBoundingClientRect();
+    return [n.id || n.name || n.textContent.trim().slice(0, 12), [r.x + scrollX, r.y + scrollY, r.width, r.height].map(Math.round)];
+  }));
+  const before = await boxes();
+  const same = async step => {
+    const now = await boxes();
+    expect(now.map(b => b[0]), step).toEqual(before.map(b => b[0]));
+    now.forEach(([name, b], i) => b.forEach((v, j) => expect(Math.abs(v - before[i][1][j]), `${step}: ${name}`).toBeLessThanOrEqual(1)));
+  };
+  const call = page.locator('#f-call');
+  await call.fill('OE1AAB');
+  await expect(page.locator('#call-info')).toContainText('Alexander Aranyos');
+  await same('call info');
+  await call.fill('QQQ');
+  await expect(page.locator('#call-warn')).toHaveText('Unbekanntes Rufzeichen');
+  await expect(page.locator('#call-info')).toBeHidden();
+  await same('call warning');
+  await page.locator('#f_address').fill('Xyzzyweg');
+  await expect(page.locator('#f_address-info')).not.toHaveText('');
+  await page.locator('#f-fields input[name="f_plz"]').fill('9999');
+  await expect(page.locator('#plz-note')).toHaveText('⚠ PLZ 9999 unbekannt');
+  await same('place and PLZ notes');
+});
+
+test('on a wide screen Name, RST and QTH stay on one line', async ({ page }) => {
+  await page.setViewportSize({ width: 1300, height: 900 });
+  await openTemplateLog(page, 'E2E Eine Zeile', 'rst');
+  const top = async key => (await page.locator(`#f-fields [data-field="${key}"]`).boundingBox()).y;
+  expect(await top('qth')).toBe(await top('name'));
+  expect(await top('rst_sent')).toBe(await top('name'));
+});
+
+test('the fields an AT-Alert answer shows go under it, without scrolling sideways at 320 px', async ({ page }) => {
+  await openTemplateLog(page, 'E2E AT-Alert', 'zivilschutz');
+  const at = page.locator('#f-fields [data-field="atalert"]');
+  const handy = page.locator('#f-fields [data-field="platform"]');
+  const version = page.locator('#f-fields [data-field="os_version"]');
+  await expect(handy).toBeHidden();
+  await at.getByText('fehlt').click();
+  await expect(handy).toBeVisible();
+  await handy.getByText('Android').click();
+  await expect(version).toBeVisible();
+  const bottom = async l => { const b = await l.boundingBox(); return b.y + b.height; };
+  expect((await handy.boundingBox()).y).toBeGreaterThanOrEqual(await bottom(at));
+  expect((await version.boundingBox()).y).toBeGreaterThanOrEqual((await handy.boundingBox()).y);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 // The empty form to print in advance (Leerformular): a one-page PDF in the

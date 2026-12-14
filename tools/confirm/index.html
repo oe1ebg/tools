@@ -197,59 +197,56 @@
       </div>
     </details>
 
-    <form id="entry-form" autocomplete="off">
+    <form id="entry-form" class="mb-3 px-3 py-2" autocomplete="off">
       <!-- What this line is: a check-in or an operator comment (operator
            change, frequency change, pause …); "!" at the start of the
            callsign switches too (js/app.js setCommentMode()). -->
-      <div id="entry-mode" class="btn-group btn-group-sm" role="group" aria-label="Art der Zeile">
+      <div id="entry-mode" class="btn-group btn-group-sm mb-2" role="group" aria-label="Art der Zeile">
         <button type="button" class="btn" data-mode="checkin" aria-pressed="true">Check-in</button>
         <button type="button" class="btn" data-mode="comment" aria-pressed="false" title="Operator-Kommentar: Operatorwechsel, Frequenzwechsel, Unterbrechung … (auch: ! am Anfang des Rufzeichens)">Kommentar</button>
       </div>
-      <div class="entry-row">
+      <!-- Field wrappers and captions: Bootstrap utilities; the caption
+           classes are ENTRY_CAPTION in js/app.js (the template's fields) -->
+      <div class="entry-row d-flex flex-wrap align-items-start column-gap-3">
         <!-- empty = the time of saving; the placeholder runs with the clock
              and names the zone (js/app.js tickClock()) -->
-        <label class="field"><span id="time-label">Zeit</span>
+        <label class="d-flex flex-column position-relative"><span id="time-label" class="small text-uppercase fw-medium text-body-secondary text-nowrap">Zeit</span>
           <input id="f-time" class="form-control" placeholder="jetzt" aria-describedby="time-help" autocomplete="off" enterkeyhint="next">
           <span id="time-help" class="sr-only"></span>
-          <span class="ac-hints" aria-hidden="true"></span>
         </label>
-        <div class="field ac-field ci-only"><label for="f-call" title="Rufzeichen der Gegenstation">Rufzeichen</label>
+        <div class="d-flex flex-column position-relative ac-field ci-only"><label for="f-call" class="small text-uppercase fw-bold text-body text-nowrap" title="Rufzeichen der Gegenstation">Rufzeichen</label>
           <div class="ac-wrap">
             <input id="f-call" class="form-control" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="next" aria-describedby="call-info call-warn" title="Rufzeichen der Station, die sich meldet. Mit ! beginnen = Operator-Kommentar (Frequenzwechsel, Übergabe, Unterbrechung …)">
             <div id="call-suggest" class="ac-pop"></div>
           </div>
-          <div class="ac-hints">
+          <div class="ac-hints position-absolute top-100 start-0 text-body-secondary">
             <div id="call-info" class="ac-info" aria-live="polite"></div>
             <div id="call-warn" class="ac-info warn"></div>
           </div>
         </div>
-        <div class="field c-only c-text"><label for="f-ctext">Operator-Kommentar</label>
+        <div class="d-flex flex-column position-relative flex-grow-1 c-only c-text"><label for="f-ctext" class="small text-uppercase fw-medium text-body-secondary text-nowrap">Operator-Kommentar</label>
           <input id="f-ctext" class="form-control" autocomplete="off" enterkeyhint="done" placeholder="z. B. Wechsel auf 145.500, Netz pausiert, Relais ausgefallen …">
-          <span class="ac-hints" aria-hidden="true"></span>
         </div>
-        <div class="field c-only"><span id="c-cat-label">Kategorie (Ziffer, ⌫ leert)</span>
+        <div class="d-flex flex-column position-relative c-only"><span id="c-cat-label" class="small text-uppercase fw-medium text-body-secondary text-nowrap">Kategorie (Ziffer, ⌫ leert)</span>
           <div id="c-cat" class="radio-group" role="radiogroup" aria-labelledby="c-cat-label"></div>
-          <span class="ac-hints" aria-hidden="true"></span>
         </div>
-        <div id="f-fields" class="entry-row ci-only"></div>
-        <div class="field rpt-line ci-only"><span id="f-rpt-label">Relais</span>
-          <div class="rpt-line-row">
+        <div id="f-fields" class="entry-row d-flex flex-wrap align-items-start column-gap-3 ci-only"></div>
+        <div class="d-flex flex-column position-relative rpt-line ci-only"><span id="f-rpt-label" class="small text-uppercase fw-medium text-body-secondary text-nowrap">Relais</span>
+          <div class="rpt-line-row d-flex align-items-center gap-2">
             <div class="ac-wrap">
               <input id="f-rpt-q" class="form-control" size="11" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" aria-labelledby="f-rpt-label" placeholder="direkt" title="Vorbelegt mit dem Relais aus „Betrieb“; leer = direkt (ohne Relais). Anderes Relais für diese Zeile: Rufzeichen, Ort oder Frequenz eingeben.">
               <div id="f-rpt-sug" class="ac-pop"></div>
             </div>
           </div>
-          <span class="ac-hints" aria-hidden="true"></span>
         </div>
-        <label class="field ci-only grow-sm"><span>Notiz</span><input id="f-note" class="form-control" autocomplete="off" enterkeyhint="done">
-          <span class="ac-hints" aria-hidden="true"></span></label>
+        <label class="d-flex flex-column position-relative ci-only"><span class="small text-uppercase fw-medium text-body-secondary text-nowrap">Notiz</span><input id="f-note" class="form-control" autocomplete="off" enterkeyhint="done"></label>
       </div>
       <div id="repeat-box" hidden></div>
-      <div class="entry-actions over-suggestions">
+      <div class="entry-actions over-suggestions d-flex flex-wrap align-items-center column-gap-2 row-gap-1 mt-2 pt-2 border-top">
         <button type="submit" class="primary btn btn-primary" id="btn-save" aria-keyshortcuts="Shift+Enter" title="Zeile speichern (Shift+Enter, aus jedem Feld)">Speichern <span aria-hidden="true">⇧⏎</span></button>
         <button type="button" class="btn btn-outline-secondary" id="btn-discard" aria-keyshortcuts="Escape" title="Alle Eingaben dieser Zeile verwerfen (mit Rückgängig)">Verwerfen (Esc)</button>
         <div id="form-status" role="status"></div>
-        <div class="hint kbd-hint"><kbd>⇧</kbd>+<kbd>Enter</kbd> speichert · <strong>!</strong> am Anfang des Rufzeichens = Kommentar</div>
+        <div class="kbd-hint form-text m-0 flex-grow-1"><kbd>⇧</kbd>+<kbd>Enter</kbd> speichert · <strong>!</strong> am Anfang des Rufzeichens = Kommentar</div>
       </div>
     </form>
 
