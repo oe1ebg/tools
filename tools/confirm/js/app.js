@@ -935,6 +935,13 @@ async function flushHeaderNow() {
 
 /* --- entry form --- */
 
+// The entry form's layout is Bootstrap's: each field is a flex column
+// (ENTRY_FIELD) with a caption (ENTRY_CAPTION) over its control; the static
+// fields in index.html repeat both class lists. What Bootstrap lacks (the
+// fixed hint slot, the AT-Alert chain) is in style.css.
+const ENTRY_FIELD = 'd-flex flex-column position-relative';
+const ENTRY_CAPTION = 'small text-uppercase fw-medium text-body-secondary text-nowrap';
+
 function buildEntryFields() {
   const tpl = templateFor(state.event.template);
   const box = $('#f-fields');
@@ -972,10 +979,10 @@ function buildEntryFields() {
       // Completion dropdown right under the input; the status line below it
       // has a fixed height, so nothing in the form moves when it changes.
       control.id = `f_${f.key}`;
-      box.append(el('div', { class: 'field ac-field', 'data-field': f.key },
-        el('label', { for: control.id, title: f.caption ? f.label : null }, f.caption || f.label),
+      box.append(el('div', { class: `${ENTRY_FIELD} ac-field`, 'data-field': f.key },
+        el('label', { for: control.id, class: ENTRY_CAPTION, title: f.caption ? f.label : null }, f.caption || f.label),
         el('div', { class: 'ac-wrap' }, control, el('div', { class: 'ac-pop loc-pop' })),
-        el('div', { class: 'ac-hints loc-hints' }, el('div', { class: 'ac-info loc-chip', id: `${control.id}-info`, 'aria-live': 'polite' }),
+        el('div', { class: 'ac-hints loc-hints position-absolute top-100 start-0 text-body-secondary' }, el('div', { class: 'ac-info loc-chip', id: `${control.id}-info`, 'aria-live': 'polite' }),
           f.plzKey ? el('div', { class: 'ac-info plz-note', id: 'plz-note', 'aria-live': 'polite' }) : null)));
       control.setAttribute('aria-describedby', `${control.id}-info`);
       continue;
@@ -997,8 +1004,8 @@ function buildEntryFields() {
       });
       let group = box.lastElementChild?.matches('.rst-group') ? box.lastElementChild : null;
       if (!group) {
-        group = el('div', { class: 'field rst-group', 'data-field': f.key, role: 'group', 'aria-labelledby': 'rst-caption' },
-          el('span', { id: 'rst-caption' }, 'RST'), el('div', { class: 'rst-inputs' }));
+        group = el('div', { class: `${ENTRY_FIELD} rst-group`, 'data-field': f.key, role: 'group', 'aria-labelledby': 'rst-caption' },
+          el('span', { id: 'rst-caption', class: ENTRY_CAPTION }, 'RST'), el('div', { class: 'rst-inputs d-flex gap-1' }));
         box.append(group);
       }
       group.querySelector('.rst-inputs').append(control);
@@ -1010,7 +1017,7 @@ function buildEntryFields() {
     const prev = tpl.fields[tpl.fields.indexOf(f) - 1];
     const caption = f.group && f.short ? (prev?.group === f.group ? f.short : `${f.group} ${f.short}`) : f.label;
     if (caption !== f.label && f.type === 'radio') control.setAttribute('aria-label', `${caption} (${f.label})`);
-    const node = el(f.type === 'radio' ? 'div' : 'label', { class: 'field', 'data-field': f.key, title: caption !== f.label ? f.label : f.type === 'radio' ? null : f.hint || null }, el('span', {}, caption), control);
+    const node = el(f.type === 'radio' ? 'div' : 'label', { class: ENTRY_FIELD, 'data-field': f.key, title: caption !== f.label ? f.label : f.type === 'radio' ? null : f.hint || null }, el('span', { class: ENTRY_CAPTION }, caption), control);
     // A field shown by another one's answer (AT-Alert fehlt -> Handy ->
     // Version) goes under it, in one block (placeChains()).
     const parent = f.showIf && box.querySelector(`[data-field="${f.showIf[0]}"]`);
@@ -1018,7 +1025,7 @@ function buildEntryFields() {
       let more = parent.closest('.field-chain')?.querySelector('.chain-more');
       if (!more) {
         more = el('div', { class: 'chain-more' });
-        const chain = el('div', { class: 'field-chain' });
+        const chain = el('div', { class: 'field-chain d-flex flex-column' });
         parent.before(chain);
         chain.append(parent, more);
       }

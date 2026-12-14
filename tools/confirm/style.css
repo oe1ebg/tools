@@ -13,13 +13,14 @@ main{ max-width:1200px; margin:0 auto; padding:1em; }
    room left, on a line of its own below 16em (Bootstrap's .flex-grow-1
    keeps the basis auto: long text would push the buttons below always) */
 .grow{ flex:1 1 0; min-width:min(16em, 100%); }
-.grow-sm{ flex:1; min-width:10em; }
 
 .ac-info button.link{ font-size:13.5px; }
 .ac-info.prefilled{ color:var(--accent-text); font-style:italic; }
-/* fixed-height slot for the info lines in the entry form: appearing or
-   changing hints never move any input (full text in the title) */
-.ac-hints{ width:0; min-width:100%; height:calc(1.35 * 13.5px); overflow:hidden; font-size:13.5px; line-height:1.35; }
+/* fixed-height slot for the info lines under a field (no such thing in
+   Bootstrap): hints never move any input (full text in the title).
+   --hint-h is its one height; the entry form's row gaps make room for it. */
+main{ --hint-h:calc(1.35 * 13.5px); }
+.ac-hints{ width:0; min-width:100%; height:var(--hint-h); overflow:hidden; font-size:13.5px; line-height:1.35; }
 .ac-hints .ac-info{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden; overflow-wrap:anywhere; }
 /* wide screens: the place's line may run on under the fields next to it
    (they have no hints), instead of being cut at the field's width */
@@ -70,55 +71,55 @@ details.hdr .body{ padding:0 1em 1em; }
 .hdr-actions{ margin-top:1em; }
 .hdr-sum{ font-family:var(--font-mono); font-size:14.5px; }
 
+/* the frame shows the form's state (editing amber, comment dashed): Bootstrap's
+   border utilities can't change with it. Layout: utilities in the markup. */
 #entry-form{
-  border:2px solid var(--accent); border-radius:8px; padding:.6em .9em; margin-bottom:1em;
+  border:2px solid var(--accent); border-radius:8px;
   background:var(--bg-raised);
   /* its layers (suggestions) stay below the page header (z-index 10), and
      an open suggestion list lies over the log table below the form */
   position:relative; z-index:3;
 }
 #entry-form.editing{ border-color:var(--warn); }
-/* top-aligned: every caption is one line, so the inputs line up. The hints
-   under a field (callsign, place) sit in the gap below it, which is one
-   hint line high between all rows: the rows are evenly spaced, and a hint
-   appearing never moves anything */
-#entry-form{ --hint-h:calc(1.35 * 13.5px); }
-#entry-form .entry-row{ display:flex; flex-wrap:wrap; gap:calc(var(--hint-h) + .3em) .9em; align-items:flex-start; }
+/* rows: flex utilities, top-aligned. The hints under a field sit in the
+   row gap below it (.ac-hints at top-100), so the gap is one hint line,
+   which Bootstrap's fixed gap scale cannot follow: no hint moves anything */
+#entry-form .entry-row{ row-gap:calc(var(--hint-h) + .3em); }
 /* the last row of fields has hints too (callsign, place, all in one row on
    wide screens): their line below it */
 #entry-form > .entry-row{ margin-bottom:var(--hint-h); }
-#entry-form .field{ position:relative; }
-#entry-form .ac-hints{ position:absolute; top:100%; left:0; margin-top:.1em; }
-#entry-form .ac-hints[aria-hidden="true"]{ display:none; }
-#entry-form label.field, #entry-form div.field{ gap:.1em; }
+#entry-form .ac-hints{ margin-top:.1em; }
 /* AT-Alert and the fields its answer shows (js/app.js placeChains()): the
    block is as wide as AT-Alert; the fields under it end at its right edge
-   and reach left (.chain-more counts as 0 wide: contain) */
-#entry-form .field-chain{ display:flex; flex-direction:column; row-gap:calc(var(--hint-h) + .3em); }
+   and reach left (.chain-more counts as 0 wide: contain), which Bootstrap
+   cannot. No display/justify utilities: placeChains() changes both. */
+#entry-form .field-chain{ row-gap:calc(var(--hint-h) + .3em); }
 #entry-form .chain-more{ contain:inline-size; display:flex; justify-content:flex-end; gap:calc(var(--hint-h) + .3em) .9em; }
-#entry-form .chain-more > .field{ flex:none; width:max-content; }
+#entry-form .chain-more > *{ flex:none; width:max-content; }
 #entry-form #f-fields > .field-chain.chain-left{ flex:1 1 auto; }
 /* wide screens: the room the short fields (time, callsigns, RST) leave
    goes to Name and the place (QTH / Standort) */
 @media (min-width: 641px){
   #entry-form .entry-row > #f-fields{ flex:1 1 24em; min-width:0; }
   /* a few fields (Name, RST, QTH) stay on one line together: the note
-     wraps first. Many fields (Zivilschutz) may wrap. */
-  #entry-form #f-fields:not(:has(> :nth-child(5))){ flex-wrap:nowrap; min-width:min-content; }
-  #entry-form #f-fields > .field[data-field="name"]{ flex:1 1 9em; min-width:7em; }
-  #entry-form #f-fields > .field[data-field="name"] input{ width:100%; box-sizing:border-box; }
-  #entry-form #f-fields > .ac-field{ flex:2 1 14em; min-width:10em; }
+     wraps first. Many fields (Zivilschutz) may wrap. (!important: beats
+     the flex-wrap utility) */
+  #entry-form #f-fields:not(:has(> :nth-child(5))){ flex-wrap:nowrap !important; min-width:min-content; }
+  /* (widths in px: the wrappers' em is the body's 15px, which wraps the row earlier) */
+  #entry-form #f-fields > [data-field="name"]{ flex:1 1 112px; min-width:88px; }
+  #entry-form #f-fields > [data-field="name"] input{ width:100%; box-sizing:border-box; }
+  #entry-form #f-fields > .ac-field{ flex:2 1 175px; min-width:125px; }
   #entry-form #f-fields > .ac-field .ac-wrap, #entry-form #f-fields > .ac-field input{ width:100%; box-sizing:border-box; }
   /* the note: free text, in the same row where there is room, else on a
      line of its own */
-  #entry-form .entry-row > label.field:has(#f-note){ flex:1 1 14em; }
+  #entry-form .entry-row > label:has(#f-note){ flex:1 1 175px; min-width:125px; }
   #f-note{ width:100%; box-sizing:border-box; }
 }
 #entry-form .chain-left .chain-more{ justify-content:flex-start; flex-wrap:wrap; }
-#entry-form .chain-left .chain-more > .field{ flex:0 1 auto; width:auto; }
-.entry-actions{ display:flex; flex-wrap:wrap; gap:.4em .6em; align-items:center; margin-top:.5em; padding-top:.6em; border-top:1px solid var(--line); }
-.entry-actions .kbd-hint{ flex:1 1 24em; margin:0; }
-.entry-actions #form-status{ margin:0; min-height:0; }
+#entry-form .chain-left .chain-more > *{ flex:0 1 auto; width:auto; }
+/* footer: Bootstrap utilities; the keyboard hint wraps below the buttons
+   when it has less than 24em (no flex-basis utility in Bootstrap) */
+.entry-actions .kbd-hint{ flex-basis:24em; }
 .entry-actions #form-status:empty{ display:none; }
 kbd{ font:12.5px var(--font-mono); border:1px solid var(--line-strong); border-bottom-width:2px; border-radius:3px; padding:0 .3em; }
 /* last action ("gespeichert", "gelöscht" …), always in the same place above the log */
@@ -129,27 +130,25 @@ kbd{ font:12.5px var(--font-mono); border:1px solid var(--line-strong); border-b
 table.log tr.fresh td{ background:var(--accent-soft); }
 table.log tr.fresh td:first-child{ box-shadow:inset 3px 0 0 var(--ok); }
 @media (prefers-reduced-motion: no-preference){ table.log tr td{ transition:background-color 1.2s; } }
-#entry-form .field > span, #entry-form div.field > label{ white-space:nowrap; }
-.form-actions .rpt-line-row{ gap:.6em; }
-/* operator comment mode ("!" in the callsign field): check-in fields hidden */
-#entry-form.comment-mode .ci-only, #entry-form:not(.comment-mode) .c-only{ display:none; }
-/* Check-in | Kommentar: a compact switch (.btn-group, bootstrap-theme.css) */
-#entry-mode{ margin-bottom:.4em; }
+/* operator comment mode ("!" in the callsign field): check-in fields
+   hidden; !important beats the d-flex of the field wrappers */
+#entry-form.comment-mode .ci-only, #entry-form:not(.comment-mode) .c-only{ display:none !important; }
+/* Check-in | Kommentar (#entry-mode): a compact switch (.btn-group, bootstrap-theme.css) */
 .mode-warn{ color:var(--warn); }
 #entry-form.comment-mode:not(.editing){ border-style:dashed; }
-#f-ctext{ width:100%; font-size:16px; padding:.25em .4em; }
-.c-text{ flex:1; min-width:16em; }
+#f-ctext{ font-size:16px; padding:.25em .4em; }
+/* basis 0: the comment text shares its line with Kategorie (Bootstrap's
+   flex-grow-1 keeps the content width as basis) */
+.c-text{ flex:1 1 0; min-width:200px; }
 #f-call{
   font-family:var(--font-mono); font-size:24px; font-weight:600;
   /* the longest callsign: "PP/AA0BBB/SS", 12 characters */
   text-transform:uppercase; width:calc(12ch + 1em); box-sizing:border-box; padding:.2em .4em;
 }
-/* the callsign is the field of the row: its caption in full text colour */
-#entry-form label[for="f-call"]{ color:var(--text); font-weight:700; }
 #f-call::placeholder{ font-family:var(--font-ui); font-size:14.5px; font-weight:400; text-transform:none; color:var(--text-dim); }
 /* RST gegeben / erhalten: one group, two narrow fields (59, 599 for CW;
-   placeholder "geg" / "erh"; on phones wider, see below); "/" goes from the first to the second */
-.rst-inputs{ display:flex; gap:.4em; }
+   "geg" / "erh"; wider on phones); "/" goes on to the second. Widths in
+   characters here and for #f-call, #f-time, #f-rpt-q: Bootstrap has none. */
 .rst-inputs input{ width:calc(3ch + .8em); padding-left:.3em; padding-right:.3em; box-sizing:border-box; font-family:var(--font-mono); }
 .rst-inputs input::placeholder{ font-family:var(--font-ui); }
 /* "19:16:42 MESZ": the time and a zone of up to 4 letters (a typed date scrolls) */
@@ -260,7 +259,6 @@ button.mini{ font-size:13.5px; padding:.15em .55em; }
 .map-links{ display:inline-flex; gap:.6em; align-items:center; font-size:13.5px; margin-left:.3em; }
 /* External map links lead nowhere offline: hidden (js/sources.js trackOnline()). */
 :root.offline .online-only{ display:none !important; }
-.rpt-line-row{ display:flex; gap:.4em; align-items:center; }
 /* a repeater callsign has at most 6 characters (a typed place or frequency scrolls) */
 #f-rpt-q{ font-family:var(--font-mono); text-transform:uppercase; width:calc(6ch + 1.2em); box-sizing:border-box; }
 /* empty = direkt: the placeholder in plain dim text, not like a callsign */
@@ -309,21 +307,21 @@ footer details.vendor-license pre{ white-space:pre-wrap; }
   main{ padding:.6em; }
   #f-call{ width:100%; }
   /* entry form: one field per row, full width (easy to hit, easy to read) */
-  #entry-form .entry-row > .field, #entry-form #f-fields > .field, #entry-form #f-fields > .field-chain{ flex:1 1 100%; min-width:0; }
+  #entry-form .entry-row > *{ flex:1 1 100%; min-width:0; }
   #entry-form .chain-more{ contain:none; flex-direction:column; }
-  #entry-form .chain-more > .field{ width:auto; }
+  #entry-form .chain-more > *{ width:auto; }
   /* narrow: the place's line ("✓ …, PLZ · locator (automatisch) ändern") gets two lines */
   #entry-form .ac-field .ac-hints:has(.loc-chip){ height:calc(2 * var(--hint-h)); }
   #entry-form .loc-chip{ -webkit-line-clamp:2; }
   #entry-form .ac-field:has(.loc-chip){ margin-bottom:var(--hint-h); }
   /* short fields and button groups keep their size (RST erh. and geg. side by side) */
-  #entry-form #f-fields > div.field:not(.ac-field), #entry-form #f-fields > .field[data-field="plz"],
-  #entry-form #f-fields > .field[data-field^="rst_"]{ flex:0 1 auto; }
-  #entry-form #f-fields > .field[data-field="plz"] input, #entry-form #f-fields > .field[data-field^="rst_"] input{ width:6em; }
+  #entry-form #f-fields > div[data-field]:not(.ac-field), #entry-form #f-fields > [data-field="plz"],
+  #entry-form #f-fields > [data-field^="rst_"]{ flex:0 1 auto; }
+  #entry-form #f-fields > [data-field="plz"] input, #entry-form #f-fields > [data-field^="rst_"] input{ width:6em; }
   #entry-form .entry-row input:not([type=checkbox]):not([type=radio]){ width:100%; box-sizing:border-box; }
   #entry-form .rpt-line-row .ac-wrap{ flex:1; }
   #entry-form .entry-row > #f-fields{ flex:1 1 100%; }
-  #entry-form .field .ac-wrap{ width:100%; }
+  #entry-form .entry-row .ac-wrap{ width:100%; }
   /* custom: Bootstrap has no table-to-card layout (and its .table-<variant>
      colours are fixed, not themed), so the phone cards are this block.
      The log as cards (#108 B1): time, number, callsign and the buttons on
