@@ -144,10 +144,11 @@ button.person:focus-visible{ outline-offset:-2px; }
 :is(.person-row, .order-row).st-out :is(.call, .pname){ text-decoration:line-through; }
 /* in the narrow list the "Return" button takes room from such a row: the
    callsign gives up its column, so the name and the badges stay readable;
-   more badges than fit wrap inside the row, after the name has shrunk */
+   the name has only the room the badges leave, so the row keeps its height;
+   three badges wrap inside the row */
 .person-row:is(.st-paused, .st-listening, .st-out) button.person{ padding-right:.4em; }
 .person-row:is(.st-paused, .st-listening, .st-out) .call{ min-width:0; font-size:14px; }
-.person-row:is(.st-paused, .st-listening, .st-out) .pname{ flex-shrink:99; }
+.person-row:is(.st-paused, .st-listening, .st-out) .pname{ flex:1 1 0; min-width:0; }
 .person-row:is(.st-paused, .st-listening, .st-out) .badges{ flex-wrap:wrap; justify-content:flex-end; }
 .btn.reactivate{ --bs-btn-color:var(--accent-text); --bs-btn-bg:var(--bg); --bs-btn-border-color:var(--accent); font-weight:600; }
 /* the marker in front: a dot for the status, red = on air; a symbol

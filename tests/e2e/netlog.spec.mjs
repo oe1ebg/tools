@@ -2315,14 +2315,21 @@ test('Back returns the focus to the button of the note it was on', async ({ page
 
 // The list is 270 px wide; "Return" takes a part of the row of a paused station.
 test('roster: the badges of a paused net control stay in its row, beside "Return"', async ({ page }) => {
-  await keyNet(page);
-  await page.locator('#roster button.person', { hasText: 'OE0QXB' }).focus();
+  await open(page, { lang: 'en' });
+  await startSession(page);
+  await checkIn(page, 'OE0QXB', 'Jona');
+  await openStation(page, 'OE0QXB');
+  await page.keyboard.type('Antenna changed.');
+  await page.keyboard.press('Enter');
   await page.locator('#btn-ncs').click();
   await page.locator('#station-rounds button.flag[data-act=flag]').first().click(); // an open response
-  await page.locator('#btn-status-quick').click();
   const row = page.locator('#roster li.ncs');
-  await expect(row.locator('button.reactivate')).toBeVisible();
   await expect(row.locator('.badges')).toContainText('↩ 1');
+  const before = await row.boundingBox();
+  await page.locator('#btn-status-quick').click();
+  await expect(row.locator('button.reactivate')).toBeVisible();
+  // the list does not move under the pointer (on a phone "Return" is 44 px high)
+  if (page.viewportSize().width >= 768) expect((await row.boundingBox()).height).toBeLessThanOrEqual(before.height + 2);
   const [badges, button] = await Promise.all([row.locator('.badges'), row.locator('button.person')].map(l => l.boundingBox()));
   expect(badges.x + badges.width).toBeLessThanOrEqual(button.x + button.width);
 });
