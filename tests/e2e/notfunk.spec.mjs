@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join as pathJoin } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, expect, downloadText, offlineSettled } from './fixtures.mjs';
+import { test, expect, downloadText, offlineSettled, closeWhileOpening } from './fixtures.mjs';
 
 // invented places only: the real lists are private (issue #181)
 const PLACES_CSV = fileURLToPath(new URL('../fixtures/places/orte-erfunden.csv', import.meta.url));
@@ -74,17 +74,8 @@ test('+ Neuer Einsatz: the name has the focus at once, typing keeps every key, A
   await page.keyboard.press('Escape');
   await expect(form).toBeHidden();
   await expect(btn).toBeFocused();
-  // Esc while the form still opens: Enter and Esc in one go, checked to be
-  // inside the animation, where Bootstrap's own hide() does nothing
-  const opening = await page.evaluate(async () => {
-    const panel = document.querySelector('#new-op');
-    document.querySelector('#btn-new-op').click();
-    await Promise.resolve();
-    const state = [panel.classList.contains('collapsing'), document.activeElement.id];
-    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-    return state;
-  });
-  expect(opening).toEqual([true, 'n-name']);
+  // Esc while the form still opens, where Bootstrap's own hide() does nothing
+  expect(await closeWhileOpening(page, '#btn-new-op', '#new-op')).toBe(true);
   await expect(btn).toBeFocused();
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
   await expect(form).toBeHidden();
@@ -1109,6 +1100,11 @@ test('offline location search: Standort in the header finds a landmark', async (
   // the focus goes back to the button (#252)
   await expect(btn).toBeFocused();
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  // also while the panel still opens (#237)
+  expect(await closeWhileOpening(page, '#btn-loc', '#loc-panel', '#loc-close')).toBe(true);
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#loc-panel')).toBeHidden();
 
   await openNewOp(page, 'E2E Standort', 's1');
   await page.locator('#m-text').fill('Halb getippt');
