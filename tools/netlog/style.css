@@ -46,6 +46,8 @@ textarea.form-control, .note-view{ padding:.35em .5em; font-size:15px; line-heig
 /* notes and replies grow with their text (js/notes.js autosize()) */
 textarea.form-control{ min-height:2.3em; resize:vertical; overflow:hidden; white-space:pre-wrap; }
 .form-select-sm{ font-size:13.5px; }
+/* a button that is one symbol (×, ↗, ✎) is wide enough to hit (WCAG 2.5.8) */
+.btn{ min-width:24px; }
 /* a button that is switched on (a flag, net control, a selection): tinted;
    Bootstrap's .active would be a second state beside aria-pressed */
 .btn-outline-secondary[aria-pressed="true"]{ --bs-btn-color:var(--accent-text); --bs-btn-bg:var(--accent-soft); --bs-btn-border-color:var(--accent); }
@@ -211,8 +213,10 @@ textarea.composer-text{ min-height:4.2em; }
 /* status lines among the notes: tinted, so they are not overlooked */
 li.event-line{ border:0; border-left:4px solid var(--accent-dim); border-radius:0 4px 4px 0; background:var(--accent-soft); font-size:14px; }
 .event-line .time{ min-width:5.5em; }
-/* the boxes to tick without a label beside them: 24 px with their margin */
-.note-select, .turn-done, .task-row > .item-done{ width:1.3em; height:1.3em; margin:.2em; }
+/* the boxes to tick without a label beside them (WCAG 2.5.8) */
+.note-select, .turn-done, .task-row > .item-done{ width:24px; height:24px; }
+/* a long label wraps and leaves its box as it is */
+label.check > input{ flex-shrink:0; }
 
 /* ---------- history of a station ---------- */
 .history-body{ max-height:22em; }
