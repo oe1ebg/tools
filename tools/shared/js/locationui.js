@@ -119,7 +119,7 @@ function fmtCoord(v) {
 }
 
 function copyButton(label, text) {
-  const b = el('button', { type: 'button', class: 'mini' }, label);
+  const b = el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary' }, label);
   b.addEventListener('click', async () => {
     const ok = await copyToClipboard(text);
     b.textContent = ok ? `${label} ✓` : `${label} ✗`;
@@ -248,7 +248,7 @@ export function renderCandidates(container, res, opts = {}) {
     }
     const actions = el('div', { class: 'lc-actions' });
     if (opts.onPick) {
-      actions.append(el('button', { type: 'button', class: n === 0 ? 'primary mini' : 'mini', onclick: () => opts.onPick(r) }, 'Übernehmen'));
+      actions.append(el('button', { type: 'button', class: `btn btn-sm ${n === 0 ? 'btn-primary' : 'btn-outline-secondary'}`, onclick: () => opts.onPick(r) }, 'Übernehmen'));
     } else {
       fill(actions,
         copyButton('Adresse', addressText(r)),

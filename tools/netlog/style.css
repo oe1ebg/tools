@@ -315,7 +315,8 @@ input[type=url]{
 button, select, input[type=text], input[type=url], input[type=search], input:not([type]){
   box-sizing:border-box; min-height:2.3rem; line-height:1.25; vertical-align:middle;
 }
-button.mini, .round-row input, .session-row select, select.status-sel{
+/* (dialog .btn-sm: the row buttons of the shared callsign list dialog) */
+button.mini, dialog .btn-sm, .round-row input, .session-row select, select.status-sel{
   min-height:1.95rem; font-size:13.5px; padding:.15em .55em;
 }
 .toggle button, #btn-help, .chip, button.link, button.result, button.person, .round-toggle, .ac-item{ min-height:0; }
@@ -350,7 +351,7 @@ table.keys th:first-child, table.keys td:first-child{ width:12.5rem; }
 }
 @media (pointer: coarse){
   button, select, input[type=text], input[type=url], input:not([type]){ min-height:44px; }
-  button.mini, select.status-sel, .session-row select, .round-row input{ min-height:44px; }
+  button.mini, dialog .btn-sm, select.status-sel, .session-row select, .round-row input{ min-height:44px; }
 }
 
 /* ---------- running the round ---------- */

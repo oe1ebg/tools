@@ -241,7 +241,6 @@ table.log td.col-rpt{ white-space:nowrap; }
 .hint.ok{ color:var(--ok); }
 .hint.err{ color:var(--err); font-weight:600; }
 /* the candidates and the search panel: shared forms.css */
-button.mini{ font-size:13.5px; padding:.15em .55em; }
 .map-links{ display:inline-flex; gap:.6em; align-items:center; font-size:13.5px; margin-left:.3em; }
 /* External map links lead nowhere offline: hidden (js/sources.js trackOnline()). */
 :root.offline .online-only{ display:none !important; }

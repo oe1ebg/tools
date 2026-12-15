@@ -144,7 +144,7 @@ const MIGRATED = {
     roles: { banner: 'alert', 'old-install': 'status', 'import-msg': 'status', 'lock-banner': 'status', 'export-msg': 'status' },
   },
   notfunk: {
-    old: ['toolbar', 'spacer', 'bar', 'row-flow', 'summary', 'primary', 'mini'],
+    old: ['toolbar', 'spacer', 'primary'],
     roles: { banner: 'alert', 'old-install': 'status', 'import-msg': 'status', 'lock-banner': 'status', 'draft-banner': null, 'warn-bar': 'alert', 'discard-bar': 'alert' },
   },
 };

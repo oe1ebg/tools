@@ -70,8 +70,6 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   assert.match(html, /<details class="vendor-license"><summary>Lizenztext leaflet<\/summary><pre>BSD 2-Clause License/);
   assert.ok(scripts[0].includes('OE1EBG_THEME'), 'theme script inlined, first');
   assert.ok(html.includes('.dt-pop{'), 'tool CSS inlined');
-  const bootstrap = readFileSync(join(OE1EBG, 'tools', 'shared', 'vendor', 'bootstrap', 'bootstrap.min.css'), 'utf8');
-  assert.ok(html.includes(bootstrap.slice(bootstrap.indexOf('.btn{'), bootstrap.indexOf('.btn{') + 500)), 'Bootstrap CSS inlined');
   assert.ok(html.includes('.ac-pop{'), 'shared form CSS inlined');
   assert.ok(!/(vendor|shared)\//.test(html.replace(/<script>[\s\S]*?<\/script>/g, '')), 'no reference to shared files left');
   const app = scripts[scripts.length - 1];

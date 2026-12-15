@@ -104,6 +104,7 @@ test('Drucken / PDF…: opens the print range with "Von: Datum" focused, Schlie�
   await btn.click();
   await expect(page.locator('#pr-from-date')).toBeFocused();
   await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#print-range.show').waitFor();
   await page.getByRole('button', { name: 'Schließen' }).click();
   await expect(page.locator('#print-range')).toBeHidden();
   await expect(btn).toBeFocused();
