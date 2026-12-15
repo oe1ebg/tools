@@ -27,7 +27,7 @@ const TOOLS = {
       await expect(page.locator('#view-log')).toBeVisible();
       await page.locator('#f-call').fill('OE1ABC');
     },
-    save: page => page.locator('#f-call').press('Shift+Enter'), // the callsign is enough
+    async finishInput() {}, // the callsign is enough
   },
   notfunk: {
     path: 'tools/notfunk/',
@@ -45,13 +45,12 @@ const TOOLS = {
       await expect(page.locator('#view-book')).toBeVisible();
       await page.locator('#m-text').fill('Halb getippte Meldung');
     },
-    async save(page) {
+    async finishInput(page) {
       await page.locator('#m-from').fill('Leitstelle');
       await page.locator('#m-to').fill('Stab');
       await page.locator('#m-peer').fill('OE1ABC');
       await page.locator('#m-subject').fill('Ohne Netz');
       await page.locator('#m-readback').check();
-      await page.locator('#m-text').press('Shift+Enter');
     },
   },
   netlog: {
@@ -69,14 +68,6 @@ const TOOLS = {
       await expect(page.locator('#station-call')).toHaveText('OE0QXA');
       await page.locator('#btn-edit-identity').click();
       await page.locator('#det-qth').fill('Halb getippter QTH');
-    },
-    // the entry here is a note: Enter saves it
-    saved: ['#st-save', 'gespeichert'],
-    async save(page) {
-      const note = page.locator('#station-rounds textarea.composer-text');
-      await note.fill('Ohne Netz notiert');
-      await note.press('Enter');
-      await expect(page.locator('#station-rounds li.note textarea.note-text')).toHaveValue('Ohne Netz notiert');
     },
   },
 };
@@ -800,7 +791,7 @@ for (const tool of Object.keys(TOOLS)) {
 // bereit", offline, a reload starts from the cache and an entry is saved
 // (the fixture fails on requests to another host, console errors and CSP
 // violations).
-for (const tool of Object.keys(TOOLS)) {
+for (const tool of ['confirm', 'notfunk']) {
   test(`${tool}: offline after "offline bereit", a reload and an entry saves`, async ({ page, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'service workers: Chromium only');
     const t = TOOLS[tool];
@@ -810,7 +801,8 @@ for (const tool of Object.keys(TOOLS)) {
     await expect(page.locator('#st-offline')).toHaveText('offline bereit ✓', { timeout: 20_000 });
     await expect.poll(() => page.evaluate(t.ready)).toBe(true);
     await t.typeInput(page);
-    await t.save(page);
+    await t.finishInput(page);
+    await page.locator(t.input).press('Shift+Enter');
     await expect(page.locator(t.saved[0])).toContainText(t.saved[1]);
     await context.setOffline(false);
   });

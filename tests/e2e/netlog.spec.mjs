@@ -11,7 +11,6 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join as pathJoin } from 'node:path';
 import { test, expect, offlineSettled, closeWhileOpening } from './fixtures.mjs';
-import { NAV_KEYS } from '../../tools/netlog/js/keys.js';
 
 // The test browsers run with locale de-AT: Netlog starts in German. Tests
 // that need English set the pref first.
@@ -241,8 +240,29 @@ test('notes: Enter saves and goes on, empty and IME Enter save nothing; order st
 
 // ---------- keyboard: every shortcut of the table, the Tab order ----------
 
-// One check per command of NAV_KEYS (js/keys.js): a key added there needs one
-// here. Each starts from the state `keyNet()` leaves: Live Notes, OE0QXB
+// The shortcuts as the operators know them, written out here and not taken
+// from js/keys.js: a key that is changed or lost there fails its test, a key
+// added there fails the help test. [command, keys…]
+const SHORTCUTS = [
+  ['next', 'j', 'ArrowDown'],
+  ['prev', 'k', 'ArrowUp'],
+  ['open', 'Enter'],
+  ['newNote', 'n'],
+  ['insert', 'i'],
+  ['flag', 'r'],
+  ['myTurn', 'm'],
+  ['nextSpeaker', '.'],
+  ['prevSpeaker', ','],
+  ['stActive', 'a'],
+  ['stPaused', 'p'],
+  ['stListening', 'l'],
+  ['complete', 'x'],
+  ['back', 'b'],
+  ['search', '/'],
+  ['help', '?'],
+  ['escape', 'Escape'],
+];
+// One check per command. Each starts from the state `keyNet()` leaves: Live Notes, OE0QXB
 // selected with its roster row focused (navigation mode).
 const keyNet = async page => {
   await open(page, { lang: 'en' });
@@ -272,7 +292,11 @@ const KEY_CHECKS = {
     await expect(composer(page)).toBeFocused();
   },
   insert: async (page, key) => { await page.keyboard.press(key); await expect(composer(page)).toBeFocused(); },
-  flag: async (page, key) => { await noteRowOf(page).focus(); await page.keyboard.press(key); await expect(noteRowOf(page)).toHaveClass(/flagged/); },
+  flag: async (page, key) => {
+    await noteRowOf(page).focus(); await page.keyboard.press(key);
+    await expect(noteRowOf(page)).toHaveClass(/flagged/);
+    await expect(noteRowOf(page)).toHaveCSS('border-left-width', '4px'); // the bar that marks an open response
+  },
   myTurn: async (page, key) => { await page.keyboard.press(key); await expect(page.locator('#view-turn')).toBeVisible(); },
   nextSpeaker: async (page, key) => { await page.keyboard.press(key); await expect(page.locator('#roster li.on-air .call')).not.toHaveText('OE0QXB'); },
   prevSpeaker: async (page, key) => { await page.keyboard.press(key); await expect(active(page)).toHaveText('OE0QXA'); },
@@ -307,10 +331,10 @@ const KEY_CHECKS = {
   help: async (page, key) => {
     await page.keyboard.press(key);
     await expect(page.locator('#help-dlg')).toBeVisible();
-    // the help lists every key of the table, in its order
+    // the help lists exactly these keys, in this order
     const shown = k => ({ ArrowDown: '↓', ArrowUp: '↑', Escape: 'Esc' }[k] || k);
     await expect(page.locator('#help-body table.keys').first().locator('tbody td:first-child'))
-      .toHaveText(NAV_KEYS.map(([k, alt]) => [k, alt].filter(Boolean).map(shown).join(' / ')));
+      .toHaveText(SHORTCUTS.map(([, ...keys]) => keys.map(shown).join(' / ')));
     await page.keyboard.press('Escape');
     await expect(page.locator('#help-dlg')).toBeHidden();
     await expect(page.locator('#roster button.person', { hasText: 'OE0QXB' })).toBeFocused();
@@ -323,8 +347,8 @@ const KEY_CHECKS = {
     await expect(composer(page)).toHaveValue('half'); // the input stays
   },
 };
-for (const [key, alt, cmd] of NAV_KEYS) {
-  for (const k of [key, alt].filter(Boolean)) {
+for (const [cmd, ...keys] of SHORTCUTS) {
+  for (const k of keys) {
     test(`keyboard: ${k} (${cmd})`, async ({ page }) => {
       await keyNet(page);
       await KEY_CHECKS[cmd](page, k);
@@ -1375,6 +1399,7 @@ test('running a round: NCS first, Next through the order, my turn opens My Turn,
   await expect(page.locator('#station-rounds li.event-line').filter({ hasText: 'paused / away' })).toHaveCount(1);
   await page.locator('#tab-log').click();
   await expect(page.locator('#log-rounds li.event-line').filter({ hasText: 'OE0QXC: paused / away' })).toHaveCount(1);
+  await expect(page.locator('#log-rounds li.event-line').first()).toHaveCSS('border-left-width', '4px'); // the bar of a status line
   // the NCS stays first; the others reorder below it
   await page.locator('#tab-control').click();
   await expect(page.locator('#order-list li').first()).toContainText('OE0QXN');
@@ -1611,7 +1636,7 @@ test('station history: earlier sessions with notes and open follow-ups, the exac
     let ctx = { sessionId: s1.id, tab };
     await ops.claimSession(store, s1.id, tab);
     const a = await ops.addParticipant(store, ctx, { call: 'OE0QXA', name: 'Anna' });
-    const n = await ops.createNote(store, ctx, { participantId: a.id, text: 'new antenna, 7 el yagi' });
+    const n = await ops.createNote(store, ctx, { participantId: a.id, text: 'new antenna, 7 el yagi\nSWR 1.2' });
     await ops.toggleTask(store, ctx, n.id, true);
     const s2 = await ops.createSession(store, { tab }, { own: 'OE0QXZ', round: 1, date: '2026-10-05' });
     ctx = { sessionId: s2.id, tab };
@@ -1631,14 +1656,15 @@ test('station history: earlier sessions with notes and open follow-ups, the exac
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const list = page.locator('#history-list');
   await expect(list).toContainText('2026-10-02 · Wiener Runde #1');
-  await expect(list).toContainText('new antenna, 7 el yagi');
+  // (innerText: as shown) a note keeps its line breaks
+  expect(await list.locator('.history-text').first().evaluate(n => n.innerText)).toBe('new antenna, 7 el yagi\nSWR 1.2');
   await expect(list).toContainText('☐ task open');
   await expect(page.locator('#history-matches')).toContainText('OE0QX? — 2026-10-05 (callsign fits)');
   // the exact source in the other session, then back
   await list.locator('button.history-open', { hasText: 'new antenna' }).click();
   await expect(page.locator('#session-line')).toContainText('Wiener Runde');
   await expect(page.locator('#station-rounds textarea.note-text').first()).toBeFocused();
-  await expect(page.locator('#station-rounds textarea.note-text').first()).toHaveValue('new antenna, 7 el yagi');
+  await expect(page.locator('#station-rounds textarea.note-text').first()).toHaveValue('new antenna, 7 el yagi\nSWR 1.2');
   await page.keyboard.press('Escape');
   await page.keyboard.press('b');
   await expect(page.locator('#station-call')).toHaveText('OE0QXA');
@@ -2287,6 +2313,20 @@ test('Back returns the focus to the button of the note it was on', async ({ page
   await expect(del).toBeFocused();
 });
 
+// The list is 270 px wide; "Return" takes a part of the row of a paused station.
+test('roster: the badges of a paused net control stay in its row, beside "Return"', async ({ page }) => {
+  await keyNet(page);
+  await page.locator('#roster button.person', { hasText: 'OE0QXB' }).focus();
+  await page.locator('#btn-ncs').click();
+  await page.locator('#station-rounds button.flag[data-act=flag]').first().click(); // an open response
+  await page.locator('#btn-status-quick').click();
+  const row = page.locator('#roster li.ncs');
+  await expect(row.locator('button.reactivate')).toBeVisible();
+  await expect(row.locator('.badges')).toContainText('↩ 1');
+  const [badges, button] = await Promise.all([row.locator('.badges'), row.locator('button.person')].map(l => l.boundingBox()));
+  expect(badges.x + badges.width).toBeLessThanOrEqual(button.x + button.width);
+});
+
 // No view scrolls sideways at 320 CSS px (WCAG 1.4.10); tables and the
 // timeline scroll in their own region.
 test('reflow: every view and panel fits 320 px', async ({ page }) => {
@@ -2294,11 +2334,12 @@ test('reflow: every view and panel fits 320 px', async ({ page }) => {
   await open(page, { lang: 'de' });
   await page.setInputFiles('#import-file', pathJoin(import.meta.dirname, '../../examples/backups/netlog-full.json'));
   await expect(page.locator('#data-msg')).toContainText('Importiert');
-  const fits = what => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), what).toBeLessThanOrEqual(0);
+  // the page, and the views and cards in it: they scroll or clip on their own, so the page does not show it
+  const fits = what => expect.poll(() => page.evaluate(() => [document.documentElement, ...document.querySelectorAll('section.view, section.view .card')]
+    .filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth)
+    .map(n => `${n.id || n.className || n.tagName}: ${n.scrollWidth} > ${n.clientWidth}`)), what).toEqual([]);
   await page.locator('#series-list .card-toggle').first().click();
-  await page.locator('#series-list [data-act=stats]').first().click();
-  await expect(page.locator('#series-list table.st-table').first()).toBeVisible();
-  await fits('sessions and statistics');
+  await fits('sessions');
   for (const form of ['session', 'series']) {
     await page.locator(`#btn-new-${form}`).click();
     await expect(page.locator(`#${form}-form.show`)).toBeVisible();

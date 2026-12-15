@@ -21,7 +21,7 @@
 - [x] 3.3 "Esc while the form opens" (`tests/e2e/confirm.spec.mjs`), "schließen while the panel opens" (`tests/e2e/confirm.spec.mjs`, `tests/e2e/notfunk.spec.mjs`)
 - [x] 3.4 No legacy classes in the markup and the scripts (`tests/bootstrap.test.mjs`)
 - [x] 3.5 Every shared file the page loads is precached, Bootstrap is inlined (`tests/netlog-offline.test.mjs`)
-- [x] 3.6 Offline reload and save on the served build (`tests/e2e/offline-update.spec.mjs`); the single file in an offline context (`tests/e2e/offline.spec.mjs`)
+- [x] 3.6 Offline reload and save on the served build (`tests/e2e/netlog.spec.mjs`, "offline after the install"); the single file in an offline context (`tests/e2e/offline.spec.mjs`)
 - [x] 3.7 Each view at 320 px; the note's text lies exactly over its field (`tests/e2e/netlog.spec.mjs`)
 - [x] 3.8 More Netlog views in the accessibility survey (`tests/e2e/a11y.survey.mjs`)
 
