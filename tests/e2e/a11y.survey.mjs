@@ -141,7 +141,8 @@ async function audit(page) {
     const vis = e => { const b = e.getBoundingClientRect(); const s = getComputedStyle(e); return b.width > 0 && b.height > 0 && s.visibility !== 'hidden' && !e.closest('[hidden]'); };
     const inline = e => e.tagName === 'A' && e.closest('p, li, td, span.hint, small') && (e.parentElement.textContent || '').trim().length > (e.textContent || '').trim().length + 8;
     const small = [];
-    for (const e of document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], summary')) {
+    // the target of a toggle chip is its label: Bootstrap clips the input (.btn-check)
+    for (const e of document.querySelectorAll('button, a[href], input:not([type=hidden], .btn-check), .btn-check + label, select, textarea, [role=button], summary')) {
       if (!vis(e) || inline(e)) continue;
       const b = e.getBoundingClientRect();
       if (b.width < 24 || b.height < 24) small.push(`${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''} "${(e.getAttribute('aria-label') || e.textContent || e.value || '').trim().slice(0, 30)}" ${Math.round(b.width)}×${Math.round(b.height)}`);
