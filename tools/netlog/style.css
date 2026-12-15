@@ -1,7 +1,7 @@
 /* Netlog. Colour tokens, color-scheme, [hidden] and .sr-only come from the
-   shared tools.css; buttons, fields, completion, chips and banners from the
-   shared forms.css. Layout: roster sidebar left, workspaces right (stacked
-   on narrow screens). */
+   shared tools.css; buttons, fields, completion and banners from the
+   shared forms.css, chips from the shared bootstrap-theme.css. Layout:
+   roster sidebar left, workspaces right (stacked on narrow screens). */
 
 body{
   margin:0;

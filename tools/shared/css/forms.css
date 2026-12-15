@@ -1,6 +1,6 @@
 /* Form and status components shared by the offline tools that have log
    forms (confirm, netlog, notfunk): buttons, fields, completion dropdowns and info
-   lines, radio chips, banners, chips. Loaded after tools.css and before the
+   lines, radio chips, banners. Loaded after tools.css and before the
    tool's own style.css, which may refine any of it. Colours only from the
    tokens in tools.css.
 
@@ -14,16 +14,6 @@
 
 /* needed by: netlog, wavelog-import (the base of the forms) */
 .spacer{ flex:1; }
-
-/* needed by: netlog (chips outside the header; header chips and the
-   migrated tools' chips are .badge.chip, bootstrap-theme.css) */
-.chip{
-  font-size:12.5px; padding:.15em .6em; border-radius:999px;
-  border:1px solid var(--line); color:var(--text-dim); white-space:nowrap;
-}
-.chip.ok{ color:var(--ok); border-color:currentColor; }
-.chip.warn{ color:var(--warn); border-color:currentColor; }
-.chip.err{ color:var(--err); border-color:currentColor; }
 
 /* needed by: confirm, netlog, notfunk, wavelog-import */
 .toolbar{ display:flex; align-items:center; gap:.5em; flex-wrap:wrap; margin-bottom:1em; }
@@ -134,11 +124,6 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
      header's buttons (Standort, help, update) keep 44 px */
   button.link, #site-header .btn-group > .btn, #site-header a.btn{ min-height:0; }
 }
-
-/* needed by: netlog */
-/* A status chip never pushes a narrow page sideways (WCAG 1.4.10): its
-   text wraps instead. */
-@media (max-width: 480px){ .chip{ white-space:normal; max-width:100%; } }
 
 /* needed by: confirm, notfunk (custom: js/locationui.js) */
 /* ---------- location lookup (../js/locationui.js): the search panel

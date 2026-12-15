@@ -2005,7 +2005,7 @@ function buildLogRow(e, { tpl, columns, n, cols }) {
         el('td', { colspan: String(cols - 1) },
           el('div', { class: 'marker-row d-flex flex-wrap align-items-baseline column-gap-3 row-gap-1' },
             el('span', { class: 'font-monospace text-nowrap', title: fullTime(e.ts) }, timeBits),
-            el('span', { class: 'badge chip text-uppercase fw-bold text-primary-emphasis border-primary' }, e.category || 'Kommentar'),
+            el('span', { class: 'badge rounded-pill chip text-wrap text-uppercase fw-bold text-primary-emphasis border-primary' }, e.category || 'Kommentar'),
             el('span', { class: 'marker-text fw-medium' }, e.text || ''),
             // the operator only when not the log's (as for check-ins)
             el('span', { class: 'font-monospace text-nowrap text-body-secondary small', title: 'Operator zu diesem Zeitpunkt (abweichend vom Betrieb)' },

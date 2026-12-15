@@ -781,6 +781,10 @@ test('Übung: header mark and reminder; printouts and CSV marked; the text verba
   await expect(page.locator('#op-sum')).toContainText('Übung');
   // the text is stored as typed: nothing added
   await addMessage(page, 'Lichtinsel 3', 'Wasser', 'Kein Wasser im Haus.');
+  // the sizes of style.css apply, not the smaller one of the header's chips
+  await expect(mark).toHaveCSS('font-size', '13.5px');
+  await expect(page.locator('#book-summary .chip').first()).toHaveCSS('font-size', '14.5px');
+  await expect(page.locator('#book-body .badge.pill').first()).toHaveCSS('font-size', '13.5px');
   await page.locator('#book-body a', { hasText: 'U1-001' }).click();
   await expect(page.locator('#msg-detail')).toContainText('Kein Wasser im Haus.');
   await expect(page.locator('#msg-detail')).not.toContainText('ACHTUNG');
