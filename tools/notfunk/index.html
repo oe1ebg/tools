@@ -125,14 +125,14 @@
         <label class="field col-12 col-md-8 col-lg-6"><span>Einsatz / Übung</span>
           <input id="n-name" class="form-control" required enterkeyhint="next" placeholder="z. B. Übung Blackout Wien"></label>
         <label class="field"><span>Stationskürzel</span>
-          <input id="n-prefix" required maxlength="6" class="form-control mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="W1" aria-describedby="n-prefix-help"></label>
+          <input id="n-prefix" required maxlength="6" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="W1" aria-describedby="n-prefix-help"></label>
       </div>
       <label class="check mt-2"><input type="checkbox" id="n-exercise" aria-describedby="n-exercise-help"> Übung</label>
       <fieldset class="border-top mt-3 pt-2">
         <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Eigene Station</legend>
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
           <div class="field"><label for="n-call">Stationsrufzeichen</label>
-            <div class="ac-wrap"><input id="n-call" class="form-control mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="OE1XKS" aria-describedby="n-call-info" title="Rufzeichen der eigenen Funkstation, z. B. die Klubstation; kann vom Rufzeichen des Operators abweichen"><div id="n-call-pop" class="ac-pop"></div></div>
+            <div class="ac-wrap"><input id="n-call" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="OE1XKS" aria-describedby="n-call-info" title="Rufzeichen der eigenen Funkstation, z. B. die Klubstation; kann vom Rufzeichen des Operators abweichen"><div id="n-call-pop" class="ac-pop"></div></div>
             <div class="ac-hints"><div id="n-call-info" class="ac-info" aria-live="polite"></div></div></div>
           <div class="field ac-field col-12 col-md-8 col-lg-6"><label for="n-station">Standort der Station (Adresse)</label>
             <div class="ac-wrap"><input id="n-station" class="form-control" enterkeyhint="next" spellcheck="false" placeholder="z. B. Lichtinsel 12, Brünner Straße 68" aria-describedby="n-station-info n-station-help" title="Wo das eigene Funkgerät steht (steht oben im Ausdruck): Adresse oder Ort aus einer Ortsliste"><div id="n-station-pop" class="ac-pop"></div></div>
@@ -140,9 +140,9 @@
           <label class="field"><span>Für Stelle</span>
             <input id="n-home" class="form-control" enterkeyhint="next" placeholder="Stab" aria-describedby="n-home-help" title="Für wen die Station arbeitet, z. B. Stab: Vorgabe für An (Eingang) bzw. Von (Ausgang)"></label>
           <label class="field"><span>Frequenz MHz</span>
-            <input id="n-freq" class="form-control mono" inputmode="decimal" enterkeyhint="next" placeholder="145.500"></label>
+            <input id="n-freq" class="form-control font-monospace" inputmode="decimal" enterkeyhint="next" placeholder="145.500"></label>
           <div class="field ac-field"><label for="n-via">Relais</label>
-            <div class="ac-wrap"><input id="n-via" class="form-control mono call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="n-via-info"><div id="n-via-pop" class="ac-pop"></div></div>
+            <div class="ac-wrap"><input id="n-via" class="form-control font-monospace call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="n-via-info"><div id="n-via-pop" class="ac-pop"></div></div>
             <div class="ac-hints"><div id="n-via-info" class="ac-info" aria-live="polite"></div></div></div>
         </div>
       </fieldset>
@@ -150,7 +150,7 @@
         <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Am Gerät</legend>
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
           <div class="field ac-field"><label for="n-operator">Operator</label>
-            <div class="ac-wrap"><input id="n-operator" class="form-control mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="n-operator-info" title="Wer hier am Gerät aufnimmt; beim Schichtwechsel ändern"><div id="n-operator-pop" class="ac-pop"></div></div>
+            <div class="ac-wrap"><input id="n-operator" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="n-operator-info" title="Wer hier am Gerät aufnimmt; beim Schichtwechsel ändern"><div id="n-operator-pop" class="ac-pop"></div></div>
             <div class="ac-hints"><div id="n-operator-info" class="ac-info" aria-live="polite"></div></div></div>
         </div>
       </fieldset>
@@ -196,9 +196,9 @@
     <form id="print-range" class="collapse" autocomplete="off"><div class="card card-body mb-3">
       <div class="d-flex flex-wrap column-gap-3 row-gap-2">
         <div class="field" role="group" aria-labelledby="pr-from-label"><span id="pr-from-label">Von</span>
-          <div class="dt-pair"><input id="pr-from-date" class="form-control mono dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" aria-label="Von: Datum" aria-describedby="pr-help"><input id="pr-from-time" class="form-control mono dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" aria-label="Von: Uhrzeit" aria-describedby="pr-help"></div></div>
+          <div class="dt-pair d-flex flex-wrap align-items-center column-gap-2 row-gap-1"><input id="pr-from-date" class="form-control font-monospace dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" aria-label="Von: Datum" aria-describedby="pr-help"><input id="pr-from-time" class="form-control font-monospace dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" aria-label="Von: Uhrzeit" aria-describedby="pr-help"></div></div>
         <div class="field" role="group" aria-labelledby="pr-to-label"><span id="pr-to-label">Bis</span>
-          <div class="dt-pair"><input id="pr-to-date" class="form-control mono dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" aria-label="Bis: Datum" aria-describedby="pr-help"><input id="pr-to-time" class="form-control mono dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" aria-label="Bis: Uhrzeit" aria-describedby="pr-help"></div></div>
+          <div class="dt-pair d-flex flex-wrap align-items-center column-gap-2 row-gap-1"><input id="pr-to-date" class="form-control font-monospace dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" aria-label="Bis: Datum" aria-describedby="pr-help"><input id="pr-to-time" class="form-control font-monospace dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" aria-label="Bis: Uhrzeit" aria-describedby="pr-help"></div></div>
       </div>
       <p class="hint mt-2 mb-0" id="pr-help">Zeitraum in Ortszeit: nur Datum = ganzer Tag, nur Uhrzeit = heute, leer = ganzer Einsatz. Das Meldebuch wird ein PDF (A4 quer) und öffnet sich in einem neuen Tab; Drucken und Kopien dort im Druckdialog des PDF-Betrachters. Leeres Formular (PDF): öffnet das Blatt ebenso, die Anzahl (Kopien) wählt man beim Drucken dort.</p>
       <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
@@ -217,14 +217,14 @@
           <label class="field col-12 col-md-8 col-lg-6"><span>Einsatz / Übung</span>
             <input id="e-name" class="form-control" enterkeyhint="next"></label>
           <label class="field"><span>Stationskürzel</span>
-            <input id="e-prefix" maxlength="6" class="form-control mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-prefix-help"></label>
+            <input id="e-prefix" maxlength="6" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-prefix-help"></label>
         </div>
         <label class="check mt-2"><input type="checkbox" id="e-exercise" aria-describedby="e-exercise-help"> Übung</label>
         <fieldset class="border-top mt-3 pt-2">
           <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Eigene Station</legend>
           <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
             <div class="field"><label for="e-call">Stationsrufzeichen</label>
-              <div class="ac-wrap"><input id="e-call" class="form-control mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-call-info" title="Rufzeichen der eigenen Funkstation, z. B. die Klubstation; kann vom Rufzeichen des Operators abweichen"><div id="e-call-pop" class="ac-pop"></div></div>
+              <div class="ac-wrap"><input id="e-call" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-call-info" title="Rufzeichen der eigenen Funkstation, z. B. die Klubstation; kann vom Rufzeichen des Operators abweichen"><div id="e-call-pop" class="ac-pop"></div></div>
               <div class="ac-hints"><div id="e-call-info" class="ac-info" aria-live="polite"></div></div></div>
             <div class="field ac-field col-12 col-md-8 col-lg-6"><label for="e-station">Standort der Station (Adresse)</label>
               <div class="ac-wrap"><input id="e-station" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="e-station-info" title="Wo das eigene Funkgerät steht (steht oben im Ausdruck): Adresse oder Ort aus einer Ortsliste"><div id="e-station-pop" class="ac-pop"></div></div>
@@ -232,9 +232,9 @@
             <label class="field"><span>Für Stelle</span>
               <input id="e-home" class="form-control" enterkeyhint="next" title="Für wen die Station arbeitet, z. B. Stab: Vorgabe für An (Eingang) bzw. Von (Ausgang)"></label>
             <label class="field"><span>Frequenz MHz</span>
-              <input id="e-freq" class="form-control mono" inputmode="decimal" enterkeyhint="next"></label>
+              <input id="e-freq" class="form-control font-monospace" inputmode="decimal" enterkeyhint="next"></label>
             <div class="field ac-field"><label for="e-via">Relais</label>
-              <div class="ac-wrap"><input id="e-via" class="form-control mono call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-via-info"><div id="e-via-pop" class="ac-pop"></div></div>
+              <div class="ac-wrap"><input id="e-via" class="form-control font-monospace call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-via-info"><div id="e-via-pop" class="ac-pop"></div></div>
               <div class="ac-hints"><div id="e-via-info" class="ac-info" aria-live="polite"></div></div></div>
           </div>
         </fieldset>
@@ -242,7 +242,7 @@
           <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Am Gerät</legend>
           <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
             <div class="field ac-field"><label for="e-operator">Operator</label>
-              <div class="ac-wrap"><input id="e-operator" class="form-control mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="e-operator-info" title="Wer hier am Gerät aufnimmt; beim Schichtwechsel ändern"><div id="e-operator-pop" class="ac-pop"></div></div>
+              <div class="ac-wrap"><input id="e-operator" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="e-operator-info" title="Wer hier am Gerät aufnimmt; beim Schichtwechsel ändern"><div id="e-operator-pop" class="ac-pop"></div></div>
               <div class="ac-hints"><div id="e-operator-info" class="ac-info" aria-live="polite"></div></div></div>
           </div>
         </fieldset>
@@ -259,133 +259,128 @@
 
     <div id="lock-banner" class="alert alert-warning" role="status" hidden></div>
 
-    <form id="msg-form" autocomplete="off" novalidate>
-      <div class="form-head">
-        <span id="form-title" class="form-title">Neue Meldung</span>
-        <span id="form-number" class="mono accent" title="Die Nummer wird erst beim Speichern vergeben"></span>
-        <button type="button" id="btn-form-op" class="link sub" title="Station und Operator (Schichtwechsel): im Feld „Einsatz“"><span id="form-station"></span>Aufnahme <b id="form-op" class="mono"></b></button>
-        <span id="form-reply" class="chip" hidden></span>
-        <span class="spacer"></span>
-        <span id="draft-status" class="draft-status" role="status"></span>
+    <form id="msg-form" class="d-flex flex-column gap-2 mb-3 px-3 py-2" autocomplete="off" novalidate>
+      <div class="d-flex flex-wrap align-items-baseline column-gap-3 row-gap-1">
+        <span id="form-title" class="fs-6 fw-semibold">Neue Meldung</span>
+        <span id="form-number" class="font-monospace fs-6 fw-semibold text-primary-emphasis" title="Die Nummer wird erst beim Speichern vergeben"></span>
+        <button type="button" id="btn-form-op" class="link small text-body-secondary py-1" title="Station und Operator (Schichtwechsel): im Feld „Einsatz“"><span id="form-station"></span>Aufnahme <b id="form-op" class="font-monospace text-body-emphasis"></b></button>
+        <span id="form-reply" class="badge rounded-pill chip text-wrap" hidden></span>
+        <span id="draft-status" class="draft-status ms-auto" role="status"></span>
       </div>
 
-      <div class="row-flow">
+      <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2">
         <div class="field"><span id="m-dir-label">Richtung</span>
           <div id="m-dir" class="radio-group" role="radiogroup" aria-labelledby="m-dir-label"></div></div>
-        <div class="field time-field" role="group" aria-labelledby="m-time-label"><span id="m-time-label" class="req">Empfangen am</span>
-          <div class="dt-pair">
+        <div class="field" role="group" aria-labelledby="m-time-label"><span id="m-time-label" class="req">Empfangen am</span>
+          <div class="dt-pair d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
             <span id="m-date-name" class="sr-only">Datum</span><span id="m-time-name" class="sr-only">Uhrzeit</span>
-            <input id="m-date" class="mono dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" enterkeyhint="next" aria-labelledby="m-time-label m-date-name" aria-describedby="m-time-err m-time-warn" title="Datum als JJJJ-MM-TT (Ortszeit). Zeigt jetzt, bis die Meldung begonnen wird; leer = heute">
-            <input id="m-time" class="mono dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" enterkeyhint="next" aria-labelledby="m-time-label m-time-name" aria-describedby="m-time-err m-time-warn" title="Uhrzeit als HH:MM, 24 Stunden (Ortszeit). Zeigt jetzt, bis die Meldung begonnen wird; Datum und Uhrzeit leer = Zeitpunkt des Speicherns">
+            <input id="m-date" class="form-control font-monospace dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" enterkeyhint="next" aria-labelledby="m-time-label m-date-name" aria-describedby="m-time-err m-time-warn" title="Datum als JJJJ-MM-TT (Ortszeit). Zeigt jetzt, bis die Meldung begonnen wird; leer = heute">
+            <input id="m-time" class="form-control font-monospace dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" enterkeyhint="next" aria-labelledby="m-time-label m-time-name" aria-describedby="m-time-err m-time-warn" title="Uhrzeit als HH:MM, 24 Stunden (Ortszeit). Zeigt jetzt, bis die Meldung begonnen wird; Datum und Uhrzeit leer = Zeitpunkt des Speicherns">
           </div>
           <span id="m-time-err" class="ferr" data-field="time"></span><span id="m-time-warn" class="fwarn" data-warn="time" aria-live="polite"></span></div>
         <div class="field channel-field"><span id="m-channel-label">Übermittlung</span>
           <div id="m-channel" class="radio-group" role="radiogroup" aria-labelledby="m-channel-label"></div></div>
       </div>
 
-      <div class="row-flow radio-row radio-only" role="group" aria-label="Funkverbindung">
+      <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2 radio-row radio-only border-start border-2 ps-2" role="group" aria-label="Funkverbindung">
         <div class="field ac-field call-field"><label for="m-peer" id="m-peer-label">Funkstelle</label>
-          <div class="ac-wrap"><input id="m-peer" class="mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="m-peer-warn m-peer-info" title="Übermittelnde Funkstation (Eingang) bzw. empfangende Funkstation (Ausgang)"><div id="m-peer-pop" class="ac-pop"></div></div>
+          <div class="ac-wrap"><input id="m-peer" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="m-peer-warn m-peer-info" title="Übermittelnde Funkstation (Eingang) bzw. empfangende Funkstation (Ausgang)"><div id="m-peer-pop" class="ac-pop"></div></div>
           <div class="ac-hints"><div id="m-peer-warn" class="fwarn" data-warn="peer" aria-live="polite"></div><div id="m-peer-info" class="ac-info" aria-live="polite"></div></div></div>
         <label class="field freq-field"><span>Frequenz MHz</span>
-          <input id="m-freq" class="mono" inputmode="decimal" enterkeyhint="next" title="Komma oder Punkt, z. B. 145,500"></label>
+          <input id="m-freq" class="form-control font-monospace" inputmode="decimal" enterkeyhint="next" title="Komma oder Punkt, z. B. 145,500"></label>
         <div class="field ac-field call-field"><label for="m-via">Relais</label>
-          <div class="ac-wrap"><input id="m-via" class="mono call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="m-via-info"><div id="m-via-pop" class="ac-pop"></div></div>
+          <div class="ac-wrap"><input id="m-via" class="form-control font-monospace call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="m-via-info"><div id="m-via-pop" class="ac-pop"></div></div>
           <div class="ac-hints"><div id="m-via-info" class="ac-info" aria-live="polite"></div></div></div>
       </div>
 
-      <div class="grid-form msg-grid">
-        <div class="field span-2"><label for="m-from" class="req">Von (Absender)</label>
-          <input id="m-from" enterkeyhint="next" spellcheck="false" aria-describedby="m-from-err" title="Wer die Meldung aufgibt, z. B. FF Floridsdorf, Einsatzleiter">
+      <div class="row g-2">
+        <div class="field col-md-6"><label for="m-from" class="req">Von (Absender)</label>
+          <input id="m-from" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="m-from-err" title="Wer die Meldung aufgibt, z. B. FF Floridsdorf, Einsatzleiter">
           <div id="m-from-err" class="ferr" data-field="from"></div></div>
-        <div class="field span-2"><label for="m-to" class="req">An (Adressat)</label>
-          <input id="m-to" enterkeyhint="next" spellcheck="false" aria-describedby="m-to-err" title="Für wen die Meldung bestimmt ist, z. B. Stab">
+        <div class="field col-md-6"><label for="m-to" class="req">An (Adressat)</label>
+          <input id="m-to" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="m-to-err" title="Für wen die Meldung bestimmt ist, z. B. Stab">
           <div id="m-to-err" class="ferr" data-field="to"></div></div>
       </div>
 
-      <div class="row-flow">
-        <label class="field"><span>Meldungsart</span><select id="m-type"></select></label>
+      <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2">
+        <label class="field"><span>Meldungsart</span><select id="m-type" class="form-select"></select></label>
         <div class="field"><span id="m-prio-label">Dringlichkeit</span>
           <div id="m-prio" class="radio-group prio" role="radiogroup" aria-labelledby="m-prio-label"></div></div>
-        <label class="field span-2 lage-only stich-field" hidden><span>Stichzeit</span>
-          <input id="m-stichzeit" class="mono dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" enterkeyhint="next" aria-describedby="m-stichzeit-err" title="Uhrzeit, auf die sich die Lagemeldung bezieht (die letzte vor der Meldung, auch vom Vortag)">
+        <label class="field lage-only stich-field" hidden><span>Stichzeit</span>
+          <input id="m-stichzeit" class="form-control font-monospace dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" enterkeyhint="next" aria-describedby="m-stichzeit-err" title="Uhrzeit, auf die sich die Lagemeldung bezieht (die letzte vor der Meldung, auch vom Vortag)">
           <span id="m-stichzeit-err" class="ferr" data-field="stichzeit"></span></label>
       </div>
 
-      <div class="grid-form msg-grid">
-        <label class="field span-3"><span class="req">Betreff</span><input id="m-subject" enterkeyhint="next" aria-describedby="m-subject-err">
+      <div class="row g-2">
+        <label class="field col-md-7"><span class="req">Betreff</span><input id="m-subject" class="form-control" enterkeyhint="next" aria-describedby="m-subject-err">
           <span id="m-subject-err" class="ferr" data-field="subject"></span></label>
-        <div class="field ac-field span-2"><label for="m-loc">Ort</label>
-          <div class="ac-wrap"><input id="m-loc" enterkeyhint="next" spellcheck="false" aria-describedby="m-loc-info" title="Wo das gemeldete Ereignis ist: Adresse, Ort, Locator oder UTMREF"><div id="m-loc-pop" class="ac-pop"></div></div>
+        <div class="field ac-field col-md-5"><label for="m-loc">Ort</label>
+          <div class="ac-wrap"><input id="m-loc" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="m-loc-info" title="Wo das gemeldete Ereignis ist: Adresse, Ort, Locator oder UTMREF"><div id="m-loc-pop" class="ac-pop"></div></div>
           <div class="ac-hints loc-hints"><div id="m-loc-info" class="ac-info" aria-live="polite"></div></div></div>
-        <label class="field wide"><span class="req">Inhalt – wörtlich</span>
-          <textarea id="m-text" rows="4" enterkeyhint="enter" aria-describedby="m-text-5w m-text-err" title="Wortlaut, wie übermittelt. Enter = neue Zeile"></textarea>
+        <label class="field col-12"><span class="req">Inhalt – wörtlich</span>
+          <textarea id="m-text" class="form-control" rows="4" enterkeyhint="enter" aria-describedby="m-text-5w m-text-err" title="Wortlaut, wie übermittelt. Enter = neue Zeile"></textarea>
           <span id="m-text-5w" class="five-w" aria-hidden="true">Vollständig? Wer · Wann · Was · Wo · Wie</span>
           <span id="m-text-err" class="ferr" data-field="text"></span></label>
       </div>
-      <p id="m-exercise" class="exercise-hint" hidden><b>ÜBUNG:</b> Vor und nach dem Spruch: „ACHTUNG ÜBUNG“</p>
-      <label class="check readback-check"><input type="checkbox" id="m-readback"> <span id="m-readback-label">Rücklesen erfolgt und vom Absender als richtig bestätigt</span></label>
+      <p id="m-exercise" class="mb-0 px-2 py-1 border-start border-4 border-warning-subtle bg-warning-subtle" hidden><b class="text-warning-emphasis">ÜBUNG:</b> Vor und nach dem Spruch: „ACHTUNG ÜBUNG“</p>
+      <label class="check align-self-start"><input type="checkbox" id="m-readback"> <span id="m-readback-label">Rücklesen erfolgt und vom Absender als richtig bestätigt</span></label>
 
       <details id="m-more" class="more">
-        <summary>Weitere Felder: Bezug, Verteiler, Ursprung, Anmerkungen</summary>
-        <div class="row-flow">
-          <div class="field ref-field"><span id="m-ref-label">Bezug</span>
-            <div class="ref-line">
-              <select id="m-ref-kind" aria-label="Art des Bezugs"></select>
-              <div class="ac-wrap"><input id="m-ref" class="mono" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="W1-003" enterkeyhint="next" aria-labelledby="m-ref-label" aria-describedby="m-ref-info" title="Nummer der Meldung, auf die sich diese bezieht; ↓ oder Tippen zeigt die Meldungen dieses Einsatzes (Nummer, Betreff, Inhalt, Funkstelle)"><div id="m-ref-pop" class="ac-pop"></div></div>
+        <summary class="small text-body-secondary mb-1">Weitere Felder: Bezug, Verteiler, Ursprung, Anmerkungen</summary>
+        <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2">
+          <div class="field mw-100"><span id="m-ref-label">Bezug</span>
+            <div class="ref-line d-flex gap-2">
+              <select id="m-ref-kind" class="form-select w-auto" aria-label="Art des Bezugs"></select>
+              <div class="ac-wrap"><input id="m-ref" class="form-control font-monospace" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="W1-003" enterkeyhint="next" aria-labelledby="m-ref-label" aria-describedby="m-ref-info" title="Nummer der Meldung, auf die sich diese bezieht; ↓ oder Tippen zeigt die Meldungen dieses Einsatzes (Nummer, Betreff, Inhalt, Funkstelle)"><div id="m-ref-pop" class="ac-pop"></div></div>
             </div>
             <div class="ac-hints"><div id="m-ref-info" class="ac-info" aria-live="polite"></div></div></div>
-          <label class="field dist-field"><span>Verteiler</span><input id="m-distribution" placeholder="z. B. S3, S4" enterkeyhint="next"></label>
+          <label class="field dist-field"><span>Verteiler</span><input id="m-distribution" class="form-control" placeholder="z. B. S3, S4" enterkeyhint="next"></label>
         </div>
-        <div class="row-flow" role="group" aria-label="Ursprung (bei weitergegebenen Meldungen)">
+        <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2" role="group" aria-label="Ursprung (bei weitergegebenen Meldungen)">
           <div class="field ac-field call-field"><label for="m-orig-station">Ursprungsstation</label>
-            <div class="ac-wrap"><input id="m-orig-station" class="mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="m-orig-station-info" title="Station, bei der die Meldung ursprünglich aufgegeben wurde"><div id="m-orig-station-pop" class="ac-pop"></div></div>
+            <div class="ac-wrap"><input id="m-orig-station" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="m-orig-station-info" title="Station, bei der die Meldung ursprünglich aufgegeben wurde"><div id="m-orig-station-pop" class="ac-pop"></div></div>
             <div class="ac-hints"><div id="m-orig-station-info" class="ac-info" aria-live="polite"></div></div></div>
           <div class="field ac-field place-field"><label for="m-orig-place">Ursprungsort</label>
-            <div class="ac-wrap"><input id="m-orig-place" enterkeyhint="next" spellcheck="false" aria-describedby="m-orig-place-info" title="Ort, an dem die Meldung ursprünglich aufgegeben wurde"><div id="m-orig-place-pop" class="ac-pop"></div></div>
+            <div class="ac-wrap"><input id="m-orig-place" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="m-orig-place-info" title="Ort, an dem die Meldung ursprünglich aufgegeben wurde"><div id="m-orig-place-pop" class="ac-pop"></div></div>
             <div class="ac-hints loc-hints"><div id="m-orig-place-info" class="ac-info" aria-live="polite"></div></div></div>
-          <label class="field time-field"><span>Aufgabezeit</span><input id="m-orig-filed" class="mono dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" enterkeyhint="next" aria-describedby="m-orig-filed-err" title="Uhrzeit, zu der die Meldung bei der Ursprungsstation aufgegeben wurde (die letzte vor der Meldung, auch vom Vortag)">
+          <label class="field"><span>Aufgabezeit</span><input id="m-orig-filed" class="form-control font-monospace dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" enterkeyhint="next" aria-describedby="m-orig-filed-err" title="Uhrzeit, zu der die Meldung bei der Ursprungsstation aufgegeben wurde (die letzte vor der Meldung, auch vom Vortag)">
             <span id="m-orig-filed-err" class="ferr" data-field="origFiled"></span></label>
         </div>
-        <label class="field"><span>Anmerkungen / weitere Veranlassung</span><input id="m-remarks" enterkeyhint="done"></label>
+        <label class="field"><span>Anmerkungen / weitere Veranlassung</span><input id="m-remarks" class="form-control" enterkeyhint="done"></label>
       </details>
 
-      <div class="form-actions over-suggestions">
-        <span class="hint kbd-hint"><kbd>⇧</kbd>+<kbd>Enter</kbd> oder <kbd>Strg</kbd>+<kbd>Enter</kbd> speichert</span>
-        <span class="spacer"></span>
-        <button type="button" id="btn-discard" aria-keyshortcuts="Escape">Verwerfen</button>
-        <button type="submit" id="btn-save" class="primary" aria-keyshortcuts="Shift+Enter Control+Enter">Speichern</button>
+      <div class="form-actions over-suggestions d-flex flex-wrap align-items-center gap-2">
+        <span class="hint kbd-hint flex-grow-1"><kbd>⇧</kbd>+<kbd>Enter</kbd> oder <kbd>Strg</kbd>+<kbd>Enter</kbd> speichert</span>
+        <button type="button" id="btn-discard" class="btn btn-outline-secondary" aria-keyshortcuts="Escape">Verwerfen</button>
+        <button type="submit" id="btn-save" class="btn btn-primary ms-auto" aria-keyshortcuts="Shift+Enter Control+Enter">Speichern</button>
       </div>
-      <div id="warn-bar" class="bar warn" role="alert" hidden>
-        <span><b>Vor dem Speichern prüfen:</b> <span id="warn-list"></span></span>
-        <span class="spacer"></span>
-        <button type="button" id="btn-save-anyway" class="primary">Trotzdem speichern <span aria-hidden="true">⇧⏎</span></button>
-        <button type="button" id="btn-warn-back">Zurück zum Formular</button>
+      <div id="warn-bar" class="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-0" role="alert" hidden>
+        <span class="me-auto"><b>Vor dem Speichern prüfen:</b> <span id="warn-list"></span></span>
+        <button type="button" id="btn-save-anyway" class="btn btn-primary">Trotzdem speichern <span aria-hidden="true">⇧⏎</span></button>
+        <button type="button" id="btn-warn-back" class="btn btn-outline-secondary">Zurück zum Formular</button>
       </div>
-      <div id="discard-bar" class="bar err" role="alert" hidden>
-        <b>Eingabe verwerfen?</b>
-        <span class="spacer"></span>
-        <button type="button" id="btn-discard-yes">Verwerfen</button>
-        <button type="button" id="btn-discard-no" class="primary">Weiter erfassen (Esc)</button>
+      <div id="discard-bar" class="alert alert-danger d-flex flex-wrap align-items-center gap-2 mb-0" role="alert" hidden>
+        <b class="me-auto">Eingabe verwerfen?</b>
+        <button type="button" id="btn-discard-yes" class="btn btn-outline-secondary">Verwerfen</button>
+        <button type="button" id="btn-discard-no" class="btn btn-primary">Weiter erfassen (Esc)</button>
       </div>
       <div id="form-status" class="form-status" role="status"></div>
     </form>
 
-    <div id="book-summary" class="summary" aria-live="polite"></div>
+    <div id="book-summary" class="d-flex flex-wrap gap-2 mb-2" aria-live="polite"></div>
 
-    <div class="toolbar filter-bar">
-      <div class="tabs" role="group" aria-label="Filter">
-        <button type="button" data-filter="all" aria-pressed="true">alle</button>
-        <button type="button" data-filter="open" aria-pressed="false">offen</button>
-        <button type="button" data-filter="in" aria-pressed="false">↓ Eingang</button>
-        <button type="button" data-filter="out" aria-pressed="false">↑ Ausgang</button>
-        <button type="button" data-filter="urgent" aria-pressed="false">Notfall + Dringend</button>
+    <div class="filter-bar d-flex flex-wrap align-items-center gap-2 mb-2">
+      <div class="btn-group flex-wrap" role="group" aria-label="Filter">
+        <button type="button" class="btn" data-filter="all" aria-pressed="true">alle</button>
+        <button type="button" class="btn" data-filter="open" aria-pressed="false">offen</button>
+        <button type="button" class="btn" data-filter="in" aria-pressed="false">↓ Eingang</button>
+        <button type="button" class="btn" data-filter="out" aria-pressed="false">↑ Ausgang</button>
+        <button type="button" class="btn" data-filter="urgent" aria-pressed="false">Notfall + Dringend</button>
       </div>
-      <span class="spacer"></span>
-      <input id="book-search" type="search" placeholder="Suche: Nummer, Referenz, Betreff, Station …" aria-label="Meldungen durchsuchen">
+      <input id="book-search" class="form-control ms-md-auto" type="search" placeholder="Suche: Nummer, Referenz, Betreff, Station …" aria-label="Meldungen durchsuchen">
       <!-- the map opens right below, above the list; it shows the list's
            selection (filter, search). The form stays on top. -->
-      <button type="button" id="btn-map" aria-pressed="false" aria-controls="map-panel" title="Karte der Meldungen mit Ort (offline; zeigt die Auswahl des Meldebuchs)">Karte</button>
+      <button type="button" id="btn-map" class="btn btn-outline-secondary" aria-pressed="false" aria-controls="map-panel" title="Karte der Meldungen mit Ort (offline; zeigt die Auswahl des Meldebuchs)">Karte</button>
     </div>
 
     <section id="map-panel" class="no-print" hidden>
@@ -395,24 +390,24 @@
 
     <div id="book-status" class="log-status" role="status" aria-live="polite"></div>
     <div class="table-wrap sticky-head">
-      <table class="book row-marks">
+      <table class="book row-marks table">
         <caption class="sr-only">Meldungen</caption>
         <thead><tr><th scope="col" title="Nummer, Zeit (Ortszeit Wien), Referenz und Bezug">Nr. · Zeit</th><th scope="col" title="Die andere Stelle: ↓ von (Eingang), ↑ an (Ausgang); die eigene Stelle nur, wo sie abweicht">Gegenstelle</th><th scope="col" title="Meldungsart, Dringlichkeit (wenn nicht Routine), Betreff und Inhalt">Betreff · Inhalt</th><th scope="col" title="Stand der Meldung">Status</th><th scope="col" title="Zeit und Operator der letzten Statusänderung (Ortszeit Wien)"><span class="sr-only">Zeit und Operator des Status</span></th><th scope="col"><span class="sr-only">Aktion</span></th></tr></thead>
         <tbody id="book-body"></tbody>
       </table>
     </div>
 
-    <details class="misc" id="trash-panel">
-      <summary>Gelöschte Meldungen (Nummer bleibt vergeben)</summary>
-      <ul id="trash-list"></ul>
+    <details class="mt-3" id="trash-panel">
+      <summary class="text-body-secondary">Gelöschte Meldungen (Nummer bleibt vergeben)</summary>
+      <ul id="trash-list" class="ps-3 mt-1"></ul>
     </details>
   </section>
 
   <!-- ===== Einzelne Meldung ===== -->
   <section id="view-msg" class="no-print" hidden aria-labelledby="msg-title">
-    <div class="toolbar">
-      <button type="button" id="btn-msg-back">← Meldebuch</button>
-      <h2 id="msg-title" class="msg-number mono">Meldung</h2>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <button type="button" id="btn-msg-back" class="btn btn-outline-secondary">← Meldebuch</button>
+      <h2 id="msg-title" class="fs-4 mb-0 font-monospace">Meldung</h2>
     </div>
     <div id="msg-detail"></div>
   </section>
@@ -447,7 +442,7 @@
       </section>
       <section id="h-flow" aria-labelledby="h-flow-t">
         <h3 class="fs-6 mt-3" id="h-flow-t">Ablauf</h3>
-        <ol class="flow-list">
+        <ol class="ps-4">
           <li><b>Wortlaut aufnehmen:</b> Inhalt wörtlich, wie übermittelt.</li>
           <li><b>Rücklesen bestätigen:</b> beim Eingang rücklesen, der Absender bestätigt; beim Ausgang liest die Funkstelle zurück.</li>
           <li><b>Meldung sichern:</b> Speichern vergibt die Notfunk-Nummer.</li>

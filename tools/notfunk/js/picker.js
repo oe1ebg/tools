@@ -58,14 +58,14 @@ function attachPicker(input, kind, next) {
   const label = kind === 'date' ? 'Kalender' : 'Uhrzeit wählen';
   const pop = el('div', { class: 'dt-pop', id, role: 'dialog', 'aria-label': label, hidden: '' });
   const btn = el('button', {
-    type: 'button', class: 'dt-btn', tabindex: '-1', 'aria-label': label, title: label,
+    type: 'button', class: 'dt-btn btn btn-outline-secondary border-0 fs-6 lh-1 p-1', tabindex: '-1', 'aria-label': label, title: label,
     'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': id,
   }, el('span', { 'aria-hidden': 'true' }, kind === 'date' ? '📅' : '🕒'));
   // inside a <label> the button's name would join the field's: the field
   // keeps the label's text as its own name
   const outer = input.closest('label');
   if (outer && !input.hasAttribute('aria-label') && !input.hasAttribute('aria-labelledby')) input.setAttribute('aria-label', outer.textContent.trim());
-  const wrap = el('span', { class: 'dt-wrap' });
+  const wrap = el('span', { class: 'dt-wrap d-inline-flex align-items-center gap-1 position-relative' });
   input.replaceWith(wrap);
   wrap.append(input, btn, pop);
 
@@ -92,23 +92,23 @@ function attachPicker(input, kind, next) {
     // the one day that is a Tab stop: the focused, chosen or current day
     // of this month, else the 1st
     const target = [focus, chosen, today].find(d => d && d.startsWith(view)) || `${view}-01`;
-    const nav = (n, text, name) => el('button', { type: 'button', class: 'dt-nav', 'aria-label': name, onclick: () => {
+    const nav = (n, text, name) => el('button', { type: 'button', class: 'dt-nav btn btn-sm btn-outline-secondary px-3', 'aria-label': name, onclick: () => {
       view = shiftMonth(view, n); focus = ''; renderDate();
       // the button was drawn anew: keep the focus inside, or focusout closes
       pop.querySelector(`.dt-nav[aria-label="${name}"]`)?.focus();
     } }, text);
     fill(pop,
-      el('div', { class: 'dt-head' }, nav(-1, '‹', 'Voriger Monat'), el('b', { 'aria-live': 'polite' }, title), nav(1, '›', 'Nächster Monat')),
+      el('div', { class: 'd-flex align-items-center justify-content-between gap-2 mb-1' }, nav(-1, '‹', 'Voriger Monat'), el('b', { 'aria-live': 'polite' }, title), nav(1, '›', 'Nächster Monat')),
       el('div', { class: 'dt-grid dt-days', role: 'grid' },
-        ...WEEKDAYS.map(w => el('span', { class: 'dt-wd', 'aria-hidden': 'true' }, w)),
+        ...WEEKDAYS.map(w => el('span', { class: 'small text-center text-body-secondary', 'aria-hidden': 'true' }, w)),
         ...weeks.flat().map(d => (d
           ? el('button', {
             type: 'button', class: ['dt-day', d === today ? 'today' : '', d === chosen ? 'on' : ''].filter(Boolean).join(' '),
             'data-date': d, tabindex: d === target ? '0' : '-1',
             'aria-label': `${Number(d.slice(8))}. ${title}`, 'aria-pressed': String(d === chosen), onclick: () => pick(d),
           }, String(Number(d.slice(8))))
-          : el('span', { class: 'dt-empty' })))),
-      el('div', { class: 'dt-foot' }, el('button', { type: 'button', onclick: () => pick(dateText(nowIso())) }, 'Heute')));
+          : el('span')))),
+      el('div', { class: 'd-flex justify-content-end mt-2' }, el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', onclick: () => pick(dateText(nowIso())) }, 'Heute')));
   };
 
   const renderTime = () => {
@@ -122,11 +122,11 @@ function attachPicker(input, kind, next) {
     const hh = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
     const mm = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
     fill(pop,
-      el('div', { class: 'dt-cap' }, 'Stunde'),
+      el('div', { class: 'small text-body-secondary' }, 'Stunde'),
       el('div', { class: 'dt-grid dt-hours' }, ...hh.map(h => cell(h, h === hour, h === now.slice(0, 2), () => { view = h; renderTime(); pop.querySelector('.dt-mins button')?.focus(); }, `${h} Uhr`))),
-      el('div', { class: 'dt-cap' }, 'Minute'),
+      el('div', { class: 'small text-body-secondary mt-1' }, 'Minute'),
       el('div', { class: 'dt-grid dt-mins' }, ...mm.map(m => cell(`:${m}`, chosen.slice(0, 2) === hour && m === minute, false, () => pick(`${hour}:${m}`), `${hour}:${m}`))),
-      el('div', { class: 'dt-foot' }, el('button', { type: 'button', onclick: () => pick(now) }, 'Jetzt')));
+      el('div', { class: 'd-flex justify-content-end mt-2' }, el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', onclick: () => pick(now) }, 'Jetzt')));
   };
 
   // focusPop: from the button, focus goes into the dropdown; from a click
