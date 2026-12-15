@@ -51,7 +51,7 @@ browser loads.
 | `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS: Bootstrap's variables from the tokens (`--bs-primary` is the OE1EBG blue), reboot fixes, the shared look of `.btn`, `.btn-group`, `.badge.chip`, `.form-control`, `.table`, the `<dialog class="modal">` frame, and what the common header needs beyond Bootstrap | all tools |
 | `data/` | build-time data, git-ignored (see below) | confirm, notfunk |
 | `vendor/leaflet/` | Leaflet 1.9.4, unmodified (BSD-2) | confirm, sota-alerts |
-| `vendor/bootstrap/` | Bootstrap 5.3.9 (MIT), pinned and unmodified except for the removed `sourceMappingURL` comment: `dist/css/bootstrap.min.css` and `dist/js/bootstrap.bundle.min.js` (with Popper). The UI base of every tool ("Theme and CSS"). A tool adds the JS bundle to its VENDOR block when it first uses a JS component (dropdown, collapse, offcanvas, toast); the precache and the single-file bundle take it from there | CSS: all tools; JS: confirm, notfunk, netlog |
+| `vendor/bootstrap/` | Bootstrap 5.3.9 (MIT), pinned and unmodified except for the removed `sourceMappingURL` comment: `dist/css/bootstrap.min.css` and `dist/js/bootstrap.bundle.min.js` (with Popper). The UI base of every tool ("Theme and CSS"). A tool adds the JS bundle to its VENDOR block when it first uses a JS component (dropdown, collapse, offcanvas, toast); the precache and the single-file bundle take it from there | CSS: all tools; JS: confirm, notfunk, netlog, adif |
 
 ## Data (`data/`, generated)
 
@@ -509,7 +509,7 @@ service workers are missing on plain `http://` and `file://`.
   `../shared/css/bootstrap-theme.css`, then the tool's `style.css`
   (`tests/tools-html.test.mjs` checks the order); a tool that uses
   Bootstrap's JS components loads `../shared/vendor/bootstrap/bootstrap.bundle.min.js`
-  after `bootstrap.min.css` (confirm, notfunk, netlog). No
+  after `bootstrap.min.css` (confirm, notfunk, netlog, adif). No
   inline `<style>`, no `style=""`, no `on…=""` attributes. Colours only from
   the tokens: one light set, one `[data-theme="dark"]` override (theme.js
   always sets the attribute). The single-file bundles inline these files
@@ -583,7 +583,7 @@ service workers are missing on plain `http://` and `file://`.
   the other classes, and their buttons come from `alertButton()`. The
   shared storage notices (`js/storageui.js`) and the update-problem banner
   (`js/offline.js`) use them in every tool; Confirm's, Notfunk's
-  and Netlog's own banners too.
+  and Netlog's own banners and the ADIF editor's messages and verdict too.
 - **Content-Security-Policy:** `deploy/nginx.conf.example` and
   `htaccess.example` allow scripts and styles of the bundle only (images
   of the bundle and `data:`), inline
@@ -599,7 +599,8 @@ service workers are missing on plain `http://` and `file://`.
   link), with a name (`aria-label` when the text is a symbol); toggles carry
   `aria-pressed`, panel buttons `aria-expanded` + `aria-controls`
   (Bootstrap keeps them for a `data-bs-toggle="collapse"` or `"dropdown"`
-  button; for a panel not migrated yet, `trackExpanded()`); every field has a `<label>` or `aria-label`;
+  button; for a panel whose `hidden` the tool's own code sets, such as the
+  ADIF editor's issue list, `trackExpanded()`); every field has a `<label>` or `aria-label`;
   decorative glyphs are `aria-hidden`; status lines are `role="status"` /
   `aria-live` and only rewritten when their text changes.
 - **Words for actions** (#108 C2; `AGENTS.md`, "UX and accessibility"):

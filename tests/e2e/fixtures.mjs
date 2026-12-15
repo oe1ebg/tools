@@ -87,6 +87,17 @@ export const closeWhileOpening = (page, button, panel, close = 'Escape') =>
     return opening;
   }, [button, panel, close]);
 
+// Bootstrap is in the page: `button` (a .btn-primary) has the theme's accent.
+export const bootstrapApplied = async button => expect(await button.evaluate(b => {
+  const probe = document.body.appendChild(document.createElement('i'));
+  probe.style.color = 'var(--accent)';
+  const accent = getComputedStyle(probe).color;
+  probe.remove();
+  const cs = getComputedStyle(b);
+  // (the breakpoints are only in Bootstrap's own sheet)
+  return [cs.getPropertyValue('--bs-breakpoint-md').trim(), cs.backgroundColor === accent];
+})).toEqual(['768px', true]);
+
 // Text content of a download (UTF-8).
 export async function downloadText(download) {
   return readFile(await download.path(), 'utf8');

@@ -5,7 +5,7 @@
 // file:// and check that it starts without errors and loads nothing else.
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { test, expect } from './fixtures.mjs';
+import { test, expect, bootstrapApplied } from './fixtures.mjs';
 
 async function openSavedCopy(page, request, path, testInfo, { offline = false } = {}) {
   const res = await request.get(path);
@@ -19,17 +19,6 @@ async function openSavedCopy(page, request, path, testInfo, { offline = false } 
   await page.goto(url);
   return { url, requests };
 }
-
-// Bootstrap is in the file: `button` (a .btn-primary) has the theme's accent.
-const bootstrapApplied = async button => expect(await button.evaluate(b => {
-  const probe = document.body.appendChild(document.createElement('i'));
-  probe.style.color = 'var(--accent)';
-  const accent = getComputedStyle(probe).color;
-  probe.remove();
-  const cs = getComputedStyle(b);
-  // (the breakpoints are only in Bootstrap's own sheet)
-  return [cs.getPropertyValue('--bs-breakpoint-md').trim(), cs.backgroundColor === accent];
-})).toEqual(['768px', true]);
 
 test('confirm-offline.html runs from file://', async ({ page, request }, testInfo) => {
   const { url, requests } = await openSavedCopy(page, request, 'tools/confirm/confirm-offline.html', testInfo);
@@ -137,9 +126,12 @@ test('netlog-offline.html runs from file://: a session, a check-in from the call
 
 test('adif-editor.html runs from file://', { tag: '@adif' }, async ({ page, request }, testInfo) => {
   await page.addInitScript(() => { try { localStorage.setItem('oe1ebg-adif-lang', 'en'); } catch { /* blocked */ } }); // English texts below (the editor follows the browser: de-AT)
-  const { url, requests } = await openSavedCopy(page, request, 'tools/adif/adif-editor.html', testInfo);
+  const { url, requests } = await openSavedCopy(page, request, 'tools/adif/adif-editor.html', testInfo, { offline: true });
   await expect(page).toHaveTitle('ADIF Editor');
-  await expect(page.locator('#btn-open')).toBeVisible();
+  // Bootstrap is in the file: its look, and its collapse opens the panel
+  await bootstrapApplied(page.locator('#btn-open'));
+  await page.getByRole('button', { name: 'tools', exact: true }).click();
+  await page.locator('#tools-panel.show').waitFor();
   // new and clear (its <dialog>) work in the bundle too
   await page.locator('#btn-new').click();
   await expect(page.locator('#drop thead th[data-col]')).toHaveCount(8);
@@ -182,8 +174,7 @@ for (const [tool, bundle, saveAs] of [
 
 test('saved ADIF editor imports, edits and exports Unicode ADX without networking', { tag: '@adif' }, async ({ page, request }, testInfo) => {
   await page.addInitScript(() => { try { localStorage.setItem('oe1ebg-adif-lang', 'en'); } catch { /* blocked */ } }); // English texts below (the editor follows the browser: de-AT)
-  const { url, requests } = await openSavedCopy(page, request, 'tools/adif/adif-editor.html', testInfo);
-  await page.context().setOffline(true);
+  const { url, requests } = await openSavedCopy(page, request, 'tools/adif/adif-editor.html', testInfo, { offline: true });
   const source = '<ADX><HEADER><ADIF_VER>3.1.8</ADIF_VER></HEADER><RECORDS><RECORD><CALL>OE1AB</CALL><QSO_DATE>20261012</QSO_DATE><TIME_ON>1200</TIME_ON><BAND>20m</BAND><MODE>SSB</MODE><NAME_INTL>Éva 😀</NAME_INTL></RECORD></RECORDS></ADX>';
   await page.locator('#file-input').setInputFiles({ name: 'offline.adx', mimeType: 'application/xml', buffer: Buffer.from(source) });
   await expect(page.locator('#stats')).toContainText('1 QSOs');

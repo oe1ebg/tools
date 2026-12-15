@@ -1,9 +1,11 @@
 # ADIF Editor
 
-A dependency-free, client-side ADIF (ADI/ADX) viewer/editor. Drag-drop
-a log file in, edit cells/rows/fields in a table, export a fresh `.adi` or `.adx`. No
-network calls, no framework. The published page loads plain ES modules; a
-generated single-file version (`adif-editor.html`) runs without a server.
+A client-side ADIF (ADI/ADX) viewer/editor. Drag-drop a log file in, edit
+cells/rows/fields in a table, export a fresh `.adi` or `.adx`. No network
+calls, no CDN, nothing to install. The only third-party code is Bootstrap 5.3
+(MIT), vendored in this repository, for the user interface. The published page
+loads plain ES modules; a generated single-file version (`adif-editor.html`)
+runs without a server.
 
 ## Why this exists / process
 
@@ -203,7 +205,7 @@ the same as before. Combining files whose declarations differ:
   import-only for Mexico), so the scoped dropdowns mark nothing
   import-only; the validator doesn't report those either.
 - iOS Safari zooms into a focused table cell (select or text): the cells
-  keep the table's 13px so that every row has the same height, which the
+  keep the table's 14px so that every row has the same height, which the
   virtual table needs.
 
 ## Validation
@@ -791,7 +793,7 @@ Besides `.adi` and `.adx`, the toolbar offers:
   `SOTA_REF`/`COMMENT` — the CSV export exists as an alternative for people
   who prefer it, not because ADIF import doesn't work.
 
-A "tools" panel adds a bulk **comment template**: a `{FIELDNAME}` placeholder
+A "tools" panel (a Bootstrap collapse) adds a bulk **comment template**: a `{FIELDNAME}` placeholder
 string (e.g. `{RST_SENT} {RST_RCVD} thx`) applied to every record whose
 `COMMENT` is currently blank — it never overwrites a `COMMENT` you already
 typed by hand.
@@ -823,9 +825,13 @@ record holding the focus always stays in the view.
 
 ## Files
 
-- `index.html` — markup and CSS; served at the pretty URL `/tools/adif/` on
-  oe1ebg.at. Loads `js/app.js` as an ES module, so it needs to be served
-  over http (`just preview`, or any static server on `oe1ebg/tools/`).
+- `index.html` — markup, with Bootstrap's classes; `style.css` — only what
+  Bootstrap and the shared theme layer lack (the virtual table, the cell
+  editors, the fold-away layout). The table's font size is set on `#drop`,
+  where `measureFont()` (`js/app.js`) measures it for the column widths.
+  Served at the pretty URL `/tools/adif/` on oe1ebg.at. Loads `js/app.js`
+  as an ES module, so it needs to be served over http (`just preview`, or
+  any static server on `oe1ebg/tools/`).
 - `js/compliance.js` — the compliance panel (see *Compliance panel and
   build provenance*); its pure parts tested in
   `oe1ebg/tests/adif-compliance.test.mjs`.
@@ -889,7 +895,9 @@ bridging is needed.
 
 ## License
 
-No external code, no dependencies. Do whatever you want with it.
+The editor's own code: do whatever you want with it. The only external code
+is Bootstrap (MIT), vendored in `../shared/vendor/bootstrap/` with its
+licence and inlined into `adif-editor.html`.
 
 ## Log statistics
 
