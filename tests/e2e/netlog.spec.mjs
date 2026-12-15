@@ -1556,8 +1556,8 @@ test('free-form: no net control needed, nothing predicted; selecting only opens;
   await expect(page.locator('#station-call')).toHaveText('OE0QXB');
   await expect(page.locator('#btn-next')).toHaveText('🎙 OE0QXB speaks');
   // typing the draft put OE0QXA on air (one turn); selecting recorded nothing more
-  expect(await page.evaluate(() => globalThis.NETLOG_APP.sd.contributions.length)).toBe(1);
   await expect(page.locator('#roster li.on-air .call')).toHaveText('OE0QXA');
+  expect(await page.evaluate(() => globalThis.NETLOG_APP.sd.contributions.length)).toBe(1);
   await expect(page.locator('#roster li.up-next')).toHaveCount(0);
   // "." records the selected station, also twice in a row; never a "next"
   await page.locator('#roster button.person', { hasText: 'OE0QXB' }).focus();
@@ -2469,6 +2469,8 @@ for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark
     await onAirB(page);
     await page.keyboard.press('Escape');
     const axe = () => page.evaluate(async () => {
+      // (the colours of a tab just left fade for 0.15 s: measure the settled ones)
+      await Promise.all(document.getAnimations().map(x => x.finished.catch(() => {})));
       const r = await globalThis.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
       return r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
     });
