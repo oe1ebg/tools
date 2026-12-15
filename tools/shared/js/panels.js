@@ -14,7 +14,15 @@ export function onPanelOpen(panel, first, prepare = null) {
     prepare?.();
     queueMicrotask(() => first.focus());
   });
+  // A click on its button while the panel still closes: Bootstrap ignores
+  // it, and the operator would click into nothing. On window, in the capture
+  // phase: before Bootstrap's own listener (document, capture), so a click
+  // that only now starts to close the panel is not taken for a second one.
+  const button = document.querySelector(`[data-bs-toggle="collapse"][aria-controls="${panel.id}"]`);
+  window.addEventListener('click', ev => { if (button.contains(ev.target) && isClosing(panel, button)) openPanel(panel, button); }, true);
 }
+
+const isClosing = (panel, button) => panel.classList.contains('collapsing') && !panelIsOpen(button);
 
 // Open, or opening: Bootstrap sets aria-expanded when a move starts.
 export function panelIsOpen(button) {
@@ -27,8 +35,7 @@ export function panelIsOpen(button) {
 // fills it (panelIsOpen()).
 export function openPanel(panel, button) {
   const collapse = bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false });
-  const closing = panel.classList.contains('collapsing') && !panelIsOpen(button);
-  if (closing) panel.addEventListener('hidden.bs.collapse', () => collapse.show(), { once: true });
+  if (isClosing(panel, button)) panel.addEventListener('hidden.bs.collapse', () => collapse.show(), { once: true });
   else collapse.show();
 }
 

@@ -233,6 +233,11 @@ test('+ Neues Log: opens with the title focused, typing at once keeps every key,
   await expect(btn).toBeFocused();
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#new-event')).toBeHidden();
+  // a click on the button of the open form closes it
+  await btn.click();
+  await expect(page.locator('#new-event.show')).toBeVisible();
+  await btn.click();
+  await expect(page.locator('#new-event')).toBeHidden();
 });
 
 test('two immediate submits create one line with number 1', async ({ page }) => {
