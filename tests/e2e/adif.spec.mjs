@@ -926,3 +926,61 @@ test('core fields first in the table, file order on request; the export order st
   await expect(page.locator('#drop table')).toBeVisible();
   expect(await heads()).toEqual(file);
 });
+
+/* ---------- the move to Bootstrap (#238) ---------- */
+
+// The Tab stops with a log loaded, from "← All tools" to the first cells,
+// by id or by the hook the code uses (never a look class). Taken from the
+// page before its move to Bootstrap.
+const TAB_ORDER = ['home-link', 'a', 'a', 'a', 'lang=de', 'lang=en', 'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'btn-help',
+  'btn-open', 'btn-new', 'btn-clear', 'colOrder=core', 'colOrder=file', 'filename-input', 'btn-export', 'btn-export-adx', 'btn-export-csv',
+  'sota-mode', 'btn-export-sota', 'btn-toggle-tools',
+  'flt-text', 'flt-text-field', 'flt-status', 'flt-file', 'flt-from', 'for=flt-from', 'flt-to', 'for=flt-to', 'flt-add-cond', 'flt-clear',
+  'btn-issues', 'log-statistics', 'compliance',
+  ...['CALL', 'QSO_DATE', 'TIME_ON', 'BAND', 'FREQ', 'MODE', 'RST_SENT', 'RST_RCVD', 'MY_SOTA_REF'].flatMap(c => [`sort ${c}`, `remove ${c}`]),
+  'delete row 1', 'cell CALL'];
+const tabStop = () => {
+  const e = document.activeElement;
+  if (!e || e === document.body) return '';
+  if (e.id) return e.id;
+  for (const k of ['lang', 'themeChoice', 'colOrder', 'for']) if (e.dataset[k]) return `${k}=${e.dataset[k]}`;
+  const col = e.closest('[data-col]')?.dataset.col;
+  if (e.classList.contains('sortcol')) return `sort ${col}`;
+  if (e.classList.contains('rmcol')) return `remove ${col}`;
+  if (e.classList.contains('del')) return e.getAttribute('aria-label');
+  if (col) return `cell ${col}`;
+  return e.tagName === 'SUMMARY' ? e.parentElement.id : e.tagName.toLowerCase();
+};
+
+test('keyboard: the Tab order of the page with a log', { tag: '@adif' }, async ({ page, browserName }) => {
+  await loadSample(page);
+  // an issue, so "show issues" is there
+  await page.locator('#file-input').setInputFiles(INVALID_DATE);
+  await expect(page.locator('#btn-issues')).toBeVisible();
+  // no browser calendar: no calendar buttons (isodate.js)
+  const picker = await page.evaluate(() => 'showPicker' in HTMLInputElement.prototype);
+  const order = TAB_ORDER.filter(n => picker || !n.startsWith('for='));
+  await page.locator('#home-link').focus();
+  const out = [];
+  while (out.length < 90) {
+    out.push(await page.evaluate(tabStop));
+    if (out.at(-1) === 'cell CALL') break;
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari: Option+Tab reaches links and buttons
+  }
+  expect(out).toEqual(order);
+});
+
+// The column widths are computed from the measured font (app.js, measureFont):
+// it must be the font and the padding of the cells.
+test('a value of 30 characters is not cut by its column', { tag: '@adif' }, async ({ page }) => {
+  await page.goto('tools/adif/');
+  // seven such columns: wider than the window, so no column is stretched
+  const cols = ['COMMENT', 'NOTES', 'NAME', 'QTH', 'ADDRESS', 'RIG', 'MY_RIG'];
+  await page.locator('#file-input').setInputFiles(adiFile('wide.adi', [Object.fromEntries(cols.map(c => [c, 'W'.repeat(30)]))]));
+  await expect(cell(page, 0, 'COMMENT')).toBeVisible();
+  expect(await page.locator('#drop').evaluate(d => d.scrollWidth > d.clientWidth)).toBe(true);
+  for (const col of cols) {
+    const cut = await cell(page, 0, col).evaluate(td => td.scrollWidth - td.clientWidth);
+    expect(cut, col).toBeLessThanOrEqual(0);
+  }
+});
