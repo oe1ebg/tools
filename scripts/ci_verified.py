@@ -3,9 +3,9 @@
     python3 scripts/ci_verified.py name   --tree TREE --adif BOOL --site BOOL
     python3 scripts/ci_verified.py lookup --tree TREE --adif BOOL --site BOOL --repo owner/name
 
-A rebase merge gives every commit a new id, but a clean one keeps its
-content: the git *tree* of the merged commit is the tree the pull request's
-run tested. So is a restacked pull request whose content did not change.
+A merge commit on main has a new id, but its git *tree* is the tree the
+merge-queue run tested (when the pull request was up to date with main).
+So is a restacked pull request whose content did not change.
 A run that passed with all five browser projects leaves a marker artifact,
 `name` prints its name: ci-verified-<tree>-a<0|1>s<0|1>, the tree and the
 scope that run checked (a: ADIF checks, s: bundle, HTML check and browser

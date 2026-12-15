@@ -333,15 +333,16 @@ See the linked guide for the release checklist.
   projects leaves a marker artifact named after the git tree it checked and
   its scope (`scripts/ci_verified.py`). A later run of the same content
   skips the unit tests, bundle and browser tests and links the run that
-  verified it: for example the push of a clean rebase merge to `main`, or a
-  restacked PR whose content didn't change. The marker counts only when it
+  verified it: for example the push of a merge commit to `main` whose tree
+  is the tree the merge-queue run tested (the PR was up to date with
+  `main`), or a restacked PR whose content didn't change. The marker counts only when it
   comes from this repository's `ci.yml`, that run succeeded, and its scope
   covers the one now needed. Markers expire after 30 days, and any lookup
   failure runs everything. Scheduled and manual runs and tags always check
   everything; a manual run (`workflow_dispatch`) is how to force a full
   check of a commit.
 - **Merge queue:** the ruleset "protect main" merges PRs through GitHub's
-  merge queue (rebase). `ci.yml` runs on each queue entry (`merge_group`)
+  merge queue (merge commits). `ci.yml` runs on each queue entry (`merge_group`)
   with all five browser projects, on top of the current `main`; the push of
   the merged commit then skips through the marker. Press "Merge when ready"
   on a PR to queue it.
