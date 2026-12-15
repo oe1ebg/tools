@@ -7,7 +7,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { test, expect } from './fixtures.mjs';
 
-async function openSavedCopy(page, request, path, testInfo) {
+async function openSavedCopy(page, request, path, testInfo, { offline = false } = {}) {
   const res = await request.get(path);
   expect(res.status(), path).toBe(200);
   const file = testInfo.outputPath(path.split('/').pop());
@@ -15,6 +15,7 @@ async function openSavedCopy(page, request, path, testInfo) {
   const url = pathToFileURL(file).href;
   const requests = [];
   page.on('request', req => requests.push(req.url()));
+  if (offline) await page.context().setOffline(true); // before the file opens
   await page.goto(url);
   return { url, requests };
 }
@@ -40,7 +41,7 @@ test('confirm-offline.html runs from file://', async ({ page, request }, testInf
 });
 
 test('notfunk-offline.html runs from file://', async ({ page, request }, testInfo) => {
-  const { url, requests } = await openSavedCopy(page, request, 'tools/notfunk/notfunk-offline.html', testInfo);
+  const { url, requests } = await openSavedCopy(page, request, 'tools/notfunk/notfunk-offline.html', testInfo, { offline: true });
   await expect(page).toHaveTitle('Notfunk-Meldebuch');
   await expect(page.locator('#view-ops')).toBeVisible();
   await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_STARTED === true)).toBe(true);
@@ -67,6 +68,33 @@ test('notfunk-offline.html runs from file://', async ({ page, request }, testInf
   expect(pdf.type).toBe('application/pdf');
   expect(pdf.text.startsWith('%PDF-1.4')).toBe(true);
   expect(pdf.text).toContain('/Count 1');
+  // Bootstrap is in the file: its button paints the primary action in the
+  // theme's accent, its collapse opens the form
+  const newOp = page.getByRole('button', { name: '+ Neuer Einsatz' });
+  expect(await newOp.evaluate(b => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = 'var(--accent)';
+    const accent = getComputedStyle(probe).color;
+    probe.remove();
+    const cs = getComputedStyle(b);
+    // (the breakpoints are only in Bootstrap's own sheet)
+    return [cs.getPropertyValue('--bs-breakpoint-md').trim(), cs.backgroundColor === accent];
+  })).toEqual(['768px', true]);
+  // the main workflow: an operation and a saved message
+  await newOp.click();
+  await page.locator('#new-op.show').waitFor();
+  await page.locator('#n-name').fill('E2E Datei');
+  await page.locator('#n-prefix').fill('d1');
+  await page.locator('#n-operator').fill('oe1ebg');
+  await page.getByRole('button', { name: 'Einsatz anlegen' }).click();
+  await page.locator('#m-from').fill('Leitstelle');
+  await page.locator('#m-to').fill('Stab');
+  await page.locator('#m-peer').fill('OE1ABC');
+  await page.locator('#m-subject').fill('Ohne Netz');
+  await page.locator('#m-text').fill('Meldung aus der Datei');
+  await page.locator('#m-readback').check();
+  await page.locator('#m-text').press('Shift+Enter');
+  await expect(page.locator('#book-body')).toContainText('Ohne Netz');
   expect(requests.filter(u => u !== url && !u.startsWith('blob:') && !u.startsWith('data:'))).toEqual([]);
 });
 

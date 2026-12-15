@@ -18,6 +18,7 @@ const TOOLS = {
     path: 'tools/confirm/',
     ready: () => globalThis.CONFIRM_READY === true,
     input: '#f-call',
+    saved: ['#log-body', 'OE1ABC'],
     // start typing something that has to survive an update
     async typeInput(page) {
       await page.getByRole('button', { name: '+ Neues Log' }).click();
@@ -26,19 +27,30 @@ const TOOLS = {
       await expect(page.locator('#view-log')).toBeVisible();
       await page.locator('#f-call').fill('OE1ABC');
     },
+    async finishInput() {}, // the callsign is enough
   },
   notfunk: {
     path: 'tools/notfunk/',
     ready: () => globalThis.NOTFUNK_READY === true,
     input: '#m-text',
+    saved: ['#book-body', 'Ohne Netz'],
     async typeInput(page) {
       await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+      // (open: while the form opens, its buttons are clipped and still move)
+      await page.locator('#new-op.show').waitFor();
       await page.locator('#n-name').fill('E2E Update');
       await page.locator('#n-prefix').fill('u1');
       await page.locator('#n-operator').fill('oe1ebg');
       await page.getByRole('button', { name: 'Einsatz anlegen' }).click();
       await expect(page.locator('#view-book')).toBeVisible();
       await page.locator('#m-text').fill('Halb getippte Meldung');
+    },
+    async finishInput(page) {
+      await page.locator('#m-from').fill('Leitstelle');
+      await page.locator('#m-to').fill('Stab');
+      await page.locator('#m-peer').fill('OE1ABC');
+      await page.locator('#m-subject').fill('Ohne Netz');
+      await page.locator('#m-readback').check();
     },
   },
   netlog: {
@@ -509,6 +521,7 @@ test('confirm: the update waits for a draft write in flight and the draft surviv
 async function heldBackDraft(page) {
   await openReady(page, 'notfunk');
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await page.locator('#new-op.show').waitFor();
   await page.locator('#n-name').fill('E2E Held');
   await page.locator('#n-prefix').fill('h1');
   await page.locator('#n-operator').fill('oe1ebg');
@@ -597,6 +610,7 @@ async function draftConflict(context) {
   const a = await context.newPage();
   await openReady(a, 'notfunk');
   await a.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await a.locator('#new-op.show').waitFor();
   await a.locator('#n-name').fill('E2E Konflikt');
   await a.locator('#n-prefix').fill('k1');
   await a.locator('#n-operator').fill('oe1ebg');
@@ -772,22 +786,26 @@ for (const tool of Object.keys(TOOLS)) {
   });
 }
 
-// Confirm installed from the server works without it: after "offline
+// Installed from the server, the tools work without it: after "offline
 // bereit", offline, a reload starts from the cache and an entry is saved
 // (the fixture fails on requests to another host, console errors and CSP
 // violations).
-test('confirm: offline after "offline bereit", a reload and an entry saves', async ({ page, context, browserName }) => {
-  test.skip(browserName !== 'chromium', 'service workers: Chromium only');
-  await openReady(page, 'confirm');
-  await context.setOffline(true);
-  await page.reload();
-  await expect(page.locator('#st-offline')).toHaveText('offline bereit ✓', { timeout: 20_000 });
-  await expect.poll(() => page.evaluate(TOOLS.confirm.ready)).toBe(true);
-  await TOOLS.confirm.typeInput(page);
-  await page.locator('#f-call').press('Shift+Enter');
-  await expect(page.locator('#log-body')).toContainText('OE1ABC');
-  await context.setOffline(false);
-});
+for (const tool of ['confirm', 'notfunk']) {
+  test(`${tool}: offline after "offline bereit", a reload and an entry saves`, async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'service workers: Chromium only');
+    const t = TOOLS[tool];
+    await openReady(page, tool);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator('#st-offline')).toHaveText('offline bereit ✓', { timeout: 20_000 });
+    await expect.poll(() => page.evaluate(t.ready)).toBe(true);
+    await t.typeInput(page);
+    await t.finishInput(page);
+    await page.locator(t.input).press('Shift+Enter');
+    await expect(page.locator(t.saved[0])).toContainText(t.saved[1]);
+    await context.setOffline(false);
+  });
+}
 
 // The repair never mixes releases: with a cache of release A and a server that
 // publishes B (before, or during the download), nothing is written and the

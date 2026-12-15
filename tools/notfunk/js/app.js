@@ -18,7 +18,7 @@ import { openNotfunkStorage } from './db.js';
 import { requestPersistence, ConflictError } from '../../shared/js/storage.js';
 import { openStorageWithNotices, offerFallbackMigration } from '../../shared/js/storageui.js';
 import { initHelpDialog } from '../../shared/js/helpdialog.js';
-import { $, el, fill, focusNext, submitForm, isComposing, trackExpanded, rowRoles, tableRoles, revertOnEscape, popover } from '../../shared/js/dom.js';
+import { $, el, fill, alertState, alertButton, focusNext, submitForm, isComposing, rowRoles, tableRoles, revertOnEscape, popover } from '../../shared/js/dom.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
 import { loadDataFile } from '../../shared/js/data.js';
 import { normalizeCall } from '../../shared/js/callbook.js';
@@ -107,7 +107,7 @@ function showSaveError(err) {
   fill(b,
     'SPEICHERN FEHLGESCHLAGEN – die Eingabe ist noch im Formular. Bitte sofort sichern („Sichern (JSON)“). ',
     el('small', {}, `(${err && (err.message || err.name) || err})`),
-    el('button', { type: 'button', onclick: () => { b.hidden = true; } }, 'ausblenden'));
+    alertButton('ausblenden', () => { b.hidden = true; }));
   b.hidden = false;
 }
 
@@ -115,7 +115,7 @@ function showSaveError(err) {
 // a save that went through): in the banner, with what to do.
 function showNotice(...content) {
   const b = $('#banner');
-  fill(b, ...content, el('button', { type: 'button', onclick: () => { b.hidden = true; } }, 'ausblenden'));
+  fill(b, ...content, alertButton('ausblenden', () => { b.hidden = true; }));
   b.hidden = false;
 }
 
@@ -194,31 +194,32 @@ async function renderOps() {
   for (const m of await state.store.getAll('messages')) if (!m.deleted) counts.set(m.eventId, (counts.get(m.eventId) || 0) + 1);
   const list = $('#op-list');
   if (!ops.length) {
-    fill(list, el('li', { class: 'empty' }, state.tab === 'active' ? 'Noch keine Einsätze. „+ Neuer Einsatz“ legt einen an.' : 'Leer.'));
+    fill(list, el('li', { class: 'text-body-secondary text-center p-4' }, state.tab === 'active' ? 'Noch keine Einsätze. „+ Neuer Einsatz“ legt einen an.' : 'Leer.'));
     return;
   }
   fill(list, ops.map(op => {
     const open = () => { location.hash = `#/e/${op.id}`; };
     const actions = op.deleted
-      ? [el('button', { type: 'button', onclick: () => updateOp(op, { deleted: null }) }, 'Wiederherstellen')]
+      ? [el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => updateOp(op, { deleted: null }) }, 'Wiederherstellen')]
       : [
-        el('button', { type: 'button', class: 'primary', 'aria-label': `„${op.name}“ öffnen`, onclick: open }, 'Öffnen'),
-        el('button', { type: 'button', onclick: () => updateOp(op, { archived: !op.archived }) }, op.archived ? 'Reaktivieren' : 'Archivieren'),
+        el('button', { type: 'button', class: 'btn btn-primary', 'aria-label': `„${op.name}“ öffnen`, onclick: open }, 'Öffnen'),
+        el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => updateOp(op, { archived: !op.archived }) }, op.archived ? 'Reaktivieren' : 'Archivieren'),
         el('button', {
-          type: 'button', class: 'danger',
+          type: 'button', class: 'btn btn-outline-secondary danger',
           onclick: () => { if (confirm(`„${op.name}“ in den Papierkorb verschieben? (Kann wiederhergestellt werden.)`)) updateOp(op, { deleted: nowIso() }); },
         }, 'Löschen'),
       ];
     return el('li', {
-      class: op.deleted ? 'op-card' : 'op-card clickable',
+      class: op.deleted ? 'op-card card' : 'op-card clickable card',
       title: op.deleted ? null : 'Meldebuch öffnen',
       onclick: op.deleted ? null : e => { if (!e.target.closest('button')) open(); },
     },
-    el('div', { class: 'info' },
-      el('div', { class: 't' }, op.name),
-      el('div', { class: 'meta' }, `${fmtVienna(op.created).split(' ')[0]} · ${['Station', op.prefix, op.call].filter(Boolean).join(' ')}${op.station ? ` · ${op.station}` : ''} · ${counts.get(op.id) || 0} Meldungen`),
-      el('div', { class: 'meta' }, [op.operator && `Op ${op.operator}`, op.home && `für ${op.home}`, op.freq && `${fmtFreq(op.freq)} MHz`, op.via && `via ${op.via}`].filter(Boolean).join(' · '))),
-    el('div', { class: 'actions' }, actions));
+    el('div', { class: 'card-body py-2 d-flex flex-wrap align-items-center gap-3' },
+      el('div', { class: 'grow-text' },
+        el('div', { class: 'fs-6 fw-semibold' }, op.name),
+        el('div', { class: 'small text-body-secondary' }, `${fmtVienna(op.created).split(' ')[0]} · ${['Station', op.prefix, op.call].filter(Boolean).join(' ')}${op.station ? ` · ${op.station}` : ''} · ${counts.get(op.id) || 0} Meldungen`),
+        el('div', { class: 'small text-body-secondary' }, [op.operator && `Op ${op.operator}`, op.home && `für ${op.home}`, op.freq && `${fmtFreq(op.freq)} MHz`, op.via && `via ${op.via}`].filter(Boolean).join(' · '))),
+      el('div', { class: 'd-flex flex-wrap gap-2' }, actions)));
   }));
 }
 
@@ -234,9 +235,33 @@ async function updateOp(op, patch) {
   renderOps();
 }
 
-function openNewOpForm() {
-  const form = $('#new-op');
-  form.hidden = false;
+// "+ Neuer Einsatz" and the print range are Bootstrap collapses: the
+// instance owns the open state and aria-expanded, the button toggles it.
+// A panel fills itself and takes the focus as soon as it starts to open
+// (show.bs.collapse): Bootstrap makes it displayed right after that event;
+// after the animation the first keys typed would be lost.
+function onPanelOpen(panel, first, prepare = null) {
+  panel.addEventListener('show.bs.collapse', () => {
+    prepare?.();
+    queueMicrotask(() => first.focus());
+  });
+}
+
+// The one way to close a panel from inside. Bootstrap ignores hide() while
+// the panel still opens: then it closes as soon as it is open.
+function closePanel(panel, button, focusButton) {
+  const collapse = bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false });
+  const opening = panel.classList.contains('collapsing') && button.getAttribute('aria-expanded') === 'true';
+  if (opening) panel.addEventListener('shown.bs.collapse', () => collapse.hide(), { once: true });
+  else collapse.hide();
+  if (focusButton) button.focus();
+}
+
+function closeNewOp(focusButton) {
+  closePanel($('#new-op'), $('#btn-new-op'), focusButton);
+}
+
+function fillNewOpForm() {
   const last = JSON.parse(prefGet(LAST_OP_KEY) || '{}');
   $('#n-prefix').value = last.prefix || '';
   $('#n-call').value = last.call || '';
@@ -249,7 +274,6 @@ function openNewOpForm() {
   renderPartyInfo('#n-operator', '#n-operator-info');
   renderPartyInfo('#n-call', '#n-call-info');
   state.newOpRpt?.refresh();
-  $('#n-name').focus();
 }
 
 async function createOp() {
@@ -272,7 +296,7 @@ async function createOp() {
     return;
   }
   prefSet(LAST_OP_KEY, JSON.stringify({ prefix, call: op.call, station: op.station, operator: op.operator, home: op.home, freq: op.freq, via: op.via }));
-  $('#new-op').hidden = true;
+  closeNewOp(false);
   $('#new-op').reset();
   broadcast({ type: 'ops' });
   location.hash = `#/e/${op.id}`;
@@ -309,7 +333,7 @@ function renderOpPanel() {
     op.via && `via ${op.via}`,
   ].filter(Boolean).join(' · '));
   renderBackupChip();
-  $('#op-sum').classList.toggle('warn-text', !op.operator);
+  $('#op-sum').classList.toggle('text-warning-emphasis', !op.operator);
   updateOpUndo();
 }
 
@@ -739,7 +763,7 @@ function renderFormState() {
   setText($('#form-number'), editing ? editing.number : `→ ${previewNumber()}`);
   setText($('#form-station'), state.op.call ? `Station ${state.op.call} · ` : '');
   setText($('#form-op'), state.op.operator || 'Operator fehlt');
-  $('#form-op').classList.toggle('warn-text', !state.op.operator);
+  $('#form-op').classList.toggle('text-warning-emphasis', !state.op.operator);
   // the Bezug: a number of this operation shows what it refers to
   const refNo = normalizeRef(f.ref);
   const refMsg = refNo && state.msgs.find(m => m.number === refNo && !m.deleted);
@@ -955,10 +979,8 @@ function draftConflict(e) {
   state.noticeKey = `conflict:${e.actual}`;
   setText($('#draft-status'), 'Entwurf nicht gesichert: anderer Tab!');
   showNotice('ENTWURF NICHT GESICHERT – In einem anderen Tab oder Fenster liegt ein anderer Entwurf für diesen Einsatz. ',
-    el('button', { type: 'button', onclick: () => keepMyDraft(e) }, 'Meinen Entwurf sichern (ersetzt den anderen)'),
-    ' ',
-    el('button', { type: 'button', onclick: () => takeOtherDraft(e) }, 'Den anderen Entwurf laden (ersetzt meine Eingabe)'),
-    ' ');
+    alertButton('Meinen Entwurf sichern (ersetzt den anderen)', () => keepMyDraft(e)),
+    alertButton('Den anderen Entwurf laden (ersetzt meine Eingabe)', () => takeOtherDraft(e)));
 }
 
 // A stored draft into the form. An edit draft keeps the version the edit was
@@ -1019,10 +1041,8 @@ function reviewDraft() {
   const diff = draftDiff();
   state.noticeKey = `review:${cur.id}:${diff.join(',')}`;
   showNotice(`ENTWURF PRÜFEN – Dieser Entwurf stammt aus einer älteren Version des Werkzeugs; es ist nicht bekannt, auf welcher Fassung von ${cur.number} er beruht (sie kann inzwischen, z. B. in einem anderen Tab, geändert worden sein). Der Entwurf steht im Formular, es wird nichts gespeichert, bevor Sie gewählt haben. Abweichend von der gespeicherten Fassung: ${diff.join(', ') || 'nichts'}. `,
-    el('button', { type: 'button', onclick: applyStaleDraft }, 'Entwurf auf die aktuelle Fassung anwenden'),
-    ' ',
-    el('button', { type: 'button', onclick: discardStaleDraft }, 'Entwurf verwerfen (gespeicherte Fassung laden)'),
-    ' ');
+    alertButton('Entwurf auf die aktuelle Fassung anwenden', applyStaleDraft),
+    alertButton('Entwurf verwerfen (gespeicherte Fassung laden)', discardStaleDraft));
 }
 
 async function restoreDraft() {
@@ -1364,7 +1384,7 @@ function attachRefSearch() {
       total > items.length ? el('div', { class: 'ac-head' }, `Die neuesten ${items.length} von ${total}; weitertippen grenzt ein:`) : null,
       items.map(m => el('button', { type: 'button', class: 'ac-item ref-item', onclick: () => pick(m) },
         el('b', {}, m.number),
-        el('small', { class: 'mono' }, fmtVienna(m.ts)),
+        el('small', { class: 'font-monospace' }, fmtVienna(m.ts)),
         // the Gegenstelle as in the book: the arrow on screen, "von"/"an" for screen readers
         el('small', {}, el('span', { 'aria-hidden': 'true' }, m.direction === 'in' ? '↓ ' : '↑ '),
           el('span', { class: 'sr-only' }, m.direction === 'in' ? 'von ' : 'an '), partyName(m.direction === 'in' ? m.from : m.to) || '–'),
@@ -1399,17 +1419,28 @@ const FILTERS = {
   all: {}, open: { open: true }, in: { direction: 'in' }, out: { direction: 'out' }, urgent: { urgent: true },
 };
 
-function pill(cls, text) {
-  return el('span', { class: `pill ${cls}` }, text);
+// kind: ok, warn, err or '' (chipState()); hook: a look of its own (style.css)
+function pill(kind, text, hook = '') {
+  const node = el('span', { class: `badge rounded-pill chip pill fw-semibold ${hook}` }, text);
+  chipState(node, kind);
+  return node;
 }
+
+const STATUS_KINDS = { logged: 'err', forwarded: 'warn', answered: 'ok' };
 
 function statusPill(msg) {
   const s = currentStatus(msg);
-  return pill(`st-${s}`, statusLabel(s, msg.direction));
+  return pill(STATUS_KINDS[s] || '', statusLabel(s, msg.direction), s === 'acknowledged' ? 'acknowledged' : '');
 }
 
+// (not for routine: that is never shown)
 function prioPill(msg) {
-  return msg.priority === 'routine' ? el('span', { class: 'dim' }, PRIORITIES.routine) : pill(`pr-${msg.priority}`, PRIORITIES[msg.priority]);
+  return msg.priority === 'emergency' ? pill('', PRIORITIES.emergency, 'emergency') : pill('warn', PRIORITIES[msg.priority]);
+}
+
+// The Meldungsart as a label.
+function kindLabel(msg) {
+  return el('span', { class: 'kind badge border border-primary text-primary-emphasis text-uppercase', title: 'Meldungsart' }, MESSAGE_TYPES[msg.type] || msg.type);
 }
 
 // Stores a changed message (status step, attempt) and says so.
@@ -1443,11 +1474,17 @@ async function advance(msg, state_, details = {}) {
 
 function renderSummary() {
   const s = bookSummary(state.msgs);
+  const chip = (kind, ...content) => {
+    const node = el('span', { class: 'badge rounded-pill chip text-wrap' }, ...content);
+    chipState(node, kind);
+    return node;
+  };
+  const count = n => el('b', { class: 'font-monospace' }, String(n));
   fill($('#book-summary'),
-    s.emergencyOpen ? el('span', { class: 'sum sum-err' }, el('b', {}, String(s.emergencyOpen)), ' Notfall offen') : null,
-    s.unacknowledged ? el('span', { class: 'sum sum-warn' }, el('b', {}, String(s.unacknowledged)), ' noch nicht bestätigt') : null,
-    el('span', { class: 'sum' }, el('b', {}, String(s.total)), ` Meldungen${s.range.length ? ` · ${s.range.join(', ')}` : ''}${s.gaps.length ? '' : s.total ? ', lückenlos' : ''}`),
-    s.gaps.length ? el('span', { class: 'sum sum-err' }, `Lücke: ${s.gaps.join(', ')}`) : null);
+    s.emergencyOpen ? chip('err', count(s.emergencyOpen), ' Notfall offen') : null,
+    s.unacknowledged ? chip('warn', count(s.unacknowledged), ' noch nicht bestätigt') : null,
+    chip('', count(s.total), ` Meldungen${s.range.length ? ` · ${s.range.join(', ')}` : ''}${s.gaps.length ? '' : s.total ? ', lückenlos' : ''}`),
+    s.gaps.length ? chip('err', `Lücke: ${s.gaps.join(', ')}`) : null);
 }
 
 // A party by its name (the callsign only when there is no name): the book
@@ -1485,7 +1522,7 @@ function renderBook() {
   const body = $('#book-body');
   if (!list.length) {
     resetRows(bookRows);
-    fill(body, rowRoles(el('tr', {}, el('td', { colspan: '6', class: 'empty' }, state.msgs.some(m => !m.deleted) ? 'Keine Meldung passt zum Filter.' : 'Noch keine Meldungen. Die erste oben eintragen.'))));
+    fill(body, rowRoles(el('tr', {}, el('td', { colspan: '6', class: 'empty text-body-secondary text-center p-4' }, state.msgs.some(m => !m.deleted) ? 'Keine Meldung passt zum Filter.' : 'Noch keine Meldungen. Die erste oben eintragen.'))));
   } else {
     // Rows are kept between renders (keyed by message id, signature = the
     // message's `updated` token): a new or changed message builds one row,
@@ -1514,25 +1551,25 @@ function renderBook() {
       const refTo = m.replyTo ? numberOf.get(m.replyTo) : m.refNumber;
       return rowRoles(el('tr', { 'data-id': m.id, class: m.priority === 'emergency' ? 'urgent' : null },
         // Nr., the time, the reference (Meldesammelstelle's, the message it answers)
-        el('td', { class: 'num' }, el('a', { href: `#/e/${state.op.id}/m/${m.id}` }, m.number),
-          el('div', { class: 'when mono', title: fmtVienna(m.ts) }, ...[dated(m.ts, viennaTime(m.ts))].flat()),
-          m.staffRef ? el('div', { class: 'ref', title: 'Referenz der Meldesammelstelle' }, m.staffRef) : null,
-          refTo ? el('div', { class: 'ref', title: `Bezug: ${REF_KINDS[m.refKind] || REF_KINDS.antwort} ${refTo}` }, `↪ ${refTo}`) : null),
+        el('td', { class: 'num' }, el('a', { class: 'font-monospace fw-semibold text-decoration-none', href: `#/e/${state.op.id}/m/${m.id}` }, m.number),
+          el('div', { class: 'when font-monospace fw-semibold', title: fmtVienna(m.ts) }, ...[dated(m.ts, viennaTime(m.ts))].flat()),
+          m.staffRef ? el('div', { class: 'ref sub font-monospace', title: 'Referenz der Meldesammelstelle' }, m.staffRef) : null,
+          refTo ? el('div', { class: 'ref sub font-monospace', title: `Bezug: ${REF_KINDS[m.refKind] || REF_KINDS.antwort} ${refTo}` }, `↪ ${refTo}`) : null),
         el('td', { class: 'peer' },
-          el('div', { class: 'peer-line', title: inbound ? 'Eingang: von' : 'Ausgang: an' },
+          el('div', { class: 'd-flex gap-1 fw-semibold', title: inbound ? 'Eingang: von' : 'Ausgang: an' },
             // the arrow alone on screen; screen readers hear "von" / "an"
-            el('span', { class: 'arrow', 'aria-hidden': 'true' }, inbound ? '↓' : '↑'), el('span', {}, el('span', { class: 'sr-only' }, inbound ? 'von ' : 'an '), peer)),
+            el('span', { class: 'fw-normal text-body-secondary', 'aria-hidden': 'true' }, inbound ? '↓' : '↑'), el('span', {}, el('span', { class: 'sr-only' }, inbound ? 'von ' : 'an '), peer)),
           own && own !== home ? el('div', { class: 'sub' }, inbound ? `an ${own}` : `von ${own}`) : null),
         // the type always, as a label; the priority when not routine
         el('td', { class: 'content' },
-          el('div', { class: 'subj' }, el('span', { class: 'kind', title: 'Meldungsart' }, MESSAGE_TYPES[m.type] || m.type),
+          el('div', { class: 'd-flex flex-wrap align-items-baseline column-gap-2 row-gap-1 mb-2' }, kindLabel(m),
             m.priority === 'routine' ? null : prioPill(m), el('b', {}, m.subject || '')),
           el('div', { class: 'sub clamp' }, m.text)),
         el('td', { class: 'st' }, statusPill(m)),
-        el('td', { class: 'st-when mono', title: fmtVienna(last.at) }, el('span', {}, ...[dated(last.at, viennaTime(last.at))].flat()), el('br'), el('span', { class: 'by' }, last.by || '')),
-        el('td', { class: 'act' }, el('div', { class: 'act-stack' },
-          step ? el('button', { type: 'button', class: 'mini next', 'aria-haspopup': 'dialog', onclick: () => openStepDialog(m, step), 'aria-label': `${m.number} ${step.label} …` }, step.label) : null,
-          el('button', { type: 'button', class: 'mini', onclick: () => printForm(m), 'aria-label': `PDF ${m.number} (Meldeaufnahmeformular)`, title: 'Die Meldung als Meldeaufnahmeformular (PDF)' }, 'PDF')))));
+        el('td', { class: 'st-when font-monospace', title: fmtVienna(last.at) }, el('span', {}, ...[dated(last.at, viennaTime(last.at))].flat()), el('br'), el('span', { class: 'by' }, last.by || '')),
+        el('td', { class: 'act' }, el('div', { class: 'act-stack d-grid gap-1' },
+          step ? el('button', { type: 'button', class: 'next btn btn-sm btn-outline-secondary border-primary text-primary-emphasis text-nowrap', 'aria-haspopup': 'dialog', onclick: () => openStepDialog(m, step), 'aria-label': `${m.number} ${step.label} …` }, step.label) : null,
+          el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', onclick: () => printForm(m), 'aria-label': `PDF ${m.number} (Meldeaufnahmeformular)`, title: 'Die Meldung als Meldeaufnahmeformular (PDF)' }, 'PDF')))));
     } });
   }
   markEditing();
@@ -1542,9 +1579,9 @@ function renderBook() {
 function renderTrash() {
   const gone = state.msgs.filter(m => m.deleted).sort((a, b) => a.seq - b.seq);
   $('#trash-panel').hidden = !gone.length;
-  fill($('#trash-list'), gone.map(m => el('li', {},
-    el('span', { class: 'mono' }, m.number), ` ${m.subject || m.text.slice(0, 40)} – gelöscht ${fmtVienna(m.deleted)}${m.deletedBy ? ` von ${m.deletedBy}` : ''} `,
-    el('button', { type: 'button', class: 'mini', onclick: () => restoreMsg(m) }, 'Wiederherstellen'))));
+  fill($('#trash-list'), gone.map(m => el('li', { class: 'my-1' },
+    el('span', { class: 'font-monospace' }, m.number), ` ${m.subject || m.text.slice(0, 40)} – gelöscht ${fmtVienna(m.deleted)}${m.deletedBy ? ` von ${m.deletedBy}` : ''} `,
+    el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', onclick: () => restoreMsg(m) }, 'Wiederherstellen'))));
 }
 
 function flashRow(id) {
@@ -1583,19 +1620,19 @@ function inlineForm(fields, button, onSubmit) {
       inputs[f.key] = el('input', { type: 'checkbox', id });
       return el('label', { class: 'check', for: id }, inputs[f.key], ` ${f.label}`);
     }
-    inputs[f.key] = el('input', { id, class: f.time ? 'mono dt-time' : f.mono ? 'mono' : null, inputmode: f.time ? 'numeric' : null, maxlength: f.time ? '5' : null, placeholder: f.time ? 'HH:MM' : f.placeholder || null, value: f.value || '', autocomplete: 'off' });
+    inputs[f.key] = el('input', { id, class: `form-control${f.time ? ' font-monospace dt-time' : f.mono ? ' font-monospace' : ''}`, inputmode: f.time ? 'numeric' : null, maxlength: f.time ? '5' : null, placeholder: f.time ? 'HH:MM' : f.placeholder || null, value: f.value || '', autocomplete: 'off' });
     // names used before in this Einsatz: the app's own suggestion list (the
     // same in every browser; a native datalist swallows Enter in Safari).
     // Enter records, ↓ then Enter or a click takes a name.
     const control = f.suggest?.length ? suggestNames(inputs[f.key], f.suggest) : inputs[f.key];
-    const row = el('label', { class: 'field', for: id }, el('span', {}, f.label, f.time ? el('span', { class: 'dim' }, ' (leer = jetzt)') : null), control);
+    const row = el('label', { class: 'field', for: id }, el('span', {}, f.label, f.time ? el('span', { class: 'text-body-secondary' }, ' (leer = jetzt)') : null), control);
     if (f.time) { attachTimePicker(inputs[f.key]); setLive(inputs[f.key], true); }
     return row;
   });
-  const form = el('form', { class: 'inline-form', autocomplete: 'off', novalidate: '' },
-    el('div', { class: 'inline-fields' }, ...rows.filter(r => r.classList.contains('field'))),
+  const form = el('form', { class: 'd-flex flex-column gap-2 my-2', autocomplete: 'off', novalidate: '' },
+    el('div', { class: 'inline-fields row row-cols-1 row-cols-sm-2 row-cols-lg-1 g-2' }, ...rows.filter(r => r.classList.contains('field'))),
     ...rows.filter(r => !r.classList.contains('field')),
-    el('div', { class: 'inline-foot' }, el('button', { type: 'submit' }, button), err));
+    el('div', { class: 'inline-foot d-flex flex-wrap align-items-center gap-2' }, el('button', { type: 'submit', class: 'btn btn-outline-secondary' }, button), err));
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
     // a live time field (still running with the clock) means "now"
@@ -1635,6 +1672,9 @@ function stepTime(text) {
   return at ? { at } : { error: 'Zeitpunkt als Uhrzeit (HH:MM)' };
 }
 
+// The caption of a block in the detail view.
+const CAPTION = 'small text-uppercase text-body-secondary mb-1';
+
 // The handling of a message as steps: taken down, read back, saved, then
 // handed over / transmitted and confirmed, each with who and when. Steps
 // not done yet get a small form (a step can be skipped, never undone).
@@ -1650,15 +1690,15 @@ function flowCard(m) {
   const ans = statusEntry(m, 'answered');
   const items = [];
   if (out) {
-    items.push(item(true, 'Liegt zur Übertragung vor', el('div', { class: 'sub mono' }, `${m.number} · ${when(m.created, m.operator)}`)));
+    items.push(item(true, 'Liegt zur Übertragung vor', el('div', { class: 'sub font-monospace' }, `${m.number} · ${when(m.created, m.operator)}`)));
   } else {
-    items.push(item(true, 'Wortlaut aufgenommen', el('div', { class: 'sub mono' }, when(m.ts, m.operator))));
+    items.push(item(true, 'Wortlaut aufgenommen', el('div', { class: 'sub font-monospace' }, when(m.ts, m.operator))));
     items.push(item(m.readBack, 'Rücklesen bestätigt', el('div', { class: 'sub' }, m.readBack ? 'vom Absender als richtig bestätigt' : 'nicht vermerkt')));
-    items.push(item(true, `Gesichert als ${m.number}`, el('div', { class: 'sub mono' }, fmtVienna(m.created))));
+    items.push(item(true, `Gesichert als ${m.number}`, el('div', { class: 'sub font-monospace' }, fmtVienna(m.created))));
   }
   for (const a of m.attempts || []) {
     items.push(el('li', { class: 'attempt' }, el('span', { class: 'dot', 'aria-hidden': 'true' }),
-      el('div', {}, el('div', { class: 'step-label' }, 'Fehlversuch / Rückfrage'), el('div', { class: 'sub mono' }, [when(a.at, a.by), a.note].filter(Boolean).join(' · ')))));
+      el('div', {}, el('div', { class: 'step-label' }, 'Fehlversuch / Rückfrage'), el('div', { class: 'sub font-monospace' }, [when(a.at, a.by), a.note].filter(Boolean).join(' · ')))));
   }
   const stepForm = (state_) => {
     // only the next step gets a form (one at a time, in order)
@@ -1667,14 +1707,14 @@ function flowCard(m) {
     return inlineForm(fields, button, submit);
   };
   items.push(item(!!fwd, out ? 'Übertragen' : 'Übergeben',
-    fwd ? el('div', { class: 'sub mono' }, [fwd.to && `an ${fwd.to}`, when(fwd.at, fwd.by), fwd.readBack ? 'rückgelesen ✓' : '', fwd.note].filter(Boolean).join(' · ')) : stepForm('forwarded')));
+    fwd ? el('div', { class: 'sub font-monospace' }, [fwd.to && `an ${fwd.to}`, when(fwd.at, fwd.by), fwd.readBack ? 'rückgelesen ✓' : '', fwd.note].filter(Boolean).join(' · ')) : stepForm('forwarded')));
   items.push(item(!!ack, out ? 'Empfang bestätigt' : 'Übernahme bestätigt',
-    ack ? el('div', { class: 'sub mono' }, [ack.who && `durch ${ack.who}`, when(ack.at, ack.by)].filter(Boolean).join(' · ')) : stepForm('acknowledged')));
+    ack ? el('div', { class: 'sub font-monospace' }, [ack.who && `durch ${ack.who}`, when(ack.at, ack.by)].filter(Boolean).join(' · ')) : stepForm('acknowledged')));
   items.push(item(!!ans, 'Beantwortet', el('div', { class: 'sub' }, ans ? `${when(ans.at, ans.by)}${ans.note ? ` · ${ans.note}` : ''}` : 'mit „Antwort erfassen“')));
   return el('section', { 'aria-label': 'Ablauf' },
-    el('h3', { class: 'cap' }, out ? 'Ablauf (Ausgang)' : 'Ablauf (Eingang)'),
+    el('h3', { class: CAPTION }, out ? 'Ablauf (Ausgang)' : 'Ablauf (Eingang)'),
     el('ol', { class: 'steps' }, items),
-    out && editable && !ack ? el('details', { class: 'attempt-add' }, el('summary', {}, 'Fehlversuch / Rückfrage eintragen'),
+    out && editable && !ack ? el('details', { class: 'my-1' }, el('summary', { class: 'text-body-secondary' }, 'Fehlversuch / Rückfrage eintragen'),
       inlineForm([{ key: 'note', label: 'Was war', placeholder: 'z. B. keine Antwort, Rückfrage zu …' }, { key: 'at', label: 'Zeitpunkt', time: true }],
         'Eintragen', async v => {
           const t = stepTime(v.at);
@@ -1682,7 +1722,7 @@ function flowCard(m) {
           const attempt = { operator: state.op.operator || '', now: nowIso(), at: t.at, note: v.note };
           return await storeMsg(m, cur => addAttempt(cur, attempt), `${m.number}: Fehlversuch / Rückfrage vermerkt`) ? '' : 'nicht gespeichert';
         })) : null,
-    el('p', { class: 'hint' }, out
+    el('p', { class: 'hint mb-0' }, out
       ? '„Übertragen“ heißt: gesendet. Erst „Empfang bestätigt“ heißt, die Funkstelle hat sie.'
       : '„Übergeben“ heißt: die Meldung liegt bei der Meldesammelstelle. Es heißt nicht, dass ein Auftrag im Inhalt erledigt ist.'));
 }
@@ -1748,7 +1788,7 @@ function lastUsed(state_, key, direction) {
 function openStepDialog(m, step) {
   let dlg = $('#step-dlg');
   if (!dlg) {
-    dlg = el('dialog', { id: 'step-dlg', class: 'step-dlg', 'aria-labelledby': 'step-dlg-title' });
+    dlg = el('dialog', { id: 'step-dlg', class: 'modal', 'aria-labelledby': 'step-dlg-title' });
     document.body.append(dlg);
   }
   const { fields, button, submit } = stepInputs(m, step.state);
@@ -1757,13 +1797,15 @@ function openStepDialog(m, step) {
     if (!err) dlg.close();
     return err;
   });
-  form.querySelector('button[type=submit]').classList.add('primary');
+  form.querySelector('button[type=submit]').classList.replace('btn-outline-secondary', 'btn-primary');
+  form.querySelector('.inline-fields').classList.remove('row-cols-sm-2'); // one field per line
   form.querySelector('.inline-foot').classList.add('over-suggestions');
-  form.querySelector('.inline-foot').append(el('button', { type: 'button', onclick: () => dlg.close() }, 'Abbrechen'));
-  fill(dlg, el('div', { class: 'step-dlg-body' },
-    el('h2', { id: 'step-dlg-title' }, `${m.number}: ${step.label}`),
-    el('p', { class: 'sub' }, m.subject || ''),
-    form));
+  form.querySelector('.inline-foot').append(el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => dlg.close() }, 'Abbrechen'));
+  // the shared modal frame (bootstrap-theme.css); not .modal-dialog-scrollable,
+  // which would clip the names suggested under a field
+  fill(dlg, el('div', { class: 'modal-dialog' }, el('div', { class: 'modal-content' },
+    el('div', { class: 'modal-header' }, el('h2', { id: 'step-dlg-title', class: 'modal-title fs-5' }, `${m.number}: ${step.label}`)),
+    el('div', { class: 'modal-body' }, el('p', { class: 'sub mb-2' }, m.subject || ''), form))));
   const opener = document.activeElement;
   dlg.onclose = () => {
     // back to the row (it may have been rebuilt meanwhile)
@@ -1793,11 +1835,11 @@ async function saveStaffRef(m, ref) {
 // The Meldesammelstelle's own number, to match the two lists. Changing it
 // keeps the previous version, like any edit.
 function staffRefCard(m) {
-  return el('section', { class: 'staff-card', 'aria-label': 'Referenz der Meldesammelstelle' },
-    el('h3', { class: 'cap' }, 'Referenz der Meldesammelstelle'),
+  return el('section', { class: 'card card-body', 'aria-label': 'Referenz der Meldesammelstelle' },
+    el('h3', { class: CAPTION }, 'Referenz der Meldesammelstelle'),
     m.deleted ? el('p', {}, m.staffRef || '–') : inlineForm([{ key: 'ref', label: 'Referenz / Geschäftsbuch-Nr.', value: m.staffRef || '', mono: true }],
       m.staffRef ? 'Referenz ändern' : 'Referenz eintragen', async v => (v.ref === (m.staffRef || '') ? '' : saveStaffRef(m, v.ref))),
-    el('p', { class: 'hint' }, `Nur zum Zuordnen: die Nummer, unter der die Meldesammelstelle die Meldung führt. Nicht die Notfunk-Nr. ${m.number}.`));
+    el('p', { class: 'hint mb-0' }, `Nur zum Zuordnen: die Nummer, unter der die Meldesammelstelle die Meldung führt. Nicht die Notfunk-Nr. ${m.number}.`));
 }
 
 function renderDetail(id) {
@@ -1805,84 +1847,84 @@ function renderDetail(id) {
   const box = $('#msg-detail');
   if (!m) {
     $('#msg-title').textContent = 'Meldung';
-    fill(box, el('p', { class: 'empty' }, 'Diese Meldung gibt es in diesem Einsatz nicht.'));
+    fill(box, el('p', { class: 'text-body-secondary text-center p-4' }, 'Diese Meldung gibt es in diesem Einsatz nicht.'));
     return;
   }
   $('#msg-title').textContent = m.number;
   const byId = new Map(state.msgs.map(x => [x.id, x]));
   const revs = state.revisions.filter(r => r.messageId === m.id).sort((a, b) => (a.at < b.at ? 1 : -1));
   // a small block under the text: caption and value (left out when empty)
-  const fact = (cap, ...v) => (v.some(x => x != null && x !== '') ? el('div', { class: 'fact' }, el('div', { class: 'cap' }, cap), el('div', { class: 'val' }, ...v)) : null);
+  const fact = (cap, ...v) => (v.some(x => x != null && x !== '') ? el('div', { class: 'col text-break' }, el('div', { class: CAPTION }, cap), ...v) : null);
   // a party: name, the callsign grey after it
-  const party = p => [p?.name || p?.call || '–', p?.name && p?.call && p.call !== p.name ? el('span', { class: 'call' }, ` ${p.call}`) : null];
-  const link = x => el('a', { href: `#/e/${state.op.id}/m/${x.id}`, class: 'mono' }, x.number);
+  const party = p => [p?.name || p?.call || '–', p?.name && p?.call && p.call !== p.name ? el('span', { class: 'sub font-monospace fw-normal' }, ` ${p.call}`) : null];
+  const link = x => el('a', { href: `#/e/${state.op.id}/m/${x.id}`, class: 'font-monospace' }, x.number);
   const replies = repliesTo(state.msgs, m.id);
   const forwards = forwardsOf(state.msgs, m.id);
   const ref = m.replyTo && byId.get(m.replyTo);
   const refKind = REF_KINDS[m.refKind] || REF_KINDS.antwort;
-  fill(box, el('div', { class: 'detail' },
-    el('article', { class: 'detail-main' },
-      el('div', { class: 'detail-tags' },
-        m.deleted ? pill('st-deleted', 'gelöscht') : null,
+  fill(box, el('div', { class: 'row gx-3 gy-4 align-items-start' },
+    el('article', { class: 'col-lg-8 d-flex flex-column gap-3' },
+      el('div', { class: 'detail-tags d-flex flex-wrap align-items-center gap-2' },
+        m.deleted ? pill('', 'gelöscht') : null,
         statusPill(m),
-        m.priority !== 'routine' ? pill(`pr-${m.priority}`, PRIORITIES[m.priority]) : null,
-        el('span', { class: 'kind', title: 'Meldungsart' }, MESSAGE_TYPES[m.type] || m.type),
-        el('span', { class: 'dim', title: timeLabel(m.direction) }, `${m.direction === 'in' ? '↓' : '↑'} ${DIRECTIONS[m.direction]} · `, el('span', { class: 'mono' }, fmtVienna(m.ts))),
-        m.staffRef ? el('span', { class: 'chip', title: 'Referenz der Meldesammelstelle' }, `Ref. ${m.staffRef}`) : null),
-      el('h3', { class: 'detail-subject' }, m.subject || '(ohne Betreff)'),
+        m.priority !== 'routine' ? prioPill(m) : null,
+        kindLabel(m),
+        el('span', { class: 'text-body-secondary', title: timeLabel(m.direction) }, `${m.direction === 'in' ? '↓' : '↑'} ${DIRECTIONS[m.direction]} · `, el('span', { class: 'font-monospace' }, fmtVienna(m.ts))),
+        m.staffRef ? el('span', { class: 'badge rounded-pill chip text-wrap', title: 'Referenz der Meldesammelstelle' }, `Ref. ${m.staffRef}`) : null),
+      el('h3', { class: 'fs-5 mb-0' }, m.subject || '(ohne Betreff)'),
       // what the message refers to, right under its subject
-      ref ? el('div', { class: 'detail-bezug' }, `↪ ${refKind} `, link(ref), ` ${ref.subject || ''}`)
-        : m.refNumber ? el('div', { class: 'detail-bezug' }, `↪ ${refKind} `, el('span', { class: 'mono' }, m.refNumber)) : null,
+      ref ? el('div', { class: 'detail-bezug sub' }, `↪ ${refKind} `, link(ref), ` ${ref.subject || ''}`)
+        : m.refNumber ? el('div', { class: 'detail-bezug sub' }, `↪ ${refKind} `, el('span', { class: 'font-monospace' }, m.refNumber)) : null,
       // who to whom, as on the paper form; the Verteiler below
       el('div', { class: 'route', role: 'group', 'aria-label': 'Von, an' },
-        el('div', {}, el('div', { class: 'side-cap' }, 'Von (Absender)'), el('div', { class: 'who' }, ...party(m.from))),
+        el('div', {}, el('div', { class: CAPTION }, 'Von (Absender)'), el('div', { class: 'fw-semibold text-break' }, ...party(m.from))),
         el('div', { class: 'arrow', 'aria-hidden': 'true' }, '→'),
-        el('div', {}, el('div', { class: 'side-cap' }, 'An (Adressat)'), el('div', { class: 'who' }, ...party(m.to))),
-        m.distribution.length ? el('div', { class: 'verteiler' }, `Verteiler: ${m.distribution.join(', ')}`) : null),
-      el('section', { class: 'verbatim', 'aria-label': 'Inhalt, wörtlich' },
-        el('div', { class: 'cap' }, 'Inhalt – wörtlich'),
+        el('div', {}, el('div', { class: CAPTION }, 'An (Adressat)'), el('div', { class: 'fw-semibold text-break' }, ...party(m.to))),
+        m.distribution.length ? el('div', { class: 'verteiler sub border-top pt-1' }, `Verteiler: ${m.distribution.join(', ')}`) : null),
+      el('section', { class: 'verbatim card card-body', 'aria-label': 'Inhalt, wörtlich' },
+        el('div', { class: CAPTION }, 'Inhalt – wörtlich'),
         el('p', {}, m.text || '–'),
         el('div', { class: m.readBack ? 'sub ok' : 'sub' }, m.readBack ? `✓ ${readBackLabel(m.direction)}` : 'Rücklesen nicht vermerkt')),
       // the rest in small blocks ("Erfasst" is the Ablauf's first step)
-      el('div', { class: 'facts' },
+      el('div', { class: 'row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3' },
         fact('Übermittlung', [CHANNELS[m.channel], m.channel === 'funk' && m.radio.freq && `${fmtFreq(m.radio.freq)} MHz`,
           m.channel === 'funk' ? (m.radio.via ? `via ${m.radio.via}` : 'direkt') : null].filter(Boolean).join(' · '),
-          m.peer ? el('div', {}, el('span', { class: 'dim', title: m.direction === 'out' ? 'die empfangende Funkstation' : 'die übermittelnde Funkstation' }, 'Funkstelle '), el('span', { class: 'mono' }, m.peer)) : null),
-        m.location ? fact('Ort', describeLocation(m.location), el('div', { class: 'links' },
+          m.peer ? el('div', {}, el('span', { class: 'text-body-secondary', title: m.direction === 'out' ? 'die empfangende Funkstation' : 'die übermittelnde Funkstation' }, 'Funkstelle '), el('span', { class: 'font-monospace' }, m.peer)) : null),
+        m.location ? fact('Ort', describeLocation(m.location), el('div', { class: 'small' },
           el('a', { href: `#/e/${state.op.id}`, onclick: () => { state.mapFocus = m.id; }, title: 'Die Karte des Meldebuchs, mit den anderen Meldungen' }, 'Im Meldebuch zeigen'), ' ', mapLinks(m.location)))
-          : m.locationText ? fact('Ort', m.locationText, el('span', { class: 'dim' }, ' (nicht zugeordnet)')) : null,
-        m.stichzeit ? fact('Stichzeit', el('span', { class: 'mono' }, fmtVienna(m.stichzeit))) : null,
+          : m.locationText ? fact('Ort', m.locationText, el('span', { class: 'text-body-secondary' }, ' (nicht zugeordnet)')) : null,
+        m.stichzeit ? fact('Stichzeit', el('span', { class: 'font-monospace' }, fmtVienna(m.stichzeit))) : null,
         m.origin.station || m.origin.place || m.origin.filed ? fact('Ursprung',
           [m.origin.station, m.origin.placeLoc ? describeLocation(m.origin.placeLoc) : m.origin.place].filter(Boolean).join(' · '),
-          m.origin.filed ? el('div', {}, el('span', { class: 'dim' }, 'aufgegeben '), el('span', { class: 'mono' }, fmtVienna(m.origin.filed))) : null) : null,
-        m.remarks ? el('div', { class: 'fact wide' }, el('div', { class: 'cap' }, 'Anmerkungen'), el('div', { class: 'val' }, m.remarks)) : null),
+          m.origin.filed ? el('div', {}, el('span', { class: 'text-body-secondary' }, 'aufgegeben '), el('span', { class: 'font-monospace' }, fmtVienna(m.origin.filed))) : null) : null,
+        m.remarks ? el('div', { class: 'w-100 text-break' }, el('div', { class: CAPTION }, 'Anmerkungen'), m.remarks) : null),
       // the Ort on a small map (notfunkMiniMap() fills it)
       m.location ? el('div', { id: 'msg-map-slot', class: 'msg-map-slot' }) : null,
-      el('div', { class: 'toolbar detail-actions' },
-        m.deleted ? null : el('button', { type: 'button', onclick: () => startReply(m) }, 'Antwort erfassen'),
-        m.deleted || m.direction !== 'in' ? null : el('button', { type: 'button', onclick: () => startForward(m), title: 'Als neue Ausgangsmeldung weitergeben: Inhalt wörtlich, Bezug gesetzt' }, 'Weiterleiten'),
-        m.deleted ? null : el('button', { type: 'button', onclick: () => startEdit(m) }, 'Bearbeiten'),
-        el('button', { type: 'button', class: 'primary', onclick: () => printForm(m) }, 'Ausdruck / PDF'),
+      el('div', { class: 'd-flex flex-wrap gap-2' },
+        m.deleted ? null : el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => startReply(m) }, 'Antwort erfassen'),
+        m.deleted || m.direction !== 'in' ? null : el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => startForward(m), title: 'Als neue Ausgangsmeldung weitergeben: Inhalt wörtlich, Bezug gesetzt' }, 'Weiterleiten'),
+        m.deleted ? null : el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => startEdit(m) }, 'Bearbeiten'),
+        el('button', { type: 'button', class: 'btn btn-primary', onclick: () => printForm(m) }, 'Ausdruck / PDF'),
         m.deleted
-          ? el('button', { type: 'button', onclick: () => restoreMsg(m) }, 'Wiederherstellen')
-          : el('button', { type: 'button', class: 'danger', onclick: () => deleteMsg(m) }, 'Löschen'))),
-    el('aside', { class: 'detail-side' },
+          ? el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => restoreMsg(m) }, 'Wiederherstellen')
+          : el('button', { type: 'button', class: 'btn btn-outline-secondary danger', onclick: () => deleteMsg(m) }, 'Löschen'))),
+    el('aside', { class: 'col-lg-4 d-flex flex-column gap-3' },
       flowCard(m),
       staffRefCard(m),
-      el('section', { 'aria-label': 'Antworten' },
-        el('h3', { class: 'cap' }, 'Antworten'),
-        el('p', {}, replies.length ? replies.flatMap((r, i) => [i ? ', ' : '', link(r)]) : el('span', { class: 'dim' }, 'noch keine'))),
-      forwards.length ? el('section', { 'aria-label': 'Weitergeleitet als' },
-        el('h3', { class: 'cap' }, 'Weitergeleitet als'),
-        el('p', {}, forwards.flatMap((r, i) => [i ? ', ' : '', link(r), ` ${channelText(r)}`]))) : null,
-      el('section', { 'aria-label': 'Fassungen' },
-        el('h3', { class: 'cap' }, 'Fassungen'),
-        revs.length ? el('ul', { class: 'revs' }, revs.map(r => el('li', {},
+      el('section', { class: 'border-top pt-3', 'aria-label': 'Antworten' },
+        el('h3', { class: CAPTION }, 'Antworten'),
+        el('p', { class: 'mb-0' }, replies.length ? replies.flatMap((r, i) => [i ? ', ' : '', link(r)]) : el('span', { class: 'text-body-secondary' }, 'noch keine'))),
+      forwards.length ? el('section', { class: 'border-top pt-3', 'aria-label': 'Weitergeleitet als' },
+        el('h3', { class: CAPTION }, 'Weitergeleitet als'),
+        el('p', { class: 'mb-0' }, forwards.flatMap((r, i) => [i ? ', ' : '', link(r), ` ${channelText(r)}`]))) : null,
+      el('section', { class: 'border-top pt-3', 'aria-label': 'Fassungen' },
+        el('h3', { class: CAPTION }, 'Fassungen'),
+        revs.length ? el('ul', { class: 'list-unstyled mb-1' }, revs.map(r => el('li', {},
           el('details', {},
-            el('summary', {}, el('span', { class: 'mono' }, `${fmtVienna(r.at)} ${r.by || ''}`), ' geändert; vorher:'),
+            el('summary', {}, el('span', { class: 'font-monospace' }, `${fmtVienna(r.at)} ${r.by || ''}`), ' geändert; vorher:'),
             el('div', { class: 'sub' }, el('b', {}, r.old.subject || ''), ' ', r.old.text, r.old.staffRef !== undefined && r.old.staffRef !== m.staffRef ? ` · Referenz: ${r.old.staffRef || '–'}` : ''))))) : null,
-        el('p', { class: 'sub' }, el('span', { class: 'mono' }, `${fmtVienna(m.created)} ${m.operator || ''}`), ' erfasst'),
-        el('p', { class: 'hint' }, 'Jede Änderung behält die vorige Fassung. Die Nummer bleibt immer gleich.')))));
+        el('p', { class: 'sub mb-1' }, el('span', { class: 'font-monospace' }, `${fmtVienna(m.created)} ${m.operator || ''}`), ' erfasst'),
+        el('p', { class: 'hint mb-0' }, 'Jede Änderung behält die vorige Fassung. Die Nummer bleibt immer gleich.')))));
   if (m.location) notfunkMiniMap($('#msg-map-slot'), m.location, m.priority);
 }
 
@@ -1979,10 +2021,11 @@ function renderBackupChip() {
     : `Noch keine Sicherung · ${since} ${since === 1 ? 'Meldung' : 'Meldungen'}`);
 }
 
-function showImportMsg(cls, ...content) {
+// kind: ok, warn or err (alertState())
+function showImportMsg(kind, ...content) {
   const box = $('#import-msg');
-  box.className = `banner ${cls}`;
-  fill(box, ...content, el('button', { type: 'button', onclick: () => { box.hidden = true; } }, 'ausblenden'));
+  alertState(box, kind);
+  fill(box, ...content, alertButton('ausblenden', () => { box.hidden = true; }));
   box.hidden = false;
 }
 
@@ -2088,7 +2131,7 @@ function onCallsigns() {
   $('#lists-summary').textContent = sm.available ? `(${sm.active} von ${sm.total} eingeschaltet)` : '(eigene Listen brauchen IndexedDB)';
   // info lines that need the lists
   if (state.op) { renderOpPanel(); renderFormState(); }
-  if (!$('#new-op').hidden) renderPartyInfo('#n-operator', '#n-operator-info');
+  renderPartyInfo('#n-operator', '#n-operator-info');
 }
 
 async function loadCallbook() {
@@ -2128,17 +2171,16 @@ async function loadRepeaterFooter() {
 function wire() {
   // the "Entwurf" note: hidden for this page view, back on the next load
   $('#btn-draft-banner').addEventListener('click', () => { $('#draft-banner').hidden = true; });
-  $('#btn-new-op').addEventListener('click', () => ($('#new-op').hidden ? openNewOpForm() : ($('#new-op').hidden = true)));
+  onPanelOpen($('#new-op'), $('#n-name'), fillNewOpForm);
   // one way to write a frequency: 145,500
   for (const sel of ['#n-freq', '#e-freq']) $(sel).addEventListener('change', () => { $(sel).value = fmtFreq($(sel).value); });
-  trackExpanded($('#btn-new-op'), $('#new-op'));
-  $('#btn-cancel-op').addEventListener('click', () => { $('#new-op').hidden = true; });
+  $('#btn-cancel-op').addEventListener('click', () => closeNewOp(true));
   state.newOpRpt = attachOpLookups('n', () => {});
   $('#new-op').addEventListener('submit', ev => { ev.preventDefault(); createOp(); });
   $('#new-op').addEventListener('keydown', ev => {
     if (ev.key === 'Enter' && ev.shiftKey && !isComposing(ev)) { ev.preventDefault(); submitForm($('#new-op')); }
     else if (ev.key === 'Enter' && !isComposing(ev) && ev.target.tagName === 'INPUT') { ev.preventDefault(); if (!focusNext($('#new-op'), ev.target)) submitForm($('#new-op')); }
-    else if (ev.key === 'Escape') { $('#new-op').hidden = true; }
+    else if (ev.key === 'Escape') closeNewOp(true);
   });
   for (const b of document.querySelectorAll('#view-ops [data-tab]')) {
     b.addEventListener('click', () => {
@@ -2178,9 +2220,8 @@ function wire() {
   });
   $('#btn-backup').addEventListener('click', exportBackup);
   $('#st-backup').addEventListener('click', exportBackup);
-  trackExpanded($('#btn-print-book'), $('#print-range'));
-  $('#btn-print-book').addEventListener('click', () => { $('#print-range').hidden = !$('#print-range').hidden; if (!$('#print-range').hidden) $('#pr-from-date').focus(); });
-  $('#btn-print-cancel').addEventListener('click', () => { $('#print-range').hidden = true; });
+  onPanelOpen($('#print-range'), $('#pr-from-date'));
+  $('#btn-print-cancel').addEventListener('click', () => closePanel($('#print-range'), $('#btn-print-book'), true));
   $('#print-range').addEventListener('submit', ev => { ev.preventDefault(); printBook(); });
   $('#btn-blank-form').addEventListener('click', printBlankForm);
   $('#btn-blank-form-book').addEventListener('click', printBlankForm);
@@ -2199,7 +2240,7 @@ async function main() {
   $('#st-backend').textContent = state.store.kind === 'indexeddb' ? 'IndexedDB' : 'localStorage (Ersatzspeicher)';
   if (state.store.kind !== 'indexeddb') {
     showFatal('Achtung: IndexedDB ist nicht verfügbar, die Daten liegen im kleineren Ersatzspeicher (localStorage). Häufig sichern.');
-    $('#banner').className = 'banner warn no-print';
+    alertState($('#banner'), 'warn');
   } else {
     offerFallbackMigration(state.store, $('#banner'));
   }

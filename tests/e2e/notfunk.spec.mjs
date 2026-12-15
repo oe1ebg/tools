@@ -19,6 +19,8 @@ async function openNewOp(page, name, prefix) {
   await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
   await offlineSettled(page);
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  // (open: while the form opens, its buttons are clipped and still move)
+  await page.locator('#new-op.show').waitFor();
   await page.locator('#n-name').fill(name);
   await page.locator('#n-prefix').fill(prefix);
   await page.locator('#n-operator').fill('oe1ebg');
@@ -44,7 +46,92 @@ test('loads and shows the operations', async ({ page }) => {
   await expect(page.locator('#view-ops')).toBeVisible();
   await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_STARTED === true)).toBe(true);
   await expect(page.locator('#st-backend')).toHaveText('IndexedDB');
-  await expect(page.locator('.banner.draft')).toContainText('Entwurf');
+  await expect(page.locator('#draft-banner')).toContainText('Entwurf');
+});
+
+// The form is a Bootstrap collapse: it opens in 0.35 s, Playwright types and
+// clicks faster (so does an operator who knows the keys).
+test('+ Neuer Einsatz: the name has the focus at once, typing keeps every key, Abbrechen and Esc return the focus, also while it opens', async ({ page }) => {
+  await page.goto('tools/notfunk/');
+  await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
+  const btn = page.getByRole('button', { name: '+ Neuer Einsatz' });
+  const form = page.locator('#new-op');
+  const name = page.locator('#n-name');
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await btn.click();
+  await expect(name).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#new-op.show')).toBeVisible();
+  await page.getByRole('button', { name: 'Abbrechen (Esc)' }).click();
+  await expect(form).toBeHidden();
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  // Enter, then typing at once: no key is lost while the form opens
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Blackout');
+  await expect(name).toHaveValue('Blackout');
+  await expect(page.locator('#new-op.show')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
+  await expect(btn).toBeFocused();
+  // Esc while the form still opens: Enter and Esc in one go, checked to be
+  // inside the animation, where Bootstrap's own hide() does nothing
+  const opening = await page.evaluate(async () => {
+    const panel = document.querySelector('#new-op');
+    document.querySelector('#btn-new-op').click();
+    await Promise.resolve();
+    const state = [panel.classList.contains('collapsing'), document.activeElement.id];
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    return state;
+  });
+  expect(opening).toEqual([true, 'n-name']);
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await expect(form).toBeHidden();
+});
+
+test('+ Neuer Einsatz: closed when the operator comes back to the list', async ({ page }) => {
+  await openNewOp(page, 'E2E zurück', 'z1');
+  await page.locator('#btn-back').click();
+  await expect(page.locator('#op-list')).toContainText('E2E zurück');
+  await expect(page.locator('#new-op')).toBeHidden();
+  await expect(page.getByRole('button', { name: '+ Neuer Einsatz' })).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('Drucken / PDF…: opens the print range with "Von: Datum" focused, Schließen returns the focus', async ({ page }) => {
+  await openNewOp(page, 'E2E Zeitraum', 'z2');
+  const btn = page.getByRole('button', { name: 'Drucken / PDF…' });
+  await btn.click();
+  await expect(page.locator('#pr-from-date')).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#print-range.show').waitFor();
+  await page.getByRole('button', { name: 'Schließen' }).click();
+  await expect(page.locator('#print-range')).toBeHidden();
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+});
+
+// SC 1.4.10: at 320 px nothing scrolls sideways
+test('320 px: the filters, the whole form and a message fit the page', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openNewOp(page, 'E2E schmal', 'n1');
+  await addMessage(page, 'Leitstelle Floridsdorf', 'Schmaler Schirm');
+  const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+  const filters = page.locator('.filter-bar .btn-group button');
+  await expect(filters).toHaveCount(5);
+  for (const b of await filters.all()) {
+    const box = await b.boundingBox();
+    expect(box.x >= 0 && box.x + box.width <= 320, await b.textContent()).toBe(true);
+  }
+  await page.locator('#m-more > summary').click();
+  expect(await width()).toBe(320);
+  await page.locator('#m-ref').fill('N1'); // the list of messages opens
+  await expect(page.locator('#m-ref-pop')).toBeVisible();
+  expect(await width()).toBe(320);
+  await page.locator('#m-ref').fill('');
+  await page.locator('#book-body td.num a').first().click();
+  await expect(page.locator('#msg-title')).toHaveText('N1-001');
+  expect(await width()).toBe(320);
 });
 
 test('numbers, status, reply, edit, delete and CSV', async ({ page }) => {
@@ -527,6 +614,7 @@ test('print: the book opens as an A4 landscape PDF with the chosen range', async
   await addMessage(page, 'Lichtinsel 14', 'Wasser steigt');
   await capturePdfs(page);
   await page.getByRole('button', { name: 'Drucken / PDF…' }).click();
+  await page.locator('#print-range.show').waitFor();
   await page.getByRole('button', { name: 'Meldebuch als PDF' }).click();
   const doc = await lastPdf(page);
   expect(doc.type).toBe('application/pdf');
@@ -676,6 +764,7 @@ test('Übung: header mark and reminder; printouts and CSV marked; the text verba
   await offlineSettled(page);
   await expect(page.locator('#st-exercise')).toBeHidden();
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await page.locator('#new-op.show').waitFor();
   await page.locator('#n-name').fill('E2E Übungsflag');
   await page.locator('#n-prefix').fill('u1');
   await page.locator('#n-operator').fill('oe1ebg');
@@ -692,6 +781,10 @@ test('Übung: header mark and reminder; printouts and CSV marked; the text verba
   await expect(page.locator('#op-sum')).toContainText('Übung');
   // the text is stored as typed: nothing added
   await addMessage(page, 'Lichtinsel 3', 'Wasser', 'Kein Wasser im Haus.');
+  // the sizes of style.css apply, not the smaller one of the header's chips
+  await expect(mark).toHaveCSS('font-size', '13.5px');
+  await expect(page.locator('#book-summary .chip').first()).toHaveCSS('font-size', '14.5px');
+  await expect(page.locator('#book-body .badge.pill').first()).toHaveCSS('font-size', '13.5px');
   await page.locator('#book-body a', { hasText: 'U1-001' }).click();
   await expect(page.locator('#msg-detail')).toContainText('Kein Wasser im Haus.');
   await expect(page.locator('#msg-detail')).not.toContainText('ACHTUNG');
@@ -1273,6 +1366,7 @@ test('callsign lists: own lists answer in the info line and the completion, name
   await offlineSettled(page);
   await expect(page.locator('#lists-summary')).toContainText('1 von 1 eingeschaltet');
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await page.locator('#new-op.show').waitFor();
   const op = page.locator('#n-operator');
   await op.fill('OE1AAB');
   await expect(page.locator('#n-operator-info')).toContainText('Alexander Aranyos');      // the Austrian list as before
@@ -1302,6 +1396,7 @@ test('callsign lists: no guesses from the lists for the own post (the operation\
   await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
   await offlineSettled(page);
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await page.locator('#new-op.show').waitFor();
   await page.locator('#n-name').fill('E2E Stelle');
   await page.locator('#n-prefix').fill('s1');
   await page.locator('#n-operator').fill('oe1ebg');
@@ -1329,6 +1424,7 @@ test('callsign lists: the Stationsrufzeichen of the Einsatz has the same callsig
   await offlineSettled(page);
   await addOwnList(page);
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await page.locator('#new-op.show').waitFor();
   const call = page.locator('#n-call');
   await call.fill('OE0QX');
   await expect(page.locator('#n-call-pop')).toContainText('Rufzeichenlisten');

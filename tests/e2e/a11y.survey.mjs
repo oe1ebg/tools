@@ -47,6 +47,9 @@ const VIEWS = [
   ['confirm', 'survey log (Probealarm)', async p => { await p.locator('#btn-back').click(); await p.getByText('DEMO · Fiktive Warnmittel-Übung').first().click(); await p.locator('#log-body tr[data-id]').first().waitFor(); }],
   ['notfunk', 'start (operation)', async p => { await p.goto(BASE + 'notfunk/'); await ready(p, 'NOTFUNK_READY'); await p.setInputFiles('#import-file', EX + 'notfunk-full.json'); await p.locator('#import-msg').waitFor(); }],
   ['notfunk', 'message book', async p => { await p.getByRole('button', { name: /öffnen/ }).first().click(); await p.locator('#book-body tr[data-id]').first().waitFor(); }],
+  ['notfunk', 'step dialog', async p => { await p.locator('#book-body .next').first().click(); await p.locator('#step-dlg[open]').waitFor(); }],
+  ['notfunk', 'single message', async p => { await p.keyboard.press('Escape'); await p.locator('#book-body td.num a').first().click(); await p.locator('#view-msg').waitFor(); }],
+  ['notfunk', 'new Einsatz', async p => { await p.locator('#btn-msg-back').click(); await p.locator('#btn-back').click(); await p.locator('#btn-new-op').click(); await p.locator('#n-name').waitFor(); }],
   ['netlog', 'sessions & series', async p => {
     await p.goto(BASE + 'netlog/'); await ready(p, 'NETLOG_READY');
     await p.setInputFiles('#import-file', EX + 'netlog-full.json');

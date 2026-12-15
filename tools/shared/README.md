@@ -46,7 +46,7 @@ browser loads.
 | `js/sw-core.js` | service worker logic (cache-first, own caches only); a tool's `sw.js` sets `self.OE1EBG_SW` and imports it | confirm, notfunk, netlog |
 | `js/sw-move.js` | move worker for installs from before `/tools/` (see below); staged as `/confirm/sw.js` and `/notfunk/sw.js` | old installs of confirm, notfunk |
 | `css/tools.css` | colour/font tokens, `[hidden]`, and the custom rules that tools not migrated yet still need, each marked `needed by:` | all tools, the manuals |
-| `css/forms.css` | buttons, fields, completion dropdowns, radio chips, banners, chips outside the header, reboot compensations; each rule marked `needed by:` | confirm, notfunk, netlog, wavelog-import |
+| `css/forms.css` | buttons, fields, completion dropdowns, radio chips, banners, reboot compensations; each rule marked `needed by:` | confirm, notfunk, netlog, wavelog-import |
 | `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS: Bootstrap's variables from the tokens (`--bs-primary` is the OE1EBG blue), reboot fixes, the shared look of `.btn`, `.btn-group`, `.badge.chip`, `.form-control`, `.table`, the `<dialog class="modal">` frame, and what the common header needs beyond Bootstrap | all tools |
 | `data/` | build-time data, git-ignored (see below) | confirm, notfunk |
 | `vendor/leaflet/` | Leaflet 1.9.4, unmodified (BSD-2) | confirm, sota-alerts |
@@ -581,9 +581,9 @@ service workers are missing on plain `http://` and `file://`.
   tokens) is set only through `alertState()` in `js/dom.js`, which keeps
   the other classes, and their buttons come from `alertButton()`. The
   shared storage notices (`js/storageui.js`) and the update-problem banner
-  (`js/offline.js`) use them in every tool; Confirm's own banners too.
-  Netlog's and Notfunk's own banners keep the legacy `.banner` of
-  `forms.css` until their migration.
+  (`js/offline.js`) use them in every tool; Confirm's and Notfunk's own
+  banners too. Netlog's own banners keep the legacy `.banner` of
+  `forms.css` until its migration.
 - **Content-Security-Policy:** `deploy/nginx.conf.example` and
   `htaccess.example` allow scripts and styles of the bundle only (images
   of the bundle and `data:`), inline

@@ -1,6 +1,6 @@
 /* Form and status components shared by the offline tools that have log
-   forms (confirm, notfunk): buttons, fields, completion dropdowns and info
-   lines, radio chips, banners, chips. Loaded after tools.css and before the
+   forms (confirm, netlog, notfunk): buttons, fields, completion dropdowns and info
+   lines, radio chips, banners. Loaded after tools.css and before the
    tool's own style.css, which may refine any of it. Colours only from the
    tokens in tools.css.
 
@@ -12,19 +12,8 @@
    it ("needed by:"); a tool's migration drops its name and deletes what
    nobody needs any more. */
 
-/* needed by: netlog, notfunk, wavelog-import (the base of the forms) */
+/* needed by: netlog, wavelog-import (the base of the forms) */
 .spacer{ flex:1; }
-
-/* needed by: netlog, notfunk (chips outside the header: notfunk's
-   #form-reply and staff chip; header chips and confirm's #export-nudge are
-   .badge.chip, bootstrap-theme.css) */
-.chip{
-  font-size:12.5px; padding:.15em .6em; border-radius:999px;
-  border:1px solid var(--line); color:var(--text-dim); white-space:nowrap;
-}
-.chip.ok{ color:var(--ok); border-color:currentColor; }
-.chip.warn{ color:var(--warn); border-color:currentColor; }
-.chip.err{ color:var(--err); border-color:currentColor; }
 
 /* needed by: confirm, netlog, notfunk, wavelog-import */
 .toolbar{ display:flex; align-items:center; gap:.5em; flex-wrap:wrap; margin-bottom:1em; }
@@ -82,7 +71,7 @@ label.field > span, div.field > span, div.field > label{ text-transform:uppercas
 .ac-info.known{ color:var(--ok); }
 .ac-info.unknown, .ac-info.warn{ color:var(--warn); }
 
-/* needed by: netlog, notfunk (confirm's banners and the shared storage
+/* needed by: netlog (the migrated tools' banners and the shared storage
    and update notices are Bootstrap alerts: alertState() in dom.js) */
 .banner{
   padding:.6em 1em; margin-bottom:1em; border-radius:4px;
@@ -135,11 +124,6 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
      header's buttons (Standort, help, update) keep 44 px */
   button.link, #site-header .btn-group > .btn, #site-header a.btn{ min-height:0; }
 }
-
-/* needed by: netlog, notfunk */
-/* A status chip never pushes a narrow page sideways (WCAG 1.4.10): its
-   text wraps instead. */
-@media (max-width: 480px){ .chip{ white-space:normal; max-width:100%; } }
 
 /* needed by: confirm, notfunk (custom: js/locationui.js) */
 /* ---------- location lookup (../js/locationui.js): the search panel
@@ -239,5 +223,3 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
 .offline-card h3{ font-size:1.17em; font-weight:700; line-height:normal; }
 /* needed by: wavelog-import (Bootstrap's responsive h2 size) */
 .page > .card > h2{ font-size:1.5em; margin:.83em 0; line-height:1.2; }
-/* needed by: notfunk (Bootstrap floats a legend across its fieldset) */
-fieldset.op-group > legend{ float:none; width:auto; margin-bottom:0; line-height:inherit; }

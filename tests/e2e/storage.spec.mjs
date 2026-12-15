@@ -239,10 +239,10 @@ test('Notfunk: fallback notices leave the error banner alone and resolve', async
   await reload();
   await expect(note).toContainText('1 Datensätze');
   await expect(note).toHaveClass(/no-print/);
-  await expect(page.locator('#banner')).toHaveClass('banner err no-print');
+  await expect(page.locator('#banner')).toHaveClass('alert alert-danger no-print');
   await note.getByRole('button', { name: 'In IndexedDB übernehmen' }).click();
   await expect(note).toContainText('1 Datensätze aus dem Ersatzspeicher übernommen');
-  await expect(page.locator('#banner')).toHaveClass('banner err no-print');
+  await expect(page.locator('#banner')).toHaveClass('alert alert-danger no-print');
   await reload();
   await expect(note).toHaveCount(0);
   // a record that differs from IndexedDB's stays and is shown apart
@@ -268,5 +268,5 @@ test('Notfunk: fallback notices leave the error banner alone and resolve', async
   await note.getByRole('button', { name: 'Als JSON sichern' }).click();
   const saved = JSON.parse(await downloadText(await download));
   expect(saved.unreadable).toEqual([{ key: 'oe1ebg-notfunk:v1:messages:broken', raw: '{not json' }]);
-  await expect(page.locator('#banner')).toHaveClass('banner err no-print');
+  await expect(page.locator('#banner')).toHaveClass('alert alert-danger no-print');
 });

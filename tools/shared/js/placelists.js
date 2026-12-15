@@ -163,7 +163,7 @@ export function createPlaceLists({ service } = {}) {
   const COLS = ['Liste', 'Orte', 'Stand', 'Aktionen'];
 
   function row(l) {
-    const btn = (a, label, aria, cls = '') => el('button', { type: 'button', class: `mini${cls}`, 'data-act': a, 'data-id': l.id, 'aria-label': `${aria} – ${l.name}` }, label);
+    const btn = (a, label, aria, cls = '') => el('button', { type: 'button', class: `btn btn-sm btn-outline-secondary${cls}`, 'data-act': a, 'data-id': l.id, 'aria-label': `${aria} – ${l.name}` }, label);
     const change = [];
     let remove = null;
     if (!l.deleted) {

@@ -161,10 +161,21 @@ dialog.modal{
 dialog.modal[open]{ display:block; }
 dialog.modal::backdrop{ background:transparent; }
 
-/* Cards (Confirm's log cards and panels): the raised surface and the quiet
+/* Cards (the lists of logs and operations, panels): the raised surface and the quiet
    hairline of the tools. Not the .bg-body-* utilities: they read
    Bootstrap's literal rgb copies, not the tokens. */
 .card{ --bs-card-bg:var(--bg-raised); --bs-card-border-color:var(--line); --bs-card-border-radius:6px; --bs-card-inner-border-radius:5px; }
+/* a click on the card opens it (the lists of logs and operations);
+   Bootstrap has no hover state for a clickable card */
+.card.clickable{ cursor:pointer; }
+.card.clickable:hover{ border-color:var(--accent); }
+/* the text beside the buttons (those cards, the offline card): takes the
+   room left, on a line of its own below 16em (Bootstrap's .flex-grow-1
+   keeps the basis auto: long text would push the buttons below always) */
+.grow-text{ flex:1 1 0; min-width:min(16em, 100%); }
+/* the offline card's icon: Bootstrap has no size utility in em; text on
+   an accent fill uses --accent-contrast */
+.offline-icon{ width:2em; height:2em; color:var(--accent-contrast); }
 
 /* Banners: <div class="alert alert-…" role="alert|status">, the kind set
    only by alertState() and their buttons by alertButton() (dom.js). Dense

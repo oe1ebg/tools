@@ -70,6 +70,8 @@ test('Notfunk-Meldebuch', async ({ page }) => {
 
   // a new operation
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  // (open: while the form opens, its buttons are clipped and still move)
+  await page.locator('#new-op.show').waitFor();
   await page.locator('#n-name').fill('Übung Blackout Wien');
   await page.locator('#n-prefix').fill('W1');
   await page.locator('#n-call').fill('OE1XKS');
@@ -276,6 +278,7 @@ test('Notfunk-Meldebuch: Tutorial (Lichtinsel)', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
   await page.evaluate(() => { globalThis.print = () => {}; });
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await page.locator('#new-op.show').waitFor();
   await page.locator('#n-name').fill('Übung Blackout Wien');
   await page.locator('#n-prefix').fill('W1');
   await page.locator('#n-call').fill('OE1ABC');
@@ -349,6 +352,7 @@ async function notfunkOp(page, name, prefix) {
   await page.goto('tools/notfunk/');
   await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await page.locator('#new-op.show').waitFor();
   await page.locator('#n-name').fill(name);
   await page.locator('#n-prefix').fill(prefix);
   await page.locator('#n-operator').fill('OE1EBG');
@@ -468,6 +472,7 @@ async function updateBanner(page, context, tool, typeInput, input, name) {
 test('Notfunk-Meldebuch: Update wartet', async ({ page, context }) => {
   await updateBanner(page, context, 'notfunk', async () => {
     await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+    await page.locator('#new-op.show').waitFor();
     await page.locator('#n-name').fill('Übung Blackout Wien');
     await page.locator('#n-prefix').fill('W1');
     await page.locator('#n-operator').fill('OE1EBG');

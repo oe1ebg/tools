@@ -87,7 +87,7 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
     ui.list = el('div', { class: 'table-wrap cl-wrap' }, ui.table);
     ui.empty = el('p', { class: 'hint' });
     ui.vTitle = el('h3', { id: 'cl-view-title' });
-    ui.vBack = el('button', { type: 'button', class: 'mini' });
+    ui.vBack = el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary' });
     ui.vSearch = el('input', { type: 'search', id: 'cl-view-search', autocomplete: 'off', spellcheck: 'false' });
     ui.vLabel = el('label', { for: 'cl-view-search' });
     ui.vCount = el('p', { class: 'cl-count', role: 'status' });
@@ -315,7 +315,7 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
     const name = builtin ? callsignBuiltinName() : s.name;
     const idx = visible.indexOf(s);
     const btn = (act, label, aria, { cls = '', disabled = false } = {}) => el('button', {
-      type: 'button', class: `mini${cls}`, 'data-act': act, 'data-id': s.id, 'aria-label': `${aria} – ${name}`, disabled,
+      type: 'button', class: `btn btn-sm btn-outline-secondary${cls}`, 'data-act': act, 'data-id': s.id, 'aria-label': `${aria} – ${name}`, disabled,
     }, label);
     const b = service.callbook();
     const count = builtin ? (b ? b.calls.length : 0) : s.count;

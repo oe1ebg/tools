@@ -562,7 +562,7 @@ async function renderEventList() {
       title: clickable ? 'Log öffnen' : null,
       onclick: clickable ? e => { if (!e.target.closest('button')) openLog(); } : null,
     }, el('div', { class: 'card-body py-2 d-flex flex-wrap align-items-center gap-3' },
-      el('div', { class: 'grow' },
+      el('div', { class: 'grow-text' },
         el('div', { class: 'fs-6 fw-semibold' }, ev.title),
         el('div', { class: 'small text-body-secondary' },
           `${splitTime(ev.created, timeMode()).date} · ${templateFor(ev.template).label} · ${st.unique} Stationen / ${st.total} Check-ins`),
@@ -2005,7 +2005,7 @@ function buildLogRow(e, { tpl, columns, n, cols }) {
         el('td', { colspan: String(cols - 1) },
           el('div', { class: 'marker-row d-flex flex-wrap align-items-baseline column-gap-3 row-gap-1' },
             el('span', { class: 'font-monospace text-nowrap', title: fullTime(e.ts) }, timeBits),
-            el('span', { class: 'badge chip text-uppercase fw-bold text-primary-emphasis border-primary' }, e.category || 'Kommentar'),
+            el('span', { class: 'badge rounded-pill chip text-wrap text-uppercase fw-bold text-primary-emphasis border-primary' }, e.category || 'Kommentar'),
             el('span', { class: 'marker-text fw-medium' }, e.text || ''),
             // the operator only when not the log's (as for check-ins)
             el('span', { class: 'font-monospace text-nowrap text-body-secondary small', title: 'Operator zu diesem Zeitpunkt (abweichend vom Betrieb)' },
