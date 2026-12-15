@@ -94,6 +94,12 @@ offers the export, as on any other page without IndexedDB.
   the participant list) leaves for the sessions screen, which has no tabs;
   its session rows open a session again. The header is one row: the
   Navigation/Editing and save chips, and one status chip (below).
+  The look is Bootstrap's (cards, list groups, pills, tables, collapses,
+  modal frames) with the shared theme; `style.css` holds only what Bootstrap
+  lacks, each rule with its reason. The classes that scripts and tests
+  select (`person`, `note`, `st-*`, `on-air` …) stand beside Bootstrap's.
+  "+ New session" and "+ New series" open their form in place
+  (`../shared/js/panels.js`), one at a time.
 - **Status chip.** "✓ OK", or "⚠" and a word (offline, storage, backup;
   "⚠ n notices" for several) for what needs a look; its panel has the
   details (offline readiness, whether the browser keeps the data, the
@@ -808,7 +814,7 @@ Never rename (root `README.md`, "Stable identifiers"):
 | `js/status.js` | the save chip's state |
 | `js/i18n.js`, `js/lang-de.js`, `js/lang-en.js` | languages |
 | `js/keys.js` | keyboard model, editing commands |
-| `js/keyed.js` | keyed list rendering that patches rows in place (focus, caret and scroll survive re-renders) |
+| `js/keyed.js` | keyed list rendering that patches rows in place (focus, caret and scroll survive re-renders); the row parts every view shares: `rowButton()`, `linkButton()`, `pill()`, `emptyRow()` |
 | `js/roster.js` | sidebar roster, check-in, station head and details |
 | `js/control.js` | Net Control |
 | `js/sessions.js` | sessions & series |

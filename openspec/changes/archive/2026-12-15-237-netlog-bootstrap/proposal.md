@@ -6,8 +6,8 @@ Netlog still draws its views with its own CSS (`tools/netlog/style.css`, 857 lin
 
 - The views use Bootstrap: alerts, buttons, button groups, badges, cards, the grid, list groups, nav pills, form controls, `.table` and the modal frame for the dialogs. This changes the look only. No shortcut and no Tab stop changes.
 - "+ Neue Sitzung" / "+ New session", "+ Neue Serie" / "+ New series" and the status panel of the header become Bootstrap collapses, as "+ Neues Log" in Confirm. **Visible change:** they open and close with Bootstrap's animation (none with reduced motion).
-- **Visible change:** "Back" (`b`) returns the focus to the exact button of a row, not to the first button of that row.
-- The functions that open and close such a panel move from Notfunk to `tools/shared/js/panels.js`. **Visible change in Confirm and Notfunk:** a close while the panel still opens works now for "+ Neues Log" and "📍 Standort". Before, Bootstrap ignored it.
+- **Visible change:** "Back" (`b`) returns the focus to the button of the row with the same action, not to the first button of that row.
+- The functions that open and close such a panel move from Notfunk to `tools/shared/js/panels.js`. **Visible change in Confirm and Notfunk:** a close while the panel still opens works now for "+ Neues Log" and "📍 Standort". Before, Bootstrap ignored it. A click on the button of such a panel while it still closes opens it again.
 
 Fixes #237.
 

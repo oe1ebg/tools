@@ -1,4 +1,10 @@
-## ADDED Requirements
+# netlog-panels Specification
+
+## Purpose
+
+The panels of Netlog that open in place: the forms for a new session and a new series, and the status panel of the header. The operator works with the keyboard during a live net, so a panel takes the focus at once and gives it back when it closes. Scope: Netlog.
+
+## Requirements
 
 ### Requirement: New session and new series open in place
 
@@ -31,6 +37,22 @@ Tests: `tests/e2e/netlog.spec.mjs` ("panels: …").
 
 - **WHEN** the operator activates "+ New session" and presses Esc before the opening animation ends
 - **THEN** the form closes, the focus is on "+ New session", and the button has `aria-expanded="false"`
+
+### Requirement: The button closes its form and opens it again
+
+A click on "+ New session" or "+ New series" while its form is open SHALL close the form. A click on "+ New session" or "+ New series" while its form still closes SHALL open the form again. (Issue #237.)
+
+Tests: `tests/e2e/netlog.spec.mjs` ("panels: …").
+
+#### Scenario: Close with the button
+
+- **WHEN** the form is open and the operator activates "+ New session"
+- **THEN** the form closes and stays closed, and the button has `aria-expanded="false"`
+
+#### Scenario: Cancel and open at once
+
+- **WHEN** the operator activates "Cancel" and then "+ New session" before the closing animation ends
+- **THEN** the form is open, and "Series" has the focus
 
 ### Requirement: Only one form is open
 
