@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join as pathJoin } from 'node:path';
 import { test, expect, offlineSettled } from './fixtures.mjs';
+import { NAV_KEYS } from '../../tools/netlog/js/keys.js';
 
 // The test browsers run with locale de-AT: Netlog starts in German. Tests
 // that need English set the pref first.
@@ -233,6 +234,187 @@ test('notes: Enter saves and goes on, empty and IME Enter save nothing; order st
   await page.reload();
   await ready(page);
   await expect.poll(() => values(notesOf(page))).toEqual(expected);
+});
+
+// ---------- keyboard: every shortcut of the table, the Tab order ----------
+
+// One check per command of NAV_KEYS (js/keys.js): a key added there needs one
+// here. Each starts from the state `keyNet()` leaves: Live Notes, OE0QXB
+// selected with its roster row focused (navigation mode).
+const keyNet = async page => {
+  await open(page, { lang: 'en' });
+  await startSession(page);
+  for (const c of ['OE0QXA', 'OE0QXB', 'OE0QXC']) await checkIn(page, c);
+  await page.locator('#roster button.person', { hasText: 'OE0QXA' }).click();
+  await page.locator('#btn-ncs').click();
+  await openStation(page, 'OE0QXB');
+  await page.keyboard.type('Antenna changed.');
+  await page.keyboard.press('Enter');
+  await expect(notesOf(page)).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#roster button.person', { hasText: 'OE0QXB' })).toBeFocused();
+};
+const active = page => page.locator('#roster li.active .call');
+const statusOf = (page, call) => page.evaluate(c => globalThis.NETLOG_APP.sd.participants.find(p => p.call === c).status, call);
+const noteRowOf = page => page.locator('#station-rounds li.note').first();
+const KEY_CHECKS = {
+  next: async (page, key) => { await page.keyboard.press(key); await expect(active(page)).toHaveText('OE0QXC'); },
+  prev: async (page, key) => { await page.keyboard.press(key); await expect(active(page)).toHaveText('OE0QXA'); },
+  open: async (page, key) => { await noteRowOf(page).focus(); await page.keyboard.press(key); await expect(notesOf(page).first()).toBeFocused(); },
+  newNote: async (page, key) => {
+    await page.locator('#tab-log').click(); // from any view of the session
+    await expect(page.locator('#view-log')).toBeVisible();
+    await page.keyboard.press(key);
+    await expect(page.locator('#view-live')).toBeVisible();
+    await expect(composer(page)).toBeFocused();
+  },
+  insert: async (page, key) => { await page.keyboard.press(key); await expect(composer(page)).toBeFocused(); },
+  flag: async (page, key) => { await noteRowOf(page).focus(); await page.keyboard.press(key); await expect(noteRowOf(page)).toHaveClass(/flagged/); },
+  myTurn: async (page, key) => { await page.keyboard.press(key); await expect(page.locator('#view-turn')).toBeVisible(); },
+  nextSpeaker: async (page, key) => { await page.keyboard.press(key); await expect(page.locator('#roster li.on-air .call')).not.toHaveText('OE0QXB'); },
+  prevSpeaker: async (page, key) => { await page.keyboard.press(key); await expect(active(page)).toHaveText('OE0QXA'); },
+  stActive: async (page, key) => {
+    await page.locator('#btn-status-quick').click(); // paused
+    await expect.poll(() => statusOf(page, 'OE0QXB')).toBe('paused');
+    await page.locator('#roster li.active button.person').focus();
+    await page.keyboard.press(key);
+    await expect.poll(() => statusOf(page, 'OE0QXB')).toBe('active');
+  },
+  stPaused: async (page, key) => { await page.keyboard.press(key); await expect.poll(() => statusOf(page, 'OE0QXB')).toBe('paused'); },
+  stListening: async (page, key) => { await page.keyboard.press(key); await expect.poll(() => statusOf(page, 'OE0QXB')).toBe('listening'); },
+  complete: async (page, key) => {
+    await noteRowOf(page).focus();
+    await page.keyboard.press('r');
+    await expect(noteRowOf(page)).toHaveClass(/flagged/);
+    await page.keyboard.press('m');
+    const item = page.locator('#turn-items > li').first();
+    await item.focus();
+    await page.keyboard.press(key);
+    await expect(page.locator('#turn-items > li')).toHaveCount(0);
+    await expect(page.locator('#turn-history-list li')).toHaveCount(1);
+  },
+  back: async (page, key) => {
+    await page.keyboard.press('m');
+    await expect(page.locator('#view-turn')).toBeVisible();
+    await page.keyboard.press(key);
+    await expect(page.locator('#view-live')).toBeVisible();
+    await expect(page.locator('#roster button.person', { hasText: 'OE0QXB' })).toBeFocused();
+  },
+  search: async (page, key) => { await page.keyboard.press(key); await expect(page.locator('#search-q')).toBeFocused(); },
+  help: async (page, key) => {
+    await page.keyboard.press(key);
+    await expect(page.locator('#help-dlg')).toBeVisible();
+    // the help lists every key of the table, in its order
+    const shown = k => ({ ArrowDown: '↓', ArrowUp: '↑', Escape: 'Esc' }[k] || k);
+    await expect(page.locator('#help-body table.keys').first().locator('tbody td:first-child'))
+      .toHaveText(NAV_KEYS.map(([k, alt]) => [k, alt].filter(Boolean).map(shown).join(' / ')));
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#help-dlg')).toBeHidden();
+    await expect(page.locator('#roster button.person', { hasText: 'OE0QXB' })).toBeFocused();
+  },
+  escape: async (page, key) => {
+    await page.keyboard.press('i');
+    await page.keyboard.type('half');
+    await page.keyboard.press(key);
+    await expect(page.locator('#mode-indicator')).toHaveText('Navigation');
+    await expect(composer(page)).toHaveValue('half'); // the input stays
+  },
+};
+for (const [key, alt, cmd] of NAV_KEYS) {
+  for (const k of [key, alt].filter(Boolean)) {
+    test(`keyboard: ${k} (${cmd})`, async ({ page }) => {
+      await keyNet(page);
+      await KEY_CHECKS[cmd](page, k);
+    });
+  }
+}
+
+test('keyboard: Ctrl+Z undoes, Ctrl+Shift+Z and Ctrl+Y redo outside text fields', async ({ page }) => {
+  await keyNet(page);
+  const n = () => page.evaluate(() => globalThis.NETLOG_APP.sd.notes.filter(x => !x.deleted).length);
+  await page.keyboard.press('Control+z');
+  await expect.poll(n).toBe(0);
+  await page.keyboard.press('Control+Shift+Z');
+  await expect.poll(n).toBe(1);
+  await page.keyboard.press('Control+z');
+  await expect.poll(n).toBe(0);
+  await page.keyboard.press('Control+y');
+  await expect.poll(n).toBe(1);
+});
+
+test('keyboard: Ctrl+Enter outside a text field hands over, in the notes and in My Turn', async ({ page }) => {
+  await keyNet(page);
+  const onAir = page.locator('#roster li.on-air .call');
+  await expect(onAir).toHaveText('OE0QXB'); // it spoke: its note was typed
+  await page.keyboard.press('Control+Enter');
+  await expect(onAir).toHaveText('OE0QXA'); // a star net: back to the net control
+  await page.keyboard.press('m');
+  await expect(page.locator('#btn-handover')).toBeEnabled();
+  await page.locator('#turn-title').focus();
+  await page.keyboard.press('Control+Enter');
+  await expect(onAir).toHaveText('OE0QXC');
+});
+
+// The Tab stops of a view, from "← All tools" to the footer's first link, by
+// their id or the hook the code uses (never a look class). The lists were
+// taken from the interface before its move to Bootstrap (#237).
+const TAB_HEADER = ['home-link', 'btn-undo', 'st-summary', 'time=utc', 'time=local', 'lang=de', 'lang=en',
+  'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'btn-help'];
+const TAB_SIDEBAR = ['btn-sessions', 'strip', 'strip', 'person', 'btn-roster-down', 'checkin-call', 'checkin-name', 'submit checkin-form',
+  'tab-live', 'tab-log', 'tab-control'];
+const TAB_ORDER = {
+  live: [...TAB_HEADER, ...TAB_SIDEBAR,
+    'btn-edit-identity', 'btn-status-quick', 'station-status', 'flag=reception', 'btn-ncs', 'a in station-links', 'a in station-links', 'a in station-links', 'a in station-links',
+    'round-toggle', 'note-text', 'act=flag', 'act=task', 'act=move', 'act=delete', 'reply-text', 'item-done', 'composer', 'act=save-new', 'act=flag-new', 'btn-next'],
+  control: [...TAB_HEADER, ...TAB_SIDEBAR,
+    'act=open', 'status-sel', 'act=me', 'act=ncs',
+    'act=open', 'status-sel', 'act=me', 'act=ncs', 'act=down',
+    'act=open', 'status-sel', 'act=me', 'act=ncs', 'act=up',
+    'btn-close-net', 'ctl-add-call', 'ctl-add-name', 'ctl-add-status', 'ctl-add-me', 'ctl-add-ncs', 'submit ctl-add-form', 'rr-details',
+    'se-own', 'se-name', 'se-repeater', 'se-freq', 'se-mode', 'se-style', 'btn-checkin-own',
+    'btn-export-stations', 'btn-export-notes', 'btn-export-adif', 'btn-export-print', 'btn-export-roster-pdf', 'export-report-notes',
+    'ev-time', 'ev-est', 'task-text', 'submit task-form'],
+  series: [...TAB_HEADER, 'btn-new-session', 'btn-new-series', 'act=toggle-card', 'act=open', 'act=export', 'assign', 'act=delete',
+    'profiles-group', 'btn-export-all', 'btn-import', 'btn-lists-open', 'btn-erase-all', 'a in offline-card'],
+};
+const stopName = () => {
+  const e = document.activeElement;
+  if (!e || e === document.body) return '';
+  if (e.id) return e.id.replace(/^composer-.*/, 'composer');
+  const hook = ['person', 'round-toggle', 'note-text', 'reply-text', 'item-done', 'status-sel', 'ev-time', 'ev-est'].find(c => e.classList.contains(c));
+  if (hook) return hook;
+  const d = e.dataset;
+  if (d.act) return `act=${d.act}`;
+  for (const k of ['time', 'lang', 'themeChoice', 'flag']) if (d[k]) return `${k}=${d[k]}`;
+  if (d.assign) return 'assign';
+  if (e.closest('#speak-strip')) return 'strip';
+  if (e.tagName === 'SUMMARY') return e.parentElement.id || 'profiles-group';
+  if (e.form && e.type === 'submit') return `submit ${e.form.id}`;
+  return `${e.tagName.toLowerCase()} in ${e.closest('[id]')?.id}`;
+};
+async function tabStops(page, browserName) {
+  await page.locator('#home-link').focus();
+  const out = [];
+  while (out.length < 120) {
+    const name = await page.evaluate(stopName);
+    if (name === 'a in st-version') break;
+    out.push(name);
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari: Option+Tab reaches links and buttons
+  }
+  return out;
+}
+test('keyboard: the Tab order of Live Notes, Net Control and Sessions & series', async ({ page, browserName }) => {
+  await keyNet(page);
+  await noteRowOf(page).focus();
+  await page.keyboard.press('r'); // a reply field and its check box
+  await expect(noteRowOf(page)).toHaveClass(/flagged/);
+  expect(await tabStops(page, browserName)).toEqual(TAB_ORDER.live);
+  await page.locator('#tab-control').click();
+  await expect(page.locator('#view-control')).toBeVisible();
+  expect(await tabStops(page, browserName)).toEqual(TAB_ORDER.control);
+  await toSessions(page);
+  await expect(page.locator('#view-series')).toBeVisible();
+  expect(await tabStops(page, browserName)).toEqual(TAB_ORDER.series);
 });
 
 test('drafts: unfinished text comes back after a station switch and a reload', async ({ page }) => {
