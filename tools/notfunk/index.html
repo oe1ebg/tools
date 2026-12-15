@@ -25,7 +25,7 @@
 <!-- iOS ignores SVG and manifest icons for the home screen -->
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <!-- Theme first (sets data-theme before anything paints), then the styles
-     and Bootstrap's JS bundle (the location search is a collapse).
+     and Bootstrap's JS bundle (the panels are collapses).
      Inlined into notfunk-offline.html and precached like the rest. -->
 <!-- NOTFUNK-VENDOR-BEGIN -->
 <script src="../shared/js/theme.js"></script>
@@ -47,10 +47,10 @@
   <a id="manual-link" class="hdr-link btn btn-sm btn-outline-secondary" href="../notfunk-anleitung/" target="_blank" rel="noopener" title="Ausführliche Anleitung mit Bildern (online)">Anleitung</a>
   <button id="btn-loc" type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#loc-panel" aria-expanded="false" aria-controls="loc-panel" title="Offline-Standortsuche Wien: Adresse, Ort, PLZ, Koordinaten, Locator, UTMREF"><span aria-hidden="true">📍</span> Standort</button>
   <div class="hdr-status d-md-flex flex-wrap justify-content-end align-items-center gap-2">
-    <span id="st-exercise" class="badge rounded-pill chip text-wrap mw-100 exercise-chip" hidden title="Dieser Einsatz ist eine Übung: jede Meldung am Funk mit „ACHTUNG ÜBUNG“ einleiten und beenden">ÜBUNG</span>
+    <span id="st-exercise" class="badge rounded-pill chip warn text-wrap mw-100 border-2 fw-bolder exercise-chip" hidden title="Dieser Einsatz ist eine Übung: jede Meldung am Funk mit „ACHTUNG ÜBUNG“ einleiten und beenden">ÜBUNG</span>
     <span id="st-offline" class="badge rounded-pill chip text-wrap mw-100">offline: prüfe…</span>
     <span id="st-storage" class="badge rounded-pill chip text-wrap mw-100">Speicher: prüfe…</span>
-    <button type="button" id="st-backup" class="badge rounded-pill chip text-wrap mw-100 chip-btn" hidden title="Download der Sicherung (JSON) dieses Einsatzes jetzt starten; ob die Datei angekommen ist, meldet der Browser nicht"></button>
+    <button type="button" id="st-backup" class="badge rounded-pill chip text-wrap mw-100 bg-transparent" hidden title="Download der Sicherung (JSON) dieses Einsatzes jetzt starten; ob die Datei angekommen ist, meldet der Browser nicht"></button>
     <button id="btn-update" type="button" class="btn btn-sm btn-primary text-wrap mw-100" hidden title="Zur neuen Version wechseln, die schon geladen ist (die Seite lädt neu; gespeicherte Daten und die laufende Eingabe bleiben erhalten)">Neue Version verwenden</button>
   </div>
   <div class="hdr-controls d-md-flex flex-wrap justify-content-end align-items-center gap-2 ms-auto">
@@ -65,195 +65,199 @@
 </header>
 
 <main>
-  <div id="banner" class="banner err no-print" role="alert" hidden></div>
-  <noscript><div class="banner err">Dieses Werkzeug benötigt JavaScript.</div></noscript>
+  <div id="banner" class="alert alert-danger no-print" role="alert" hidden></div>
+  <noscript><div class="alert alert-danger">Dieses Werkzeug benötigt JavaScript.</div></noscript>
   <!-- Install from before the move to /tools/ (checkOldInstall in offline.js) -->
-  <div id="old-install" class="banner warn move no-print" role="status" hidden>
-    <p id="old-install-text">Diese App hat eine neue Adresse: <strong>oe1ebg.at/tools/notfunk/</strong>. Es geht nichts verloren, alle Einsätze und Meldungen sind auch hier da. Bitte die App von hier neu zum Startbildschirm hinzufügen und dann die alte Installation entfernen.</p>
-    <button type="button" id="btn-old-remove">Alte Installation entfernen</button>
-    <button type="button" id="btn-old-later">Später</button>
+  <div id="old-install" class="alert alert-warning d-flex flex-wrap align-items-center gap-2 no-print" role="status" hidden>
+    <p id="old-install-text" class="mb-0 flex-grow-1">Diese App hat eine neue Adresse: <strong>oe1ebg.at/tools/notfunk/</strong>. Es geht nichts verloren, alle Einsätze und Meldungen sind auch hier da. Bitte die App von hier neu zum Startbildschirm hinzufügen und dann die alte Installation entfernen.</p>
+    <button type="button" id="btn-old-remove" class="btn btn-sm btn-outline-secondary">Alte Installation entfernen</button>
+    <button type="button" id="btn-old-later" class="btn btn-sm btn-outline-secondary">Später</button>
   </div>
-  <!-- ✕ hides it until the next page load (js/app.js wire()) -->
-  <div id="draft-banner" class="banner draft no-print"><p><strong>Entwurf.</strong> Das Meldungsformat ist noch nicht mit dem Notfunkreferat Wien und dem Krisenstab abgestimmt; Felder und Bezeichnungen können sich ändern. Für Übungen gedacht.</p>
-    <button type="button" id="btn-draft-banner" class="banner-close" aria-label="Hinweis ausblenden" title="Hinweis ausblenden (bis zum nächsten Laden der Seite)">✕</button></div>
+  <!-- ✕ hides it until the next page load (js/app.js wire()); a text button,
+       not .btn-close: forced colours do not recolour that one's image -->
+  <div id="draft-banner" class="alert alert-warning d-flex align-items-start gap-2 no-print"><p class="mb-0 flex-grow-1"><strong>Entwurf.</strong> Das Meldungsformat ist noch nicht mit dem Notfunkreferat Wien und dem Krisenstab abgestimmt; Felder und Bezeichnungen können sich ändern. Für Übungen gedacht.</p>
+    <button type="button" id="btn-draft-banner" class="btn btn-sm btn-outline-secondary border-0 flex-shrink-0" aria-label="Hinweis ausblenden" title="Hinweis ausblenden (bis zum nächsten Laden der Seite)">✕</button></div>
 
-  <!-- ===== Einsätze ===== -->
   <!-- ===== Standortsuche (offline, Wien; shared js/locationui.js, as in Confirm) ===== -->
-  <!-- a Bootstrap collapse; the frame stays Notfunk's .panel until its own
-       migration -->
-  <section id="loc-panel" class="collapse no-print"><div class="panel">
-    <div class="toolbar tight">
-      <h2>Standortsuche Wien</h2>
+  <!-- a Bootstrap collapse -->
+  <section id="loc-panel" class="collapse no-print"><div class="card card-body mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <h2 class="fs-5 mb-0">Standortsuche Wien</h2>
       <span id="loc-status" class="hint"></span>
-      <span class="spacer"></span>
-      <label class="check">Locator
-        <select id="loc-prec"><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="10">10</option></select> Zeichen
+      <label class="check ms-auto">Locator
+        <select id="loc-prec" class="form-select form-select-sm w-auto d-inline-block"><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="10">10</option></select> Zeichen
       </label>
       <label class="check" title="Genauigkeit der UTM-Gitterreferenz (UTMREF/MGRS) in der Anzeige; Exporte immer auf 1 m">UTMREF
-        <select id="loc-utm-prec"><option value="10">1 m</option><option value="8">10 m</option><option value="6">100 m</option></select>
+        <select id="loc-utm-prec" class="form-select form-select-sm w-auto d-inline-block"><option value="10">1 m</option><option value="8">10 m</option><option value="6">100 m</option></select>
       </label>
       <label class="check" title="UTMREF auch in der Info-Zeile der Ortsfelder zeigen (gilt auch im Bestätigungsverkehr)"><input type="checkbox" id="loc-utm-log"> UTMREF bei Orten zeigen</label>
       <label class="check" title="Ab welcher Sicherheit ein Ortsfeld den besten Treffer selbst übernimmt (gilt auch im Bestätigungsverkehr)">Automatisch übernehmen ab
-        <select id="loc-auto"><option value="exact">exakt</option><option value="high">hoch</option><option value="likely">wahrscheinlich</option><option value="never">nie</option></select>
+        <select id="loc-auto" class="form-select form-select-sm w-auto d-inline-block"><option value="exact">exakt</option><option value="high">hoch</option><option value="likely">wahrscheinlich</option><option value="never">nie</option></select>
       </label>
-      <button type="button" id="loc-close">schließen</button>
+      <button type="button" id="loc-close" class="btn btn-outline-secondary">schließen</button>
     </div>
-    <input id="loc-q" type="search" aria-label="Standort suchen" placeholder="Adresse, Ort, PLZ, Koordinaten, Locator oder UTMREF" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <input id="loc-q" class="form-control" type="search" aria-label="Standort suchen" placeholder="Adresse, Ort, PLZ, Koordinaten, Locator oder UTMREF" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     <div class="hint" id="loc-examples-wrap">Beispiele: <span id="loc-examples"></span></div>
     <div id="loc-results"></div>
   </div></section>
 
+  <!-- ===== Einsätze ===== -->
   <section id="view-ops" class="no-print" aria-labelledby="ops-title">
-    <div class="toolbar">
-      <h2 id="ops-title">Einsätze</h2>
-      <div class="tabs" role="group" aria-label="Ansicht">
-        <button type="button" data-tab="active" aria-pressed="true">Aktiv</button>
-        <button type="button" data-tab="archived" aria-pressed="false">Archiv</button>
-        <button type="button" data-tab="deleted" aria-pressed="false">Papierkorb</button>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h2 id="ops-title" class="fs-5 mb-0">Einsätze</h2>
+      <div class="btn-group flex-wrap" role="group" aria-label="Ansicht">
+        <button type="button" class="btn" data-tab="active" aria-pressed="true">Aktiv</button>
+        <button type="button" class="btn" data-tab="archived" aria-pressed="false">Archiv</button>
+        <button type="button" class="btn" data-tab="deleted" aria-pressed="false">Papierkorb</button>
       </div>
-      <span class="spacer"></span>
-      <button type="button" id="btn-new-op" class="primary" aria-expanded="false" aria-controls="new-op">+ Neuer Einsatz</button>
-      <button type="button" id="btn-import" title="Eine Sicherung (JSON) einlesen: Einsätze und Meldungen aus der Datei übernehmen">Wiederherstellen…</button>
-      <button type="button" id="btn-blank-form" title="Leeres Meldeaufnahmeformular als PDF (A4 hoch, in jedem Browser gleich), z. B. als Vorrat für die Arbeit ohne Gerät: öffnet sich in einem neuen Tab, die Anzahl wählt man beim Drucken dort">Leeres Formular (PDF)</button>
+      <button type="button" id="btn-new-op" class="btn btn-primary ms-md-auto" data-bs-toggle="collapse" data-bs-target="#new-op" aria-expanded="false" aria-controls="new-op">+ Neuer Einsatz</button>
+      <button type="button" id="btn-import" class="btn btn-outline-secondary" title="Eine Sicherung (JSON) einlesen: Einsätze und Meldungen aus der Datei übernehmen">Wiederherstellen…</button>
+      <button type="button" id="btn-blank-form" class="btn btn-outline-secondary" title="Leeres Meldeaufnahmeformular als PDF (A4 hoch, in jedem Browser gleich), z. B. als Vorrat für die Arbeit ohne Gerät: öffnet sich in einem neuen Tab, die Anzahl wählt man beim Drucken dort">Leeres Formular (PDF)</button>
       <input type="file" id="import-file" accept=".json,application/json" multiple hidden aria-label="Sicherung (JSON) wählen">
     </div>
 
-    <div id="import-msg" class="banner warn" role="status" hidden></div>
+    <div id="import-msg" class="alert alert-warning" role="status" hidden></div>
 
-    <form id="new-op" class="panel" hidden autocomplete="off">
-      <div class="grid-form op-grid">
-        <label class="field span-2"><span>Einsatz / Übung</span>
-          <input id="n-name" required enterkeyhint="next" placeholder="z. B. Übung Blackout Wien"></label>
+    <!-- a Bootstrap collapse, like the location search (js/app.js
+         closePanel()); the card inside keeps the height animation smooth -->
+    <form id="new-op" class="collapse" autocomplete="off"><div class="card card-body mb-3">
+      <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+        <label class="field col-12 col-md-8 col-lg-6"><span>Einsatz / Übung</span>
+          <input id="n-name" class="form-control" required enterkeyhint="next" placeholder="z. B. Übung Blackout Wien"></label>
         <label class="field"><span>Stationskürzel</span>
-          <input id="n-prefix" required maxlength="6" class="mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="W1" aria-describedby="n-prefix-help"></label>
+          <input id="n-prefix" required maxlength="6" class="form-control mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="W1" aria-describedby="n-prefix-help"></label>
       </div>
-      <label class="check op-exercise"><input type="checkbox" id="n-exercise" aria-describedby="n-exercise-help"> Übung</label>
-      <fieldset class="op-group">
-        <legend>Eigene Station</legend>
-        <div class="grid-form op-grid">
+      <label class="check mt-2"><input type="checkbox" id="n-exercise" aria-describedby="n-exercise-help"> Übung</label>
+      <fieldset class="border-top mt-3 pt-2">
+        <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Eigene Station</legend>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
           <div class="field"><label for="n-call">Stationsrufzeichen</label>
-            <div class="ac-wrap"><input id="n-call" class="mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="OE1XKS" aria-describedby="n-call-info" title="Rufzeichen der eigenen Funkstation, z. B. die Klubstation; kann vom Rufzeichen des Operators abweichen"><div id="n-call-pop" class="ac-pop"></div></div>
+            <div class="ac-wrap"><input id="n-call" class="form-control mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="OE1XKS" aria-describedby="n-call-info" title="Rufzeichen der eigenen Funkstation, z. B. die Klubstation; kann vom Rufzeichen des Operators abweichen"><div id="n-call-pop" class="ac-pop"></div></div>
             <div class="ac-hints"><div id="n-call-info" class="ac-info" aria-live="polite"></div></div></div>
-          <div class="field ac-field span-2"><label for="n-station">Standort der Station (Adresse)</label>
-            <div class="ac-wrap"><input id="n-station" enterkeyhint="next" spellcheck="false" placeholder="z. B. Lichtinsel 12, Brünner Straße 68" aria-describedby="n-station-info n-station-help" title="Wo das eigene Funkgerät steht (steht oben im Ausdruck): Adresse oder Ort aus einer Ortsliste"><div id="n-station-pop" class="ac-pop"></div></div>
+          <div class="field ac-field col-12 col-md-8 col-lg-6"><label for="n-station">Standort der Station (Adresse)</label>
+            <div class="ac-wrap"><input id="n-station" class="form-control" enterkeyhint="next" spellcheck="false" placeholder="z. B. Lichtinsel 12, Brünner Straße 68" aria-describedby="n-station-info n-station-help" title="Wo das eigene Funkgerät steht (steht oben im Ausdruck): Adresse oder Ort aus einer Ortsliste"><div id="n-station-pop" class="ac-pop"></div></div>
             <div class="ac-hints loc-hints"><div id="n-station-info" class="ac-info" aria-live="polite"></div></div></div>
           <label class="field"><span>Für Stelle</span>
-            <input id="n-home" enterkeyhint="next" placeholder="Stab" aria-describedby="n-home-help" title="Für wen die Station arbeitet, z. B. Stab: Vorgabe für An (Eingang) bzw. Von (Ausgang)"></label>
+            <input id="n-home" class="form-control" enterkeyhint="next" placeholder="Stab" aria-describedby="n-home-help" title="Für wen die Station arbeitet, z. B. Stab: Vorgabe für An (Eingang) bzw. Von (Ausgang)"></label>
           <label class="field"><span>Frequenz MHz</span>
-            <input id="n-freq" class="mono" inputmode="decimal" enterkeyhint="next" placeholder="145.500"></label>
+            <input id="n-freq" class="form-control mono" inputmode="decimal" enterkeyhint="next" placeholder="145.500"></label>
           <div class="field ac-field"><label for="n-via">Relais</label>
-            <div class="ac-wrap"><input id="n-via" class="mono call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="n-via-info"><div id="n-via-pop" class="ac-pop"></div></div>
+            <div class="ac-wrap"><input id="n-via" class="form-control mono call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="n-via-info"><div id="n-via-pop" class="ac-pop"></div></div>
             <div class="ac-hints"><div id="n-via-info" class="ac-info" aria-live="polite"></div></div></div>
         </div>
       </fieldset>
-      <fieldset class="op-group">
-        <legend>Am Gerät</legend>
-        <div class="grid-form op-grid">
+      <fieldset class="border-top mt-3 pt-2">
+        <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Am Gerät</legend>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
           <div class="field ac-field"><label for="n-operator">Operator</label>
-            <div class="ac-wrap"><input id="n-operator" class="mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="n-operator-info" title="Wer hier am Gerät aufnimmt; beim Schichtwechsel ändern"><div id="n-operator-pop" class="ac-pop"></div></div>
+            <div class="ac-wrap"><input id="n-operator" class="form-control mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="n-operator-info" title="Wer hier am Gerät aufnimmt; beim Schichtwechsel ändern"><div id="n-operator-pop" class="ac-pop"></div></div>
             <div class="ac-hints"><div id="n-operator-info" class="ac-info" aria-live="polite"></div></div></div>
         </div>
       </fieldset>
-      <p class="hint" id="n-exercise-help">Übung: jede Meldung wird am Funk mit „ACHTUNG ÜBUNG“ eingeleitet und beendet. Das Formular erinnert daran, oben steht „ÜBUNG“, Ausdrucke und Geschäftsbuch sind als Übung gekennzeichnet; der Inhalt wird wörtlich gespeichert, ohne Zusatz. Lässt sich später im Einsatz ändern.</p>
-      <p class="hint" id="n-prefix-help">Das Kürzel steht vor jeder Nummer (W1-001, W1-002 …). Jedes Gerät bzw. jede Station eines Einsatzes bekommt ein eigenes Kürzel, dann lassen sich die Bücher ohne doppelte Nummern zusammenführen.</p>
-      <p class="hint" id="n-station-help">Stationsrufzeichen und Standort der Station (Adresse): die eigene Funkstation, z. B. OE1XKS in der Lichtinsel 12; das Rufzeichen kann vom Operator abweichen. Beides steht oben im Ausdruck.</p>
-      <p class="hint" id="n-home-help">Für Stelle: für wen die Station arbeitet, z. B. Stab. Steht bei neuen Meldungen als Adressat eingehender und Absender ausgehender Meldungen, solange nichts anderes eingetragen ist.</p>
-      <div class="toolbar form-foot">
-        <button type="submit" class="primary">Einsatz anlegen</button>
-        <button type="button" id="btn-cancel-op">Abbrechen (Esc)</button>
-        <span id="new-op-status" class="hint err-text" role="status"></span>
+      <p class="hint mt-2 mb-0" id="n-exercise-help">Übung: jede Meldung wird am Funk mit „ACHTUNG ÜBUNG“ eingeleitet und beendet. Das Formular erinnert daran, oben steht „ÜBUNG“, Ausdrucke und Geschäftsbuch sind als Übung gekennzeichnet; der Inhalt wird wörtlich gespeichert, ohne Zusatz. Lässt sich später im Einsatz ändern.</p>
+      <p class="hint mt-2 mb-0" id="n-prefix-help">Das Kürzel steht vor jeder Nummer (W1-001, W1-002 …). Jedes Gerät bzw. jede Station eines Einsatzes bekommt ein eigenes Kürzel, dann lassen sich die Bücher ohne doppelte Nummern zusammenführen.</p>
+      <p class="hint mt-2 mb-0" id="n-station-help">Stationsrufzeichen und Standort der Station (Adresse): die eigene Funkstation, z. B. OE1XKS in der Lichtinsel 12; das Rufzeichen kann vom Operator abweichen. Beides steht oben im Ausdruck.</p>
+      <p class="hint mt-2 mb-0" id="n-home-help">Für Stelle: für wen die Station arbeitet, z. B. Stab. Steht bei neuen Meldungen als Adressat eingehender und Absender ausgehender Meldungen, solange nichts anderes eingetragen ist.</p>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <button type="submit" class="btn btn-primary">Einsatz anlegen</button>
+        <button type="button" id="btn-cancel-op" class="btn btn-outline-secondary">Abbrechen (Esc)</button>
+        <span id="new-op-status" class="hint text-danger-emphasis" role="status"></span>
       </div>
-    </form>
+    </div></form>
 
-    <ul id="op-list"></ul>
+    <ul id="op-list" class="list-unstyled d-grid gap-2 mb-0"></ul>
 
-    <!-- Hidden in the file:// bundle (it is the offline file). -->
-    <aside id="offline-card" class="offline-card" aria-labelledby="offline-card-title">
-      <span class="icon" aria-hidden="true">⬇</span>
-      <div class="txt">
-        <h2 id="offline-card-title">Ohne Internet arbeiten</h2>
-        <p>Das Meldebuch als eine HTML-Datei mit allen Daten, ~7 MB (Rufzeichen, Relais, Wiener Adressen, Karte), für USB-Stick oder Laptop: läuft ohne Server und ohne Internet. Vor dem Einsatz herunterladen (nur online möglich).</p>
+    <!-- About the tool, not an operation: set off from the list by a rule
+         (as in Confirm). Hidden in the file:// bundle (it is the offline
+         file). -->
+    <aside id="offline-card" class="mt-4 pt-3 border-top" aria-labelledby="offline-card-title">
+      <div class="alert alert-primary d-flex flex-wrap align-items-center gap-3 mb-0">
+        <span class="offline-icon rounded-circle bg-primary d-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true">⬇</span>
+        <div class="grow-text">
+          <h2 id="offline-card-title" class="fs-6 mb-1">Ohne Internet arbeiten</h2>
+          <p class="mb-0 small text-body-secondary">Das Meldebuch als eine HTML-Datei mit allen Daten, ~7 MB (Rufzeichen, Relais, Wiener Adressen, Karte), für USB-Stick oder Laptop: läuft ohne Server und ohne Internet. Vor dem Einsatz herunterladen (nur online möglich).</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="notfunk-offline.html" download="notfunk-meldebuch-offline.html">Offline-Datei herunterladen</a>
       </div>
-      <a class="btn" href="notfunk-offline.html" download="notfunk-meldebuch-offline.html">Offline-Datei herunterladen</a>
     </aside>
   </section>
 
   <!-- ===== Meldebuch eines Einsatzes ===== -->
   <section id="view-book" class="no-print" hidden aria-labelledby="book-title">
-    <div class="toolbar book-bar">
-      <button type="button" id="btn-back">← Einsätze</button>
-      <h2 id="book-title">Meldebuch</h2>
-      <span class="spacer"></span>
-      <button type="button" id="btn-csv" title="Geschäftsbuch-Spalten (SKKM / ÖBFV E-31) für Excel">Geschäftsbuch (CSV)</button>
-      <button type="button" id="btn-backup" title="Vollständige Sicherung dieses Einsatzes, auch gelöschte Meldungen und Fassungen">Sichern (JSON)</button>
-      <button type="button" id="btn-print-book" aria-expanded="false" aria-controls="print-range">Drucken / PDF…</button>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <button type="button" id="btn-back" class="btn btn-outline-secondary">← Einsätze</button>
+      <h2 id="book-title" class="fs-5 mb-0 me-auto">Meldebuch</h2>
+      <button type="button" id="btn-csv" class="btn btn-outline-secondary" title="Geschäftsbuch-Spalten (SKKM / ÖBFV E-31) für Excel">Geschäftsbuch (CSV)</button>
+      <button type="button" id="btn-backup" class="btn btn-outline-secondary" title="Vollständige Sicherung dieses Einsatzes, auch gelöschte Meldungen und Fassungen">Sichern (JSON)</button>
+      <button type="button" id="btn-print-book" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#print-range" aria-expanded="false" aria-controls="print-range">Drucken / PDF…</button>
     </div>
 
-    <form id="print-range" class="panel" hidden autocomplete="off">
-      <div class="grid-form">
+    <!-- a Bootstrap collapse (js/app.js closePanel()) -->
+    <form id="print-range" class="collapse" autocomplete="off"><div class="card card-body mb-3">
+      <div class="d-flex flex-wrap column-gap-3 row-gap-2">
         <div class="field" role="group" aria-labelledby="pr-from-label"><span id="pr-from-label">Von</span>
-          <div class="dt-pair"><input id="pr-from-date" class="mono dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" aria-label="Von: Datum" aria-describedby="pr-help"><input id="pr-from-time" class="mono dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" aria-label="Von: Uhrzeit" aria-describedby="pr-help"></div></div>
+          <div class="dt-pair"><input id="pr-from-date" class="form-control mono dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" aria-label="Von: Datum" aria-describedby="pr-help"><input id="pr-from-time" class="form-control mono dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" aria-label="Von: Uhrzeit" aria-describedby="pr-help"></div></div>
         <div class="field" role="group" aria-labelledby="pr-to-label"><span id="pr-to-label">Bis</span>
-          <div class="dt-pair"><input id="pr-to-date" class="mono dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" aria-label="Bis: Datum" aria-describedby="pr-help"><input id="pr-to-time" class="mono dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" aria-label="Bis: Uhrzeit" aria-describedby="pr-help"></div></div>
+          <div class="dt-pair"><input id="pr-to-date" class="form-control mono dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" aria-label="Bis: Datum" aria-describedby="pr-help"><input id="pr-to-time" class="form-control mono dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" aria-label="Bis: Uhrzeit" aria-describedby="pr-help"></div></div>
       </div>
-      <p class="hint" id="pr-help">Zeitraum in Ortszeit: nur Datum = ganzer Tag, nur Uhrzeit = heute, leer = ganzer Einsatz. Das Meldebuch wird ein PDF (A4 quer) und öffnet sich in einem neuen Tab; Drucken und Kopien dort im Druckdialog des PDF-Betrachters. Leeres Formular (PDF): öffnet das Blatt ebenso, die Anzahl (Kopien) wählt man beim Drucken dort.</p>
-      <div class="toolbar form-foot">
-        <button type="submit" class="primary">Meldebuch als PDF</button>
-        <button type="button" id="btn-blank-form-book" title="Leeres Meldeaufnahmeformular als PDF mit dem Namen dieses Einsatzes; öffnet sich in einem neuen Tab, die Anzahl wählt man beim Drucken dort">Leeres Formular (PDF)</button>
-        <button type="button" id="btn-print-cancel">Schließen</button>
-        <span id="pr-status" class="hint err-text" role="status"></span>
+      <p class="hint mt-2 mb-0" id="pr-help">Zeitraum in Ortszeit: nur Datum = ganzer Tag, nur Uhrzeit = heute, leer = ganzer Einsatz. Das Meldebuch wird ein PDF (A4 quer) und öffnet sich in einem neuen Tab; Drucken und Kopien dort im Druckdialog des PDF-Betrachters. Leeres Formular (PDF): öffnet das Blatt ebenso, die Anzahl (Kopien) wählt man beim Drucken dort.</p>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <button type="submit" class="btn btn-primary">Meldebuch als PDF</button>
+        <button type="button" id="btn-blank-form-book" class="btn btn-outline-secondary" title="Leeres Meldeaufnahmeformular als PDF mit dem Namen dieses Einsatzes; öffnet sich in einem neuen Tab, die Anzahl wählt man beim Drucken dort">Leeres Formular (PDF)</button>
+        <button type="button" id="btn-print-cancel" class="btn btn-outline-secondary">Schließen</button>
+        <span id="pr-status" class="hint text-danger-emphasis" role="status"></span>
       </div>
-    </form>
+    </div></form>
 
     <details class="hdr" id="op-panel">
       <summary><b>Einsatz</b> <span class="hdr-sum" id="op-sum"></span></summary>
       <div class="body">
        <div id="op-form">
-        <div class="grid-form op-grid">
-          <label class="field span-2"><span>Einsatz / Übung</span>
-            <input id="e-name" enterkeyhint="next"></label>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+          <label class="field col-12 col-md-8 col-lg-6"><span>Einsatz / Übung</span>
+            <input id="e-name" class="form-control" enterkeyhint="next"></label>
           <label class="field"><span>Stationskürzel</span>
-            <input id="e-prefix" maxlength="6" class="mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-prefix-help"></label>
+            <input id="e-prefix" maxlength="6" class="form-control mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-prefix-help"></label>
         </div>
-        <label class="check op-exercise"><input type="checkbox" id="e-exercise" aria-describedby="e-exercise-help"> Übung</label>
-        <fieldset class="op-group">
-          <legend>Eigene Station</legend>
-          <div class="grid-form op-grid">
+        <label class="check mt-2"><input type="checkbox" id="e-exercise" aria-describedby="e-exercise-help"> Übung</label>
+        <fieldset class="border-top mt-3 pt-2">
+          <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Eigene Station</legend>
+          <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
             <div class="field"><label for="e-call">Stationsrufzeichen</label>
-              <div class="ac-wrap"><input id="e-call" class="mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-call-info" title="Rufzeichen der eigenen Funkstation, z. B. die Klubstation; kann vom Rufzeichen des Operators abweichen"><div id="e-call-pop" class="ac-pop"></div></div>
+              <div class="ac-wrap"><input id="e-call" class="form-control mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-call-info" title="Rufzeichen der eigenen Funkstation, z. B. die Klubstation; kann vom Rufzeichen des Operators abweichen"><div id="e-call-pop" class="ac-pop"></div></div>
               <div class="ac-hints"><div id="e-call-info" class="ac-info" aria-live="polite"></div></div></div>
-            <div class="field ac-field span-2"><label for="e-station">Standort der Station (Adresse)</label>
-              <div class="ac-wrap"><input id="e-station" enterkeyhint="next" spellcheck="false" aria-describedby="e-station-info" title="Wo das eigene Funkgerät steht (steht oben im Ausdruck): Adresse oder Ort aus einer Ortsliste"><div id="e-station-pop" class="ac-pop"></div></div>
+            <div class="field ac-field col-12 col-md-8 col-lg-6"><label for="e-station">Standort der Station (Adresse)</label>
+              <div class="ac-wrap"><input id="e-station" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="e-station-info" title="Wo das eigene Funkgerät steht (steht oben im Ausdruck): Adresse oder Ort aus einer Ortsliste"><div id="e-station-pop" class="ac-pop"></div></div>
               <div class="ac-hints loc-hints"><div id="e-station-info" class="ac-info" aria-live="polite"></div></div></div>
             <label class="field"><span>Für Stelle</span>
-              <input id="e-home" enterkeyhint="next" title="Für wen die Station arbeitet, z. B. Stab: Vorgabe für An (Eingang) bzw. Von (Ausgang)"></label>
+              <input id="e-home" class="form-control" enterkeyhint="next" title="Für wen die Station arbeitet, z. B. Stab: Vorgabe für An (Eingang) bzw. Von (Ausgang)"></label>
             <label class="field"><span>Frequenz MHz</span>
-              <input id="e-freq" class="mono" inputmode="decimal" enterkeyhint="next"></label>
+              <input id="e-freq" class="form-control mono" inputmode="decimal" enterkeyhint="next"></label>
             <div class="field ac-field"><label for="e-via">Relais</label>
-              <div class="ac-wrap"><input id="e-via" class="mono call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-via-info"><div id="e-via-pop" class="ac-pop"></div></div>
+              <div class="ac-wrap"><input id="e-via" class="form-control mono call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-via-info"><div id="e-via-pop" class="ac-pop"></div></div>
               <div class="ac-hints"><div id="e-via-info" class="ac-info" aria-live="polite"></div></div></div>
           </div>
         </fieldset>
-        <fieldset class="op-group">
-          <legend>Am Gerät</legend>
-          <div class="grid-form op-grid">
+        <fieldset class="border-top mt-3 pt-2">
+          <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Am Gerät</legend>
+          <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
             <div class="field ac-field"><label for="e-operator">Operator</label>
-              <div class="ac-wrap"><input id="e-operator" class="mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="e-operator-info" title="Wer hier am Gerät aufnimmt; beim Schichtwechsel ändern"><div id="e-operator-pop" class="ac-pop"></div></div>
+              <div class="ac-wrap"><input id="e-operator" class="form-control mono call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="e-operator-info" title="Wer hier am Gerät aufnimmt; beim Schichtwechsel ändern"><div id="e-operator-pop" class="ac-pop"></div></div>
               <div class="ac-hints"><div id="e-operator-info" class="ac-info" aria-live="polite"></div></div></div>
           </div>
         </fieldset>
        </div>
         <!-- outside #op-form: Enter in the last field goes on to the message form, not to this button -->
-        <div class="hdr-actions"><button type="button" id="btn-op-undo" disabled title="Einsatz wie beim Öffnen von „Einsatz“">Rückgängig</button></div>
-        <p class="hint">Änderungen gelten für neue Meldungen; gespeicherte behalten Stationsrufzeichen, Operator, Frequenz und Nummer vom Zeitpunkt der Aufnahme. Ein Operatorwechsel (Schichtwechsel) wird hier eingetragen.<br>
+        <div class="mt-3"><button type="button" id="btn-op-undo" class="btn btn-outline-secondary" disabled title="Einsatz wie beim Öffnen von „Einsatz“">Rückgängig</button></div>
+        <p class="hint mt-2 mb-0">Änderungen gelten für neue Meldungen; gespeicherte behalten Stationsrufzeichen, Operator, Frequenz und Nummer vom Zeitpunkt der Aufnahme. Ein Operatorwechsel (Schichtwechsel) wird hier eingetragen.<br>
           Tastatur: Tab/Enter nächstes Feld · ↓ Vorschläge, Enter übernimmt · Esc stellt das Feld zurück</p>
-        <p class="hint" id="e-exercise-help">Übung: jede Meldung am Funk mit „ACHTUNG ÜBUNG“ einleiten und beenden; das Formular erinnert daran, Ausdrucke und Geschäftsbuch des ganzen Einsatzes sind als Übung gekennzeichnet. Der Inhalt bleibt wörtlich, ohne Zusatz.</p>
-        <p class="hint" id="e-prefix-help">Das Stationskürzel lässt sich nur ändern, solange der Einsatz noch keine Meldung hat.</p>
-        <p id="op-status" class="form-status" role="status"></p>
+        <p class="hint mt-2 mb-0" id="e-exercise-help">Übung: jede Meldung am Funk mit „ACHTUNG ÜBUNG“ einleiten und beenden; das Formular erinnert daran, Ausdrucke und Geschäftsbuch des ganzen Einsatzes sind als Übung gekennzeichnet. Der Inhalt bleibt wörtlich, ohne Zusatz.</p>
+        <p class="hint mt-2 mb-0" id="e-prefix-help">Das Stationskürzel lässt sich nur ändern, solange der Einsatz noch keine Meldung hat.</p>
+        <p id="op-status" class="form-status mt-2 mb-0" role="status"></p>
       </div>
     </details>
 
-    <div id="lock-banner" class="banner warn" role="status" hidden></div>
+    <div id="lock-banner" class="alert alert-warning" role="status" hidden></div>
 
     <form id="msg-form" autocomplete="off" novalidate>
       <div class="form-head">

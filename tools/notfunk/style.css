@@ -1,29 +1,18 @@
 /* Notfunk-Meldebuch. Colour tokens, color-scheme, [hidden] and .sr-only
-   come from the shared tools.css; buttons, fields, completion, radio chips,
-   banners and chips from the shared forms.css. Same look as the
-   confirmation log. */
+   come from the shared tools.css; fields, completion lists, radio chips and
+   the map from the shared forms.css; the page base (body font, size,
+   colours) and the components (alerts, buttons, cards, chips, the form
+   grid, tables, dialogs) from Bootstrap with the shared OE1EBG theme layer
+   (bootstrap-theme.css). Only what Bootstrap lacks is here. */
 
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:var(--font-ui);
-  font-size:15px;
-  line-height:1.4;
-}
 .mono{ font-family:var(--font-mono); }
 .dim{ color:var(--text-dim); }
 .accent{ color:var(--accent-text); }
 .nowrap{ white-space:nowrap; }
-.err-text{ color:var(--err); }
-kbd{ font:12.5px var(--font-mono); border:1px solid var(--line-strong); border-bottom-width:2px; border-radius:3px; padding:0 .3em; }
 
 /* ---------- header ---------- */
-.chip-btn{ cursor:pointer; font:inherit; font-size:12.5px; background:none; }
-.chip-btn.ok{ color:var(--ok); border-color:var(--ok); }
-.chip-btn.warn{ color:var(--warn); border-color:var(--warn); background:var(--warn-soft); }
-/* an Einsatz flagged "Übung": the word, bold and framed (not colour alone) */
-.chip.exercise-chip{ font-size:13.5px; font-weight:800; letter-spacing:.06em; color:var(--warn); border:2px solid currentColor; background:var(--warn-soft); }
+/* an Einsatz flagged "Übung": bigger than the status chips beside it */
+.badge.exercise-chip{ --bs-badge-font-size:13.5px; letter-spacing:.06em; }
 .clock{ font-family:var(--font-mono); font-size:13.5px; color:var(--text-dim); white-space:nowrap; }
 .clock b{ font-size:18px; color:var(--text); }
 .tabs{ display:inline-flex; flex-wrap:wrap; max-width:100%; border:1px solid var(--line); border-radius:4px; overflow:hidden; }
@@ -32,56 +21,9 @@ kbd{ font:12.5px var(--font-mono); border:1px solid var(--line-strong); border-b
 .tabs button{ border:none; border-radius:0; background:none; }
 
 main{ max-width:1200px; margin:0 auto; padding:1em; }
-.toolbar h2{ font-size:18px; margin:0; letter-spacing:.03em; }
-.toolbar.form-foot{ margin:1em 0 0; }
-.banner.ok{ color:var(--ok); background:var(--bg-raised); }
-.banner.draft{ color:var(--text); background:var(--warn-soft); border-color:var(--warn); font-size:14.5px; margin-top:0;
-  display:flex; align-items:flex-start; gap:.6em; }
-.banner.draft p{ margin:0; flex:1; }
-.banner.draft[hidden]{ display:none; }
-/* ✕: hides the note until the next page load */
-.banner-close{ flex:none; margin:-.2em -.3em 0 0; padding:.1em .45em; min-width:24px; min-height:24px; background:none; border-color:transparent; color:var(--text-dim); }
-.banner-close:hover{ border-color:var(--line-strong); }
-.panel{ border:1px solid var(--line); border-radius:6px; padding:1em; margin-bottom:1em; background:var(--bg-raised); }
 .empty{ color:var(--text-dim); padding:2em; text-align:center; }
 button.mini{ font-size:13.5px; padding:.15em .55em; }
-.hint + .hint{ margin-top:.3em; }
-
-/* ---------- operations ---------- */
-#op-list{ list-style:none; margin:0; padding:0; display:grid; gap:.6em; }
-.op-card{
-  border:1px solid var(--line); border-radius:6px; padding:.7em 1em;
-  display:flex; gap:1em; align-items:center; flex-wrap:wrap; background:var(--bg-raised);
-}
-.op-card .info{ flex:1; min-width:16em; }
-.op-card.clickable{ cursor:pointer; }
-.op-card.clickable:hover{ border-color:var(--accent); }
-.op-card .t{ font-weight:600; font-size:17px; }
-.op-card .meta{ color:var(--text-dim); font-size:13.5px; }
-.op-card .actions{ display:flex; gap:.4em; flex-wrap:wrap; }
-/* the new-operation form and the entry form: a grid of equal columns, as
-   the confirmation log's header (a column holds a callsign or a time) */
-.grid-form{ display:grid; grid-template-columns:repeat(auto-fill, minmax(12em, 1fr)); gap:.6em 1em; align-items:start; }
-.grid-form > *{ min-width:0; }
-.grid-form .span-2{ grid-column:span 2; }
-.grid-form .span-3{ grid-column:span 3; }
-/* below ~760px the grid has fewer than three columns: whole row */
-@media (max-width: 760px){ .grid-form .span-3{ grid-column:1 / -1; } }
-.grid-form .wide{ grid-column:1 / -1; }
-.grid-form input:not([type]), .grid-form input[type=search], .grid-form select, .grid-form textarea{ width:100%; box-sizing:border-box; }
-.panel .hint{ margin:.6em 0 0; }
-/* "Ohne Internet arbeiten": about the tool, not an operation (as in confirm) */
-.offline-card{ display:flex; flex-wrap:wrap; gap:.6em 1em; align-items:center; margin-top:1.6em;
-  border:1px dashed var(--accent-dim); border-radius:6px; padding:.7em 1em; background:var(--accent-soft); position:relative; }
-.offline-card::before{ content:""; position:absolute; left:0; right:0; top:calc(-.8em - 1px); border-top:1px solid var(--line); }
-.offline-card .icon{ flex:none; width:2em; height:2em; border-radius:50%; display:grid; place-items:center; background:var(--accent); color:#fff; font-size:15px; }
-.offline-card .txt{ flex:1 1 20em; min-width:0; }
-.offline-card h2{ font-size:14px; margin:0 0 .15em; color:var(--accent-text); }
-.offline-card p{ margin:0; font-size:13.5px; color:var(--text-dim); }
-.offline-card .btn{ text-decoration:none; display:inline-flex; gap:.4em; align-items:center; background:var(--bg); border-color:var(--accent-dim); color:var(--accent-text); }
-
 /* ---------- the book ---------- */
-.book-bar #book-title{ font-size:18px; }
 /* the operation's header ("Einsatz"), like the confirmation log's Header */
 details.hdr{ margin-bottom:1em; border:1px solid var(--line); border-radius:6px; background:var(--bg-raised); }
 details.hdr > summary{ cursor:pointer; padding:.6em 1em; list-style:none; display:flex; gap:.6em; align-items:center; flex-wrap:wrap; font-size:15px; }
@@ -89,13 +31,15 @@ details.hdr > summary::-webkit-details-marker{ display:none; }
 details.hdr > summary::before{ content:"▸"; color:var(--text-dim); }
 details.hdr[open] > summary::before{ content:"▾"; }
 details.hdr .body{ padding:0 1em 1em; }
-details.hdr .hint{ margin:.6em 0 0; }
-.hdr-actions{ margin-top:1em; }
-/* the Einsatz fields in groups: the own station, the person at the radio */
-fieldset.op-group{ margin:.8em 0 0; padding:.6em 0 0; border:none; border-top:1px dashed var(--line-strong); min-width:0; }
-fieldset.op-group > legend{ padding:0 .4em 0 0; font-size:13.5px; font-weight:700; color:var(--text); }
 .hdr-sum{ font-family:var(--font-mono); font-size:14.5px; }
-.warn-text{ color:var(--warn); }
+/* until the message form moves to Bootstrap's grid (next step) */
+.grid-form{ display:grid; grid-template-columns:repeat(auto-fill, minmax(12em, 1fr)); gap:.6em 1em; align-items:start; }
+.grid-form > *{ min-width:0; }
+.grid-form .span-2{ grid-column:span 2; }
+.grid-form .span-3{ grid-column:span 3; }
+@media (max-width: 760px){ .grid-form .span-3{ grid-column:1 / -1; } }
+.grid-form .wide{ grid-column:1 / -1; }
+.grid-form input:not([type]), .grid-form textarea{ width:100%; box-sizing:border-box; }
 #msg-form{
   border:2px solid var(--accent); border-radius:8px; padding:.8em 1em; margin-bottom:1em;
   background:var(--bg-raised); display:flex; flex-direction:column; gap:.7em;

@@ -44,7 +44,68 @@ test('loads and shows the operations', async ({ page }) => {
   await expect(page.locator('#view-ops')).toBeVisible();
   await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_STARTED === true)).toBe(true);
   await expect(page.locator('#st-backend')).toHaveText('IndexedDB');
-  await expect(page.locator('.banner.draft')).toContainText('Entwurf');
+  await expect(page.locator('#draft-banner')).toContainText('Entwurf');
+});
+
+// The form is a Bootstrap collapse: it opens in 0.35 s, Playwright types and
+// clicks faster (so does an operator who knows the keys).
+test('+ Neuer Einsatz: the name has the focus at once, typing keeps every key, Abbrechen and Esc return the focus, also while it opens', async ({ page }) => {
+  await page.goto('tools/notfunk/');
+  await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
+  const btn = page.getByRole('button', { name: '+ Neuer Einsatz' });
+  const form = page.locator('#new-op');
+  const name = page.locator('#n-name');
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await btn.click();
+  await expect(name).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#new-op.show')).toBeVisible();
+  await page.getByRole('button', { name: 'Abbrechen (Esc)' }).click();
+  await expect(form).toBeHidden();
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  // Enter, then typing at once: no key is lost while the form opens
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Blackout');
+  await expect(name).toHaveValue('Blackout');
+  await expect(page.locator('#new-op.show')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
+  await expect(btn).toBeFocused();
+  // Esc while the form still opens: Enter and Esc in one go, checked to be
+  // inside the animation, where Bootstrap's own hide() does nothing
+  const opening = await page.evaluate(async () => {
+    const panel = document.querySelector('#new-op');
+    document.querySelector('#btn-new-op').click();
+    await Promise.resolve();
+    const state = [panel.classList.contains('collapsing'), document.activeElement.id];
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    return state;
+  });
+  expect(opening).toEqual([true, 'n-name']);
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await expect(form).toBeHidden();
+});
+
+test('+ Neuer Einsatz: closed when the operator comes back to the list', async ({ page }) => {
+  await openNewOp(page, 'E2E zurück', 'z1');
+  await page.locator('#btn-back').click();
+  await expect(page.locator('#op-list')).toContainText('E2E zurück');
+  await expect(page.locator('#new-op')).toBeHidden();
+  await expect(page.getByRole('button', { name: '+ Neuer Einsatz' })).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('Drucken / PDF…: opens the print range with "Von: Datum" focused, Schließen returns the focus', async ({ page }) => {
+  await openNewOp(page, 'E2E Zeitraum', 'z2');
+  const btn = page.getByRole('button', { name: 'Drucken / PDF…' });
+  await btn.click();
+  await expect(page.locator('#pr-from-date')).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Schließen' }).click();
+  await expect(page.locator('#print-range')).toBeHidden();
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('numbers, status, reply, edit, delete and CSV', async ({ page }) => {

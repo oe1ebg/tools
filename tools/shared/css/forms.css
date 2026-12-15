@@ -239,5 +239,3 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
 .offline-card h3{ font-size:1.17em; font-weight:700; line-height:normal; }
 /* needed by: wavelog-import (Bootstrap's responsive h2 size) */
 .page > .card > h2{ font-size:1.5em; margin:.83em 0; line-height:1.2; }
-/* needed by: notfunk (Bootstrap floats a legend across its fieldset) */
-fieldset.op-group > legend{ float:none; width:auto; margin-bottom:0; line-height:inherit; }

@@ -18,7 +18,7 @@ import { openNotfunkStorage } from './db.js';
 import { requestPersistence, ConflictError } from '../../shared/js/storage.js';
 import { openStorageWithNotices, offerFallbackMigration } from '../../shared/js/storageui.js';
 import { initHelpDialog } from '../../shared/js/helpdialog.js';
-import { $, el, fill, focusNext, submitForm, isComposing, trackExpanded, rowRoles, tableRoles, revertOnEscape, popover } from '../../shared/js/dom.js';
+import { $, el, fill, alertState, alertButton, focusNext, submitForm, isComposing, rowRoles, tableRoles, revertOnEscape, popover } from '../../shared/js/dom.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
 import { loadDataFile } from '../../shared/js/data.js';
 import { normalizeCall } from '../../shared/js/callbook.js';
@@ -107,7 +107,7 @@ function showSaveError(err) {
   fill(b,
     'SPEICHERN FEHLGESCHLAGEN – die Eingabe ist noch im Formular. Bitte sofort sichern („Sichern (JSON)“). ',
     el('small', {}, `(${err && (err.message || err.name) || err})`),
-    el('button', { type: 'button', onclick: () => { b.hidden = true; } }, 'ausblenden'));
+    alertButton('ausblenden', () => { b.hidden = true; }));
   b.hidden = false;
 }
 
@@ -115,7 +115,7 @@ function showSaveError(err) {
 // a save that went through): in the banner, with what to do.
 function showNotice(...content) {
   const b = $('#banner');
-  fill(b, ...content, el('button', { type: 'button', onclick: () => { b.hidden = true; } }, 'ausblenden'));
+  fill(b, ...content, alertButton('ausblenden', () => { b.hidden = true; }));
   b.hidden = false;
 }
 
@@ -194,31 +194,32 @@ async function renderOps() {
   for (const m of await state.store.getAll('messages')) if (!m.deleted) counts.set(m.eventId, (counts.get(m.eventId) || 0) + 1);
   const list = $('#op-list');
   if (!ops.length) {
-    fill(list, el('li', { class: 'empty' }, state.tab === 'active' ? 'Noch keine Einsätze. „+ Neuer Einsatz“ legt einen an.' : 'Leer.'));
+    fill(list, el('li', { class: 'text-body-secondary text-center p-4' }, state.tab === 'active' ? 'Noch keine Einsätze. „+ Neuer Einsatz“ legt einen an.' : 'Leer.'));
     return;
   }
   fill(list, ops.map(op => {
     const open = () => { location.hash = `#/e/${op.id}`; };
     const actions = op.deleted
-      ? [el('button', { type: 'button', onclick: () => updateOp(op, { deleted: null }) }, 'Wiederherstellen')]
+      ? [el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => updateOp(op, { deleted: null }) }, 'Wiederherstellen')]
       : [
-        el('button', { type: 'button', class: 'primary', 'aria-label': `„${op.name}“ öffnen`, onclick: open }, 'Öffnen'),
-        el('button', { type: 'button', onclick: () => updateOp(op, { archived: !op.archived }) }, op.archived ? 'Reaktivieren' : 'Archivieren'),
+        el('button', { type: 'button', class: 'btn btn-primary', 'aria-label': `„${op.name}“ öffnen`, onclick: open }, 'Öffnen'),
+        el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => updateOp(op, { archived: !op.archived }) }, op.archived ? 'Reaktivieren' : 'Archivieren'),
         el('button', {
-          type: 'button', class: 'danger',
+          type: 'button', class: 'btn btn-outline-secondary danger',
           onclick: () => { if (confirm(`„${op.name}“ in den Papierkorb verschieben? (Kann wiederhergestellt werden.)`)) updateOp(op, { deleted: nowIso() }); },
         }, 'Löschen'),
       ];
     return el('li', {
-      class: op.deleted ? 'op-card' : 'op-card clickable',
+      class: op.deleted ? 'op-card card' : 'op-card clickable card',
       title: op.deleted ? null : 'Meldebuch öffnen',
       onclick: op.deleted ? null : e => { if (!e.target.closest('button')) open(); },
     },
-    el('div', { class: 'info' },
-      el('div', { class: 't' }, op.name),
-      el('div', { class: 'meta' }, `${fmtVienna(op.created).split(' ')[0]} · ${['Station', op.prefix, op.call].filter(Boolean).join(' ')}${op.station ? ` · ${op.station}` : ''} · ${counts.get(op.id) || 0} Meldungen`),
-      el('div', { class: 'meta' }, [op.operator && `Op ${op.operator}`, op.home && `für ${op.home}`, op.freq && `${fmtFreq(op.freq)} MHz`, op.via && `via ${op.via}`].filter(Boolean).join(' · '))),
-    el('div', { class: 'actions' }, actions));
+    el('div', { class: 'card-body py-2 d-flex flex-wrap align-items-center gap-3' },
+      el('div', { class: 'grow-text' },
+        el('div', { class: 'fs-6 fw-semibold' }, op.name),
+        el('div', { class: 'small text-body-secondary' }, `${fmtVienna(op.created).split(' ')[0]} · ${['Station', op.prefix, op.call].filter(Boolean).join(' ')}${op.station ? ` · ${op.station}` : ''} · ${counts.get(op.id) || 0} Meldungen`),
+        el('div', { class: 'small text-body-secondary' }, [op.operator && `Op ${op.operator}`, op.home && `für ${op.home}`, op.freq && `${fmtFreq(op.freq)} MHz`, op.via && `via ${op.via}`].filter(Boolean).join(' · '))),
+      el('div', { class: 'd-flex flex-wrap gap-2' }, actions)));
   }));
 }
 
@@ -234,9 +235,33 @@ async function updateOp(op, patch) {
   renderOps();
 }
 
-function openNewOpForm() {
-  const form = $('#new-op');
-  form.hidden = false;
+// "+ Neuer Einsatz" and the print range are Bootstrap collapses: the
+// instance owns the open state and aria-expanded, the button toggles it.
+// A panel fills itself and takes the focus as soon as it starts to open
+// (show.bs.collapse): Bootstrap makes it displayed right after that event;
+// after the animation the first keys typed would be lost.
+function onPanelOpen(panel, first, prepare = null) {
+  panel.addEventListener('show.bs.collapse', () => {
+    prepare?.();
+    queueMicrotask(() => first.focus());
+  });
+}
+
+// The one way to close a panel from inside. Bootstrap ignores hide() while
+// the panel still opens: then it closes as soon as it is open.
+function closePanel(panel, button, focusButton) {
+  const collapse = bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false });
+  const opening = panel.classList.contains('collapsing') && button.getAttribute('aria-expanded') === 'true';
+  if (opening) panel.addEventListener('shown.bs.collapse', () => collapse.hide(), { once: true });
+  else collapse.hide();
+  if (focusButton) button.focus();
+}
+
+function closeNewOp(focusButton) {
+  closePanel($('#new-op'), $('#btn-new-op'), focusButton);
+}
+
+function fillNewOpForm() {
   const last = JSON.parse(prefGet(LAST_OP_KEY) || '{}');
   $('#n-prefix').value = last.prefix || '';
   $('#n-call').value = last.call || '';
@@ -249,7 +274,6 @@ function openNewOpForm() {
   renderPartyInfo('#n-operator', '#n-operator-info');
   renderPartyInfo('#n-call', '#n-call-info');
   state.newOpRpt?.refresh();
-  $('#n-name').focus();
 }
 
 async function createOp() {
@@ -272,7 +296,7 @@ async function createOp() {
     return;
   }
   prefSet(LAST_OP_KEY, JSON.stringify({ prefix, call: op.call, station: op.station, operator: op.operator, home: op.home, freq: op.freq, via: op.via }));
-  $('#new-op').hidden = true;
+  closeNewOp(false);
   $('#new-op').reset();
   broadcast({ type: 'ops' });
   location.hash = `#/e/${op.id}`;
@@ -309,7 +333,7 @@ function renderOpPanel() {
     op.via && `via ${op.via}`,
   ].filter(Boolean).join(' · '));
   renderBackupChip();
-  $('#op-sum').classList.toggle('warn-text', !op.operator);
+  $('#op-sum').classList.toggle('text-warning-emphasis', !op.operator);
   updateOpUndo();
 }
 
@@ -739,7 +763,7 @@ function renderFormState() {
   setText($('#form-number'), editing ? editing.number : `→ ${previewNumber()}`);
   setText($('#form-station'), state.op.call ? `Station ${state.op.call} · ` : '');
   setText($('#form-op'), state.op.operator || 'Operator fehlt');
-  $('#form-op').classList.toggle('warn-text', !state.op.operator);
+  $('#form-op').classList.toggle('text-warning-emphasis', !state.op.operator);
   // the Bezug: a number of this operation shows what it refers to
   const refNo = normalizeRef(f.ref);
   const refMsg = refNo && state.msgs.find(m => m.number === refNo && !m.deleted);
@@ -955,10 +979,8 @@ function draftConflict(e) {
   state.noticeKey = `conflict:${e.actual}`;
   setText($('#draft-status'), 'Entwurf nicht gesichert: anderer Tab!');
   showNotice('ENTWURF NICHT GESICHERT – In einem anderen Tab oder Fenster liegt ein anderer Entwurf für diesen Einsatz. ',
-    el('button', { type: 'button', onclick: () => keepMyDraft(e) }, 'Meinen Entwurf sichern (ersetzt den anderen)'),
-    ' ',
-    el('button', { type: 'button', onclick: () => takeOtherDraft(e) }, 'Den anderen Entwurf laden (ersetzt meine Eingabe)'),
-    ' ');
+    alertButton('Meinen Entwurf sichern (ersetzt den anderen)', () => keepMyDraft(e)),
+    alertButton('Den anderen Entwurf laden (ersetzt meine Eingabe)', () => takeOtherDraft(e)));
 }
 
 // A stored draft into the form. An edit draft keeps the version the edit was
@@ -1019,10 +1041,8 @@ function reviewDraft() {
   const diff = draftDiff();
   state.noticeKey = `review:${cur.id}:${diff.join(',')}`;
   showNotice(`ENTWURF PRÜFEN – Dieser Entwurf stammt aus einer älteren Version des Werkzeugs; es ist nicht bekannt, auf welcher Fassung von ${cur.number} er beruht (sie kann inzwischen, z. B. in einem anderen Tab, geändert worden sein). Der Entwurf steht im Formular, es wird nichts gespeichert, bevor Sie gewählt haben. Abweichend von der gespeicherten Fassung: ${diff.join(', ') || 'nichts'}. `,
-    el('button', { type: 'button', onclick: applyStaleDraft }, 'Entwurf auf die aktuelle Fassung anwenden'),
-    ' ',
-    el('button', { type: 'button', onclick: discardStaleDraft }, 'Entwurf verwerfen (gespeicherte Fassung laden)'),
-    ' ');
+    alertButton('Entwurf auf die aktuelle Fassung anwenden', applyStaleDraft),
+    alertButton('Entwurf verwerfen (gespeicherte Fassung laden)', discardStaleDraft));
 }
 
 async function restoreDraft() {
@@ -1979,10 +1999,11 @@ function renderBackupChip() {
     : `Noch keine Sicherung · ${since} ${since === 1 ? 'Meldung' : 'Meldungen'}`);
 }
 
-function showImportMsg(cls, ...content) {
+// kind: ok, warn or err (alertState())
+function showImportMsg(kind, ...content) {
   const box = $('#import-msg');
-  box.className = `banner ${cls}`;
-  fill(box, ...content, el('button', { type: 'button', onclick: () => { box.hidden = true; } }, 'ausblenden'));
+  alertState(box, kind);
+  fill(box, ...content, alertButton('ausblenden', () => { box.hidden = true; }));
   box.hidden = false;
 }
 
@@ -2088,7 +2109,7 @@ function onCallsigns() {
   $('#lists-summary').textContent = sm.available ? `(${sm.active} von ${sm.total} eingeschaltet)` : '(eigene Listen brauchen IndexedDB)';
   // info lines that need the lists
   if (state.op) { renderOpPanel(); renderFormState(); }
-  if (!$('#new-op').hidden) renderPartyInfo('#n-operator', '#n-operator-info');
+  renderPartyInfo('#n-operator', '#n-operator-info');
 }
 
 async function loadCallbook() {
@@ -2128,17 +2149,16 @@ async function loadRepeaterFooter() {
 function wire() {
   // the "Entwurf" note: hidden for this page view, back on the next load
   $('#btn-draft-banner').addEventListener('click', () => { $('#draft-banner').hidden = true; });
-  $('#btn-new-op').addEventListener('click', () => ($('#new-op').hidden ? openNewOpForm() : ($('#new-op').hidden = true)));
+  onPanelOpen($('#new-op'), $('#n-name'), fillNewOpForm);
   // one way to write a frequency: 145,500
   for (const sel of ['#n-freq', '#e-freq']) $(sel).addEventListener('change', () => { $(sel).value = fmtFreq($(sel).value); });
-  trackExpanded($('#btn-new-op'), $('#new-op'));
-  $('#btn-cancel-op').addEventListener('click', () => { $('#new-op').hidden = true; });
+  $('#btn-cancel-op').addEventListener('click', () => closeNewOp(true));
   state.newOpRpt = attachOpLookups('n', () => {});
   $('#new-op').addEventListener('submit', ev => { ev.preventDefault(); createOp(); });
   $('#new-op').addEventListener('keydown', ev => {
     if (ev.key === 'Enter' && ev.shiftKey && !isComposing(ev)) { ev.preventDefault(); submitForm($('#new-op')); }
     else if (ev.key === 'Enter' && !isComposing(ev) && ev.target.tagName === 'INPUT') { ev.preventDefault(); if (!focusNext($('#new-op'), ev.target)) submitForm($('#new-op')); }
-    else if (ev.key === 'Escape') { $('#new-op').hidden = true; }
+    else if (ev.key === 'Escape') closeNewOp(true);
   });
   for (const b of document.querySelectorAll('#view-ops [data-tab]')) {
     b.addEventListener('click', () => {
@@ -2178,9 +2198,8 @@ function wire() {
   });
   $('#btn-backup').addEventListener('click', exportBackup);
   $('#st-backup').addEventListener('click', exportBackup);
-  trackExpanded($('#btn-print-book'), $('#print-range'));
-  $('#btn-print-book').addEventListener('click', () => { $('#print-range').hidden = !$('#print-range').hidden; if (!$('#print-range').hidden) $('#pr-from-date').focus(); });
-  $('#btn-print-cancel').addEventListener('click', () => { $('#print-range').hidden = true; });
+  onPanelOpen($('#print-range'), $('#pr-from-date'));
+  $('#btn-print-cancel').addEventListener('click', () => closePanel($('#print-range'), $('#btn-print-book'), true));
   $('#print-range').addEventListener('submit', ev => { ev.preventDefault(); printBook(); });
   $('#btn-blank-form').addEventListener('click', printBlankForm);
   $('#btn-blank-form-book').addEventListener('click', printBlankForm);
@@ -2199,7 +2218,7 @@ async function main() {
   $('#st-backend').textContent = state.store.kind === 'indexeddb' ? 'IndexedDB' : 'localStorage (Ersatzspeicher)';
   if (state.store.kind !== 'indexeddb') {
     showFatal('Achtung: IndexedDB ist nicht verfügbar, die Daten liegen im kleineren Ersatzspeicher (localStorage). Häufig sichern.');
-    $('#banner').className = 'banner warn no-print';
+    alertState($('#banner'), 'warn');
   } else {
     offerFallbackMigration(state.store, $('#banner'));
   }
