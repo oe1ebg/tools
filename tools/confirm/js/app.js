@@ -562,7 +562,7 @@ async function renderEventList() {
       title: clickable ? 'Log öffnen' : null,
       onclick: clickable ? e => { if (!e.target.closest('button')) openLog(); } : null,
     }, el('div', { class: 'card-body py-2 d-flex flex-wrap align-items-center gap-3' },
-      el('div', { class: 'grow' },
+      el('div', { class: 'grow-text' },
         el('div', { class: 'fs-6 fw-semibold' }, ev.title),
         el('div', { class: 'small text-body-secondary' },
           `${splitTime(ev.created, timeMode()).date} · ${templateFor(ev.template).label} · ${st.unique} Stationen / ${st.total} Check-ins`),

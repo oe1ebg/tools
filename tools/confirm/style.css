@@ -8,10 +8,6 @@
 table.log td .date{ font-size:12.5px; color:var(--text-dim); }
 
 main{ max-width:1200px; margin:0 auto; padding:1em; }
-/* the text beside the buttons (log cards, the offline card): takes the
-   room left, on a line of its own below 16em (Bootstrap's .flex-grow-1
-   keeps the basis auto: long text would push the buttons below always) */
-.grow{ flex:1 1 0; min-width:min(16em, 100%); }
 
 .ac-info button.link{ font-size:13.5px; }
 .ac-info.prefilled{ color:var(--accent-text); font-style:italic; }
@@ -42,15 +38,8 @@ main{ --hint-h:calc(1.35 * 13.5px); }
 
 
 /* ---------- logs view ---------- */
-/* a click on a log card opens it (app.js renderEventList); Bootstrap has
-   no hover state for a clickable card */
-.event-card.clickable{ cursor:pointer; }
-.event-card.clickable:hover{ border-color:var(--accent); }
 /* the log table's empty row */
 .empty{ color:var(--text-dim); padding:2em; text-align:center; }
-/* the offline card's icon: Bootstrap has no size utility in em; text on
-   an accent fill uses --accent-contrast */
-.offline-icon{ width:2em; height:2em; color:var(--accent-contrast); }
 
 /* ---------- log view ---------- */
 /* title row: the title takes the room the buttons used to take */
