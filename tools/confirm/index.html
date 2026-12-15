@@ -322,17 +322,19 @@
   </div></div>
 </div></div></dialog>
 
-<dialog id="dlg" aria-labelledby="dlg-title">
-  <form method="dialog">
-    <h2 id="dlg-title"></h2>
-    <textarea id="dlg-text" readonly aria-labelledby="dlg-title"></textarea>
-    <div class="toolbar form-foot">
-      <button type="button" id="dlg-copy" class="primary">In Zwischenablage kopieren</button>
-      <button type="submit" value="close">Schließen</button>
-      <span id="dlg-status" class="hint" role="status"></span>
-    </div>
-  </form>
-</dialog>
+<dialog id="dlg" class="modal" aria-labelledby="dlg-title"><div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down"><form method="dialog" class="modal-content">
+  <div class="modal-header">
+    <h2 id="dlg-title" class="modal-title fs-5"></h2>
+  </div>
+  <div class="modal-body">
+    <textarea id="dlg-text" class="form-control font-monospace small" rows="14" readonly autofocus aria-labelledby="dlg-title"></textarea>
+  </div>
+  <div class="modal-footer justify-content-start">
+    <button type="button" id="dlg-copy" class="btn btn-primary">In Zwischenablage kopieren</button>
+    <button type="submit" value="close" class="btn btn-outline-secondary">Schließen</button>
+    <span id="dlg-status" class="small text-body-secondary" role="status"></span>
+  </div>
+</form></div></dialog>
 
 <footer>
   Läuft vollständig offline im Browser; alle Daten bleiben auf diesem Gerät (<span id="st-backend">?</span>).

@@ -28,6 +28,14 @@ test('confirm-offline.html runs from file://', async ({ page, request }, testInf
   await page.getByRole('button', { name: /Standort/ }).click();
   await page.locator('#loc-q').fill('Donauturm');
   await expect(page.locator('#loc-results .loc-cand').first()).toContainText('Donauturm', { timeout: 30_000 });
+  // the main workflow: a log and a saved entry
+  await page.getByRole('button', { name: '+ Neues Log' }).click();
+  await page.locator('#new-event input[name="title"]').fill('E2E Datei');
+  await page.getByRole('button', { name: /Log anlegen/ }).click();
+  await expect(page.locator('#view-log')).toBeVisible();
+  await page.locator('#f-call').fill('OE1ABC');
+  await page.locator('#f-call').press('Shift+Enter');
+  await expect(page.locator('#log-body')).toContainText('OE1ABC');
   expect(requests.filter(u => u !== url && !u.startsWith('blob:') && !u.startsWith('data:'))).toEqual([]);
 });
 

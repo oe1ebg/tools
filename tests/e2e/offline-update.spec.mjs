@@ -772,6 +772,23 @@ for (const tool of Object.keys(TOOLS)) {
   });
 }
 
+// Confirm installed from the server works without it: after "offline
+// bereit", offline, a reload starts from the cache and an entry is saved
+// (the fixture fails on requests to another host, console errors and CSP
+// violations).
+test('confirm: offline after "offline bereit", a reload and an entry saves', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'service workers: Chromium only');
+  await openReady(page, 'confirm');
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#st-offline')).toHaveText('offline bereit ✓', { timeout: 20_000 });
+  await expect.poll(() => page.evaluate(TOOLS.confirm.ready)).toBe(true);
+  await TOOLS.confirm.typeInput(page);
+  await page.locator('#f-call').press('Shift+Enter');
+  await expect(page.locator('#log-body')).toContainText('OE1ABC');
+  await context.setOffline(false);
+});
+
 // The repair never mixes releases: with a cache of release A and a server that
 // publishes B (before, or during the download), nothing is written and the
 // page points to the update.
