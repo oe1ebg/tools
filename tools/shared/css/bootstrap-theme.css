@@ -121,6 +121,9 @@ kbd{ color:inherit; background-color:transparent; font:12.5px var(--font-mono); 
 .btn-primary:hover:not(:disabled){ color:var(--bs-btn-hover-color); }
 /* secondary actions: quieter, no fill */
 .btn-outline-secondary{ --bs-btn-bg:transparent; }
+/* what deletes: quiet until it is meant (Bootstrap's .btn-outline-danger is
+   red all the time, and a red of its own) */
+.btn.danger{ --bs-btn-hover-color:var(--err); --bs-btn-hover-border-color:var(--err); }
 /* compact: row actions (two must fit beside a callsign on a 360 px phone
    card, tests/e2e/cards.spec.mjs), the switch of a form; 24 px high */
 .btn-sm, .btn-group-sm > .btn{ --bs-btn-padding-x:.45em; --bs-btn-padding-y:.15em; --bs-btn-font-size:13.5px; --bs-btn-border-radius:4px; }
@@ -219,6 +222,13 @@ dialog.modal::backdrop{ background:transparent; }
 /* Fields: the size and colours come from forms.css; Bootstrap's focus
    (a fixed light blue border and shadow) becomes the shared ring. */
 .form-control:focus, .form-select:focus{ border-color:var(--bs-border-color); box-shadow:none; outline:2px solid var(--accent); outline-offset:-1px; }
+
+/* Check boxes (.form-check): the box of the tokens, at least 24 px high with
+   its label (WCAG 2.5.8); Bootstrap's blue is a literal. */
+.form-check-input:checked{ background-color:var(--accent); border-color:var(--accent); }
+.form-check-input:focus{ border-color:var(--bs-border-color); box-shadow:none; }
+.form-check-input:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.form-check-label{ cursor:pointer; }
 
 /* Tables: no cell fill (row tints and flashes of the tools show), rows
    divided by a hairline, a quiet header (small capitals, dim, one rule;

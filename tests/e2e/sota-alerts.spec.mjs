@@ -85,6 +85,7 @@ test('reference, filters, search, pins, popups and a shared link', async ({ page
 
   // band filter
   await page.locator('#btn-toggle-bandmode').click();
+  await expect(page.locator('#bandmode-panel')).toHaveClass(/\bshow\b/); // fully open: the driver also clicks a label still clipped
   await page.locator('#band-checks label', { hasText: '40m' }).click();
   await expect(stats).toHaveText('1 alerts · 1 summits on map · 0 yours');
   await expect(page.locator('#btn-toggle-bandmode')).toHaveText('bands/modes (1) ▾');

@@ -10,21 +10,23 @@ import { timeDisplayPair, formatAlertsBrief } from './format.js';
 import { summitMetaLine, referenceDiff, referenceDiffText, haversineKm, splitSummitKey, summitLinks } from './summits.js';
 import { tx } from '../../shared/js/i18n.js';
 
+const BTN = 'btn btn-sm btn-outline-secondary';
+
 const refButton = (isRef, { setRef, clearRef }) => isRef
-  ? el('button', { type: 'button', class: 'btn-ref', onclick: clearRef }, tx('clear reference', 'Bezug aufheben'))
-  : el('button', { type: 'button', class: 'btn-ref', onclick: setRef }, tx('set as reference', 'als Bezug setzen'));
+  ? el('button', { type: 'button', class: BTN, onclick: clearRef }, tx('clear reference', 'Bezug aufheben'))
+  : el('button', { type: 'button', class: BTN, onclick: setRef }, tx('set as reference', 'als Bezug setzen'));
 
 const pinButton = (pinned, { pin, unpin }) => pinned
-  ? el('button', { type: 'button', class: 'btn-ref danger', onclick: unpin }, tx('remove pin', 'Pin entfernen'))
-  : el('button', { type: 'button', class: 'btn-ref', onclick: pin }, tx('pin this summit', 'diesen Gipfel anheften'));
+  ? el('button', { type: 'button', class: `${BTN} danger`, onclick: unpin }, tx('remove pin', 'Pin entfernen'))
+  : el('button', { type: 'button', class: BTN, onclick: pin }, tx('pin this summit', 'diesen Gipfel anheften'));
 
 const diffLine = diff => diff ? el('div', { class: 'ref-diff' }, referenceDiffText(diff)) : null;
 
 function popupHead(name, key, meta, assoc, code){
   const links = summitLinks(assoc, code);
   return [
-    el('div', { class: 'popup-title' }, name, ' ', el('span', { class: 'code' }, key)),
-    el('div', { class: 'popup-meta' }, meta ? meta + ' · ' : '',
+    el('div', { class: 'popup-title fw-semibold' }, name, ' ', el('span', { class: 'font-monospace fw-normal text-body-secondary' }, key)),
+    el('div', { class: 'text-body-secondary mb-2' }, meta ? meta + ' · ' : '',
       el('a', { href: links.sotadata, target: '_blank', rel: 'noopener' }, 'sotadata ↗'), ' · ',
       el('a', { href: links.sotlas, target: '_blank', rel: 'noopener' }, 'sotl.as ↗')),
   ];
@@ -38,10 +40,10 @@ export function alertPopup(group, summit, ctx, on){
     .sort((a, b) => a.dateActivated.localeCompare(b.dateActivated))
     .map(a => {
       const { primary, secondary } = timeDisplayPair(a.dateActivated, false, ctx.timeDisplay);
-      return el('div', { class: isOwnAlert(a, ctx.ownSet) ? 'alert-row own' : 'alert-row' },
+      return el('div', { class: isOwnAlert(a, ctx.ownSet) ? 'own border-top py-1' : 'border-top py-1' },
         el('b', null, a.activatingCallsign), ' — ', primary, secondary ? ` (${secondary})` : '', el('br'),
-        el('span', { class: 'freq' }, a.frequency),
-        a.comments ? el('div', { class: 'comment' }, a.comments) : null);
+        el('span', { class: 'font-monospace text-body-secondary' }, a.frequency),
+        a.comments ? el('div', { class: 'comment text-body-secondary' }, a.comments) : null);
     });
   const isRef = group.key === ctx.referenceKey;
   return el('div', { class: 'sota-popup' },
@@ -50,8 +52,8 @@ export function alertPopup(group, summit, ctx, on){
     // distance/elevation-vs-reference needs to live — the connecting line
     // is purely the visual/spatial aid, not a second copy of this text.
     diffLine(referenceDiff(summit, isRef ? null : ctx.referenceKey, ctx.summitMap)),
-    el('div', { class: 'popup-ref' }, refButton(isRef, on), ' ', pinButton(ctx.isCandidate, on)),
-    rows.length ? rows : el('div', { class: 'popup-empty' }, tx('no alerts in the current date range', 'keine Alerts im gewählten Zeitraum')));
+    el('div', { class: 'd-flex flex-wrap gap-1 my-2' }, refButton(isRef, on), pinButton(ctx.isCandidate, on)),
+    rows.length ? rows : el('div', { class: 'border-top py-1 text-body-secondary' }, tx('no alerts in the current date range', 'keine Alerts im gewählten Zeitraum')));
 }
 
 // Popup of a dot in the "all summits" overlay.
@@ -59,7 +61,7 @@ export function allSummitPopup(entry, { pinned, isRef }, on){
   const { assoc, code } = splitSummitKey(entry.key);
   return el('div', { class: 'sota-popup' },
     popupHead(entry.name, entry.key, summitMetaLine(entry), assoc, code),
-    el('div', { class: 'popup-ref' }, refButton(isRef, on), ' ', pinButton(pinned, on)));
+    el('div', { class: 'd-flex flex-wrap gap-1 mt-2' }, refButton(isRef, on), pinButton(pinned, on)));
 }
 
 // Hovering a list row previews the same reference distance/elevation line
@@ -71,6 +73,9 @@ function hoverable(item, key, hover){
   return item;
 }
 
+// A row of either list: .list-item is the hook of app.js (click, keys).
+const ROW = 'list-item list-group-item list-group-item-action';
+
 function distanceToRefForAlert(a, refSummit, summitMap){
   const summit = summitMap.get(alertSummitKey(a));
   if (!summit) return null;
@@ -80,7 +85,7 @@ function distanceToRefForAlert(a, refSummit, summitMap){
 // ctx: { ownSet, summitMap, referenceKey, timeDisplay }; hover(key, on)
 export function renderAlertList(container, alerts, ctx, hover){
   if (!alerts.length){
-    fill(container, el('div', { class: 'list-empty' }, tx('no alerts in range', 'keine Alerts im Zeitraum')));
+    fill(container, el('div', { class: 'p-3 text-body-secondary' }, tx('no alerts in range', 'keine Alerts im Zeitraum')));
     return;
   }
   const { ownSet, summitMap, referenceKey } = ctx;
@@ -101,19 +106,19 @@ export function renderAlertList(container, alerts, ctx, hover){
     return a.dateActivated.localeCompare(b.dateActivated);
   });
   fill(container,
-    refSummit ? el('div', { class: 'list-section-title' }, tx(`sorted by distance to ${refSummit.name}`, `nach Entfernung zu ${refSummit.name} sortiert`)) : null,
+    refSummit ? el('div', { class: 'list-section-title list-group-item small fw-semibold text-uppercase text-body-secondary' }, tx(`sorted by distance to ${refSummit.name}`, `nach Entfernung zu ${refSummit.name} sortiert`)) : null,
     sorted.map(a => {
       const key = alertSummitKey(a);
       const isRef = key === referenceKey;
       const summit = summitMap.get(key);
       const diff = summit ? referenceDiff(summit, isRef ? null : referenceKey, summitMap) : null;
-      const cls = ['list-item', isOwnAlert(a, ownSet) ? 'own' : '', isRef ? 'is-ref' : ''].filter(Boolean).join(' ');
+      const cls = [ROW, isOwnAlert(a, ownSet) ? 'own' : '', isRef ? 'is-ref' : ''].filter(Boolean).join(' ');
       // role=button + tabindex: the whole row is the (keyboard-reachable)
       // set/clear-reference toggle, see app.js (click + keydown, delegated).
       return hoverable(el('div', { class: cls, 'data-summit-key': key, 'data-alert-id': String(a.id ?? ''),
         role: 'button', tabindex: '0', 'aria-pressed': String(isRef), title: tx('click to set/clear as reference summit', 'klicken: als Bezugsgipfel setzen oder aufheben') },
-        el('div', { class: 'li-top' }, el('b', null, a.activatingCallsign), el('span', { class: 'li-summit' }, isRef ? '★ ' : '', key)),
-        el('div', { class: 'li-meta' }, `${timeDisplayPair(a.dateActivated, true, ctx.timeDisplay).primary} · ${a.frequency}`),
+        el('div', { class: 'd-flex justify-content-between gap-2' }, el('b', null, a.activatingCallsign), el('span', { class: 'font-monospace text-body-secondary' }, isRef ? '★ ' : '', key)),
+        el('div', { class: 'li-meta text-body-secondary' }, `${timeDisplayPair(a.dateActivated, true, ctx.timeDisplay).primary} · ${a.frequency}`),
         diffLine(diff)), key, hover);
     }));
 }
@@ -124,7 +129,7 @@ export function renderAlertList(container, alerts, ctx, hover){
 // ctx: { summitMap, referenceKey, timeDisplay, groups }; on: { hover, unpin }
 export function renderCandidatesList(container, candidates, ctx, on){
   if (!candidates.size){ fill(container); return; }
-  fill(container, el('div', { class: 'list-section-title' }, tx('pinned summits', 'angeheftete Gipfel')), [...candidates.values()].map(c => {
+  fill(container, el('div', { class: 'list-section-title list-group-item small fw-semibold text-uppercase text-body-secondary' }, tx('pinned summits', 'angeheftete Gipfel')), [...candidates.values()].map(c => {
     const isRef = c.key === ctx.referenceKey;
     const meta = summitMetaLine(c);
     // Same alert set the map/popup would show for this summit right now
@@ -137,18 +142,18 @@ export function renderCandidatesList(container, candidates, ctx, on){
     // and screen-reader users instead. It can't show a focus ring itself,
     // so its row does (keyboard focus only, like :focus-visible on the
     // alert rows).
-    const row = el('div', { class: isRef ? 'list-item candidate is-ref' : 'list-item candidate', 'data-summit-key': c.key, title: tx('click to set/clear as reference summit', 'klicken: als Bezugsgipfel setzen oder aufheben') });
-    const toggle = el('button', { type: 'button', class: 'sr-only', 'data-toggle-ref': '', 'aria-pressed': String(isRef),
+    const row = el('div', { class: isRef ? `${ROW} candidate is-ref` : `${ROW} candidate`, 'data-summit-key': c.key, title: tx('click to set/clear as reference summit', 'klicken: als Bezugsgipfel setzen oder aufheben') });
+    const toggle = el('button', { type: 'button', class: 'visually-hidden', 'data-toggle-ref': '', 'aria-pressed': String(isRef),
       onfocus: () => row.classList.toggle('kbd-focus', toggle.matches(':focus-visible')),
       onblur: () => row.classList.remove('kbd-focus') },
     tx(`reference summit: ${c.name} (${c.key})`, `Bezugsgipfel: ${c.name} (${c.key})`));
     fill(row,
       toggle,
-      el('div', { class: 'li-top' }, el('b', null, c.name), el('span', { class: 'li-summit' }, isRef ? '★ ' : '', c.key)),
-      meta ? el('div', { class: 'li-meta' }, meta) : null,
-      alertBrief ? el('div', { class: 'search-result-alert' }, tx(`alert: ${alertBrief}`, `Alert: ${alertBrief}`)) : null,
+      el('div', { class: 'd-flex justify-content-between gap-2' }, el('b', null, c.name), el('span', { class: 'font-monospace text-body-secondary' }, isRef ? '★ ' : '', c.key)),
+      meta ? el('div', { class: 'li-meta text-body-secondary' }, meta) : null,
+      alertBrief ? el('div', { class: 'text-body-secondary' }, tx(`alert: ${alertBrief}`, `Alert: ${alertBrief}`)) : null,
       diffLine(referenceDiff(c, isRef ? null : ctx.referenceKey, ctx.summitMap)),
-      el('button', { type: 'button', class: 'btn-ref danger', 'data-remove-candidate': c.key,
+      el('button', { type: 'button', class: `${BTN} danger mt-1`, 'data-remove-candidate': c.key,
         onclick: e => { e.stopPropagation(); on.unpin(c.key); } }, tx('remove pin', 'Pin entfernen')));
     return hoverable(row, c.key, on.hover);
   }));
@@ -157,9 +162,11 @@ export function renderCandidatesList(container, candidates, ctx, on){
 /* ---------- summit search / pin panel ---------- */
 
 // The panel's hint line (searching…, failed, nothing found), also told
-// to screen readers through the #search-status live region.
+// to screen readers through the #search-status live region. It opens the
+// panel, as the results do.
 export function setSearchHint(panel, status, text){
-  fill(panel, el('div', { class: 'search-hint' }, text));
+  panel.hidden = false;
+  fill(panel, el('div', { class: 'list-group-item text-body-secondary' }, text));
   status.textContent = text;
 }
 
@@ -167,10 +174,10 @@ export function setSearchHint(panel, status, text){
 // the same {key, assoc, code, name, altM, points, lat, lon} candidate shape.
 // ctx: { isPinned(key), referenceKey(), alertBrief(key) }; on: { pin, setRef }
 export function renderSearchResults(panel, status, cands, emptyMsg, ctx, on){
-  panel.classList.add('show');
   if (!cands.length){ setSearchHint(panel, status, emptyMsg); return; }
   const shown = Math.min(cands.length, 30);
   status.textContent = tx(`${shown} summit${shown === 1 ? '' : 's'} found`, `${shown} Gipfel gefunden`);
+  panel.hidden = false;
   const refButtons = [];
   const pinButtons = new Map();
   const markPinned = b => { b.textContent = tx('pinned ✓', 'angeheftet ✓'); b.disabled = true; };
@@ -187,22 +194,22 @@ export function renderSearchResults(panel, status, cands, emptyMsg, ctx, on){
     const isRef = cand.key === ctx.referenceKey();
     const meta = summitMetaLine(cand);
     const alertBrief = ctx.alertBrief(cand.key);
-    const refBtn = el('button', { type: 'button', class: 'btn-ref', 'data-setref-cand-key': cand.key, disabled: isRef,
+    const refBtn = el('button', { type: 'button', class: BTN, 'data-setref-cand-key': cand.key, disabled: isRef,
       onclick: () => {
         on.setRef(cand);
         syncRefButtons();
         const pinBtn = pinButtons.get(cand.key);
         if (pinBtn) markPinned(pinBtn);
       } }, isRef ? tx('reference ✓', 'Bezug ✓') : tx('set as reference', 'als Bezug setzen'));
-    const pinBtn = el('button', { type: 'button', class: 'btn-ref', 'data-pin-cand-key': cand.key, disabled: pinned,
+    const pinBtn = el('button', { type: 'button', class: BTN, 'data-pin-cand-key': cand.key, disabled: pinned,
       onclick: () => { on.pin(cand); markPinned(pinBtn); } }, pinned ? tx('pinned ✓', 'angeheftet ✓') : tx('+ pin', '+ anheften'));
     refButtons.push(refBtn);
     if (!pinButtons.has(cand.key)) pinButtons.set(cand.key, pinBtn);
-    return el('div', { class: 'search-result' },
-      el('div', { class: 'search-result-top' },
-        el('span', null, cand.name, ' ', el('span', { class: 'li-summit' }, cand.key), meta ? ` · ${meta}` : ''),
-        el('span', { class: 'search-result-actions' }, refBtn, pinBtn)),
-      alertBrief ? el('div', { class: 'search-result-alert' }, tx(`alert: ${alertBrief}`, `Alert: ${alertBrief}`)) : null);
+    return el('div', { class: 'search-result list-group-item' },
+      el('div', { class: 'd-flex flex-wrap align-items-center justify-content-between gap-2' },
+        el('span', null, cand.name, ' ', el('span', { class: 'font-monospace text-body-secondary' }, cand.key), meta ? ` · ${meta}` : ''),
+        el('span', { class: 'd-flex flex-wrap gap-2' }, refBtn, pinBtn)),
+      alertBrief ? el('div', { class: 'text-body-secondary' }, tx(`alert: ${alertBrief}`, `Alert: ${alertBrief}`)) : null);
   }));
 }
 
@@ -210,10 +217,12 @@ export function renderSearchResults(panel, status, cands, emptyMsg, ctx, on){
 
 export function renderFacetGroup(container, presentValues, sortOrder, selectedSet){
   const ordered = sortByOrder(presentValues, sortOrder);
-  if (!ordered.length){ fill(container, el('span', { class: 'search-hint' }, tx('none in current range', 'keine im Zeitraum'))); return; }
+  if (!ordered.length){ fill(container, el('span', { class: 'text-body-secondary' }, tx('none in current range', 'keine im Zeitraum'))); return; }
   fill(container, ordered.map(v => {
     const id = `${container.id}-${v.replace(/[^a-zA-Z0-9]/g, '_')}`;
-    return el('label', { class: 'chk', for: id }, el('input', { type: 'checkbox', id, value: v, checked: selectedSet.has(v) }), v);
+    return el('div', { class: 'form-check form-check-inline' },
+      el('input', { type: 'checkbox', class: 'form-check-input', id, value: v, checked: selectedSet.has(v) }),
+      el('label', { class: 'form-check-label', for: id }, v));
   }));
 }
 
@@ -225,5 +234,5 @@ export function renderStats(statsEl, { alerts, onMap, mine }){
 export function renderRefIndicator(refEl, ref, clearRef){
   if (!ref){ refEl.textContent = ''; return; }
   fill(refEl, tx('reference: ', 'Bezug: '), el('b', null, ref.name), ` (${ref.key}) `,
-    el('button', { type: 'button', id: 'btn-clear-ref-toolbar', 'aria-label': tx('clear reference', 'Bezug aufheben'), onclick: clearRef }, '✕'));
+    el('button', { type: 'button', class: 'btn btn-link p-0', id: 'btn-clear-ref-toolbar', 'aria-label': tx('clear reference', 'Bezug aufheben'), onclick: clearRef }, '✕'));
 }
