@@ -7,7 +7,7 @@
 
 import { ADIF_FIELDS, ADIF_FIELD_MAP } from './fields.js';
 import { serializeADIF, serializeADIFSteps, serializeCSV, serializeSotaCsv, adifChangedValues, ADI_MIME, emptyFieldDefs, mergeFieldDefs, forgetFieldDefs } from './export.js';
-import { el, fill, isComposing, trackExpanded } from '../../shared/js/dom.js';
+import { el, fill, isComposing, trackExpanded, alertState } from '../../shared/js/dom.js';
 import { initHelpDialog } from '../../shared/js/helpdialog.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
 import { tx, i18nInit, i18nApply, i18nToggle } from '../../shared/js/i18n.js';
@@ -87,13 +87,13 @@ function addWarning(msg){
   const div = document.createElement('div');
   div.textContent = '⚠ ' + msg;
   box.appendChild(div);
-  box.classList.add('show');
+  box.hidden = false;
 }
 
 function clearWarnings(){
   const box = document.getElementById('warnings');
   box.replaceChildren();
-  box.classList.remove('show');
+  box.hidden = true;
 }
 
 /* ---------- validation (../../shared/js/adif-validate.js) ---------- */
@@ -130,7 +130,7 @@ function setChecking(on, pct){
   const box = document.getElementById('validation');
   let note = document.getElementById('validation-checking');
   if (!note){
-    note = el('span', { id: 'validation-checking', class: 'v-checking', hidden: true }, tx('checking…', 'prüfe…'));
+    note = el('span', { id: 'validation-checking', class: 'fst-italic', hidden: true }, tx('checking…', 'prüfe…'));
     document.getElementById('validation-summary').after(note);
   }
   note.hidden = !on;
@@ -314,21 +314,20 @@ function renderValidation(){
   const n = { errors: 0, warnings: 0, infos: 0 };
   for (const { result } of results) for (const k of Object.keys(n)) n[k] += result[k];
   const dropped = results.reduce((sum, r) => sum + (r.result.issuesDropped || 0), 0);
-  const state = n.errors ? 'invalid' : n.warnings ? 'warn' : 'valid';
-  const [glyph, verdict] = { valid: ['✓', tx('ADIF valid', 'ADIF gültig')], warn: ['⚠', tx('ADIF valid with warnings', 'ADIF gültig, mit Warnungen')], invalid: ['✕', tx('Invalid ADIF', 'Ungültiges ADIF')] }[state];
-  box.classList.remove('is-valid', 'is-warn', 'is-invalid');
-  box.classList.add(`is-${state}`);
+  const state = n.errors ? 'err' : n.warnings ? 'warn' : 'ok';
+  const [glyph, verdict] = { ok: ['✓', tx('ADIF valid', 'ADIF gültig')], warn: ['⚠', tx('ADIF valid with warnings', 'ADIF gültig, mit Warnungen')], err: ['✕', tx('Invalid ADIF', 'Ungültiges ADIF')] }[state];
+  alertState(box, state);
   box.hidden = false;
   const perFile = results.length > 1
     ? `: ${results.map(r => `${r.label} ${r.result.errors ? '✕' : r.result.warnings ? '⚠' : '✓'}`).join(', ')}` : '';
   const summary = el('span', {},
-    el('span', { class: 'verdict' }, el('span', { 'aria-hidden': 'true' }, glyph), ' ', verdict),
-    el('span', { class: 'v-counts' },
-      el('span', { class: n.errors ? 'n-error' : null }, plural(n.errors, ['error', 'errors'], ['Fehler', 'Fehler'])),
-      el('span', { class: n.warnings ? 'n-warning' : null }, plural(n.warnings, ['warning', 'warnings'], ['Warnung', 'Warnungen'])),
-      el('span', { class: n.infos ? 'n-info' : null }, plural(n.infos, ['info', 'infos'], ['Hinweis', 'Hinweise']))),
-    el('span', { class: 'v-scope' }, tx(`${validationView.scope()}${perFile} · checked against ADIF ${ADIF_SPEC_VERSION}`, `${validationView.scope()}${perFile} · geprüft gegen ADIF ${ADIF_SPEC_VERSION}`)),
-    dropped ? el('span', { class: 'v-scope' }, tx(`${adifFormatCount(dropped)} issue(s) are counted but not listed or flagged (the first ${adifFormatCount(ADIF_LIMITS.maxIssues)} per file are kept)`, `${adifFormatCount(dropped)} Befund(e) gezählt, aber nicht aufgelistet oder markiert (die ersten ${adifFormatCount(ADIF_LIMITS.maxIssues)} pro Datei bleiben)`)) : null);
+    el('span', { class: 'fw-semibold' }, el('span', { 'aria-hidden': 'true' }, glyph), ' ', verdict),
+    el('span', { class: 'd-flex column-gap-3' },
+      el('span', { class: n.errors ? 'sev-error' : 'text-body-secondary' }, plural(n.errors, ['error', 'errors'], ['Fehler', 'Fehler'])),
+      el('span', { class: n.warnings ? 'sev-warning' : 'text-body-secondary' }, plural(n.warnings, ['warning', 'warnings'], ['Warnung', 'Warnungen'])),
+      el('span', { class: n.infos ? 'sev-info' : 'text-body-secondary' }, plural(n.infos, ['info', 'infos'], ['Hinweis', 'Hinweise']))),
+    el('span', { class: 'text-body-secondary' }, tx(`${validationView.scope()}${perFile} · checked against ADIF ${ADIF_SPEC_VERSION}`, `${validationView.scope()}${perFile} · geprüft gegen ADIF ${ADIF_SPEC_VERSION}`)),
+    dropped ? el('span', { class: 'text-body-secondary' }, tx(`${adifFormatCount(dropped)} issue(s) are counted but not listed or flagged (the first ${adifFormatCount(ADIF_LIMITS.maxIssues)} per file are kept)`, `${adifFormatCount(dropped)} Befund(e) gezählt, aber nicht aufgelistet oder markiert (die ersten ${adifFormatCount(ADIF_LIMITS.maxIssues)} pro Datei bleiben)`)) : null);
   // a status region: only rewritten when its text changes
   const status = document.getElementById('validation-summary');
   if (summary.textContent !== status.textContent) fill(status, [...summary.childNodes]);
@@ -346,6 +345,8 @@ function renderIssueList(){
   fill(document.getElementById('validation-issues'), issueGroups(results));
   issuesStale = false;
 }
+
+const issueGroup = (title, items) => el('div', { class: 'mb-2' }, el('h2', { class: 'fw-semibold mb-1' }, title), el('ul', { class: 'list-unstyled mb-0' }, items));
 
 // The issue list: general issues per file, then one group per QSO (with
 // its current row in the table). Only the first MAX_LISTED_ISSUES are
@@ -367,9 +368,9 @@ function issueGroups(results){
       listed++;
       out.push(el('li', {},
         el('span', { class: `sev-${issue.severity}`, role: 'img', 'aria-label': SEVERITY_LABEL(issue.severity) }, SEVERITY_GLYPH[issue.severity]),
-        el('span', { class: 'v-field' }, fieldLabel(issue)),
-        el('span', {}, issue.message, el('span', { class: 'v-code' }, issue.code),
-          issue.line ? el('span', { class: 'v-loc' }, tx(`line ${issue.line}:${issue.column}`, `Zeile ${issue.line}:${issue.column}`)) : null)));
+        el('span', { class: 'font-monospace text-break' }, fieldLabel(issue)),
+        el('span', {}, issue.message, el('span', { class: 'ms-2 font-monospace text-body-secondary' }, issue.code),
+          issue.line ? el('span', { class: 'ms-2 text-body-secondary' }, tx(`line ${issue.line}:${issue.column}`, `Zeile ${issue.line}:${issue.column}`)) : null)));
     }
     return out;
   };
@@ -385,21 +386,19 @@ function issueGroups(results){
       if (!list) byRec.set(rec, list = []);
       list.push(i);
     }
-    if (general.length) groups.push(el('div', { class: 'v-group' }, el('h2', {}, `${prefix}${tx('File', 'Datei')}`), el('ul', {}, items(general))));
+    if (general.length) groups.push(issueGroup([`${prefix}${tx('File', 'Datei')}`], items(general)));
     for (const [rec, issues] of byRec){
       if (full()) break;
       const ri = rowOf.get(rec);
       const where = [rec.CALL, ri !== undefined ? null : tx('removed from the table', 'aus der Tabelle entfernt')].filter(Boolean).join(' · ');
       // "row N" shows the QSO: clears the filters that hide it, scrolls to it
-      const goto = ri !== undefined ? el('button', { type: 'button', class: 'v-goto', 'aria-label': tx(`show row ${ri + 1} in the table`, `Zeile ${ri + 1} in der Tabelle zeigen`),
+      const goto = ri !== undefined ? el('button', { type: 'button', class: 'v-goto btn btn-link p-0', 'aria-label': tx(`show row ${ri + 1} in the table`, `Zeile ${ri + 1} in der Tabelle zeigen`),
         onclick: () => revealRecord(rec) }, tx(`row ${ri + 1}`, `Zeile ${ri + 1}`)) : null;
-      groups.push(el('div', { class: 'v-group' },
-        el('h2', {}, `${prefix}QSO #${issues[0].recordIndex + 1} `, el('span', { class: 'dim' }, where, where && goto ? ' · ' : ''), goto),
-        el('ul', {}, items(issues))));
+      groups.push(issueGroup([`${prefix}QSO #${issues[0].recordIndex + 1} `, el('span', { class: 'fw-normal text-body-secondary' }, where, where && goto ? ' · ' : ''), goto], items(issues)));
     }
   }
   const skipped = total - listed;
-  if (skipped > 0) groups.push(el('p', { class: 'v-more' }, tx(`… and ${skipped} more (the first ${MAX_LISTED_ISSUES} are listed).`, `… und ${skipped} weitere (die ersten ${MAX_LISTED_ISSUES} sind aufgelistet).`)));
+  if (skipped > 0) groups.push(el('p', { class: 'mb-0 text-body-secondary' }, tx(`… and ${skipped} more (the first ${MAX_LISTED_ISSUES} are listed).`, `… und ${skipped} weitere (die ersten ${MAX_LISTED_ISSUES} sind aufgelistet).`)));
   return groups;
 }
 
@@ -446,7 +445,7 @@ function displayWidth(v){
 // Column widths from the longest value of each field, in pixels of the
 // table's monospace font (measured: `ch` of a <col> differs between
 // browsers), so they don't change as rows scroll in and out. A value
-// longer than MAX_COL_CHARS is cut (…) by the cells' max-width anyway.
+// longer than MAX_COL_CHARS is cut (…).
 const MAX_COL_CHARS = 44;
 let charPx = 7.8, cellPadPx = 16.6;
 
@@ -647,8 +646,8 @@ function render(){
   if (records.length === 0){
     dropEl.classList.add('empty');
     document.body.classList.remove('compact');
-    fill(dropEl, el('div', { id: 'empty-msg' }, tx('drag & drop .adi / .adx file(s) here', '.adi- / .adx-Datei(en) hierher ziehen'), el('br'),
-      el('span', { class: 'hint' }, tx('or click "add file(s)…" — files are added to the current log; nothing leaves the browser', 'oder „Datei(en) hinzufügen…“ klicken — Dateien kommen zum aktuellen Log dazu; nichts verlässt den Browser'))));
+    fill(dropEl, el('div', { id: 'empty-msg', class: 'm-2 p-4 p-md-5 text-center text-body-secondary' }, tx('drag & drop .adi / .adx file(s) here', '.adi- / .adx-Datei(en) hierher ziehen'), el('br'),
+      el('span', { class: 'small' }, tx('or click "add file(s)…" — files are added to the current log; nothing leaves the browser', 'oder „Datei(en) hinzufügen…“ klicken — Dateien kommen zum aktuellen Log dazu; nichts verlässt den Browser'))));
     updateStats();
     updateFileInfo();
     setExportButtonsDisabled(true);
@@ -667,9 +666,9 @@ function render(){
     const userdef = fieldDef ? null : fieldDefs.userdefs.find(u => u.name === col);
     const indicator = fieldDef ? '' : fieldDefs.types[col];
     htr.appendChild(el('th', { scope: 'col', 'data-col': col, 'aria-sort': sortLabel(col) },
-      el('span', { class: 'colhead' },
+      el('span', { class: 'd-flex align-items-center gap-2' },
         el('button', {
-          type: 'button', class: 'sortcol',
+          type: 'button', class: 'sortcol text-truncate',
           title: tx('click to sort', 'zum Sortieren klicken') + (fieldDef
             ? ` — ${fieldDef.type}: ${fieldDef.desc}`
             : userdef ? tx(` — user-defined field (USERDEF ${userdef.spec}, type ${userdef.type || 'none'})`, ` — eigenes Feld (USERDEF ${userdef.spec}, Typ ${userdef.type || 'keiner'})`)
@@ -688,20 +687,20 @@ function render(){
   const tbody = document.createElement('tbody');
   bindBodyEvents(tbody);
   measureFont();
-  const table = el('table', {}, buildColgroup(), thead, tbody);
+  const table = el('table', { class: 'table log-table' }, buildColgroup(), thead, tbody);
   tableEl = table;
   setTableWidth();
 
   fill(dropEl, table);
 
-  const addRowDiv = el('div', { class: 'add-row' });
-  addRowDiv.appendChild(el('button', { type: 'button', onclick: addRow }, tx('+ row', '+ Zeile')));
+  const addRowDiv = el('div', { class: 'd-flex flex-wrap align-items-center gap-2 p-2' });
+  addRowDiv.appendChild(el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', onclick: addRow }, tx('+ row', '+ Zeile')));
 
-  const newFieldInput = el('input', { type: 'text', list: 'adif-field-list', placeholder: tx('field name…', 'Feldname…'),
+  const newFieldInput = el('input', { type: 'text', class: 'form-control form-control-sm new-field', list: 'adif-field-list', placeholder: tx('field name…', 'Feldname…'),
     'aria-label': tx('new field name', 'neuer Feldname'), autocomplete: 'off', spellcheck: 'false', autocapitalize: 'characters', enterkeyhint: 'done' });
   addRowDiv.appendChild(newFieldInput);
 
-  const addColBtn = el('button', { type: 'button', class: 'add-col' }, tx('+ field', '+ Feld'));
+  const addColBtn = el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary' }, tx('+ field', '+ Feld'));
   addColBtn.addEventListener('click', () => {
     const name = newFieldInput.value.trim().toUpperCase();
     if (/^[A-Z][A-Z0-9_]*$/.test(name)) addColumn(name);
@@ -1478,11 +1477,6 @@ document.getElementById('btn-export-sota').addEventListener('click', () => {
   const stats = { flattened: 0 };
   downloadText(serializeSotaCsv(records, mode, stats), 'text/csv', `sota-${mode}.csv`);
   if (stats.flattened) addWarning(tx(`SOTA CSV: ${stats.flattened} value(s) changed for SOTA's importer, which has no quoting: comma → ";", line break → blank (one QSO per line).`, `SOTA-CSV: ${stats.flattened} Wert(e) für den Import bei SOTA geändert, der keine Anführungszeichen kennt: Komma → „;“, Zeilenumbruch → Leerzeichen (ein QSO pro Zeile).`));
-});
-
-document.getElementById('btn-toggle-tools').addEventListener('click', e => {
-  const open = document.getElementById('tools-panel').classList.toggle('show');
-  e.currentTarget.setAttribute('aria-expanded', String(open));
 });
 
 document.getElementById('btn-apply-tpl').addEventListener('click', () => {

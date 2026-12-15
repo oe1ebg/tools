@@ -984,3 +984,85 @@ test('a value of 30 characters is not cut by its column', { tag: '@adif' }, asyn
     expect(cut, col).toBeLessThanOrEqual(0);
   }
 });
+
+// openspec/specs/adif-panels: one test per scenario.
+async function openTools(page) {
+  await page.goto('tools/adif/');
+  const button = page.getByRole('button', { name: 'tools', exact: true });
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#tools-panel')).toBeHidden();
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#tools-panel.show').waitFor();
+  return button;
+}
+
+test('tools panel: opens with the keyboard, the next Tab goes to the template field', { tag: '@adif' }, async ({ page }) => {
+  const button = await openTools(page);
+  await expect(button).toBeFocused();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#tpl-input')).toBeFocused();
+});
+
+test('tools panel: closes with its button, and is no Tab stop then', { tag: '@adif' }, async ({ page, browserName }) => {
+  const button = await openTools(page);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#tools-panel')).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(page.locator('#log-statistics > summary')).toBeFocused();
+});
+
+test('tools panel: the template fills the blank COMMENTs', { tag: '@adif' }, async ({ page }) => {
+  await loadSample(page);
+  await page.getByRole('button', { name: 'tools', exact: true }).click();
+  await page.getByLabel('fill blank COMMENT:').fill('{MODE} tnx');
+  await page.getByRole('button', { name: 'apply' }).click();
+  await expect(cell(page, 0, 'COMMENT')).toHaveText('FM tnx');
+});
+
+// No page-wide sideways scroll at 320 CSS px (WCAG 1.4.10); the table
+// scrolls in its own region.
+test('reflow: the page, its panels and dialogs fit 320 px', { tag: '@adif' }, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  const fits = what => expect.poll(() => page.evaluate(() => [document.documentElement, ...document.querySelectorAll('#toolbar, #filter-bar, #status-area, #validation-issues, #statistics-body, .modal-content, .modal-body')]
+    .filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth)
+    .map(n => `${n.id || n.className || n.tagName}: ${n.scrollWidth} > ${n.clientWidth}`)), what).toEqual([]);
+  await page.goto('tools/adif/');
+  await fits('empty');
+  await page.locator('#file-input').setInputFiles([SAMPLE, INVALID_DATE]);
+  await page.locator('#btn-issues').click();
+  await page.locator('#flt-add-cond').click();
+  await page.getByRole('button', { name: 'tools', exact: true }).click();
+  await page.locator('#tools-panel.show').waitFor();
+  await fits('issues, filter and tools open');
+  await page.locator('#log-statistics > summary').click();
+  await expect(page.locator('#statistics-body table').first()).toBeVisible();
+  await fits('statistics open');
+  await page.locator('#btn-clear').click();
+  await expect(page.locator('#confirm-dlg')).toBeVisible();
+  await fits('confirm dialog');
+  await page.keyboard.press('Escape');
+  await page.locator('#btn-export').click();
+  await expect(page.locator('#export-decisions').getByRole('button', { name: 'Export with reported validation errors' })).toBeEnabled();
+  await fits('export dialog');
+});
+
+// The editor has no service worker: once loaded, the served page needs no
+// network (opening it without one is what adif-editor.html is for).
+test('the loaded page edits and exports without a network', { tag: '@adif' }, async ({ page }) => {
+  await page.goto('tools/adif/');
+  await expect(page.locator('#empty-msg')).toBeVisible();
+  await page.context().setOffline(true);
+  const requests = [];
+  page.on('request', r => { if (!/^(blob|data):/.test(r.url())) requests.push(r.url()); });
+  await page.locator('#file-input').setInputFiles(SAMPLE);
+  await cell(page, 0, 'CALL').fill('OE1OFF');
+  await cell(page, 0, 'CALL').press('Enter');
+  await expect(page.locator('#validation-summary')).toContainText('current log');
+  const { records } = readADI(await exportAdi(page));
+  expect(records.map(r => r.CALL)).toEqual(['OE1OFF', 'OE3XYZ', 'DL1AA']);
+  expect(requests).toEqual([]);
+});

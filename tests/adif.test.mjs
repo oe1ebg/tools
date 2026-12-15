@@ -85,10 +85,11 @@ test('editor single-file bundle builds and parses', () => {
   assert.ok(!/<script[^>]+src=/.test(html), 'no external scripts');
   assert.ok(!/<link[^>]+rel="stylesheet"/.test(html), 'stylesheets inlined');
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-  // theme (in <head>), app bundle
-  assert.equal(scripts.length, 2);
+  // theme and Bootstrap's JS (in <head>), app bundle
+  assert.equal(scripts.length, 3);
   assert.ok(scripts[0].includes('OE1EBG_THEME'), 'theme script first');
-  const app = scripts[1];
+  assert.match(scripts[1], /Bootstrap v5\./);
+  const app = scripts[2];
   assert.ok(!/^\s*(import|export)\b/m.test(app));
   assert.ok(app.includes('function parseADIF('), 'shared module inlined');
   // build-info.js (scripts/build_adif.py) inlined before the modules

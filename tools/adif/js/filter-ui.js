@@ -51,20 +51,20 @@ export function initFilterUI({ onChange }){
 
   function condRow(c = { field: '', op: 'eq', value: '' }){
     const n = ++condSeq;
-    const value = el('input', { type: 'text', class: 'flt-cond-value', 'aria-label': tx(`condition ${n} value`, `Bedingung ${n}: Wert`),
+    const value = el('input', { type: 'text', class: 'flt-cond-value form-control form-control-sm', 'aria-label': tx(`condition ${n} value`, `Bedingung ${n}: Wert`),
       placeholder: tx('value…', 'Wert…'), autocomplete: 'off', spellcheck: 'false', oninput: fireLater });
     value.value = c.value || '';
-    const op = el('select', { class: 'flt-cond-op', 'aria-label': tx(`condition ${n} operator`, `Bedingung ${n}: Vergleich`) },
+    const op = el('select', { class: 'flt-cond-op form-select form-select-sm w-auto', 'aria-label': tx(`condition ${n} operator`, `Bedingung ${n}: Vergleich`) },
       filterOpLabels().map(([v, label]) => el('option', { value: v }, label)));
     op.value = c.op || 'eq';
     const syncValue = () => { value.hidden = op.value === 'empty' || op.value === 'notempty'; };
     syncValue();
     op.addEventListener('change', () => { syncValue(); fire(); });
-    const field = el('input', { type: 'text', class: 'flt-cond-field', list: 'adif-field-list', 'aria-label': tx(`condition ${n} field`, `Bedingung ${n}: Feld`),
+    const field = el('input', { type: 'text', class: 'flt-cond-field form-control form-control-sm', list: 'adif-field-list', 'aria-label': tx(`condition ${n} field`, `Bedingung ${n}: Feld`),
       placeholder: tx('field…', 'Feld…'), autocomplete: 'off', spellcheck: 'false', autocapitalize: 'characters', oninput: fireLater });
     field.value = c.field || '';
-    const row = el('div', { class: 'flt-cond' }, field, op, value);
-    row.append(el('button', { type: 'button', class: 'flt-cond-rm', 'aria-label': tx(`remove condition ${n}`, `Bedingung ${n} entfernen`), title: tx('remove condition', 'Bedingung entfernen'),
+    const row = el('div', { class: 'flt-cond d-flex flex-wrap align-items-center gap-2 mt-2' }, field, op, value);
+    row.append(el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', 'aria-label': tx(`remove condition ${n}`, `Bedingung ${n} entfernen`), title: tx('remove condition', 'Bedingung entfernen'),
       onclick: () => { row.remove(); fire(); text.focus(); } }, '×'));
     return row;
   }

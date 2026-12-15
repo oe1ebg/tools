@@ -152,6 +152,11 @@ const MIGRATED = {
     roles: { banner: 'alert', 'storage-banner': 'status', 'lock-banner': 'status' },
     scripts: true, // most of its markup comes from js/
   },
+  adif: {
+    old: ['spacer', 'sep', 'hint', 'danger', 'dlg-buttons', 'validation', 'verdict', 'statistics-table', 'export-decisions-body', 'export-decisions-actions'],
+    roles: { warnings: 'status' },
+    scripts: true,
+  },
 };
 for (const [tool, { old, roles, scripts = false }] of Object.entries(MIGRATED)) {
   test(`${tool}: banners are .alert, no legacy view classes`, () => {

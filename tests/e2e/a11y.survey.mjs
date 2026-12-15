@@ -19,6 +19,7 @@ const PORT = Number(process.env.SURVEY_PORT || 8017);
 const BASE = process.env.BASE_URL ? `${process.env.BASE_URL.replace(/\/$/, '')}/tools/` : `http://127.0.0.1:${PORT}/tools/`;
 const EX = `${ROOT}examples/backups/`;
 const ADI = `${ROOT}tests/fixtures/adif-spec/test-qsos.adi`;
+const ADI_BAD = `${ROOT}tests/fixtures/adif/invalid-date.adi`;
 const AXE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 await mkdir(OUT + 'shots', { recursive: true });
 
@@ -73,6 +74,15 @@ const VIEWS = [
   ['netlog', 'help dialog', async p => { await p.keyboard.press('Escape'); await p.locator('#btn-help').click(); }],
   ['adif', 'start (empty)', async p => { await p.goto(BASE + 'adif/'); await p.locator('#btn-open').waitFor(); }],
   ['adif', 'log loaded (official test QSOs)', async p => { await p.setInputFiles('#file-input', ADI); await p.locator('#stats').filter({ hasText: /QSO/ }).waitFor({ timeout: 30000 }); }],
+  ['adif', 'statistics', async p => { await p.locator('#log-statistics > summary').click(); await p.locator('#statistics-body table').first().waitFor(); }],
+  ['adif', 'issues, tools and a message', async p => {
+    await p.locator('#log-statistics > summary').click();
+    await p.setInputFiles('#file-input', ADI_BAD); await p.locator('#btn-issues').waitFor();
+    await p.locator('#btn-issues').click(); await p.locator('#btn-toggle-tools').click(); await p.locator('#tools-panel.show').waitFor();
+    await p.locator('.new-field').fill('1BAD'); await p.locator('.new-field').press('Enter'); await p.locator('#warnings').waitFor();
+  }],
+  ['adif', 'clear dialog', async p => { await p.locator('#btn-clear').click(); await p.locator('#confirm-dlg[open]').waitFor(); }],
+  ['adif', 'export dialog', async p => { await p.keyboard.press('Escape'); await p.locator('#btn-export').click(); await p.locator('#export-decisions .btn-primary:enabled').waitFor({ timeout: 30000 }); }],
   ['sota-alerts', 'map with alerts', async p => {
     await p.route(TILE_HOSTS, r => r.fulfill({ contentType: 'image/png', body: TILE }));
     await p.route('https://api2.sota.org.uk/**', r => (new URL(r.request().url()).pathname === '/api/alerts' ? r.fulfill({ json: ALERTS }) : r.fulfill({ status: 404, json: {} })));
