@@ -147,11 +147,21 @@ const MIGRATED = {
     old: ['toolbar', 'spacer', 'primary'],
     roles: { banner: 'alert', 'old-install': 'status', 'import-msg': 'status', 'lock-banner': 'status', 'draft-banner': null, 'warn-bar': 'alert', 'discard-bar': 'alert' },
   },
+  netlog: {
+    old: ['toolbar', 'spacer', 'primary', 'mini', 'icon', 'mono', 'form-grid', 'form-buttons', 'inline-field', 'err-text'],
+    roles: { banner: 'alert', 'storage-banner': 'status', 'lock-banner': 'status' },
+    scripts: true, // most of its markup comes from js/
+  },
 };
-for (const [tool, { old, roles }] of Object.entries(MIGRATED)) {
-  test(`${tool}: banners are .alert, no legacy view classes in the markup`, () => {
+for (const [tool, { old, roles, scripts = false }] of Object.entries(MIGRATED)) {
+  test(`${tool}: banners are .alert, no legacy view classes`, () => {
     const html = read(join(TOOLS, tool, 'index.html'));
-    for (const [, cls] of html.matchAll(/class="([^"]*)"/g)) {
+    const classes = [...html.matchAll(/class="([^"]*)"/g)];
+    if (scripts) {
+      const dir = join(TOOLS, tool, 'js');
+      for (const f of readdirSync(dir)) classes.push(...read(join(dir, f)).matchAll(/class: ['`]([^'`]*)['`]/g));
+    }
+    for (const [, cls] of classes) {
       for (const name of ['banner', 'panel', 'tabs', 'offline-card', ...old]) {
         assert.ok(!cls.split(/\s+/).includes(name), `class "${name}" in "${cls}"`);
       }

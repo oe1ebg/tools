@@ -83,14 +83,14 @@ function printSessionReport(app) {
   const stationRows = d.stations.map(p => {
     const first = (p.presence || []).find(x => x.from && x.from.iso);
     return el('tr', {},
-      el('td', { class: 'mono' }, callText(p)), el('td', {}, p.name || ''), el('td', {}, p.qth || ''),
-      el('td', {}, t(`status.${p.status}`)), el('td', { class: 'mono' }, first ? hm(first.from) : ''));
+      el('td', { class: 'font-monospace' }, callText(p)), el('td', {}, p.name || ''), el('td', {}, p.qth || ''),
+      el('td', {}, t(`status.${p.status}`)), el('td', { class: 'font-monospace' }, first ? hm(first.from) : ''));
   });
   const rounds = d.rounds.map(r => el('section', { class: 'rp-round' },
     el('h3', {}, `${t('round.indicator', { n: r.number })}${r.topic ? ` · ${r.topic}` : ''}`),
     r.groups.length ? r.groups.map(g => el('div', { class: 'rp-group' },
-      el('h4', { class: 'mono' }, g.p ? `${callText(g.p)}${g.p.name ? ` · ${g.p.name}` : ''}` : '?'),
-      el('ul', {}, g.notes.map(n => el('li', {}, el('span', { class: 'mono rp-time' }, hm(n.time)), ' ', n.text))))) : el('p', { class: 'hint' }, t('report.emptyRound'))));
+      el('h4', { class: 'font-monospace' }, g.p ? `${callText(g.p)}${g.p.name ? ` · ${g.p.name}` : ''}` : '?'),
+      el('ul', {}, g.notes.map(n => el('li', {}, el('span', { class: 'font-monospace rp-time' }, hm(n.time)), ' ', n.text))))) : el('p', { class: 'hint' }, t('report.emptyRound'))));
   fill($('#print-report'),
     el('h1', {}, `Netlog · ${sessionLabel(app.s, series) || t('report.adhoc')}`),
     el('p', { class: 'rp-meta' }, meta.join(' · ')),

@@ -22,7 +22,7 @@ const REPEATER_MODES = { FM: 'FM', DMR: 'DMR', C4FM: 'C4FM', DSTAR: 'DSTAR' };
 
 function wrap(input) {
   // the dropdown goes right after the field, inside a positioned box
-  const box = el('span', { class: 'ac-wrap field-ac' });
+  const box = el('span', { class: 'ac-wrap' });
   input.replaceWith(box);
   box.append(input);
   const pop = el('div', { class: 'ac-pop', hidden: true });

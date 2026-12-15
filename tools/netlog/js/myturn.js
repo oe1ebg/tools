@@ -14,7 +14,7 @@
 
 import { $, el, fill, isComposing } from '../../shared/js/dom.js';
 import { t } from './i18n.js';
-import { keyedList, setText, setAttr, setValue, setNamed } from './keyed.js';
+import { keyedList, setText, setAttr, setValue, setNamed, rowButton, linkButton, pill } from './keyed.js';
 import { provenanceButton, renderProvenance, openProvenance } from './historyui.js';
 import { speakingState, netStyle, queueItems, openTurn, previousRound, turnSummary, responseOf, liveOf, cmp } from './model.js';
 import { setItemDone, moveItem, addPoint, startTurn, endTurn, setItemText, deleteItem } from './ops.js';
@@ -187,16 +187,16 @@ export function renderTurn(app) {
   const rounds = new Map(app.sd.rounds.map(r => [r.id, r]));
   keyedList($('#turn-items'), queue, {
     key: i => i.id,
-    create: i => el('li', { class: 'turn-item', tabindex: '-1' },
-      el('input', { type: 'checkbox', class: 'turn-done' }),
-      el('div', { class: 'ti-body' },
-        el('div', { class: 'ti-head' }, i.kind === 'point' ? el('span', { class: 'ti-point' }) : el('button', { type: 'button', class: 'link station', 'data-act': 'open' }), ' ', provenanceButton(i) || el('span', { class: 'hint ti-src' })),
-        el('p', { class: 'ti-obs' }),
-        el('label', { class: 'field ti-reply-field' }, el('span', {}), el('textarea', { class: 'ti-reply', rows: 1 }))),
-      el('div', { class: 'ti-tools' },
-        el('button', { type: 'button', class: 'mini', 'data-act': 'up' }, '↑'),
-        el('button', { type: 'button', class: 'mini', 'data-act': 'down' }, '↓'),
-        i.kind === 'point' ? el('button', { type: 'button', class: 'mini danger', 'data-act': 'delete-point' }, '×') : null)),
+    create: i => el('li', { class: 'turn-item d-flex align-items-start gap-2 p-2 border rounded', tabindex: '-1' },
+      el('input', { type: 'checkbox', class: 'turn-done flex-shrink-0' }),
+      el('div', { class: 'ti-body flex-fill' },
+        el('div', { class: 'd-flex flex-wrap align-items-baseline gap-2' }, i.kind === 'point' ? el('span', { class: 'fw-bold' }) : linkButton({ class: 'station fw-bold text-start', 'data-act': 'open' }), ' ', provenanceButton(i) || el('span', { class: 'hint' })),
+        el('p', { class: 'ti-obs my-1' }),
+        el('label', { class: 'field' }, el('span', {}), el('textarea', { class: 'form-control ti-reply', rows: 1 }))),
+      el('div', { class: 'd-flex flex-column gap-1' },
+        rowButton({ 'data-act': 'up' }, '↑'),
+        rowButton({ 'data-act': 'down' }, '↓'),
+        i.kind === 'point' ? rowButton({ class: 'danger', 'data-act': 'delete-point' }, '×') : null)),
     update: (li, i) => {
       const k = queue.indexOf(i);
       const done = i.state === 'done';
@@ -248,7 +248,7 @@ export function renderTurn(app) {
   setText($('#turn-history-summary'), t('turn.history', { n: hist.length }));
   keyedList($('#turn-history-list'), hist, {
     key: i => i.id,
-    create: () => el('li', { class: 'th-row' }, el('strong', { class: 'th-who' }), el('span', { class: 'th-text' }), el('button', { type: 'button', class: 'mini', 'data-act': 'reopen' })),
+    create: () => el('li', { class: 'list-group-item d-flex align-items-center gap-2 px-1' }, el('strong', { class: 'th-who font-monospace flex-shrink-0' }), el('span', { class: 'flex-fill text-truncate text-body-secondary' }), rowButton({ class: 'flex-shrink-0', 'data-act': 'reopen' })),
     update: (li, i) => {
       const note = i.noteId ? notes.get(i.noteId) : null;
       const p = note ? app.sd.participants.find(x => x.id === note.participantId) : null;
@@ -270,9 +270,9 @@ export function renderTurn(app) {
   const groups = cur ? turnSummary({ notes: app.sd.notes, contributions: app.sd.contributions, participants: app.sd.participants, current: cur, previous: prev }) : [];
   keyedList($('#sum-groups'), groups, {
     key: g => g.participant.id,
-    create: () => el('section', { class: 'sum-group' },
-      el('h4', {}, el('button', { type: 'button', class: 'link station', 'data-act': 'station' })),
-      el('ul', { class: 'sum-notes' })),
+    create: () => el('section', { class: 'mb-2' },
+      el('h4', { class: 'fs-6 mb-0' }, linkButton({ class: 'station fw-bold text-start', 'data-act': 'station' })),
+      el('ul', { class: 'list-unstyled mb-0 ps-2' })),
     update: (sec, g) => {
       const [h, ul] = sec.children;
       const b = h.firstChild;
@@ -284,9 +284,9 @@ export function renderTurn(app) {
       if (!ul.id) ul.id = `sum-${p.id}`;
       keyedList(ul, g.entries, {
         key: e => e.note.id,
-        create: () => el('li', { class: 'sum-note', tabindex: '-1' },
-          el('span', { class: 'sum-round mono' }), el('span', { class: 'sum-text' }), el('span', { class: 'badges' }),
-          el('button', { type: 'button', class: 'mini link', 'data-act': 'note' })),
+        create: () => el('li', { class: 'sum-note d-flex align-items-baseline gap-2 px-1', tabindex: '-1' },
+          el('span', { class: 'sum-round font-monospace badge text-bg-primary' }), el('span', { class: 'sum-text flex-fill' }), el('span', { class: 'badges' }),
+          linkButton({ 'data-act': 'note' })),
         update: (li, e) => {
           const n = e.note;
           const [tag, text, badges, open] = li.children;
@@ -294,11 +294,12 @@ export function renderTurn(app) {
           setText(tag, `R${e.round.number}`);
           setAttr(tag, 'title', which);
           li.classList.toggle('previous', e.which === 'previous');
+          tag.classList.toggle('text-bg-primary', e.which !== 'previous');
           setText(text, n.text);
           const resp = responseOf(app.sd.items, n.id);
           const flagged = resp && resp.active !== false;
           const label = flagged ? t(resp.state === 'done' ? 'note.respDone' : 'note.respOpen') : '';
-          if (badges.dataset.sig !== label) { badges.dataset.sig = label; fill(badges, label ? el('span', { class: `pill ${resp.state === 'done' ? 'ok' : 'warn'}` }, label) : null); }
+          if (badges.dataset.sig !== label) { badges.dataset.sig = label; fill(badges, label ? pill(label, resp.state === 'done' ? 'ok' : 'warn') : null); }
           li.classList.toggle('flagged', !!flagged && resp.state !== 'done');
           setAttr(li, 'aria-label', `${callText(p)}, ${which}: ${n.text}${label ? `, ${label}` : ''}`);
           open.dataset.pid = p.id;

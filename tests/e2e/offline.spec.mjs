@@ -20,6 +20,17 @@ async function openSavedCopy(page, request, path, testInfo, { offline = false } 
   return { url, requests };
 }
 
+// Bootstrap is in the file: `button` (a .btn-primary) has the theme's accent.
+const bootstrapApplied = async button => expect(await button.evaluate(b => {
+  const probe = document.body.appendChild(document.createElement('i'));
+  probe.style.color = 'var(--accent)';
+  const accent = getComputedStyle(probe).color;
+  probe.remove();
+  const cs = getComputedStyle(b);
+  // (the breakpoints are only in Bootstrap's own sheet)
+  return [cs.getPropertyValue('--bs-breakpoint-md').trim(), cs.backgroundColor === accent];
+})).toEqual(['768px', true]);
+
 test('confirm-offline.html runs from file://', async ({ page, request }, testInfo) => {
   const { url, requests } = await openSavedCopy(page, request, 'tools/confirm/confirm-offline.html', testInfo);
   await expect(page).toHaveTitle('Bestätigungsverkehr');
@@ -71,15 +82,7 @@ test('notfunk-offline.html runs from file://', async ({ page, request }, testInf
   // Bootstrap is in the file: its button paints the primary action in the
   // theme's accent, its collapse opens the form
   const newOp = page.getByRole('button', { name: '+ Neuer Einsatz' });
-  expect(await newOp.evaluate(b => {
-    const probe = document.body.appendChild(document.createElement('i'));
-    probe.style.color = 'var(--accent)';
-    const accent = getComputedStyle(probe).color;
-    probe.remove();
-    const cs = getComputedStyle(b);
-    // (the breakpoints are only in Bootstrap's own sheet)
-    return [cs.getPropertyValue('--bs-breakpoint-md').trim(), cs.backgroundColor === accent];
-  })).toEqual(['768px', true]);
+  await bootstrapApplied(newOp);
   // the main workflow: an operation and a saved message
   await newOp.click();
   await page.locator('#new-op.show').waitFor();
@@ -99,14 +102,17 @@ test('notfunk-offline.html runs from file://', async ({ page, request }, testInf
 });
 
 test('netlog-offline.html runs from file://: a session, a check-in from the callsign list, kept over a reload', async ({ page, request }, testInfo) => {
-  const { url, requests } = await openSavedCopy(page, request, 'tools/netlog/netlog-offline.html', testInfo);
+  const { url, requests } = await openSavedCopy(page, request, 'tools/netlog/netlog-offline.html', testInfo, { offline: true });
   await expect(page).toHaveTitle('Netlog');
   await expect.poll(() => page.evaluate(() => globalThis.NETLOG_READY === true)).toBe(true);
   // the file is the offline copy: no download card, no link out of it
   await expect(page.locator('#st-offline')).toHaveText('Offline-Datei');
   await expect(page.locator('#offline-card')).toBeHidden();
   await expect(page.locator('#home-link')).toBeHidden();
+  // Bootstrap is in the file: its look, and its collapse opens the form
+  await bootstrapApplied(page.locator('#btn-new-session'));
   await page.locator('#btn-new-session').click();
+  await page.locator('#session-form.show').waitFor();
   await page.locator('#sf-own').fill('OE0QXZ');
   await page.locator('#session-form button[type=submit]').click();
   await expect(page.locator('#checkin-call')).toBeVisible();
@@ -117,9 +123,14 @@ test('netlog-offline.html runs from file://: a session, a check-in from the call
   await page.locator('#checkin-name').fill('Probe');
   await page.locator('#checkin-name').press('Enter');
   await expect(page.locator('#roster li', { hasText: 'OE0QXA' })).toBeVisible();
+  // the main workflow: a saved note
+  await page.locator('#station-rounds textarea.composer-text').fill('Notiz aus der Datei');
+  await page.locator('#station-rounds textarea.composer-text').press('Enter');
+  await expect(page.locator('#station-rounds li.note textarea.note-text')).toHaveValue('Notiz aus der Datei');
   await expect(page.locator('#st-save')).toContainText(/gespeichert/);
   await page.reload();
   await expect.poll(() => page.evaluate(() => globalThis.NETLOG_READY === true)).toBe(true);
+  await expect(page.locator('#station-rounds li.note textarea.note-text')).toHaveValue('Notiz aus der Datei');
   await expect(page.locator('#roster li', { hasText: 'OE0QXA' })).toBeVisible();
   expect(requests.filter(u => u !== url && !u.startsWith('blob:') && !u.startsWith('data:'))).toEqual([]);
 });

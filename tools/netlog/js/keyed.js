@@ -2,7 +2,9 @@
 // per key and then only updated (update() changes what differs), so a
 // focused field, its caret and the scroll position survive re-renders and
 // autosaves. Rows move only when the order changed. DOM only through the
-// node methods used here.
+// node methods used here. At the end: the parts of a row every view shares.
+
+import { el } from '../../shared/js/dom.js';
 
 // parent: the list element. items: in display order. key(item) -> string.
 // create(item) -> node. update(node, item): bring the node up to date.
@@ -69,4 +71,29 @@ export function setValue(field, value) {
 export function setNamed(node, detail) {
   const shown = node.textContent.replace(/\s+/g, ' ').trim();
   setAttr(node, 'aria-label', detail ? `${shown} – ${detail}` : null);
+}
+
+// A button in a row (notes, stations, sessions, …): quiet and compact.
+// attrs.class adds hooks (danger, flag, …).
+export function rowButton(attrs, ...kids) {
+  const { class: cls, ...rest } = attrs;
+  return el('button', { type: 'button', ...rest, class: `btn btn-sm btn-outline-secondary${cls ? ` ${cls}` : ''}` }, ...kids);
+}
+
+// A button that reads as a link: in a row's text (a station, a source).
+export function linkButton(attrs, ...kids) {
+  const { class: cls, ...rest } = attrs;
+  return el('button', { type: 'button', ...rest, class: `btn btn-link p-0${cls ? ` ${cls}` : ''}` }, ...kids);
+}
+
+// "Nothing here yet" in a list.
+export function emptyRow(text) {
+  return el('li', { class: 'list-group-item empty text-body-secondary fst-italic', 'data-key': '' }, text);
+}
+
+// A badge. kind: ok, warn (the theme's chips), own, ncs (filled), on-air (for
+// screen readers only: the row shows it by its bar and its marker).
+const PILL_LOOK = { own: ' text-bg-primary fw-semibold', ncs: ' text-bg-primary fw-semibold', 'on-air': ' visually-hidden' };
+export function pill(text, kind = '', title = null) {
+  return el('span', { class: `badge rounded-pill chip pill${kind ? ` ${kind}` : ''}${PILL_LOOK[kind] || ''}`, title }, text);
 }

@@ -6,7 +6,7 @@
 
 import { $, el } from '../../shared/js/dom.js';
 import { t } from './i18n.js';
-import { keyedList, setText, setAttr } from './keyed.js';
+import { keyedList, setText, setAttr, rowButton, linkButton } from './keyed.js';
 import { openLogPdf } from './netpdf.js';
 import { roundsSorted, liveOf, bySeq } from './model.js';
 import { initNoteList, noteRow, updateNoteRow, roundOpen, openMoveDialog, timeline, stationEvents, eventRow, updateEventRow } from './notes.js';
@@ -80,11 +80,11 @@ export function renderLog(app) {
   all.disabled = !sorted.length;
   keyedList($('#log-rounds'), sorted, {
     key: r => r.id,
-    create: r => el('section', { class: 'round' },
-      el('h3', { class: 'round-head' },
-        el('button', { type: 'button', class: 'round-toggle log-toggle', 'aria-controls': `lb-${r.id}` }, el('span', { class: 'chev', 'aria-hidden': 'true' }), el('span', { class: 'rt' })),
-        el('span', { class: 'round-counts hint' })),
-      el('div', { class: 'round-body', id: `lb-${r.id}` }, el('ol', { class: 'notes', id: `log-notes-${r.id}` }), el('p', { class: 'empty empty-round' }))),
+    create: r => el('section', { class: 'card overflow-hidden round' },
+      el('h3', { class: 'card-header d-flex align-items-center gap-2 px-2 py-1 mb-0 fs-6' },
+        linkButton({ class: 'round-toggle log-toggle d-inline-flex align-items-center gap-1 text-reset fw-semibold text-start', 'aria-controls': `lb-${r.id}` }, el('span', { class: 'chev', 'aria-hidden': 'true' }), el('span', { class: 'rt' })),
+        el('span', { class: 'hint fw-normal ms-auto' })),
+      el('div', { class: 'round-body px-2 pb-2', id: `lb-${r.id}` }, el('ol', { class: 'notes list-group list-group-flush', id: `log-notes-${r.id}` }), el('p', { class: 'empty text-body-secondary fst-italic my-2' }))),
     update: (sec, r) => {
       const [head, body] = sec.children;
       const [toggle, counts] = head.children;
@@ -120,7 +120,7 @@ export function renderLog(app) {
   setText($('#log-deleted-summary'), t('log.deleted', { n: deleted.length }));
   keyedList($('#log-deleted-list'), deleted, {
     key: n => n.id,
-    create: () => el('li', {}, el('span', {}), ' ', el('button', { type: 'button', class: 'mini', 'data-act': 'restore' })),
+    create: () => el('li', {}, el('span', {}), ' ', rowButton({ 'data-act': 'restore' })),
     update: (li, n) => {
       const p = parts.get(n.participantId);
       setText(li.firstChild, `${p ? callText(p) : '?'}: ${n.text}`);

@@ -15,7 +15,7 @@ import { $, el, fill, isComposing } from '../../shared/js/dom.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
 import { newId, splitTime } from '../../shared/js/time.js';
 import { t } from './i18n.js';
-import { keyedList, setText, setAttr, setValue, setNamed } from './keyed.js';
+import { keyedList, setText, setAttr, setValue, setNamed, rowButton, linkButton, pill } from './keyed.js';
 import { roundsSorted, notesOf, responseOf, roundCounts, live, rosterSorted, mentionRuns, mentionTarget, mentioning } from './model.js';
 import { createNote, updateNote, deleteNote, toggleResponse, toggleTask, setItemText, setItemDone, moveNotes, addContribution } from './ops.js';
 import { callText, isOwn } from './roster.js';
@@ -248,24 +248,24 @@ async function saveReply(app, ta, moveOn) {
 
 
 export function noteRow() {
-  return el('li', { class: 'note', tabindex: '-1' },
+  return el('li', { class: 'note list-group-item d-flex flex-wrap align-items-start gap-2 px-1', tabindex: '-1' },
     el('div', { class: 'note-main' },
       // the time (and in the log the station) in front of the note, the
       // badges after it: no extra line for them
-      el('div', { class: 'note-lead' }, el('span', { class: 'time mono' }), el('button', { type: 'button', class: 'link station', 'data-act': 'station', hidden: true })),
+      el('div', { class: 'note-lead d-flex flex-column hint text-nowrap' }, el('span', { class: 'time font-monospace' }), linkButton({ class: 'station fw-semibold text-start', 'data-act': 'station', hidden: true })),
       // the text is edited in the field; while it is not focused, a copy of
       // it in front shows its @CALLSIGN mentions as links
       el('div', { class: 'note-body' },
-        el('textarea', { class: 'note-text', rows: 1, spellcheck: 'true' }),
-        el('div', { class: 'note-view', hidden: true })),
-      el('div', { class: 'note-meta' }, el('span', { class: 'badges' }), el('span', { class: 'draft-mark hint' }))),
-    el('div', { class: 'note-tools' },
+        el('textarea', { class: 'form-control note-text', rows: 1, spellcheck: 'true' }),
+        el('div', { class: 'form-control note-view', hidden: true })),
+      el('div', { class: 'note-meta d-flex flex-wrap align-items-center gap-2 mt-1' }, el('span', { class: 'badges d-inline-flex flex-wrap gap-1' }), el('span', { class: 'draft-mark hint' }))),
+    el('div', { class: 'd-flex flex-wrap align-items-center gap-1' },
       el('input', { type: 'checkbox', class: 'note-select', hidden: true }),
-      el('button', { type: 'button', class: 'mini flag', 'data-act': 'flag' }),
-      el('button', { type: 'button', class: 'mini task', 'data-act': 'task' }),
-      el('button', { type: 'button', class: 'mini', 'data-act': 'move', 'aria-haspopup': 'dialog' }),
-      el('button', { type: 'button', class: 'mini danger', 'data-act': 'delete' }, '×')),
-    el('div', { class: 'reply' }));
+      rowButton({ class: 'flag', 'data-act': 'flag' }),
+      rowButton({ class: 'task', 'data-act': 'task' }),
+      rowButton({ 'data-act': 'move', 'aria-haspopup': 'dialog' }),
+      rowButton({ class: 'danger', 'data-act': 'delete' }, '×')),
+    el('div', { class: 'reply d-grid gap-1 w-100' }));
 }
 
 // opts.station: show the station link (the log); opts.select: the
@@ -303,7 +303,7 @@ export function updateNoteRow(app, li, n, p, round, opts = {}) {
   if (flagged) marks.push({ text: t(respDone ? 'note.respDone' : 'note.respOpen'), cls: respDone ? 'ok' : 'warn' });
   if (taskOn) marks.push({ text: t(task.state === 'done' ? 'note.taskDone' : 'note.taskOpen'), cls: task.state === 'done' ? 'ok' : '' });
   const sig = marks.map(m => m.text).join('|');
-  if (badges.dataset.sig !== sig) { badges.dataset.sig = sig; fill(badges, marks.map(m => el('span', { class: `pill ${m.cls}` }, m.text))); }
+  if (badges.dataset.sig !== sig) { badges.dataset.sig = sig; fill(badges, marks.map(m => pill(m.text, m.cls))); }
   meta.hidden = !marks.length && !draft;
   li.classList.toggle('flagged', flagged && !respDone);
   setAttr(li, 'aria-label', `${label}: ${n.text}${flagged ? `, ${marks[0].text}` : ''}`);
@@ -329,10 +329,10 @@ export function updateNoteRow(app, li, n, p, round, opts = {}) {
   keyedList(reply, parts, {
     key: x => x.item.id,
     create: x => (x.kind === 'resp'
-      ? el('div', { class: 'reply-row' },
-        el('label', { class: 'field reply-field' }, el('span', {}, t('note.replyLabel')), el('textarea', { class: 'reply-text', rows: 1 })),
+      ? el('div', { class: 'reply-row d-flex flex-wrap align-items-end gap-2' },
+        el('label', { class: 'field reply-field' }, el('span', {}, t('note.replyLabel')), el('textarea', { class: 'form-control reply-text', rows: 1 })),
         el('label', { class: 'check' }, el('input', { type: 'checkbox', class: 'item-done' }), el('span', {})))
-      : el('div', { class: 'reply-row task-row' },
+      : el('div', { class: 'reply-row' },
         el('label', { class: 'check' }, el('input', { type: 'checkbox', class: 'item-done' }), el('span', {})))),
     update: (row, x) => {
       const cb = row.querySelector('input.item-done');
@@ -445,10 +445,10 @@ function renderMentionRefs(app, p) {
   const rounds = new Map(app.sd.rounds.map(r => [r.id, r]));
   keyedList($('#station-mentions-list'), notes, {
     key: n => n.id,
-    create: () => el('li', { class: 'mention-ref' },
-      el('div', { class: 'ref-lead' }, el('span', { class: 'time mono' }), el('span', { class: 'ref-round' }),
-        el('button', { type: 'button', class: 'link station', 'data-act': 'ref' })),
-      el('p', { class: 'ref-text' })),
+    create: () => el('li', { class: 'mention-ref list-group-item px-0' },
+      el('div', { class: 'hint d-flex flex-wrap align-items-baseline column-gap-2' }, el('span', { class: 'time font-monospace' }), el('span', { class: 'ref-round' }),
+        linkButton({ class: 'station fw-semibold text-start', 'data-act': 'ref' })),
+      el('p', { class: 'ref-text mb-0' })),
     update: (li, n) => {
       const [lead, text] = li.children;
       const [time, round, author] = lead.children;
@@ -471,7 +471,7 @@ export const MOD = /Mac|iPhone|iPad/.test(globalThis.navigator ? navigator.platf
 // Key caps for a shortcut, one <kbd> per key (the shortcut is also on the
 // button as aria-keyshortcuts, so the caps are decoration).
 function keyCaps(keys) {
-  return el('span', { class: 'keycaps', 'aria-hidden': 'true' }, keys.map(k => el('kbd', {}, k)));
+  return el('span', { class: 'd-inline-flex gap-1', 'aria-hidden': 'true' }, keys.map(k => el('kbd', {}, k)));
 }
 
 export function renderNotes(app) {
@@ -490,13 +490,13 @@ export function renderNotes(app) {
   const prev = (() => { const i = sorted.findIndex(r => r.id === cur); return i > 0 ? sorted[i - 1].id : null; })();
   keyedList(box, [...sorted].reverse(), {
     key: r => r.id,
-    create: r => el('section', { class: 'round' },
-      el('h3', { class: 'round-head' },
-        el('button', { type: 'button', class: 'round-toggle', 'aria-controls': `rb-${r.id}` }, el('span', { class: 'chev', 'aria-hidden': 'true' }), el('span', { class: 'rt' })),
-        el('span', { class: 'round-counts hint' })),
-      el('div', { class: 'round-body', id: `rb-${r.id}` },
-        el('ol', { class: 'notes' }),
-        el('p', { class: 'empty empty-round' }))),
+    create: r => el('section', { class: 'card overflow-hidden round' },
+      el('h3', { class: 'card-header d-flex align-items-center gap-2 px-2 py-1 mb-0 fs-6' },
+        linkButton({ class: 'round-toggle d-inline-flex align-items-center gap-1 text-reset fw-semibold text-start', 'aria-controls': `rb-${r.id}` }, el('span', { class: 'chev', 'aria-hidden': 'true' }), el('span', { class: 'rt' })),
+        el('span', { class: 'hint fw-normal ms-auto' })),
+      el('div', { class: 'round-body px-2 pb-2', id: `rb-${r.id}` },
+        el('ol', { class: 'notes list-group list-group-flush' }),
+        el('p', { class: 'empty text-body-secondary fst-italic my-2' }))),
     update: (sec, r) => {
       const [head, body] = sec.children;
       const [toggle, countsN] = head.children;
@@ -525,14 +525,14 @@ export function renderNotes(app) {
       let comp = body.querySelector('.composer');
       if (r.id === cur) {
         if (!comp) {
-          comp = el('div', { class: 'composer' },
-            el('label', { class: 'sr-only', for: `composer-${r.id}` }),
-            el('textarea', { class: 'composer-text', id: `composer-${r.id}`, rows: 2, spellcheck: 'true' }),
-            el('div', { class: 'composer-foot' },
-              el('button', { type: 'button', class: 'mini', 'data-act': 'save-new', 'data-keys': '↵', 'aria-keyshortcuts': 'Enter' }),
-              el('button', { type: 'button', class: 'mini flag', 'data-act': 'flag-new', 'data-keys': `${MOD} ⇧ ↵`, 'aria-keyshortcuts': 'Control+Shift+Enter Meta+Shift+Enter' }),
-              el('span', { class: 'next-slot' }),
-              el('span', { class: 'hint' })));
+          comp = el('div', { class: 'composer rounded p-2 mt-2' },
+            el('label', { class: 'visually-hidden', for: `composer-${r.id}` }),
+            el('textarea', { class: 'form-control composer-text', id: `composer-${r.id}`, rows: 2, spellcheck: 'true' }),
+            el('div', { class: 'composer-foot d-flex flex-wrap align-items-center column-gap-3 row-gap-2 mt-2' },
+              rowButton({ 'data-act': 'save-new', 'data-keys': '↵', 'aria-keyshortcuts': 'Enter' }),
+              rowButton({ class: 'flag', 'data-act': 'flag-new', 'data-keys': `${MOD} ⇧ ↵`, 'aria-keyshortcuts': 'Control+Shift+Enter Meta+Shift+Enter' }),
+              el('span', { class: 'next-slot mw-100' }),
+              el('span', { class: 'hint d-inline-flex flex-wrap align-items-center gap-1' })));
           body.append(comp);
         }
         const [lab, ta, foot] = comp.children;
@@ -610,7 +610,7 @@ export function eventText(app, e, withStation) {
 }
 
 export function eventRow() {
-  return el('li', { class: 'event-line' }, el('span', { class: 'time mono' }), ' ', el('span', { class: 'event-text' }));
+  return el('li', { class: 'event-line list-group-item d-flex gap-2 px-2 py-1 my-1' }, el('span', { class: 'time font-monospace text-body-secondary' }), ' ', el('span', { class: 'event-text' }));
 }
 
 export function updateEventRow(app, li, e, withStation = false) {

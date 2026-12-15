@@ -4,7 +4,7 @@
 
 import { $, el, fill } from '../../shared/js/dom.js';
 import { t } from './i18n.js';
-import { keyedList, setText, setAttr, setValue, setNamed } from './keyed.js';
+import { keyedList, setText, setAttr, setValue, setNamed, rowButton, linkButton, pill, emptyRow } from './keyed.js';
 import { rosterSorted, liveOf, cmp, timeOf, callBase, STATUSES, netStyle, ncsFirst, isUnresolved, normCall } from './model.js';
 import { updateSession, closeNet, addParticipant, setStatus, moveParticipant, setItemDone, addTask, setItemText, setNcs, setEventTime, deleteParticipant, eraseParticipant } from './ops.js';
 import { callText, statusLabel, callbookEntry } from './roster.js';
@@ -199,19 +199,18 @@ export function renderControl(app) {
   const list = plannedOrder(app.sd.participants, app.s.ncsId);
   keyedList($('#order-list'), list, {
     key: p => p.id,
-    create: () => el('li', { class: 'order-row' },
+    create: () => el('li', { class: 'order-row list-group-item d-flex flex-wrap align-items-center gap-2 px-2' },
       el('span', { class: 'st-mark', 'aria-hidden': 'true' }),
-      el('button', { type: 'button', class: 'link open', 'data-act': 'open' }, el('b', { class: 'call mono' }), el('small', { class: 'pname' })),
-      el('span', { class: 'badges' }),
-      el('label', { class: 'inline-field status-field' }, el('span', { class: 'sr-only' }), el('select', { class: 'status-sel' })),
-      el('button', { type: 'button', class: 'mini reactivate', 'data-act': 'return' }),
-      el('span', { class: 'spacer' }),
-      el('button', { type: 'button', class: 'mini', 'data-act': 'me' }),
-      el('button', { type: 'button', class: 'mini', 'data-act': 'ncs' }),
-      el('button', { type: 'button', class: 'mini', 'data-act': 'up' }, '↑'),
-      el('button', { type: 'button', class: 'mini', 'data-act': 'down' }, '↓')),
+      linkButton({ class: 'open d-inline-flex align-items-baseline gap-2 text-start', 'data-act': 'open' }, el('b', { class: 'call font-monospace' }), el('small', { class: 'pname text-body-secondary' })),
+      el('span', { class: 'badges d-inline-flex gap-1' }),
+      el('label', {}, el('span', { class: 'visually-hidden' }), el('select', { class: 'form-select form-select-sm status-sel' })),
+      rowButton({ class: 'reactivate', 'data-act': 'return' }),
+      rowButton({ class: 'ms-auto', 'data-act': 'me' }),
+      rowButton({ 'data-act': 'ncs' }),
+      rowButton({ 'data-act': 'up' }, '↑'),
+      rowButton({ 'data-act': 'down' }, '↓')),
     update: (li, p) => {
-      const [mark, open, badges, status, back, , meB, ncsB, up, down] = li.children;
+      const [mark, open, badges, status, back, meB, ncsB, up, down] = li.children;
       const isNcs = app.s.ncsId === p.id;
       const me = isOwn(app, p);
       // the same marks as the roster: status, speaking now, next
@@ -234,7 +233,7 @@ export function renderControl(app) {
       const sig = marks.map(m => m.text).join('|');
       if (badges.dataset.sig !== sig) {
         badges.dataset.sig = sig;
-        fill(badges, marks.map(m => el('span', { class: `pill ${m.cls}`, title: m.title || null }, m.text)));
+        fill(badges, marks.map(m => pill(m.text, m.cls, m.title)));
       }
       const i = list.indexOf(p);
       setText(open.firstChild, callText(p));
@@ -266,7 +265,7 @@ export function renderControl(app) {
       down.disabled = isNcs || i === list.length - 1 || app.readOnly;
     },
   });
-  if (!list.length) fill($('#order-list'), el('li', { class: 'empty', 'data-key': '' }, t('control.empty')));
+  if (!list.length) fill($('#order-list'), emptyRow(t('control.empty')));
 
   for (const f of $('#ctl-add-form').elements) f.disabled = app.readOnly;
   $('#btn-close-net').disabled = app.readOnly;
@@ -302,15 +301,15 @@ export function renderControl(app) {
     const sig = `${sug}|${sugP ? sugP.id : ''}|${app.lang()}|${app.readOnly}`;
     if (sugBox.dataset.sig !== sig) {
       sugBox.dataset.sig = sig;
-      fill(sugBox, t('ncs.suggestion', { call: sug }), ' ', sugP ? el('button', { type: 'button', class: 'mini', 'data-pid': sugP.id, disabled: app.readOnly }, t('ncs.assignSuggested', { call: callText(sugP) })) : t('ncs.notCheckedIn'));
+      fill(sugBox, t('ncs.suggestion', { call: sug }), ' ', sugP ? rowButton({ 'data-pid': sugP.id, disabled: app.readOnly }, t('ncs.assignSuggested', { call: callText(sugP) })) : t('ncs.notCheckedIn'));
     }
   }
   const handovers = liveOf(app.sd.events).filter(e => e.type === 'ncs').sort((a, b) => cmp(a.created, b.created));
   const byId = new Map(app.sd.participants.map(p => [p.id, p]));
   keyedList($('#ncs-history'), handovers, {
     key: e => e.id,
-    create: () => el('li', { class: 'ncs-row' },
-      el('label', { class: 'inline-field' }, el('span', {}), el('input', { class: 'ev-time mono', inputmode: 'numeric', size: 5, autocorrect: 'off', placeholder: 'HH:MM' })),
+    create: () => el('li', { class: 'list-group-item d-flex flex-wrap align-items-center gap-2 px-0' },
+      el('label', { class: 'hint d-inline-flex align-items-center gap-2' }, el('span', {}), el('input', { class: 'form-control form-control-sm w-auto ev-time font-monospace', inputmode: 'numeric', size: 5, autocorrect: 'off', placeholder: 'HH:MM' })),
       el('label', { class: 'check' }, el('input', { type: 'checkbox', class: 'ev-est' }), el('span', {})),
       el('span', { class: 'ev-what' })),
     update: (li, e) => {
@@ -332,16 +331,16 @@ export function renderControl(app) {
       setText(what, `${name(e.from)} → ${name(e.to)}`);
     },
   });
-  if (!handovers.length) fill($('#ncs-history'), el('li', { class: 'empty', 'data-key': '' }, t('ncs.noHandovers')));
+  if (!handovers.length) fill($('#ncs-history'), emptyRow(t('ncs.noHandovers')));
 
   // removed (soft-deleted) stations: restore or erase; merged ones are
   // part of another station now and only come back through undo
   const removed = app.sd.participants.filter(p => p.deleted && !p.mergedInto).sort((a, b) => cmp(b.deleted, a.deleted));
   keyedList($('#removed-list'), removed, {
     key: p => p.id,
-    create: () => el('li', { class: 'task-row' }, el('span', { class: 'task-note' }),
-      el('button', { type: 'button', class: 'mini', 'data-act': 'restore' }),
-      el('button', { type: 'button', class: 'mini danger', 'data-act': 'erase' })),
+    create: () => el('li', { class: 'task-row list-group-item d-flex flex-wrap align-items-center gap-2 px-0' }, el('span', { class: 'task-note flex-fill' }),
+      rowButton({ 'data-act': 'restore' }),
+      rowButton({ class: 'danger', 'data-act': 'erase' })),
     update: (li, p) => {
       const [name, rb, eb] = li.children;
       setText(name, `${callText(p)}${p.name ? ` · ${p.name}` : ''}`);
@@ -352,17 +351,17 @@ export function renderControl(app) {
       rb.disabled = eb.disabled = app.readOnly;
     },
   });
-  if (!removed.length) fill($('#removed-list'), el('li', { class: 'hint', 'data-key': '' }, t('control.noRemoved')));
+  if (!removed.length) fill($('#removed-list'), emptyRow(t('control.noRemoved')));
 
   const notes = new Map(app.sd.notes.map(n => [n.id, n]));
   const tasks = liveOf(app.sd.items).filter(i => i.kind === 'task' && i.active !== false && (!i.noteId || (notes.get(i.noteId) && !notes.get(i.noteId).deleted)))
     .sort((a, b) => (a.state === 'done') - (b.state === 'done') || cmp(a.created, b.created));
   keyedList($('#task-list'), tasks, {
     key: i => i.id,
-    create: i => el('li', { class: 'task-row' },
+    create: i => el('li', { class: 'task-row list-group-item d-flex flex-wrap align-items-center gap-2 px-0' },
       el('input', { type: 'checkbox', class: 'item-done' }),
-      i.noteId ? el('span', { class: 'task-note' }) : el('input', { class: 'task-text', autocorrect: 'off' }),
-      i.noteId ? el('button', { type: 'button', class: 'mini link', 'data-act': 'open' }) : provenanceButton(i)),
+      i.noteId ? el('span', { class: 'task-note flex-fill' }) : el('input', { class: 'form-control flex-fill w-auto task-text', autocorrect: 'off' }),
+      i.noteId ? linkButton({ 'data-act': 'open' }) : provenanceButton(i)),
     update: (li, i) => {
       const [cb, body, open] = li.children;
       const n = i.noteId ? notes.get(i.noteId) : null;
@@ -377,7 +376,7 @@ export function renderControl(app) {
       if (open && n) { open.dataset.pid = p ? p.id : ''; open.dataset.note = n.id; setText(open, t('turn.toNote')); setNamed(open, t('turn.toNoteLabel', { call: p ? callText(p) : '?' })); }
     },
   });
-  if (!tasks.length) fill($('#task-list'), el('li', { class: 'empty', 'data-key': '' }, t('control.noTasks')));
+  if (!tasks.length) fill($('#task-list'), emptyRow(t('control.noTasks')));
   for (const f of $('#task-form').elements) f.disabled = app.readOnly;
   $('#btn-new-round').disabled = app.readOnly;
 }

@@ -7,7 +7,7 @@
 
 import { $, el, fill } from '../../shared/js/dom.js';
 import { t } from './i18n.js';
-import { setText, setAttr } from './keyed.js';
+import { setText, setAttr, rowButton, linkButton, pill } from './keyed.js';
 import { hm } from './clock.js';
 import { callText } from './roster.js';
 import { openSource } from './searchui.js';
@@ -41,7 +41,7 @@ export async function historyData(app) {
 // <net> · <station>"; it opens the original in its session, Back returns.
 export function provenanceButton(item) {
   if (!item.from) return null;
-  return el('button', { type: 'button', class: 'link hint item-from', 'data-act': 'from' });
+  return linkButton({ class: 'hint item-from', 'data-act': 'from' });
 }
 
 export function renderProvenance(btn, item) {
@@ -107,24 +107,24 @@ export function initHistory(app) {
 }
 
 function historyOpenButton(entry, n, children) {
-  const attrs = { type: 'button', class: 'link history-open', 'data-act': 'open', 'data-session': entry.session.id, 'data-pid': entry.participant.id };
+  const attrs = { class: 'history-open d-inline-flex align-items-baseline gap-2 text-start', 'data-act': 'open', 'data-session': entry.session.id, 'data-pid': entry.participant.id };
   if (n) { attrs['data-note'] = n.note.id; attrs['data-round'] = n.note.roundId || ''; }
-  return el('button', attrs, children);
+  return linkButton(attrs, children);
 }
 
 function historyItemBadge(kind, item) {
   const done = item.state === 'done';
   const label = item.carriedTo ? t('history.carried') : t(`history.${kind}.${done ? 'done' : 'open'}`);
-  return el('span', { class: `pill ${done ? '' : 'warn'}` }, label);
+  return pill(label, done ? '' : 'warn');
 }
 
 // done / reopen on a follow-up as shown in an entry (a carried one only
 // reopens: its copy lives on in the other session)
 function historyItemActs(app, item) {
   if (item.state === 'done') {
-    return el('button', { type: 'button', class: 'mini', 'data-act': 'reopen', 'data-item': item.id, disabled: app.readOnly }, t('history.reopen'));
+    return rowButton({ 'data-act': 'reopen', 'data-item': item.id, disabled: app.readOnly }, t('history.reopen'));
   }
-  return el('button', { type: 'button', class: 'mini', 'data-act': 'done', 'data-item': item.id, disabled: app.readOnly }, t('history.done'));
+  return rowButton({ 'data-act': 'done', 'data-item': item.id, disabled: app.readOnly }, t('history.done'));
 }
 
 // The open follow-ups of the history, oldest first, with what can be done
@@ -135,27 +135,27 @@ function historyOpenRow(app, f) {
     'data-call': callText(f.entry.participant), disabled: app.readOnly,
   };
   const text = String(f.item.text || '').trim() || f.note.text;
-  return el('li', { class: 'history-followup' },
-    el('span', { class: `pill warn` }, t(`history.${f.item.kind}.open`)),
-    el('button', { type: 'button', class: 'link history-open', 'data-act': 'open', 'data-session': f.entry.session.id, 'data-pid': f.entry.participant.id, 'data-note': f.note.id, 'data-round': f.note.roundId || '' },
+  return el('li', { class: 'history-followup d-flex flex-wrap align-items-center gap-2 py-1' },
+    pill(t(`history.${f.item.kind}.open`), 'warn'),
+    linkButton({ class: 'history-open d-inline-flex align-items-baseline gap-2 text-start', 'data-act': 'open', 'data-session': f.entry.session.id, 'data-pid': f.entry.participant.id, 'data-note': f.note.id, 'data-round': f.note.roundId || '' },
       `${text} — ${[f.entry.session.date, f.entry.label || t('history.adhoc')].filter(Boolean).join(' · ')}`),
-    el('span', { class: 'history-match-acts' },
-      el('button', { type: 'button', class: 'mini', 'data-act': 'done', 'data-item': f.item.id, disabled: app.readOnly }, t('history.done')),
-      el('button', { type: 'button', class: 'mini', 'data-act': 'carry-task', ...src }, t('history.carryTask')),
-      el('button', { type: 'button', class: 'mini', 'data-act': 'carry-point', ...src }, t('history.carryPoint'))));
+    el('span', { class: 'd-inline-flex flex-wrap gap-1' },
+      rowButton({ 'data-act': 'done', 'data-item': f.item.id, disabled: app.readOnly }, t('history.done')),
+      rowButton({ 'data-act': 'carry-task', ...src }, t('history.carryTask')),
+      rowButton({ 'data-act': 'carry-point', ...src }, t('history.carryPoint'))));
 }
 
 function historyNoteRow(app, entry, n) {
   const time = n.note.time && n.note.time.iso ? hm(n.note.time.iso) : '';
   const where = n.round ? `${t('round.indicator', { n: n.round.number })}${n.round.topic ? ` · ${n.round.topic}` : ''}` : '';
-  return el('li', { class: 'history-note' },
+  return el('li', { class: 'history-note d-sm-flex flex-wrap align-items-baseline column-gap-2' },
     historyOpenButton(entry, n, [
-      el('span', { class: 'mono history-when' }, time),
-      el('span', { class: 'history-where' }, where),
+      el('span', { class: 'font-monospace text-body-secondary' }, time),
+      el('span', { class: 'text-body-secondary' }, where),
       el('span', { class: 'history-text' }, n.note.text),
     ]),
-    n.response ? el('span', { class: 'history-item' }, historyItemBadge('response', n.response), n.response.text ? ` ${n.response.text} ` : ' ', historyItemActs(app, n.response)) : null,
-    n.task ? el('span', { class: 'history-item' }, historyItemBadge('task', n.task), n.task.text ? ` ${n.task.text} ` : ' ', historyItemActs(app, n.task)) : null);
+    n.response ? el('span', { class: 'hint d-inline-flex align-items-center gap-1' }, historyItemBadge('response', n.response), n.response.text ? ` ${n.response.text} ` : ' ', historyItemActs(app, n.response)) : null,
+    n.task ? el('span', { class: 'hint d-inline-flex align-items-center gap-1' }, historyItemBadge('task', n.task), n.task.text ? ` ${n.task.text} ` : ' ', historyItemActs(app, n.task)) : null);
 }
 
 function historySessionEntry(app, p, entry) {
@@ -164,23 +164,23 @@ function historySessionEntry(app, p, entry) {
   const asThen = [x.call !== p.call ? callText(x) : '', x.name && x.name !== p.name ? x.name : ''].filter(Boolean).join(' · ');
   const head = [entry.session.date || '', entry.label || t('history.adhoc'), asThen ? t('history.asThen', { who: asThen }) : '']
     .filter(Boolean).join(' · ');
-  return el('li', { class: 'history-session' },
-    el('div', { class: 'history-head' },
+  return el('li', { class: 'history-session py-1' },
+    el('div', { class: 'd-flex flex-wrap align-items-baseline column-gap-2 fw-semibold' },
       historyOpenButton(entry, null, el('span', {}, head)),
-      el('span', { class: 'hint' }, t('history.notes', { n: entry.notes.length }))),
-    entry.notes.length ? el('ul', { class: 'history-notes' }, entry.notes.map(n => historyNoteRow(app, entry, n))) : null);
+      el('span', { class: 'hint fw-normal' }, t('history.notes', { n: entry.notes.length }))),
+    entry.notes.length ? el('ul', { class: 'list-unstyled ms-1 ms-sm-3 mb-0' }, entry.notes.map(n => historyNoteRow(app, entry, n))) : null);
 }
 
 function historyMatchRow(app, m) {
   const x = m.participant;
   const who = [callText(x), x.name].filter(Boolean).join(' · ');
   const where = [m.session.date, m.session.name || ''].filter(Boolean).join(' · ');
-  return el('li', { class: 'history-match' },
+  return el('li', { class: 'd-flex flex-wrap align-items-center column-gap-3 row-gap-1 py-1' },
     el('span', {}, `${who} — ${where} (${t(`history.why.${m.why}`)})`),
-    el('span', { class: 'history-match-acts' },
-      el('button', { type: 'button', class: 'mini', 'data-act': 'same', 'data-pid': x.id, disabled: app.readOnly }, t('history.same')),
-      el('button', { type: 'button', class: 'mini', 'data-act': 'notSame', 'data-pid': x.id, disabled: app.readOnly }, t('history.notSame')),
-      el('button', { type: 'button', class: 'mini', 'data-act': 'open', 'data-session': m.session.id, 'data-pid': x.id, 'aria-label': t('history.viewLabel', { who }) }, '↗')));
+    el('span', { class: 'd-inline-flex flex-wrap gap-1' },
+      rowButton({ 'data-act': 'same', 'data-pid': x.id, disabled: app.readOnly }, t('history.same')),
+      rowButton({ 'data-act': 'notSame', 'data-pid': x.id, disabled: app.readOnly }, t('history.notSame')),
+      rowButton({ 'data-act': 'open', 'data-session': m.session.id, 'data-pid': x.id, 'aria-label': t('history.viewLabel', { who }) }, '↗')));
 }
 
 let historyRenderSeq = 0;
@@ -221,11 +221,11 @@ export async function renderHistory(app) {
   if (!open) return;
   const followUps = openFollowUps(history);
   fill($('#history-open-list'), followUps.length ? [
-    el('li', { class: 'history-sub' }, t('history.openTitle')),
+    el('li', { class: 'hint' }, t('history.openTitle')),
     ...followUps.map(f => historyOpenRow(app, f)),
   ] : []);
   fill($('#history-matches'), matches.length ? [
-    el('li', { class: 'history-sub' }, t('history.matchesTitle')),
+    el('li', { class: 'hint' }, t('history.matchesTitle')),
     ...matches.map(m => historyMatchRow(app, m)),
   ] : []);
   fill($('#history-list'), history.map(entry => historySessionEntry(app, p, entry)));

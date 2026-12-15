@@ -73,6 +73,11 @@ test('precache lists every module and file the page loads, plus build-info.js', 
     assert.ok(existsSync(join(DIR, f)), `${f} exists`);
   }
   assert.ok(!files.has('netlog-offline.html'), 'the bundle is not precached');
+  // every style and script the page loads, so a reload without a network has
+  // its look and its panels (#237)
+  const loaded = [...readFileSync(join(DIR, 'index.html'), 'utf8').matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map(m => m[1]);
+  for (const f of ['bootstrap.min.css', 'bootstrap.bundle.min.js']) assert.ok(loaded.includes(`../shared/vendor/bootstrap/${f}`), f);
+  for (const f of loaded) assert.ok(files.has(f), `precache: ${f}`);
 });
 
 test('netlog-offline.html is one self-contained, parseable file', () => {
@@ -83,8 +88,9 @@ test('netlog-offline.html is one self-contained, parseable file', () => {
   assert.ok(!/<link rel="manifest"/.test(html), 'no manifest');
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   const hasData = sharedDataBuilt();
-  // theme, load-failure fallback, (inlined data when built), app bundle
-  assert.equal(scripts.length, hasData ? 4 : 3);
+  // theme, Bootstrap, load-failure fallback, (inlined data when built), app bundle
+  assert.equal(scripts.length, hasData ? 5 : 4);
+  assert.ok(scripts[1].includes('Bootstrap v5.3.9 (https://getbootstrap.com/)'), 'Bootstrap JS inlined');
   assert.ok(scripts[0].includes('OE1EBG_THEME'), 'theme script first');
   assert.ok(!/(vendor|shared)\//.test(html.replace(/<script>[\s\S]*?<\/script>/g, '')), 'no reference to shared files left');
   const app = scripts[scripts.length - 1];
@@ -94,7 +100,7 @@ test('netlog-offline.html is one self-contained, parseable file', () => {
   for (const src of scripts) new vm.Script(src); // throws on syntax errors
   assert.ok(!html.includes('<!-- NETLOG-LICENSES -->'));
   if (hasData) {
-    for (const f of ['callsigns-oe.json', 'repeaters-at.json']) assert.ok(scripts[2].includes(`"${f}"`), `${f} inlined`);
+    for (const f of ['callsigns-oe.json', 'repeaters-at.json']) assert.ok(scripts[3].includes(`"${f}"`), `${f} inlined`);
     // the size both languages state
     const actual = statSync(join(DIR, 'netlog-offline.html')).size / 1e6;
     for (const lang of ['en', 'de']) {

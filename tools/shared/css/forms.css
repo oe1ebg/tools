@@ -1,6 +1,6 @@
 /* Form and status components shared by the offline tools that have log
    forms (confirm, netlog, notfunk): buttons, fields, completion dropdowns and info
-   lines, radio chips, banners. Loaded after tools.css and before the
+   lines, radio chips. Loaded after tools.css and before the
    tool's own style.css, which may refine any of it. Colours only from the
    tokens in tools.css.
 
@@ -12,7 +12,7 @@
    it ("needed by:"); a tool's migration drops its name and deletes what
    nobody needs any more. */
 
-/* needed by: netlog, wavelog-import (the base of the forms) */
+/* needed by: wavelog-import */
 .spacer{ flex:1; }
 
 /* needed by: confirm, netlog, notfunk, wavelog-import */
@@ -70,22 +70,6 @@ label.field > span, div.field > span, div.field > label{ text-transform:uppercas
 .ac-info:empty{ display:none; }
 .ac-info.known{ color:var(--ok); }
 .ac-info.unknown, .ac-info.warn{ color:var(--warn); }
-
-/* needed by: netlog (the migrated tools' banners and the shared storage
-   and update notices are Bootstrap alerts: alertState() in dom.js) */
-.banner{
-  padding:.6em 1em; margin-bottom:1em; border-radius:4px;
-  border:1px solid currentColor;
-}
-.banner.err{ color:var(--err); background:var(--err-soft); font-weight:600; }
-.banner.warn{ color:var(--warn); background:var(--warn-soft); }
-.banner button{ margin-left:.6em; }
-.banner button[aria-disabled="true"]{ opacity:.55; cursor:progress; }
-.banner textarea{ display:block; width:100%; box-sizing:border-box; margin:.4em 0; font:inherit; }
-/* text plus buttons, wrapping below the text when narrow (#old-install) */
-.banner.move{ display:flex; flex-wrap:wrap; align-items:center; gap:.6em; }
-.banner.move p{ margin:0; flex:1 1 32ch; min-width:0; }
-.banner.move button{ margin-left:0; }
 
 /* needed by: confirm, netlog, notfunk, wavelog-import */
 label.check{ display:flex; align-items:center; gap:.4em; font-size:15px; }
@@ -213,13 +197,9 @@ div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text
    reboot or one of its classes changes the old look of a tool that has not
    moved to Bootstrap yet, the old look comes back here; the tool's
    migration deletes the rule with the file. */
-/* needed by: netlog, wavelog-import (Bootstrap's .card is a bordered flex
-   column; their .card sections, in netlog's section.view and
-   wavelog-import's main.page, are plain blocks; :where() keeps the
-   specificity of .card, so their own rules still win) */
-.card:where(.view section, .page > section){ display:block; position:static; min-width:auto; height:auto; color:inherit; background-color:transparent; border:0; border-radius:0; }
-/* needed by: netlog (Bootstrap's responsive h3 size and heading weight
-   on the offline card) */
-.offline-card h3{ font-size:1.17em; font-weight:700; line-height:normal; }
+/* needed by: wavelog-import (Bootstrap's .card is a bordered flex column;
+   its .card sections in main.page are plain blocks; :where() keeps the
+   specificity of .card, so its own rules still win) */
+.card:where(.page > section){ display:block; position:static; min-width:auto; height:auto; color:inherit; background-color:transparent; border:0; border-radius:0; }
 /* needed by: wavelog-import (Bootstrap's responsive h2 size) */
 .page > .card > h2{ font-size:1.5em; margin:.83em 0; line-height:1.2; }

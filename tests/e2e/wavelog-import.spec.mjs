@@ -93,6 +93,7 @@ test('import a logbook page by page; token not kept; Netlog reads the result; er
   await expect(rows.first().locator('[data-act=replace]')).toHaveCount(0);   // refreshed by the import, not by a file
   await page.keyboard.press('Escape');
   await page.locator('#btn-new-session').click();
+  await page.locator('#session-form.show').waitFor();
   await page.locator('#sf-own').fill('OE0QXZ');
   await page.locator('#session-form button[type=submit]').click();
   await page.locator('#checkin-call').fill('OE0QXA');
@@ -145,6 +146,7 @@ test('the address is saved on this page and is what Netlog\'s Wavelog station li
   await toSessions(page);
   await expect(page.locator('#wavelog-url')).toHaveCount(0);
   await page.locator('#btn-new-session').click();
+  await page.locator('#session-form.show').waitFor();
   await page.locator('#sf-own').fill('OE0QXZ');
   await page.locator('#session-form button[type=submit]').click();
   await page.locator('#checkin-call').fill('OE0QXA');

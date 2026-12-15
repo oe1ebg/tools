@@ -56,12 +56,17 @@ const VIEWS = [
     await p.waitForFunction(() => /Importiert|Imported/.test(document.querySelector('#data-msg').textContent));
     await p.locator('#series-list .card-toggle').first().click();
   }],
+  ['netlog', 'statistics', async p => { await p.locator('#series-list [data-act=stats]').first().click(); await p.locator('#series-list table.st-table').first().waitFor(); }],
+  ['netlog', 'new session', async p => { await p.locator('#btn-new-session').click(); await p.locator('#session-form.show').waitFor(); }],
   ['netlog', 'live notes + history', async p => {
+    await p.locator('#btn-session-cancel').click();
     await p.locator('#series-list button.session-open').first().click(); await p.locator('#view-live').waitFor();
     await p.locator('#roster button.person').nth(2).click();
     if (await p.locator('#btn-history').isEnabled()) await p.locator('#btn-history').click();
   }],
-  ['netlog', 'my turn', async p => { await p.keyboard.press('m'); await p.locator('#view-turn').waitFor(); }],
+  ['netlog', 'status panel', async p => { await p.locator('#st-summary').click(); await p.locator('#st-panel.show').waitFor(); }],
+  ['netlog', 'move dialog', async p => { await p.keyboard.press('Escape'); await p.locator('#station-rounds [data-act=move]').first().click(); await p.locator('#move-dlg[open]').waitFor(); }],
+  ['netlog', 'my turn', async p => { await p.keyboard.press('Escape'); await p.locator('#tab-live').focus(); await p.keyboard.press('m'); await p.locator('#view-turn').waitFor(); }],
   ['netlog', 'continuous log', async p => { await p.locator('#tab-log').click(); await p.locator('#view-log').waitFor(); }],
   ['netlog', 'net control', async p => { await p.locator('#tab-control').click(); await p.locator('#view-control').waitFor(); }],
   ['netlog', 'search dialog', async p => { await p.locator('#tab-live').click(); await p.keyboard.press('/'); await p.keyboard.type('Antenne'); await p.locator('#search-scope').selectOption('all'); }],

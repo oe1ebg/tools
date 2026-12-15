@@ -3,7 +3,8 @@
 // through ops.js (one transaction each), the save chip following the
 // commit. Design and data model: ../README.md.
 
-import { $, el, fill } from '../../shared/js/dom.js';
+import { $, el, fill, alertState, alertButton } from '../../shared/js/dom.js';
+import { closePanel, panelIsOpen } from '../../shared/js/panels.js';
 import { initOffline, setOfflineText, chipState } from '../../shared/js/offline.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
 import { openStorageWithNotices } from '../../shared/js/storageui.js';
@@ -107,7 +108,7 @@ function handleWriteError(e, quiet) {
     return;
   }
   if (e instanceof StorageClosedError) {
-    showBanner(t('storage.closed'), 'err', [el('button', { type: 'button', onclick: () => location.reload() }, t('common.reload'))]);
+    showBanner(t('storage.closed'), 'err', [alertButton(t('common.reload'), () => location.reload())]);
     return;
   }
   if (!quiet) {
@@ -118,7 +119,7 @@ function handleWriteError(e, quiet) {
 
 function showBanner(text, kind = 'err', buttons = []) {
   const b = $('#banner');
-  b.className = `banner ${kind}`;
+  alertState(b, kind);
   fill(b, text, ' ', buttons);
   b.hidden = false;
 }
@@ -443,6 +444,7 @@ function render() {
       setAttr(a, 'href', inSession ? `#/s/${encodeURIComponent(app.s.id)}/${own ? 'turn' : 'live'}` : '#/');
       setAttr(a, 'aria-current', view === 'live' || view === 'turn' ? 'page' : null);
     } else setAttr(a, 'aria-current', v === view ? 'page' : null);
+    a.classList.toggle('active', a.hasAttribute('aria-current')); // the look (.nav-pills)
   }
   // the sessions screen has no workspace bar (tabs, search, undo, round): it belongs to a session's work
   $('.viewbar').hidden = view === 'series';
@@ -501,10 +503,10 @@ function renderStatusSummary() {
 function initStatusPanel() {
   const btn = $('#st-summary');
   const panel = $('#st-panel');
-  const set = open => { panel.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
-  btn.addEventListener('click', () => set(panel.hidden));
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !panel.hidden) { set(false); btn.focus(); ev.stopPropagation(); } }, true);
-  document.addEventListener('click', ev => { if (!panel.hidden && !ev.target.closest('.st-wrap')) set(false); });
+  // the chip toggles it (data-bs-toggle); Bootstrap's collapse has no Esc
+  // and no click outside
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && panelIsOpen(btn)) { closePanel(panel, btn, true); ev.stopPropagation(); } }, true);
+  document.addEventListener('click', ev => { if (panelIsOpen(btn) && !ev.target.closest('.st-wrap')) closePanel(panel, btn, false); });
   const mo = new MutationObserver(renderStatusSummary);
   for (const id of ['#st-offline', '#st-storage', '#st-backup']) mo.observe($(id), { attributes: true, childList: true, characterData: true, subtree: true });
   app.onLang(renderStatusSummary);
@@ -844,7 +846,7 @@ async function main() {
   // offline.js and initPersistence())
   setText($('#st-offline'), t('offline.checking'));
   setText($('#st-storage'), t('storage.checking'));
-  document.body.append(el('div', { id: 'announce', class: 'sr-only', 'aria-live': 'polite' }));
+  document.body.append(el('div', { id: 'announce', class: 'visually-hidden', 'aria-live': 'polite' }));
   let unavailable = null;
   app.store = await openStorageWithNotices(openNetlogStorage, $('#banner'), {
     blocked: t('storage.blocked'), closed: t('storage.closed'), reload: t('common.reload'),
@@ -858,8 +860,8 @@ async function main() {
     // not replaced), and this version says so
     const newer = unavailable && unavailable.name === 'VersionError';
     fill(b, t(newer ? 'storage.newerVersion' : 'storage.unavailable', { reason: String((unavailable && (unavailable.message || unavailable.name)) || '') }), ' ',
-      el('button', { type: 'button', id: 'btn-memory-export', onclick: () => exportBackup(app) }, t('data.exportAll')));
-    b.className = 'banner err';
+      alertButton(t('data.exportAll'), () => exportBackup(app), { id: 'btn-memory-export' }));
+    alertState(b, 'err');
     b.hidden = false;
   }
   setText($('#st-backend'), app.store.kind === 'memory' ? t('storage.memoryShort') : 'IndexedDB');

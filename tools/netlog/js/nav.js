@@ -9,7 +9,8 @@ const MAX = 40;
 
 // What the focused element is, independent of the DOM nodes (they may be
 // re-created): the nearest element with an id, the keyed row (data-key)
-// and the field class inside it.
+// and, inside it, the button's action (data-act) or the element's classes
+// (all of them: most share the look classes, btn …).
 export function describeFocus(node) {
   if (!node || node === document.body || !node.closest) return null;
   const row = node.closest('[data-key]');
@@ -21,7 +22,8 @@ export function describeFocus(node) {
     list: list && list.id ? list.id : null,
     key: row ? row.dataset.key : null,
     index: row && list ? [...list.children].indexOf(row) : -1,
-    cls: node.classList && node.classList.length ? node.classList[0] : null,
+    act: node.dataset?.act || null,
+    classes: [...(node.classList || [])],
     tag: node.tagName,
     sel: 'selectionStart' in node && typeof node.selectionStart === 'number' ? [node.selectionStart, node.selectionEnd] : null,
   };
@@ -35,8 +37,8 @@ export function findFocus(d, root = document) {
   if (scope && d.key) {
     const row = [...scope.querySelectorAll('[data-key]')].find(r => r.dataset.key === d.key);
     if (row) {
-      const inner = d.cls ? [...row.querySelectorAll(d.tag || '*')].find(n => n.classList.contains(d.cls)) : null;
-      return inner || row;
+      const same = n => (d.act ? n.dataset.act === d.act : d.classes.length > 0 && d.classes.every(c => n.classList.contains(c)));
+      return [...row.querySelectorAll(d.tag || '*')].find(same) || row;
     }
     // gone: the nearest surviving row of the same list
     if (list && list.children.length) {
