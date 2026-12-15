@@ -35,8 +35,9 @@ jobs:
   #             entries, Chromium only on a push to main (the PR already ran
   #             all of them)
   #   verified  this exact content (git tree) already passed with that scope
-  #             or a wider one, with all five projects: a clean rebase merge
-  #             to main, or a restacked PR whose content didn't change. Then
+  #             or a wider one, with all five projects: a merge commit to
+  #             main whose tree the merge-queue run tested, or a restacked
+  #             PR whose content didn't change. Then
   #             test, bundle and validate are skipped (scripts/ci_verified.py,
   #             the marker comes from the `verified` job below).
   # Scheduled and manual runs and version tags check everything.
@@ -467,7 +468,8 @@ jobs:
   # The marker of a run that passed with all five browser projects: an
   # artifact named after the tree it checked and its scope
   # (scripts/ci_verified.py). `changes` of a later run with the same tree,
-  # e.g. after a clean rebase merge or an unchanged restack, skips the
+  # e.g. a merge commit whose tree the queue run tested, or an unchanged
+  # restack, skips the
   # checks. Not from a push to main (Chromium only), a fork's PR or a run
   # that skipped them itself.
   verified:

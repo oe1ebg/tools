@@ -14,7 +14,7 @@ For each release:
 2. Create and review the notes in a PR before tagging. Use the previous release
    as a structure; update its content and links. Link to the new tag for stable
    technical documentation. These links become available when the tag is pushed.
-3. Rebase and merge the PR, then identify the exact release commit on `main`.
+3. Merge the PR through the merge queue, then identify the exact release commit on `main`.
 4. Create and push the annotated version tag on that commit. For example,
    `git tag -a v0.3.0 <release-commit> -m 'Release v0.3.0'`, then
    `git push origin v0.3.0`. Tagging starts the release workflow.
