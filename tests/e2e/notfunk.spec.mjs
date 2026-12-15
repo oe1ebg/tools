@@ -19,6 +19,8 @@ async function openNewOp(page, name, prefix) {
   await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
   await offlineSettled(page);
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  // (open: while the form opens, its buttons are clipped and still move)
+  await page.locator('#new-op.show').waitFor();
   await page.locator('#n-name').fill(name);
   await page.locator('#n-prefix').fill(prefix);
   await page.locator('#n-operator').fill('oe1ebg');
@@ -106,6 +108,29 @@ test('Drucken / PDF…: opens the print range with "Von: Datum" focused, Schlie�
   await expect(page.locator('#print-range')).toBeHidden();
   await expect(btn).toBeFocused();
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
+});
+
+// SC 1.4.10: at 320 px nothing scrolls sideways
+test('320 px: the filters, the whole form and a message fit the page', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openNewOp(page, 'E2E schmal', 'n1');
+  await addMessage(page, 'Leitstelle Floridsdorf', 'Schmaler Schirm');
+  const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+  const filters = page.locator('.filter-bar .btn-group button');
+  await expect(filters).toHaveCount(5);
+  for (const b of await filters.all()) {
+    const box = await b.boundingBox();
+    expect(box.x >= 0 && box.x + box.width <= 320, await b.textContent()).toBe(true);
+  }
+  await page.locator('#m-more > summary').click();
+  expect(await width()).toBe(320);
+  await page.locator('#m-ref').fill('N1'); // the list of messages opens
+  await expect(page.locator('#m-ref-pop')).toBeVisible();
+  expect(await width()).toBe(320);
+  await page.locator('#m-ref').fill('');
+  await page.locator('#book-body td.num a').first().click();
+  await expect(page.locator('#msg-title')).toHaveText('N1-001');
+  expect(await width()).toBe(320);
 });
 
 test('numbers, status, reply, edit, delete and CSV', async ({ page }) => {
@@ -588,6 +613,7 @@ test('print: the book opens as an A4 landscape PDF with the chosen range', async
   await addMessage(page, 'Lichtinsel 14', 'Wasser steigt');
   await capturePdfs(page);
   await page.getByRole('button', { name: 'Drucken / PDF…' }).click();
+  await page.locator('#print-range.show').waitFor();
   await page.getByRole('button', { name: 'Meldebuch als PDF' }).click();
   const doc = await lastPdf(page);
   expect(doc.type).toBe('application/pdf');
@@ -737,6 +763,7 @@ test('Übung: header mark and reminder; printouts and CSV marked; the text verba
   await offlineSettled(page);
   await expect(page.locator('#st-exercise')).toBeHidden();
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await page.locator('#new-op.show').waitFor();
   await page.locator('#n-name').fill('E2E Übungsflag');
   await page.locator('#n-prefix').fill('u1');
   await page.locator('#n-operator').fill('oe1ebg');
@@ -1334,6 +1361,7 @@ test('callsign lists: own lists answer in the info line and the completion, name
   await offlineSettled(page);
   await expect(page.locator('#lists-summary')).toContainText('1 von 1 eingeschaltet');
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await page.locator('#new-op.show').waitFor();
   const op = page.locator('#n-operator');
   await op.fill('OE1AAB');
   await expect(page.locator('#n-operator-info')).toContainText('Alexander Aranyos');      // the Austrian list as before
@@ -1363,6 +1391,7 @@ test('callsign lists: no guesses from the lists for the own post (the operation\
   await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
   await offlineSettled(page);
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await page.locator('#new-op.show').waitFor();
   await page.locator('#n-name').fill('E2E Stelle');
   await page.locator('#n-prefix').fill('s1');
   await page.locator('#n-operator').fill('oe1ebg');
@@ -1390,6 +1419,7 @@ test('callsign lists: the Stationsrufzeichen of the Einsatz has the same callsig
   await offlineSettled(page);
   await addOwnList(page);
   await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await page.locator('#new-op.show').waitFor();
   const call = page.locator('#n-call');
   await call.fill('OE0QX');
   await expect(page.locator('#n-call-pop')).toContainText('Rufzeichenlisten');

@@ -69,7 +69,9 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   assert.ok(html.includes('.leaflet-control-layers-toggle{ background-image:none'), 'shared map CSS inlined');
   assert.match(html, /<details class="vendor-license"><summary>Lizenztext leaflet<\/summary><pre>BSD 2-Clause License/);
   assert.ok(scripts[0].includes('OE1EBG_THEME'), 'theme script inlined, first');
-  assert.ok(html.includes('.step-dlg{'), 'tool CSS inlined');
+  assert.ok(html.includes('.dt-pop{'), 'tool CSS inlined');
+  const bootstrap = readFileSync(join(OE1EBG, 'tools', 'shared', 'vendor', 'bootstrap', 'bootstrap.min.css'), 'utf8');
+  assert.ok(html.includes(bootstrap.slice(bootstrap.indexOf('.btn{'), bootstrap.indexOf('.btn{') + 500)), 'Bootstrap CSS inlined');
   assert.ok(html.includes('.ac-pop{'), 'shared form CSS inlined');
   assert.ok(!/(vendor|shared)\//.test(html.replace(/<script>[\s\S]*?<\/script>/g, '')), 'no reference to shared files left');
   const app = scripts[scripts.length - 1];
@@ -94,6 +96,11 @@ test('offline bundle builds into one self-contained, parseable file', () => {
     if (f !== './' && f !== 'build-info.js') assert.ok(existsSync(join(DIR, f)), f);
     assert.ok(!f.endsWith('.md'), f);
   }
+  // every style and script the page loads, so a reload without a network has
+  // its look and its panels (#236)
+  const loaded = [...readFileSync(join(DIR, 'index.html'), 'utf8').matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map(m => m[1]);
+  for (const f of ['bootstrap.min.css', 'bootstrap.bundle.min.js']) assert.ok(loaded.includes(`../shared/vendor/bootstrap/${f}`), f);
+  for (const f of loaded) assert.ok(ctx.self.NOTFUNK_PRECACHE.files.includes(f), `precache: ${f}`);
 });
 
 test('commit is never part of the content hash', () => {

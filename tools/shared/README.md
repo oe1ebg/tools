@@ -581,9 +581,9 @@ service workers are missing on plain `http://` and `file://`.
   tokens) is set only through `alertState()` in `js/dom.js`, which keeps
   the other classes, and their buttons come from `alertButton()`. The
   shared storage notices (`js/storageui.js`) and the update-problem banner
-  (`js/offline.js`) use them in every tool; Confirm's own banners too.
-  Netlog's and Notfunk's own banners keep the legacy `.banner` of
-  `forms.css` until their migration.
+  (`js/offline.js`) use them in every tool; Confirm's and Notfunk's own
+  banners too. Netlog's own banners keep the legacy `.banner` of
+  `forms.css` until its migration.
 - **Content-Security-Policy:** `deploy/nginx.conf.example` and
   `htaccess.example` allow scripts and styles of the bundle only (images
   of the bundle and `data:`), inline

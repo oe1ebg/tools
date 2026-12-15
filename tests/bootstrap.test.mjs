@@ -135,24 +135,39 @@ test('the alert variants map to the status tokens and keep AA contrast (SC 1.4.3
   }
 });
 
-// Confirm's banners are Bootstrap alerts with their roles; its views use
+// The banners of the migrated tools are Bootstrap alerts with their roles
+// (null: no role, the text is there from the start); their views use
 // Bootstrap's cards, button group and grid, not the old custom classes.
-test('Confirm: banners are .alert, no legacy view classes in the markup', () => {
-  const html = read(join(TOOLS, 'confirm', 'index.html'));
-  for (const [, cls] of html.matchAll(/class="([^"]*)"/g)) {
-    for (const old of ['banner', 'panel', 'tabs', 'grid-form', 'offline-card', 'tpl-preview']) {
-      assert.ok(!cls.split(/\s+/).includes(old), `class "${old}" in "${cls}"`);
+const MIGRATED = {
+  confirm: {
+    old: ['grid-form', 'tpl-preview'],
+    roles: { banner: 'alert', 'old-install': 'status', 'import-msg': 'status', 'lock-banner': 'status', 'export-msg': 'status' },
+  },
+  notfunk: {
+    old: ['toolbar', 'spacer', 'bar', 'row-flow', 'summary', 'primary', 'mini'],
+    roles: { banner: 'alert', 'old-install': 'status', 'import-msg': 'status', 'lock-banner': 'status', 'draft-banner': null, 'warn-bar': 'alert', 'discard-bar': 'alert' },
+  },
+};
+for (const [tool, { old, roles }] of Object.entries(MIGRATED)) {
+  test(`${tool}: banners are .alert, no legacy view classes in the markup`, () => {
+    const html = read(join(TOOLS, tool, 'index.html'));
+    for (const [, cls] of html.matchAll(/class="([^"]*)"/g)) {
+      for (const name of ['banner', 'panel', 'tabs', 'offline-card', ...old]) {
+        assert.ok(!cls.split(/\s+/).includes(name), `class "${name}" in "${cls}"`);
+      }
     }
-  }
-  const roles = { banner: 'alert', 'old-install': 'status', 'import-msg': 'status', 'lock-banner': 'status', 'export-msg': 'status' };
-  for (const [id, role] of Object.entries(roles)) {
-    const tag = new RegExp(`<div id="${id}"[^>]*>`).exec(html)?.[0];
-    assert.ok(tag, id);
-    assert.match(tag, /class="alert alert-(danger|warning)\b/, id);
-    assert.match(tag, new RegExp(`role="${role}"`), id);
-  }
-  assert.match(html, /<noscript><div class="alert alert-danger">/);
-  assert.match(html, /id="export-nudge" class="badge rounded-pill chip warn\b/);
+    for (const [id, role] of Object.entries(roles)) {
+      const tag = new RegExp(`<div id="${id}"[^>]*>`).exec(html)?.[0];
+      assert.ok(tag, id);
+      assert.match(tag, /class="alert alert-(danger|warning)\b/, id);
+      assert.equal(/ role="([^"]*)"/.exec(tag)?.[1] ?? null, role, id);
+    }
+    assert.match(html, /<noscript><div class="alert alert-danger">/);
+  });
+}
+
+test('confirm: the export reminder is a status chip', () => {
+  assert.match(read(join(TOOLS, 'confirm', 'index.html')), /id="export-nudge" class="badge rounded-pill chip warn\b/);
 });
 
 // ---------- the legacy sheets: each rule marked with the tools that need it ----------

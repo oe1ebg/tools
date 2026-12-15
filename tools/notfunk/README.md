@@ -336,9 +336,20 @@ The manifest has no `id` on purpose; see `../confirm/README.md`, "App identity" 
 
 ## Code
 
-- `index.html`, `style.css`, `sw.js` (on the shared
-  `../shared/js/sw-core.js`), `manifest.webmanifest`, icons.
+- `index.html`: the markup, with the vendored Bootstrap 5.3.9 CSS and JS
+  bundle (`tools/shared/vendor/bootstrap/`; the JS for the collapse panels
+  "+ Neuer Einsatz", "Drucken / PDF…" and "📍 Standort"). Bootstrap is the UI
+  base of all tools, see `tools/shared/README.md`, "Theme and CSS".
+  `style.css`: only what Bootstrap lacks, each rule with its reason (the
+  book as cards on phones, the date and time pickers, the Ablauf, field
+  widths in characters, warnings at a field, forced colours).
+- `sw.js` (on the shared `../shared/js/sw-core.js`),
+  `manifest.webmanifest`, icons.
 - `js/app.js`: the page (routing, views, form wiring, exports, printing).
+  Bootstrap owns whether a panel is open and its button's `aria-expanded`;
+  every close from inside goes through `closePanel()`, which also works
+  while the panel still opens. The kind of a banner is set by
+  `alertState()`, that of a status label by `chipState()`.
 - `js/db.js`: the storage schema (operations, messages, revisions,
   counters, drafts, stations).
 - `js/form.js`: the entry form as data <-> message fields (pure, tested).
@@ -358,7 +369,8 @@ The manifest has no `id` on purpose; see `../confirm/README.md`, "App identity" 
   (IndexedDB, `atomic()` for the numbering), `offline.js` and `sw-core.js`
   (PWA and updates), `callsearch.js`, `repeaterui.js`, `locfield.js` and
   the location lookup, `callbook.js`, `time.js`, `sources.js`, `dom.js`,
-  `prefs.js`, `css/forms.css`.
+  `prefs.js`, the styles `css/tools.css`, `css/forms.css` and
+  `css/bootstrap-theme.css`.
 - `scripts/build_notfunk.py` (on `scripts/offline_tool.py`): `precache.js`,
   `build-info.js` and the single-file `notfunk-offline.html` (git-ignored).
 
