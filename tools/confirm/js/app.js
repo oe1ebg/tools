@@ -286,12 +286,12 @@ function buildHeaderForm(container, header, onChange) {
       // A stored mode that is no longer in the list stays selectable.
       const opts = cur && !f.radio.some(o => o[0] === cur) ? [...f.radio, [cur, cur]] : f.radio;
       const group = el('div', { class: 'radio-group', role: 'radiogroup', 'aria-label': f.label },
-        opts.map(([v, l]) => {
-          const r = el('input', { type: 'radio', name, value: v, 'data-hkey': f.key, checked: cur === v });
+        opts.flatMap(([v, l], i) => {
+          const r = el('input', { type: 'radio', class: 'btn-check', id: `${name}-${i}`, name, value: v, 'data-hkey': f.key, checked: cur === v });
           r.addEventListener('change', emit);
           r.addEventListener('keydown', ev => radioKey(ev, [...group.querySelectorAll('input')], emit, false));
           const m = f.adif ? adifModeText(v) : '';
-          return el('label', { 'data-value': v, title: m || null }, r, el('span', {}, l));
+          return [r, el('label', { class: 'btn', for: r.id, 'data-value': v, title: m || null }, l)];
         }));
       // The mode and the route have their section heading: no second label (aria-label on the group).
       const bare = f.adif || f.bare;
@@ -544,7 +544,7 @@ async function renderEventList() {
     const st = stats(counts.get(ev.id) || []);
     const actions = [];
     if (!ev.deleted) {
-      actions.push(el('button', { type: 'button', class: 'primary btn btn-primary', 'aria-label': `„${ev.title}“ öffnen`, onclick: () => { location.hash = `#/e/${ev.id}`; } }, 'Öffnen'));
+      actions.push(el('button', { type: 'button', class: 'btn btn-primary', 'aria-label': `„${ev.title}“ öffnen`, onclick: () => { location.hash = `#/e/${ev.id}`; } }, 'Öffnen'));
       actions.push(el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => duplicateEvent(ev) }, 'Duplizieren'));
       actions.push(el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => updateEvent(ev, { archived: !ev.archived }) }, ev.archived ? 'Reaktivieren' : 'Archivieren'));
       actions.push(el('button', { type: 'button', class: 'btn btn-outline-secondary danger', onclick: () => {
@@ -892,7 +892,7 @@ async function flushMarkers({ openForEdit = true } = {}) {
     fill(status, el('span', { class: 'edit-tag' }, `✓ Marker gespeichert (${fmtTime(ts, false)}) – ${what}. Text ergänzen, Shift+Enter; Esc lässt ihn so.`));
   } else {
     logStatus(`Marker gespeichert (${fmtTime(ts, false)}) – ${what} `,
-      el('button', { type: 'button', class: 'link', onclick: () => startEdit(made[made.length - 1].id) }, 'Text ergänzen'));
+      el('button', { type: 'button', class: 'btn btn-link p-0', onclick: () => startEdit(made[made.length - 1].id) }, 'Text ergänzen'));
     flashRow(made[made.length - 1].id);
   }
 }
@@ -949,10 +949,10 @@ function buildEntryFields() {
       const hintId = f.hint ? `f_${f.key}-hint` : null;
       control = el('div', { class: f.grade ? 'radio-group grade' : 'radio-group', 'data-key': f.key, role: 'radiogroup', 'aria-label': f.label, title: f.hint,
         'aria-describedby': hintId },
-        hintId ? el('span', { id: hintId, class: 'sr-only' }, f.hint) : null,
-        fieldOptions(f).map(([v, exported, screen]) => {
+        hintId ? el('span', { id: hintId, class: 'visually-hidden' }, f.hint) : null,
+        fieldOptions(f).flatMap(([v, exported, screen], i) => {
           const l = screen || exported;
-          const r = el('input', { type: 'radio', name: `f_${f.key}`, value: v });
+          const r = el('input', { type: 'radio', class: 'btn-check', id: `f_${f.key}-${i}`, name: `f_${f.key}`, value: v });
           // Clicking the selected option again clears it (radios can't otherwise be unset).
           r.addEventListener('click', () => {
             if (r.dataset.was === '1') { r.checked = false; r.dataset.was = ''; }
@@ -960,8 +960,8 @@ function buildEntryFields() {
             onFormInput();
           });
           r.addEventListener('keydown', ev => radioKey(ev,
-            [...box.querySelectorAll(`input[name="f_${f.key}"]`)].filter(x => !x.closest('label').hidden), onFormInput));
-          return el('label', { 'data-value': v }, r, el('span', {}, l));
+            [...box.querySelectorAll(`input[name="f_${f.key}"]`)].filter(x => !x.hidden), onFormInput));
+          return [r, el('label', { class: 'btn', for: r.id, 'data-value': v }, l)];
         }));
     } else {
       control = el('input', {
@@ -1141,10 +1141,9 @@ function updateFieldVisibility() {
       // Offer only the options for the current choice (e.g. iOS versions);
       // a selection that no longer fits is cleared.
       const allowed = new Set(currentOptions(f, vals).map(o => o[0]));
-      lab.querySelectorAll('label[data-value]').forEach(l => {
-        const ok = allowed.has(l.dataset.value);
-        l.hidden = !ok;
-        const r = l.querySelector('input');
+      lab.querySelectorAll('input').forEach(r => {
+        const ok = allowed.has(r.value);
+        r.hidden = r.labels[0].hidden = !ok;
         if (!ok && r.checked) { r.checked = false; r.dataset.was = ''; }
       });
     }
@@ -1216,15 +1215,15 @@ function writeCategory(v) {
 
 function buildCategoryChips() {
   const box = $('#c-cat');
-  fill(box, COMMENT_CATEGORIES.map((c, i) => {
-    const r = el('input', { type: 'radio', name: 'c_cat', value: c });
+  fill(box, COMMENT_CATEGORIES.flatMap((c, i) => {
+    const r = el('input', { type: 'radio', class: 'btn-check', id: `c_cat-${i}`, name: 'c_cat', value: c });
     r.addEventListener('click', () => {
       if (r.dataset.was === '1') { r.checked = false; r.dataset.was = ''; }
       else box.querySelectorAll('input').forEach(o => { o.dataset.was = o === r ? '1' : ''; });
       onFormInput();
     });
     r.addEventListener('keydown', ev => radioKey(ev, [...box.querySelectorAll('input')], onFormInput));
-    return el('label', { 'data-value': c }, r, el('span', {}, `${i + 1} ${c}`));
+    return [r, el('label', { class: 'btn', for: r.id, 'data-value': c }, `${i + 1} ${c}`)];
   }));
 }
 
@@ -1353,7 +1352,7 @@ function updateCallFeedback() {
       el('div', { class: 'head' },
         state.editingId ? `${call}: Check-in Nr. ${n} – weitere Check-ins dieser Station:` : `Weiterer Check-in von ${call} (Nr. ${n}) – zuvor erfasst:`),
       el('ul', {}, prev.map(e => el('li', {}, describeEntry(e, tpl)))),
-      state.editingId ? null : el('button', { type: 'button', onclick: () => {
+      state.editingId ? null : el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => {
         const last = prev[prev.length - 1];
         writeFields(last.fields);
         if (!$('#f-note').value) $('#f-note').value = last.note || '';
@@ -1775,7 +1774,7 @@ async function setDeleted(id, deleted) {
   if (state.editingId === id) clearForm();
   logStatus(
     deleted ? `${lineLabel(e)} gelöscht. ` : `${lineLabel(e)} wiederhergestellt.`,
-    deleted ? el('button', { type: 'button', class: 'link', onclick: () => setDeleted(id, false) }, 'Rückgängig') : null,
+    deleted ? el('button', { type: 'button', class: 'btn btn-link p-0', onclick: () => setDeleted(id, false) }, 'Rückgängig') : null,
   );
   renderLog();
   if (!deleted) flashRow(id);
@@ -1860,7 +1859,7 @@ function discardForm() {
   $('#form-status').replaceChildren();
   logStatus(
     edited ? `Bearbeitung von ${isComment(edited) ? lineLabel(edited) : `Nr. ${edited.seq}`} abgebrochen – die Zeile bleibt unverändert. ` : 'Eingaben verworfen. ',
-    el('button', { type: 'button', class: 'link', onclick: () => {
+    el('button', { type: 'button', class: 'btn btn-link p-0', onclick: () => {
       applyFormState(form, editingId);
       scheduleDraft();
       $('#log-status').replaceChildren();
@@ -1916,7 +1915,7 @@ function renderLog(highlightCall) {
     columns.map(c => th(c.head, c.title, `col-${c.kind}`)),
     th('Relais', 'Über welches Relais die Station kam, oder direkt; gestrichelt umrandet: anders als im Betrieb', 'col-rpt'),
     th('Notiz', 'Notiz; der Operator nur, wenn er vom Betrieb des Logs abweicht', 'col-note'),
-    el('th', { scope: 'col', class: 'act' }, el('span', { class: 'sr-only' }, 'Aktionen')))));
+    el('th', { scope: 'col', class: 'act' }, el('span', { class: 'visually-hidden' }, 'Aktionen')))));
 
   const body = $('#log-body');
   const cols = columns.length + 6;
@@ -1988,7 +1987,7 @@ function buildLogRow(e, { tpl, columns, n, cols }) {
     const what = isComment(e) ? `Kommentar ${time}` : `Nr. ${e.seq} ${e.call}`;
     const actions = [
       // the name starts with the visible "Bearbeiten" (WCAG 2.5.3), the rest is for screen readers
-      el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', disabled: state.readOnly, onclick: () => startEdit(e.id) }, 'Bearbeiten', el('span', { class: 'sr-only' }, ` – ${what}`)),
+      el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', disabled: state.readOnly, onclick: () => startEdit(e.id) }, 'Bearbeiten', el('span', { class: 'visually-hidden' }, ` – ${what}`)),
       ' ',
       el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary danger', disabled: state.readOnly, 'aria-label': `${what} löschen`, title: 'Löschen',
         onclick: () => setDeleted(e.id, true) }, '✕'),
@@ -2127,14 +2126,14 @@ async function renderTrash() {
     el('li', {}, el('b', {}, `Gelöschte Zeilen (${deleted.length})`)),
     deleted.map(e => el('li', {},
       `${lineLabel(e)} ${fmtTime(e.ts)} – gelöscht ${fmtDateTime(e.deleted)} `,
-      el('button', { type: 'button', class: 'link', disabled: state.readOnly, onclick: () => setDeleted(e.id, false) }, 'wiederherstellen'))),
+      el('button', { type: 'button', class: 'btn btn-link p-0', disabled: state.readOnly, onclick: () => setDeleted(e.id, false) }, 'wiederherstellen'))),
   );
   const snaps = (await state.store.getByEvent('snapshots', state.event.id)).sort((a, b) => (a.at < b.at ? 1 : -1));
   fill($('#snapshot-list'), 
     el('li', {}, el('b', {}, `Automatische Sicherungen im Browser (${snaps.length})`)),
     snaps.map(s => el('li', {},
       `${fmtDateTime(s.at)} – ${s.count} Zeilen (${s.reason}) `,
-      el('button', { type: 'button', class: 'link', onclick: () => download(JSON.stringify(s.backup, null, 1), fileBase(state.event, s.at) + '_sicherung.json', 'application/json') }, 'als JSON herunterladen'))),
+      el('button', { type: 'button', class: 'btn btn-link p-0', onclick: () => download(JSON.stringify(s.backup, null, 1), fileBase(state.event, s.at) + '_sicherung.json', 'application/json') }, 'als JSON herunterladen'))),
   );
 }
 

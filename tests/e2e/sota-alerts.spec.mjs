@@ -154,7 +154,9 @@ const AGE = /^alerts as of \d{4}-\d\d-\d\d \d\d:\d\dZ$/;
 // On a phone the toolbar controls sit behind the "filters" toggle.
 async function showToolbar(page) {
   const toggle = page.locator('#btn-toggle-toolbar');
-  if (await toggle.isVisible()) await toggle.click();
+  if (!(await toggle.isVisible())) return;
+  await toggle.click();
+  await expect(page.locator('#toolbar-controls')).toHaveClass(/\bshow\b/); // fully open: the buttons no longer move
 }
 
 test('a hung alerts request runs into the deadline; refresh works afterwards', async ({ page }) => {
@@ -490,4 +492,91 @@ test('keyboard: the Tab order with every panel open', async ({ page, browserName
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari: Option+Tab reaches links and buttons
   }
   expect(out).toEqual(order);
+});
+
+const active = page => page.evaluate(() => document.activeElement.id);
+const pressTab = (page, browserName) => page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+
+test('panels: "filters" opens and closes its controls on a phone', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  const button = page.locator('#btn-toggle-toolbar');
+  const panel = page.locator('#toolbar-controls');
+  await expect(button).toHaveText('filters ▾');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toBeHidden();
+  // closed: the next Tab stop is behind the filters
+  await button.focus();
+  await pressTab(page, browserName);
+  expect(await page.evaluate(() => !!document.activeElement.closest('#toolbar-controls'))).toBe(false);
+
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(panel).toHaveClass(/\bshow\b/);
+  await expect(button).toHaveText('filters ▴');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  expect(await active(page)).toBe('btn-toggle-toolbar');
+  await pressTab(page, browserName);
+  expect(await active(page)).toBe('range-from');
+
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(panel).toBeHidden();
+  await expect(button).toHaveText('filters ▾');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  expect(await active(page)).toBe('btn-toggle-toolbar');
+});
+
+test('panels: from 768 px the filters are always visible', async ({ page }) => {
+  await stubAll(page);
+  await page.setViewportSize({ width: 768, height: 800 });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#range-from')).toBeVisible();
+  await expect(page.locator('#btn-toggle-toolbar')).toBeHidden();
+  await page.setViewportSize({ width: 767, height: 800 });
+  await expect(page.locator('#range-from')).toBeHidden();
+  await expect(page.locator('#btn-toggle-toolbar')).toBeVisible();
+});
+
+for (const [name, id, panelId] of [['bands/modes', 'btn-toggle-bandmode', 'bandmode-panel'], ['list', 'btn-toggle-list', 'list-panel']]) {
+  test(`panels: "${name}" opens and closes in place, the focus stays`, async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await stubAll(page);
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+    const button = page.locator(`#${id}`);
+    const panel = page.locator(`#${panelId}`);
+    for (const open of [false, true, false]) {
+      await expect(button).toHaveAttribute('aria-expanded', String(open));
+      await expect(panel).not.toHaveClass(/\bcollapsing\b/); // (a moving panel ignores its button)
+      if (open) await expect(panel).toBeVisible();
+      else await expect(panel).toBeHidden(); // hidden: no Tab stops
+      await button.focus();
+      await page.keyboard.press('Enter');
+      expect(await active(page)).toBe(id);
+    }
+  });
+}
+
+// No page-wide sideways scroll at 320 CSS px (WCAG 1.4.10).
+test('reflow: the page, its open panels and the help fit 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  const fits = async what => expect(await page.evaluate(() => document.documentElement.scrollWidth), what).toBeLessThanOrEqual(320);
+  await fits('start');
+  await page.locator('#btn-toggle-toolbar').click();
+  await expect(page.locator('#toolbar-controls')).toHaveClass(/\bshow\b/);
+  await page.locator('#btn-toggle-bandmode').click();
+  await expect(page.locator('#bandmode-panel')).toHaveClass(/\bshow\b/);
+  await page.locator('#btn-toggle-list').click();
+  await page.locator('#summit-search').fill('test');
+  await expect(page.locator('#search-panel')).toContainText('Test Two');
+  await fits('every panel open');
+  await page.locator('#btn-help').click();
+  await expect(page.locator('#help-dlg')).toBeVisible();
+  await fits('help');
 });

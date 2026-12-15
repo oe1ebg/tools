@@ -31,8 +31,8 @@
 <script src="../shared/js/theme.js"></script>
 <link rel="stylesheet" href="../shared/vendor/bootstrap/bootstrap.min.css">
 <script src="../shared/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-<link rel="stylesheet" href="../shared/css/tools.css">
-<link rel="stylesheet" href="../shared/css/forms.css">
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="../shared/css/custom.css">
 <link rel="stylesheet" href="../shared/css/bootstrap-theme.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../shared/vendor/leaflet/leaflet.css">
@@ -263,7 +263,7 @@
       <div class="d-flex flex-wrap align-items-baseline column-gap-3 row-gap-1">
         <span id="form-title" class="fs-6 fw-semibold">Neue Meldung</span>
         <span id="form-number" class="font-monospace fs-6 fw-semibold text-primary-emphasis" title="Die Nummer wird erst beim Speichern vergeben"></span>
-        <button type="button" id="btn-form-op" class="link small text-body-secondary py-1" title="Station und Operator (Schichtwechsel): im Feld „Einsatz“"><span id="form-station"></span>Aufnahme <b id="form-op" class="font-monospace text-body-emphasis"></b></button>
+        <span class="small"><button type="button" id="btn-form-op" class="btn btn-link px-0 py-1 text-body-secondary" title="Station und Operator (Schichtwechsel): im Feld „Einsatz“"><span id="form-station"></span>Aufnahme <b id="form-op" class="font-monospace text-body-emphasis"></b></button></span>
         <span id="form-reply" class="badge rounded-pill chip text-wrap" hidden></span>
         <span id="draft-status" class="draft-status ms-auto" role="status"></span>
       </div>
@@ -273,7 +273,7 @@
           <div id="m-dir" class="radio-group" role="radiogroup" aria-labelledby="m-dir-label"></div></div>
         <div class="field" role="group" aria-labelledby="m-time-label"><span id="m-time-label" class="req">Empfangen am</span>
           <div class="dt-pair d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
-            <span id="m-date-name" class="sr-only">Datum</span><span id="m-time-name" class="sr-only">Uhrzeit</span>
+            <span id="m-date-name" class="visually-hidden">Datum</span><span id="m-time-name" class="visually-hidden">Uhrzeit</span>
             <input id="m-date" class="form-control font-monospace dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" enterkeyhint="next" aria-labelledby="m-time-label m-date-name" aria-describedby="m-time-err m-time-warn" title="Datum als JJJJ-MM-TT (Ortszeit). Zeigt jetzt, bis die Meldung begonnen wird; leer = heute">
             <input id="m-time" class="form-control font-monospace dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" enterkeyhint="next" aria-labelledby="m-time-label m-time-name" aria-describedby="m-time-err m-time-warn" title="Uhrzeit als HH:MM, 24 Stunden (Ortszeit). Zeigt jetzt, bis die Meldung begonnen wird; Datum und Uhrzeit leer = Zeitpunkt des Speicherns">
           </div>
@@ -391,8 +391,8 @@
     <div id="book-status" class="log-status" role="status" aria-live="polite"></div>
     <div class="table-wrap sticky-head">
       <table class="book row-marks table">
-        <caption class="sr-only">Meldungen</caption>
-        <thead><tr><th scope="col" title="Nummer, Zeit (Ortszeit Wien), Referenz und Bezug">Nr. · Zeit</th><th scope="col" title="Die andere Stelle: ↓ von (Eingang), ↑ an (Ausgang); die eigene Stelle nur, wo sie abweicht">Gegenstelle</th><th scope="col" title="Meldungsart, Dringlichkeit (wenn nicht Routine), Betreff und Inhalt">Betreff · Inhalt</th><th scope="col" title="Stand der Meldung">Status</th><th scope="col" title="Zeit und Operator der letzten Statusänderung (Ortszeit Wien)"><span class="sr-only">Zeit und Operator des Status</span></th><th scope="col"><span class="sr-only">Aktion</span></th></tr></thead>
+        <caption class="visually-hidden">Meldungen</caption>
+        <thead><tr><th scope="col" title="Nummer, Zeit (Ortszeit Wien), Referenz und Bezug">Nr. · Zeit</th><th scope="col" title="Die andere Stelle: ↓ von (Eingang), ↑ an (Ausgang); die eigene Stelle nur, wo sie abweicht">Gegenstelle</th><th scope="col" title="Meldungsart, Dringlichkeit (wenn nicht Routine), Betreff und Inhalt">Betreff · Inhalt</th><th scope="col" title="Stand der Meldung">Status</th><th scope="col" title="Zeit und Operator der letzten Statusänderung (Ortszeit Wien)"><span class="visually-hidden">Zeit und Operator des Status</span></th><th scope="col"><span class="visually-hidden">Aktion</span></th></tr></thead>
         <tbody id="book-body"></tbody>
       </table>
     </div>
@@ -533,8 +533,8 @@
   <!-- Filled by js/app.js with the link to the source code (repoLink()). -->
   <span id="st-source" class="online-only"></span>
   <span id="offline-file-link"> · <a href="notfunk-offline.html" download="notfunk-meldebuch-offline.html">Offline-Datei</a></span>
-  <span class="lists-line"> · Rufzeichenlisten (gemeinsam für alle Tools): <button type="button" id="btn-lists-open" class="link" aria-haspopup="dialog">verwalten…</button> <span id="lists-summary"></span></span>
-  <span class="lists-line"> · Ortslisten (Lichtinseln u. a., gemeinsam für alle Tools): <button type="button" id="btn-places-open" class="link" aria-haspopup="dialog">verwalten…</button> <span id="places-summary"></span></span>
+  <span class="lists-line"> · Rufzeichenlisten (gemeinsam für alle Tools): <button type="button" id="btn-lists-open" class="btn btn-link p-0" aria-haspopup="dialog">verwalten…</button> <span id="lists-summary"></span></span>
+  <span class="lists-line"> · Ortslisten (Lichtinseln u. a., gemeinsam für alle Tools): <button type="button" id="btn-places-open" class="btn btn-link p-0" aria-haspopup="dialog">verwalten…</button> <span id="places-summary"></span></span>
   <details class="sources">
     <summary>Datenquellen und Lizenzen (alle offline enthalten)</summary>
     <dl>

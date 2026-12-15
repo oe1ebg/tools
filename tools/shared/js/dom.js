@@ -68,7 +68,7 @@ export async function copyToClipboard(text) {
     return true;
   } catch {
     // readonly: iOS would otherwise open the keyboard for the moment it's focused
-    const ta = el('textarea', { readonly: true, class: 'sr-only' });
+    const ta = el('textarea', { readonly: true, class: 'visually-hidden' });
     ta.value = text;
     document.body.append(ta);
     ta.select();

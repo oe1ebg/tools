@@ -309,7 +309,7 @@ export function renderControl(app) {
   keyedList($('#ncs-history'), handovers, {
     key: e => e.id,
     create: () => el('li', { class: 'list-group-item d-flex flex-wrap align-items-center gap-2 px-0' },
-      el('label', { class: 'hint d-inline-flex align-items-center gap-2' }, el('span', {}), el('input', { class: 'form-control form-control-sm w-auto ev-time font-monospace', inputmode: 'numeric', size: 5, autocorrect: 'off', placeholder: 'HH:MM' })),
+      el('label', { class: 'hint d-inline-flex align-items-center gap-2' }, el('span', {}), el('input', { class: 'form-control w-auto ev-time font-monospace', inputmode: 'numeric', size: 5, autocorrect: 'off', placeholder: 'HH:MM' })),
       el('label', { class: 'check' }, el('input', { type: 'checkbox', class: 'ev-est' }), el('span', {})),
       el('span', { class: 'ev-what' })),
     update: (li, e) => {

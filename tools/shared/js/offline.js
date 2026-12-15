@@ -185,7 +185,7 @@ export async function initOffline({ build = null, beforeReload = async () => tru
   // the update button and "Später". "Später" puts the button back into the
   // header, where it stays as a reminder until the next page load.
   const barText = el('span', { class: 'update-bar-text' });
-  const laterBtn = el('button', { type: 'button', id: 'btn-update-later' });
+  const laterBtn = el('button', { type: 'button', id: 'btn-update-later', class: 'btn btn-outline-secondary' });
   const bar = el('div', { id: 'update-bar', class: 'update-bar no-print', role: 'region', hidden: true }, barText, laterBtn);
   document.body.prepend(bar);
   let barDismissed = false;

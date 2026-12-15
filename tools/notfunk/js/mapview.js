@@ -56,7 +56,7 @@ function nfDrawPins(ctx) {
     const icon = L.divIcon({
       className: `map-pin prio-${pinPriority(group.items)}${nfWeak(group.loc) ? ' weak' : ''}`,
       html: n > 1 ? `<span>${n}</span>` : '',
-      iconSize: [22, 22], // forms.css .map-pin
+      iconSize: [22, 22], // custom.css .map-pin
       iconAnchor: [11, 11],
     });
     const title = group.items.map(i => i.msg.number).join(', ');

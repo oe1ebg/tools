@@ -96,7 +96,7 @@ for (const t of TOOLS) {
 }
 
 // On touch screens the header's buttons keep a 44 px target (AGENTS.md:
-// frequent actions about 44 px on touch; forms.css, pointer:coarse); only
+// frequent actions about 44 px on touch; custom.css, pointer:coarse); only
 // the toggles and the links stay compact. "📍 Standort" is the one header
 // button used while operating.
 test.describe('touch', () => {

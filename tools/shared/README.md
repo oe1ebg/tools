@@ -41,17 +41,17 @@ browser loads.
 | `js/mapgrid.js` | the Maidenhead and UTM grid lines and labels for the map (pure) | confirm, notfunk |
 | `js/locationui.js` | the "Standortsuche" panel (a Bootstrap collapse, `#btn-loc` toggles it; needs the JS bundle) and the location index loader (UI); its settings keep their `oe1ebg-confirm-*` keys | confirm, notfunk |
 | `js/locfield.js` | location input field with lookup, chip and suggestions (UI) | confirm, notfunk |
-| `js/panels.js` | panels that open in place (Bootstrap collapses): the focus goes to the first field, `openPanel()`/`closePanel()` also while the panel still moves; the page loads Bootstrap's JS bundle | confirm, notfunk, netlog |
+| `js/panels.js` | panels that open in place (Bootstrap collapses): the focus goes to the first field, `openPanel()`/`closePanel()` also while the panel still moves; the page loads Bootstrap's JS bundle | confirm, notfunk, netlog; sota-alerts (`panelIsOpen()` only) |
 | `js/sources.js` | dataset/licence links, map links, version line; the only module with external URLs (links only, never fetched) | confirm, notfunk, netlog |
 | `js/offline.js` | offline readiness of a page: registers the tool's `sw.js`, version, user-triggered updates (UI); `chipState()`, the one writer of a status chip's `ok`/`warn`/`err` class | confirm, notfunk, netlog |
 | `js/sw-core.js` | service worker logic (cache-first, own caches only); a tool's `sw.js` sets `self.OE1EBG_SW` and imports it | confirm, notfunk, netlog |
 | `js/sw-move.js` | move worker for installs from before `/tools/` (see below); staged as `/confirm/sw.js` and `/notfunk/sw.js` | old installs of confirm, notfunk |
-| `css/tools.css` | colour/font tokens, `[hidden]`, and the custom rules that tools not migrated yet still need, each marked `needed by:` | all tools, the manuals |
-| `css/forms.css` | buttons, fields, completion dropdowns, radio chips, reboot compensations; each rule marked `needed by:` | confirm, notfunk, netlog, wavelog-import |
-| `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS: Bootstrap's variables from the tokens (`--bs-primary` is the OE1EBG blue), reboot fixes, the shared look of `.btn`, `.btn-group`, `.badge.chip`, `.form-control`, `.table`, the `<dialog class="modal">` frame, and what the common header needs beyond Bootstrap | all tools |
+| `css/tokens.css` | the colour and font tokens (light, dark), `box-sizing`, `[hidden]` | all tools, the manuals |
+| `css/custom.css` | what Bootstrap lacks, for the tools with log forms and the list dialogs: completion dropdowns, location search, offline map and pins, update bar, sticky column names, dense field labels, the 44 px touch size; each rule marked `needed by:` | confirm, notfunk, netlog, wavelog-import |
+| `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS: Bootstrap's variables from the tokens (`--bs-primary` is the OE1EBG blue), reboot fixes, the shared look of `.btn`, `.btn-group`, option chips (`.btn-check`), `.badge.chip`, `.form-control`, `.table`, the `<dialog class="modal">` frame, and what the common header needs beyond Bootstrap | all tools |
 | `data/` | build-time data, git-ignored (see below) | confirm, notfunk |
 | `vendor/leaflet/` | Leaflet 1.9.4, unmodified (BSD-2) | confirm, sota-alerts |
-| `vendor/bootstrap/` | Bootstrap 5.3.9 (MIT), pinned and unmodified except for the removed `sourceMappingURL` comment: `dist/css/bootstrap.min.css` and `dist/js/bootstrap.bundle.min.js` (with Popper). The UI base of every tool ("Theme and CSS"). A tool adds the JS bundle to its VENDOR block when it first uses a JS component (dropdown, collapse, offcanvas, toast); the precache and the single-file bundle take it from there | CSS: all tools; JS: confirm, notfunk, netlog, adif |
+| `vendor/bootstrap/` | Bootstrap 5.3.9 (MIT), pinned and unmodified except for the removed `sourceMappingURL` comment: `dist/css/bootstrap.min.css` and `dist/js/bootstrap.bundle.min.js` (with Popper). The UI base of every tool ("Theme and CSS"). A tool adds the JS bundle to its VENDOR block when it first uses a JS component (dropdown, collapse, offcanvas, toast); the precache and the single-file bundle take it from there | CSS: all tools; JS: confirm, notfunk, netlog, adif, sota-alerts |
 
 ## Data (`data/`, generated)
 
@@ -505,11 +505,11 @@ service workers are missing on plain `http://` and `file://`.
   one `<h1>`, one `<main>`.
 - **Theme and CSS:** `<script src="../shared/js/theme.js"></script>` first in
   `<head>`, then `../shared/vendor/bootstrap/bootstrap.min.css`,
-  `../shared/css/tools.css`, [`../shared/css/forms.css`],
+  `../shared/css/tokens.css`, [`../shared/css/custom.css`],
   `../shared/css/bootstrap-theme.css`, then the tool's `style.css`
   (`tests/tools-html.test.mjs` checks the order); a tool that uses
   Bootstrap's JS components loads `../shared/vendor/bootstrap/bootstrap.bundle.min.js`
-  after `bootstrap.min.css` (confirm, notfunk, netlog, adif). No
+  after `bootstrap.min.css` (confirm, notfunk, netlog, adif, sota-alerts). No
   inline `<style>`, no `style=""`, no `on…=""` attributes. Colours only from
   the tokens: one light set, one `[data-theme="dark"]` override (theme.js
   always sets the attribute). The single-file bundles inline these files
@@ -534,18 +534,19 @@ service workers are missing on plain `http://` and `file://`.
   Bootstrap. The served CSP allows `img-src 'self' data:` for the
   `data:` SVGs in Bootstrap's CSS (select arrow, check box, switch, close
   button), so those classes may be used.
-  **Migration:** a tool switches as a whole, one PR per tool, and the PR
-  deletes the custom rules it replaces. `tools.css` and `forms.css` keep
-  only what tools not migrated yet need; every rule group there is marked
-  `/* needed by: tool, … */` (tool directory names; `manuals` for the
-  rendered manuals, which load `tools.css`), and `tests/bootstrap.test.mjs`
-  checks that each named tool loads the file. A migration removes its name
-  from the marks and deletes the rules nobody needs any more; the last one
-  deletes the files (the tokens move first: the theme layer and the
-  manuals read them).
+  **No rules for bare elements:** no shared sheet styles a plain
+  `<button>`, `<input>` or `<select>`. Every button has a Bootstrap class
+  (`.btn` …, `.dropdown-item`, `.chip`), a text link that is a button is
+  `.btn.btn-link.p-0`, and every text field or list is `.form-control` or
+  `.form-select`. A control with a look of its own (a suggestion, a
+  calendar day) gets its whole look from its own class. `custom.css` holds
+  only what Bootstrap lacks, and every rule group there is marked
+  `/* needed by: tool, … */` (tool directory names) and says why;
+  `tests/bootstrap.test.mjs` checks the buttons and that each named tool
+  loads the file.
   **The Bootstrap base (#234):** every tool loads the vendored
   `vendor/bootstrap/bootstrap.min.css` first (after theme.js), then
-  `tools.css` and `forms.css` over its reboot, then
+  `tokens.css` and, where a tool needs it, `custom.css`, then
   `css/bootstrap-theme.css`, then its `style.css`. The theme layer sets
   Bootstrap's `--bs-*` variables from the tokens only (no literal colours;
   theme.js sets Bootstrap's `data-bs-theme` together with `data-theme`, so
@@ -558,8 +559,8 @@ service workers are missing on plain `http://` and `file://`.
   buttons, `.badge.chip`, `.nav-link`, `.form-control`, `.form-select`,
   `.table`, `.card`, `.alert`, `.dropdown-menu` in the menus' layer 20): one
   focus ring (a 2 px `--accent` outline, also in forced colours), control
-  sizes, the type sizes of `forms.css` (whose touch rule keeps 44 px
-  targets). Text on an `--accent` fill uses the token `--accent-contrast`.
+  sizes and the 15 px of the fields; the touch rule (44 px targets) is in
+  `custom.css`. Text on an `--accent` fill uses the token `--accent-contrast`.
   Bootstrap classes are added beside the existing hook classes and IDs,
   never instead of them. The `.bg-body*` utilities read Bootstrap's own
   rgb copies of its palette, not the tokens: use the components (a
@@ -572,6 +573,11 @@ service workers are missing on plain `http://` and `file://`.
   code) the focus back for every way of opening it; `js/helpdialog.js`
   says more. The help dialog and the callsign and place list dialogs use
   this frame.
+  **Option chips** (one of a few answers) are
+  `<div class="radio-group" role="radiogroup">` of Bootstrap's toggle
+  buttons: `<input type="radio" class="btn-check" id="…">` followed by
+  `<label class="btn" for="…">`. To hide an option, hide both: the input
+  alone would stay a Tab stop.
   **Status chips** are `.badge.rounded-pill.chip` (`.chip-btn` on a
   button); their state class `ok`/`warn`/`err` is set only through
   `chipState()` / `setChip()` in `js/offline.js`, which keeps the other
@@ -640,7 +646,7 @@ service workers are missing on plain `http://` and `file://`.
   `rowRoles()` for every row built (`dom.js`). The column heads stay in
   the accessibility tree, visually hidden.
 - **Readable in a hurry, at any age** (the tools with log forms load
-  `css/forms.css`): fields, buttons and option chips 15px, field labels
+  `css/custom.css`): fields, buttons and option chips 15px, field labels
   12.5px, hints and info lines 13.5px, page text 15px; nothing under 12px
   on screen. Under `@media (pointer: coarse)` every button, option chip
   and checkbox label is at least 44px high; only inline links and the
@@ -660,10 +666,10 @@ service workers are missing on plain `http://` and `file://`.
 
 ## Shared UI classes and the PDF writer
 
-Opt-in classes in `css/tools.css` / `css/forms.css`; a tool adds the class,
+Opt-in classes in `css/custom.css`; a tool adds the class,
 the rules are not repeated in its `style.css`.
 
-- **`.table-wrap.sticky-head`** (tools.css): on the wrapper around a table;
+- **`.table-wrap.sticky-head`**: on the wrapper around a table;
   its `th` stay in view below the sticky page header (bold, opaque
   background, 2px rule). The wrapper clips (`overflow-x: clip`) instead of
   scrolling, because a scroll container would hold the sticky head, so the
@@ -672,15 +678,15 @@ the rules are not repeated in its `style.css`.
   (`js/stickyhead.js`) once at start: it sets `--site-header-h` on `:root`
   from `#site-header`, kept current on resize and header changes. In print
   rules set `.sticky-head th{ position:static; }`.
-- **`table.row-marks` + `tr.row-editing`** (tools.css): the row whose record
+- **`table.row-marks` + `tr.row-editing`**: the row whose record
   is in the edit form gets a 2px warn frame, a warn-soft background, an
   inset 4px bar and a "✎ " before the first cell (alt text "wird
   bearbeitet: " for screen readers; German, as all tools are). The tool
   toggles `.row-editing` on the `<tr>`. Layouts that restyle rows (Confirm's
   phone cards) override with a selector of equal or higher specificity.
-- **`.call-input`** (forms.css): capitals while typing, the placeholder in
+- **`.call-input`**: capitals while typing, the placeholder in
   its own case. Put it on every callsign field.
-- **`.over-suggestions`** (forms.css): on the action row (Save, Discard …)
+- **`.over-suggestions`**: on the action row (Save, Discard …)
   under a field with an `.ac-pop` suggestion list. With a mouse the open list
   (z-index 30) lies over it, so the whole list stays readable; on touch
   screens and phones (`max-width: 640px`, `pointer: coarse`) the row is

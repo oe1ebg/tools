@@ -64,6 +64,12 @@ an incremental import, not used yet). Fields used: `id`, `call`, `qso_date`,
 `band`, `mode`, `submode`, `name`, `qth`, `gridsquare`; the docs do not
 promise `qth`, so check against your instance.
 
+## Look
+
+Bootstrap 5.3 (cards, fields, buttons, list group) with the shared theme,
+and the shared `custom.css` for the field labels and the callsign lists
+dialog (`../shared/README.md`, "Theme and CSS"); `style.css` holds the rest.
+
 ## Deployment
 
 The page needs `connect-src https:` (the address is typed in and cannot be

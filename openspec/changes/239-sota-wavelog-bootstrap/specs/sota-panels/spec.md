@@ -1,0 +1,38 @@
+## ADDED Requirements
+
+### Requirement: The filters open in place on a phone
+
+Below 768 px, "filters" / "Filter" SHALL open and close the filters and the actions of the toolbar in place, not as a dialog. The button SHALL keep the focus and SHALL state with `aria-expanded` if they are open. While they are closed, they SHALL NOT be Tab stops. From 768 px, they SHALL always be visible, without this button. (WAI-ARIA APG disclosure; WCAG 2.1.1, 2.4.3, 4.1.2; issue #239.)
+
+Tests: `tests/e2e/sota-alerts.spec.mjs` ("panels: …").
+
+#### Scenario: Open on a phone
+
+- **WHEN** the window is narrower than 768 px, the filters are closed, the focus is on "filters", and the operator presses Enter
+- **THEN** the filters open, the focus stays on "filters", the button has `aria-expanded="true"`, and the next Tab goes to the first date of the range
+
+#### Scenario: Close again
+
+- **WHEN** the filters are open, the focus is on "filters", and the operator presses Enter
+- **THEN** the filters close, the focus stays on "filters", the button has `aria-expanded="false"`, and the next Tab does not go into the filters
+
+#### Scenario: Wide window
+
+- **WHEN** the window is 768 px wide or wider
+- **THEN** the filters are visible and "filters" is not shown
+
+### Requirement: Bands, modes and the list open in place
+
+"bands/modes" / "Bänder/Modes" and "list" / "Liste" SHALL open and close their panels in place, not as dialogs. The button SHALL keep the focus and SHALL state with `aria-expanded` if its panel is open. The controls of a closed panel SHALL NOT be Tab stops. (WAI-ARIA APG disclosure; WCAG 2.1.1, 2.4.3, 4.1.2; issue #239.)
+
+Tests: `tests/e2e/sota-alerts.spec.mjs` ("panels: …", "keyboard: the Tab order with every panel open").
+
+#### Scenario: Open and close bands and modes
+
+- **WHEN** the focus is on "bands/modes" and the operator presses Enter two times, with the panel open between them
+- **THEN** the panel opens and then closes, the focus stays on "bands/modes", and `aria-expanded` is "true" and then "false"
+
+#### Scenario: Open and close the list
+
+- **WHEN** the focus is on "list" and the operator presses Enter two times
+- **THEN** the list opens and then closes, the focus stays on "list", and `aria-expanded` is "true" and then "false"

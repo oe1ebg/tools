@@ -1,6 +1,6 @@
 /* Manuals and the overview page of the standalone bundle
    (scripts/build_site.py renders docs/*.md with this). Uses the colour
-   tokens of tools.css; a site embedding the tools renders the manuals in
+   tokens of tokens.css; a site embedding the tools renders the manuals in
    its own theme instead. */
 
 body {

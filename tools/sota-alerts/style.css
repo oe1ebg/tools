@@ -47,7 +47,7 @@ html{ height:100%; }
 /* fields as wide as their usual content (Bootstrap's take the whole line) */
 /* (.input-group: as strong as Bootstrap's width:1% there) */
 .input-group > .iso-date{ width:7.6em; font-variant-numeric:tabular-nums; }
-#callsigns-input, #summit-search{ width:11em; }
+#callsigns-input, #summit-search{ width:12em; }
 /* aria-invalid is the one state (not Bootstrap's .is-invalid) */
 input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); }
 .icon-calendar{ width:1.1em; height:1.1em; }
@@ -129,4 +129,6 @@ input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); 
   /* 44px for the buttons of the page too; those of the header stay compact */
   :is(#toolbar, #statusbar, #search-panel, #bandmode-panel, #main) .btn{ min-width:44px; min-height:44px; }
   #bandmode-panel .form-check{ min-height:44px; padding-top:.6em; }
+  /* the range on one line from 360px; narrower, the second date wraps */
+  .input-group > .iso-date{ width:7em; }
 }

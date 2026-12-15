@@ -607,6 +607,12 @@ current state rather than treating the URL as continuously live.
   guards), `tests/e2e/sota-alerts.spec.mjs` (Playwright, SOTA API and
   tiles stubbed: also a hung request, a failed refresh, stale searches and
   a shared link over the limits).
+- Look: Bootstrap 5.3 (`../shared/vendor/bootstrap/`, CSS and JS bundle)
+  with the shared theme (`../shared/README.md`, "Theme and CSS"). The
+  filters (below 768 px) and "bands/modes" are Bootstrap collapses; the
+  list is shown and hidden with `hidden`, because it stands beside the map.
+  `style.css` — only what Bootstrap lacks: the window-high layout, the map,
+  the pins, the popups and the list's rows.
 - `../shared/vendor/leaflet/` — vendored Leaflet 1.9.4 (`leaflet.js`,
   `leaflet.css`, `LICENSE`), shared with the confirmation log.
 

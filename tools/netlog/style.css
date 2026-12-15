@@ -1,6 +1,7 @@
 /* Netlog. Colour tokens, color-scheme and [hidden] come from the shared
-   tools.css; fields, completion lists and touch sizes from the shared
-   forms.css; the page base and the components (alerts, buttons, cards,
+   tokens.css; completion lists, check boxes and the buttons' touch size
+   from the shared custom.css; the page base and the components (alerts,
+   buttons, fields, cards,
    chips, lists, tabs, tables, dialogs) from Bootstrap with the shared
    OE1EBG theme layer (bootstrap-theme.css). Only what Bootstrap lacks is
    here. Layout: the list of participants left, the views right (stacked
@@ -38,8 +39,7 @@ footer{ padding-top:.5em; color:var(--text-dim); font-size:13.5px; }
 
 /* ---------- controls ---------- */
 /* one box for a text field and for the view of a note that lies over it
-   (.note-view): forms.css sets it for <input>, but for <textarea> its
-   element rule loses to .form-control */
+   (.note-view), the fields' of bootstrap-theme.css */
 textarea.form-control, .note-view{ padding:.35em .5em; font-size:15px; line-height:1.45; }
 /* notes and replies grow with their text (js/notes.js autosize()) */
 textarea.form-control{ min-height:2.3em; resize:vertical; overflow:hidden; white-space:pre-wrap; }
@@ -111,7 +111,7 @@ button[data-keys]::after, .composer-foot kbd{ font:500 17px/1 -apple-system, sys
 
 /* ---------- a station's row: the list of participants, Net Control ---------- */
 /* the whole row is the button; the list scrolls, so the ring is inside */
-button.person{ min-width:0; padding:.5em .75em; border:0; background:none; }
+button.person{ min-width:0; padding:.5em .75em; border:0; border-radius:5px; color:inherit; background:none; }
 button.person:focus-visible{ outline-offset:-2px; }
 .person .call, .order-row .call{ min-width:5.5em; }
 .person .pname, .order-row .pname{ font-size:13.5px; color:var(--text-dim); }
@@ -303,7 +303,7 @@ table.keys th:first-child{ width:12.5rem; }
   /* 16 px: iOS zooms into a field with smaller text; the note's view keeps
      its field's size */
   input.form-control, textarea.form-control, .form-select, .note-view{ font-size:16px; }
-  /* forms.css gives buttons 44 px; fields and choices the same */
+  /* custom.css gives buttons 44 px; fields and choices the same */
   input.form-control, .form-select{ min-height:44px; }
   .nav-pills .nav-link{ min-height:44px; display:inline-flex; align-items:center; }
 }

@@ -639,11 +639,11 @@ async function reloadMsgs() {
 /* ---------------------------------------------------------------- the entry form */
 
 function radioGroup(container, name, options) {
-  fill(container, Object.entries(options).map(([value, label], i) => {
-    const r = el('input', { type: 'radio', name, value, id: `${name}-${value}` });
+  fill(container, Object.entries(options).flatMap(([value, label], i) => {
+    const r = el('input', { type: 'radio', class: 'btn-check', name, value, id: `${name}-${value}` });
     r.addEventListener('change', onFormChange);
     r.addEventListener('keydown', ev => radioKey(ev, [...container.querySelectorAll('input')]));
-    return el('label', { for: r.id, title: `Taste ${i + 1}` }, r, el('span', {}, label));
+    return [r, el('label', { class: 'btn', for: r.id, title: `Taste ${i + 1}` }, label)];
   }));
 }
 
@@ -751,7 +751,7 @@ function renderFormState() {
   chip.hidden = !refNo;
   if (refNo) {
     fill(chip, `${REF_KINDS[f.refKind] || REF_KINDS.antwort} ${refNo} `,
-      el('button', { type: 'button', class: 'link', 'aria-label': `Bezug auf ${refNo} entfernen`, onclick: () => { delete $('#msg-form').dataset.replyTo; $('#m-ref').value = ''; onFormChange(); } }, '✕'));
+      el('button', { type: 'button', class: 'btn btn-link p-0', 'aria-label': `Bezug auf ${refNo} entfernen`, onclick: () => { delete $('#msg-form').dataset.replyTo; $('#m-ref').value = ''; onFormChange(); } }, '✕'));
   }
   setText($('#m-ref-info'), !refNo ? '' : refMsg ? `${refMsg.number}: ${refMsg.subject || refMsg.text.slice(0, 50)}` : 'nicht in diesem Einsatz – wird als Text gespeichert');
   setText($('#btn-save'), editing ? `Änderung speichern ⇧⏎` : `Speichern als ${previewNumber()} ⇧⏎`);
@@ -1196,7 +1196,7 @@ function discardForm() {
   status.className = 'form-status';
   fill(status, editing ? 'Bearbeitung abgebrochen. ' : 'Eingabe verworfen. ',
     el('button', {
-      type: 'button', class: 'link',
+      type: 'button', class: 'btn btn-link p-0',
       onclick: () => { setEditing(editing, editBase); writeForm(before); fill(status); onFormChange(); $('#m-from').focus(); },
     }, 'Rückgängig'));
   $('#m-from').focus();
@@ -1367,7 +1367,7 @@ function attachRefSearch() {
         el('small', { class: 'font-monospace' }, fmtVienna(m.ts)),
         // the Gegenstelle as in the book: the arrow on screen, "von"/"an" for screen readers
         el('small', {}, el('span', { 'aria-hidden': 'true' }, m.direction === 'in' ? '↓ ' : '↑ '),
-          el('span', { class: 'sr-only' }, m.direction === 'in' ? 'von ' : 'an '), partyName(m.direction === 'in' ? m.from : m.to) || '–'),
+          el('span', { class: 'visually-hidden' }, m.direction === 'in' ? 'von ' : 'an '), partyName(m.direction === 'in' ? m.from : m.to) || '–'),
         el('span', { class: 'alt' }, m.subject || m.text.slice(0, 50)))),
     ]);
     ctl.update();
@@ -1538,7 +1538,7 @@ function renderBook() {
         el('td', { class: 'peer' },
           el('div', { class: 'd-flex gap-1 fw-semibold', title: inbound ? 'Eingang: von' : 'Ausgang: an' },
             // the arrow alone on screen; screen readers hear "von" / "an"
-            el('span', { class: 'fw-normal text-body-secondary', 'aria-hidden': 'true' }, inbound ? '↓' : '↑'), el('span', {}, el('span', { class: 'sr-only' }, inbound ? 'von ' : 'an '), peer)),
+            el('span', { class: 'fw-normal text-body-secondary', 'aria-hidden': 'true' }, inbound ? '↓' : '↑'), el('span', {}, el('span', { class: 'visually-hidden' }, inbound ? 'von ' : 'an '), peer)),
           own && own !== home ? el('div', { class: 'sub' }, inbound ? `an ${own}` : `von ${own}`) : null),
         // the type always, as a label; the priority when not routine
         el('td', { class: 'content' },
@@ -1664,7 +1664,7 @@ function flowCard(m) {
   const when = (iso, by) => [fmtVienna(iso), by].filter(Boolean).join(' · ');
   const item = (done, label, ...detail) => el('li', { class: done ? 'done' : '' },
     el('span', { class: 'dot', 'aria-hidden': 'true' }),
-    el('div', {}, el('div', { class: 'step-label' }, label, done ? el('span', { class: 'sr-only' }, ' (erledigt)') : null), ...detail));
+    el('div', {}, el('div', { class: 'step-label' }, label, done ? el('span', { class: 'visually-hidden' }, ' (erledigt)') : null), ...detail));
   const fwd = statusEntry(m, 'forwarded');
   const ack = statusEntry(m, 'acknowledged');
   const ans = statusEntry(m, 'answered');

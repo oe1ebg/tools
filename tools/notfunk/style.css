@@ -1,8 +1,8 @@
-/* Notfunk-Meldebuch. Colour tokens, color-scheme, [hidden] and .sr-only
-   come from the shared tools.css; fields, completion lists, radio chips and
-   the map from the shared forms.css; the page base (body font, size,
-   colours) and the components (alerts, buttons, cards, chips, the form
-   grid, tables, dialogs) from Bootstrap with the shared OE1EBG theme layer
+/* Notfunk-Meldebuch. Colour tokens, color-scheme, [hidden] and .visually-hidden
+   come from Bootstrap and the shared tokens.css; completion lists, dense
+   field labels and the map from the shared custom.css; the page base (body
+   font, size, colours) and the components (alerts, buttons, option chips,
+   fields, cards, the form grid, tables, dialogs) from Bootstrap with the shared OE1EBG theme layer
    (bootstrap-theme.css). Only what Bootstrap lacks is here. */
 
 /* ---------- header ---------- */
@@ -53,13 +53,11 @@ details.hdr .body{ padding:0 1em 1em; }
 .ac-hints{ min-height:1.35em; font-size:13.5px; }
 .loc-hints .ac-info{ overflow-wrap:anywhere; }
 
-/* the priority buttons (.radio-group, forms.css): equal width, and the
+/* the priority chips (.radio-group, bootstrap-theme.css): equal width, and the
    chosen one in its priority's colour */
-.radio-group.prio label{ min-width:6.2em; display:inline-flex; justify-content:center; align-items:center; }
-.radio-group.prio label:has(input[value="emergency"]:checked){ border-color:var(--err); background:var(--err-soft); }
-.radio-group.prio input[value="emergency"]:checked + span{ color:var(--err); }
-.radio-group.prio label:has(input[value="priority"]:checked){ border-color:var(--warn); background:var(--warn-soft); }
-.radio-group.prio input[value="priority"]:checked + span{ color:var(--warn); }
+.radio-group.prio .btn{ min-width:6.2em; }
+.radio-group.prio [value="emergency"]:checked + .btn{ --bs-btn-active-color:var(--err); --bs-btn-active-bg:var(--err-soft); --bs-btn-active-border-color:var(--err); }
+.radio-group.prio [value="priority"]:checked + .btn{ --bs-btn-active-color:var(--warn); --bs-btn-active-bg:var(--warn-soft); --bs-btn-active-border-color:var(--warn); }
 /* the verbatim text: bigger, grows with what is typed (app.js growText) */
 #m-text{ resize:vertical; min-height:6.5em; font-size:17px; line-height:1.5; }
 /* quiet 5 W reminder under the Inhalt (always shown, no layout shift) */
@@ -106,7 +104,7 @@ input.live{ color:var(--text-dim); }
 .dt-grid{ display:grid; gap:2px; }
 .dt-days{ grid-template-columns:repeat(7, 2.3em); }
 .dt-hours, .dt-mins{ grid-template-columns:repeat(6, 2.6em); }
-.dt-day, .dt-cell{ padding:.3em 0; font-family:var(--font-mono); font-size:14px; border-color:transparent; background:none; }
+.dt-day, .dt-cell{ padding:.3em 0; font-family:var(--font-mono); font-size:14px; color:var(--text); border:1px solid transparent; border-radius:5px; background:none; }
 .dt-day:hover, .dt-cell:hover{ background:var(--accent-soft); }
 .dt-day:focus, .dt-cell:focus{ background:var(--accent-soft); outline:2px solid var(--accent); outline-offset:-2px; }
 .dt-day.today, .dt-cell.today{ border-color:var(--line-strong); }
@@ -129,11 +127,11 @@ input.live{ color:var(--text-dim); }
 #book-search{ width:18em; max-width:100%; }
 .log-status{ min-height:1.7em; margin:0 0 .4em; font-size:14.5px; display:flex; flex-wrap:wrap; gap:.3em; align-items:center; }
 .log-status .ok-mark{ color:var(--ok); font-weight:700; }
-/* relative: the .sr-only texts in the table stay inside the scroll box
+/* relative: the .visually-hidden texts in the table stay inside the scroll box
    (absolutely positioned, they would widen the whole page on phones) */
 .table-wrap{ overflow-x:auto; position:relative; border:1px solid var(--line); border-radius:6px; }
 /* cells, dividers and header: .table (bootstrap-theme.css); column names
-   that stay in view: .sticky-head (tools.css) */
+   that stay in view: .sticky-head (custom.css) */
 table.book{ font-size:14.5px; min-width:44em; }
 /* the wrapper clips (sticky column names), so the table must fit: its
    narrowest layout is about 1060px wide (the cells' longest unbreakable
@@ -227,7 +225,7 @@ body > footer details.vendor-license pre{ white-space:pre-wrap; }
 /* iOS Safari zooms into focused fields with text under 16px. */
 @media (pointer: coarse){
   :root input, :root select, :root textarea{ font-size:16px; }
-  .radio-group label{ padding:.5em .8em; }
+  .radio-group > .btn{ --bs-btn-padding-x:.8em; --bs-btn-padding-y:.5em; }
 }
 @media (max-width: 640px){
   main{ padding:.6em; }

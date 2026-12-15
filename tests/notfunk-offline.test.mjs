@@ -84,7 +84,7 @@ test('offline bundle builds into one self-contained, parseable file', () => {
     assert.ok(Math.abs(stated - actual) < 1, `index.html says ~${stated} MB, the file has ${actual.toFixed(1)} MB`);
   }
   // precache: the tool, the shared modules and styles it loads, the data
-  for (const f of ['"./"', '"index.html"', '"js/app.js"', '"js/numbering.js"', '"manifest.webmanifest"', '"../shared/css/forms.css"', '"../shared/js/offline.js"',
+  for (const f of ['"./"', '"index.html"', '"js/app.js"', '"js/numbering.js"', '"manifest.webmanifest"', '"../shared/css/custom.css"', '"../shared/js/offline.js"',
     '"../shared/vendor/bootstrap/bootstrap.bundle.min.js"']) assert.ok(pre.includes(f), f);
   if (hasData) for (const f of ['callsigns-oe', 'repeaters-at', 'vienna-locations', 'austria-areas']) assert.ok(pre.includes(`"../shared/data/${f}.json"`), f);
   assert.ok(!pre.includes('"sw.js"') && !pre.includes('"notfunk-offline.html"'));

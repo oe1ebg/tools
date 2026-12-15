@@ -88,7 +88,7 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
     ui.empty = el('p', { class: 'hint' });
     ui.vTitle = el('h3', { id: 'cl-view-title' });
     ui.vBack = el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary' });
-    ui.vSearch = el('input', { type: 'search', id: 'cl-view-search', autocomplete: 'off', spellcheck: 'false' });
+    ui.vSearch = el('input', { type: 'search', id: 'cl-view-search', class: 'form-control', autocomplete: 'off', spellcheck: 'false' });
     ui.vLabel = el('label', { for: 'cl-view-search' });
     ui.vCount = el('p', { class: 'cl-count', role: 'status' });
     ui.vHead = el('tr', {});
@@ -96,7 +96,7 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
     ui.vTable = el('table', { class: 'cl-table cl-entries', 'aria-labelledby': 'cl-view-title' }, el('thead', {}, ui.vHead), ui.vRows);
     ui.vWrap = el('div', { class: 'table-wrap cl-wrap' }, ui.vTable);
     ui.sLabel = el('label', { for: 'cl-test-search' });
-    ui.sSearch = el('input', { type: 'search', id: 'cl-test-search', autocomplete: 'off', spellcheck: 'false' });
+    ui.sSearch = el('input', { type: 'search', id: 'cl-test-search', class: 'form-control', autocomplete: 'off', spellcheck: 'false' });
     ui.sCount = el('p', { class: 'cl-count', role: 'status' });
     ui.mTitle = el('h4', { id: 'cl-merged-title' });
     ui.mHead = el('tr', {});
@@ -110,11 +110,11 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
     ui.sWrap = el('div', { class: 'table-wrap cl-wrap' }, ui.sTable);
     ui.sTitle = el('h3', { id: 'cl-test-title' });
     ui.view = el('div', { class: 'cl-view', hidden: true },
-      el('div', { class: 'toolbar' }, ui.vBack), ui.vTitle,
+      el('div', { class: 'd-flex flex-wrap align-items-center gap-2 mb-3' }, ui.vBack), ui.vTitle,
       el('div', { class: 'field' }, ui.vLabel, ui.vSearch), ui.vCount, ui.vWrap);
     ui.msg = el('p', { class: 'cl-msg', role: 'status' });
     ui.file = el('input', { type: 'file', accept: '.txt,.csv,text/plain,text/csv', hidden: true });
-    ui.add = el('button', { type: 'button', class: 'primary' });
+    ui.add = el('button', { type: 'button', class: 'btn btn-primary' });
     ui.title = el('h2', { id: 'cl-title', class: 'modal-title fs-5 me-auto' });
     ui.close = el('button', { type: 'button', class: 'btn cl-close' });
     ui.shared = el('p', { class: 'cl-shared' });
@@ -158,7 +158,7 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
       el('div', { class: 'modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-md-down' }, el('div', { class: 'modal-content' },
       el('div', { class: 'modal-header flex-wrap gap-2' }, ui.title, ui.close),
       el('div', { class: 'modal-body cl-body' }, ui.shared,
-        el('div', { class: 'cl-main-body' }, ui.empty, ui.list, el('div', { class: 'toolbar' }, ui.add, ui.wavelog), ui.file, ui.msg, ui.hint,
+        el('div', { class: 'cl-main-body' }, ui.empty, ui.list, el('div', { class: 'd-flex flex-wrap align-items-center gap-2 mb-3' }, ui.add, ui.wavelog), ui.file, ui.msg, ui.hint,
           el('section', { class: 'cl-test', 'aria-labelledby': 'cl-test-title' }, ui.sTitle, el('div', { class: 'field' }, ui.sLabel, ui.sSearch), ui.sCount, ui.sMerged, ui.eTitle, ui.sWrap)),
         ui.view))));
     ui.mainBody = dlg.querySelector('.cl-main-body');

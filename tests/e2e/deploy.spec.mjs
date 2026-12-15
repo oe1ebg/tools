@@ -17,7 +17,7 @@ const NO_CACHE = [
   'tools/netlog/precache.js',
   'tools/netlog/manifest.webmanifest',
   'tools/shared/js/sw-core.js',
-  'tools/shared/css/tools.css',
+  'tools/shared/css/tokens.css',
   'tools/adif/',
   'tools/adif/style.css',
   'tools/sota-alerts/',
