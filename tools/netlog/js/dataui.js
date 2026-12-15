@@ -6,7 +6,7 @@
 
 import { $, el, fill } from '../../shared/js/dom.js';
 import { t } from './i18n.js';
-import { keyedList, setText, setValue } from './keyed.js';
+import { keyedList, setText, rowButton, emptyRow } from './keyed.js';
 import { toBackup, backupText, checkBackup, BACKUP_MAX_BYTES } from './backup.js';
 import { readAll, importBackup, eraseSession, eraseProfile, eraseAll, markBackup } from './ops.js';
 import { liveOf, cmp, sessionLabel } from './model.js';
@@ -14,7 +14,7 @@ import { liveOf, cmp, sessionLabel } from './model.js';
 // msg: where to say it (a series card's own line), else the data section.
 function say(text, kind = '', msg = null) {
   const m = msg || $('#data-msg');
-  m.className = `${msg ? 'card-msg ' : ''}data-msg ${kind}`;
+  for (const k of ['ok', 'err']) m.classList.toggle(k, k === kind);
   setText(m, text);
 }
 
@@ -137,18 +137,20 @@ export function renderData(app) {
   const profiles = liveOf(app.data.profiles).sort((a, b) => cmp(a.call, b.call));
   keyedList($('#profile-list'), profiles, {
     key: p => p.id,
-    create: () => el('li', { class: 'profile-row' }, el('b', { class: 'pcall mono' }), el('span', { class: 'pname' }), el('span', { class: 'pwhere' }), el('button', { type: 'button', class: 'mini danger', 'data-act': 'erase-profile' })),
+    create: () => el('li', { class: 'list-group-item px-0' }, el('div', { class: 'row g-2 align-items-center' },
+      el('b', { class: 'font-monospace col-6 col-sm-3' }), el('span', { class: 'pname col-6 col-sm' }), el('span', { class: 'col col-sm-4 text-body-secondary' }),
+      el('span', { class: 'col-auto' }, rowButton({ class: 'danger', 'data-act': 'erase-profile' })))),
     update: (li, p) => {
-      const [c, n, w] = li.children;
+      const [c, n, w, act] = li.firstChild.children;
       setText(c, p.call);
       setText(n, p.name || '');
       setText(w, [p.qth, p.locator].filter(Boolean).join(' · '));
-      const b = li.lastChild;
+      const b = act.firstChild;
       b.dataset.id = p.id;
       setText(b, t('data.eraseProfile'));
       b.setAttribute('aria-label', t('data.eraseProfileLabel', { call: p.call }));
     },
   });
   setText($('#profile-count'), profiles.length ? `(${profiles.length})` : '');
-  if (!profiles.length) fill($('#profile-list'), el('li', { class: 'hint', 'data-key': '' }, t('data.noProfiles')));
+  if (!profiles.length) fill($('#profile-list'), emptyRow(t('data.noProfiles')));
 }

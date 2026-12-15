@@ -27,7 +27,7 @@ const RV_STATES = ['active', 'listening', 'paused', 'unconfirmed'];
 // one bar (top left x, y; size w, h): solid, or a white bar with hatching and an outline inside
 function rvBar(x, y, w, h, status) {
   if (!RV_HATCH[status]) return rvSvg('rect', { x, y, width: w, height: h, class: 'rr-bar rr-active' });
-  return rvSvg('g', { class: `rr-hatched rr-${status}` },
+  return rvSvg('g', { class: `rr-${status}` },
     rvSvg('rect', { x, y, width: w, height: h, class: 'rr-bg' }),
     rvSvg('rect', { x, y, width: w, height: h, fill: `url(#rr-pat-${status})`, class: 'rr-hatch' }),
     rvSvg('rect', { x: x + 0.75, y: y + 0.75, width: Math.max(w - 1.5, 0.5), height: h - 1.5, class: 'rr-outline' }));
@@ -43,20 +43,20 @@ const rvTime = ms => hm(new Date(ms).toISOString());
 function rvTable(data) {
   const heads = ['#', t('pdf.call'), t('pdf.name'), t('station.status'), t('pdf.in'), t('pdf.out'), t('pdf.duration'), t('pdf.notes')];
   const tag = (text, cls) => el('span', { class: `rr-tag ${cls}` }, text);
-  return el('div', { class: 'rr-scroll' }, el('table', { class: 'rr-table' },
-    el('caption', { class: 'sr-only' }, t('rr.title')),
+  return el('div', { class: 'table-responsive position-relative' }, el('table', { class: 'table rr-table text-nowrap' },
+    el('caption', { class: 'visually-hidden' }, t('rr.title')),
     el('thead', {}, el('tr', {}, heads.map(h => el('th', { scope: 'col' }, h)))),
     el('tbody', {}, data.rows.map((r, i) => el('tr', {},
-      el('td', { class: 'rr-no' }, String(i + 1)),
-      el('td', {}, el('b', { class: 'call mono' }, callText(r.p)),
+      el('td', { class: 'text-body-secondary' }, String(i + 1)),
+      el('td', {}, el('b', { class: 'call font-monospace' }, callText(r.p)),
         r.ncs ? [' ', tag('NCS', r.ncs === 'current' ? 'ncs' : 'ncs-former')] : null,
         r.me ? [' ', tag(t('own.badge'), 'me')] : null),
       el('td', {}, r.p.name || ''),
       el('td', {}, t(`status.${r.p.status}`)),
-      el('td', { class: 'mono' }, r.inAt ? hm(r.inAt) : ''),
-      el('td', { class: 'mono' }, r.outAt ? hm(r.outAt) : (r.inAt ? '-' : '')),
-      el('td', { class: 'mono' }, r.inAt ? rosterDur(r.ms) : ''),
-      el('td', { class: 'mono' }, String(r.notes)))))));
+      el('td', { class: 'font-monospace' }, r.inAt ? hm(r.inAt) : ''),
+      el('td', { class: 'font-monospace' }, r.outAt ? hm(r.outAt) : (r.inAt ? '-' : '')),
+      el('td', { class: 'font-monospace' }, r.inAt ? rosterDur(r.ms) : ''),
+      el('td', { class: 'font-monospace' }, String(r.notes)))))));
 }
 
 function rvChart(chart) {
@@ -111,7 +111,7 @@ function rvLegend() {
     rvBar(0, 0, 24, 12, 'active'), rvSvg('line', { x1: 12, y1: 2, x2: 12, y2: 10, class: 'rr-note' }));
   const ncs = rvSvg('svg', { viewBox: '0 0 24 12', width: 24, height: 12, 'aria-hidden': 'true', class: 'rr-swatch' },
     rvSvg('rect', { x: 0, y: 0, width: 24, height: 3, class: 'rr-ncs' }), rvBar(0, 5, 24, 7, 'active'));
-  return el('ul', { class: 'rr-legend' },
+  return el('ul', { class: 'rr-legend list-unstyled d-flex flex-wrap column-gap-3 row-gap-1 mt-2 mb-0' },
     RV_STATES.map(st => el('li', {}, swatch(st), ' ', t(`status.${st}`))),
     el('li', {}, note, ' ', t('pdf.timelineNote')),
     el('li', {}, ncs, ' ', t('pdf.ncs')));
@@ -122,11 +122,11 @@ export function renderRosterView(app) {
   if (!details || !details.open) return;
   const data = rosterData(app);
   const body = $('#rr-body');
-  if (!data.rows.length) { fill(body, el('p', { class: 'empty' }, t('rr.empty'))); return; }
+  if (!data.rows.length) { fill(body, el('p', { class: 'empty text-body-secondary fst-italic mb-0' }, t('rr.empty'))); return; }
   fill(body,
     rvTable(data),
-    el('p', { class: 'hint' }, t('pdf.times', { zone: zone() })),
-    data.chart ? el('div', { class: 'rr-scroll' }, rvChart(data.chart)) : null,
+    el('p', { class: 'hint mt-2' }, t('pdf.times', { zone: zone() })),
+    data.chart ? el('div', { class: 'table-responsive' }, rvChart(data.chart)) : null,
     data.chart ? rvLegend() : null);
 }
 

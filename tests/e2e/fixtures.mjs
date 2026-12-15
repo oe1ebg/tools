@@ -73,6 +73,20 @@ export { expect };
 export const offlineSettled = page =>
   expect(page.locator('#st-offline')).not.toHaveText(/^offline: (prüfe|lädt|checking|loading|…)…?$/, { timeout: 30_000 });
 
+// A Bootstrap collapse takes 0.35 s to open and ignores hide() meanwhile:
+// click its button and close it in the same go, by Escape on the focused
+// element or by a click on `close`. -> the panel was still opening then
+// (reduced motion: it opens at once, and there is nothing to prove).
+export const closeWhileOpening = (page, button, panel, close = 'Escape') =>
+  page.evaluate(async ([button, panel, close]) => {
+    document.querySelector(button).click();
+    await Promise.resolve(); // (the focus moves in a microtask)
+    const opening = document.querySelector(panel).classList.contains('collapsing');
+    if (close === 'Escape') document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    else document.querySelector(close).click();
+    return opening;
+  }, [button, panel, close]);
+
 // Text content of a download (UTF-8).
 export async function downloadText(download) {
   return readFile(await download.path(), 'utf8');

@@ -7,7 +7,7 @@
 
 import { $, el, fill, popover, isComposing } from '../../shared/js/dom.js';
 import { t } from './i18n.js';
-import { keyedList, setText, setAttr, setValue } from './keyed.js';
+import { keyedList, setText, setAttr, setValue, rowButton, pill } from './keyed.js';
 import { sessionLabel, rosterSorted, rosterStats, isUnresolved, callCandidates, mergeCandidates, knownName, normCall, callBase, STATUSES, FLAGS, live, ncsFirst } from './model.js';
 import { addParticipant, updateParticipant, setStatus, setFlag, moveParticipant, setNcs, mergePreview, mergeParticipants, saveProfile, deleteParticipant } from './ops.js';
 import { stationLinks } from './links.js';
@@ -253,17 +253,17 @@ export function renderRoster(app) {
   setText($('#roster-stats'), t('roster.stats', { n: st.total, active: st.active }));
   keyedList($('#roster'), list, {
     key: p => p.id,
-    create: () => el('li', { class: 'person-row' },
-      el('button', { type: 'button', class: 'person' },
+    create: () => el('li', { class: 'person-row list-group-item d-flex align-items-center p-0' },
+      el('button', { type: 'button', class: 'person d-flex align-items-center gap-2 flex-grow-1 text-start' },
         el('span', { class: 'dot', 'aria-hidden': 'true' }),
-        el('b', { class: 'call mono' }),
-        el('small', { class: 'pname' }),
-        el('span', { class: 'badges' }),
+        el('b', { class: 'call font-monospace' }),
+        el('small', { class: 'pname text-truncate' }),
+        el('span', { class: 'badges d-inline-flex gap-1 ms-auto' }),
         // the details for screen readers, after the visible text (so the
         // name starts with what is shown, WCAG 2.5.3)
-        el('span', { class: 'sr-only' })),
+        el('span', { class: 'visually-hidden' })),
       // a skipped station is brought back right here
-      el('button', { type: 'button', class: 'reactivate' })),
+      rowButton({ class: 'reactivate flex-shrink-0 me-2' })),
     update: (li, p) => {
       const b = li.firstElementChild;
       const [dot, callN, nameN, badges, details] = b.children;
@@ -281,7 +281,7 @@ export function renderRoster(app) {
       const sig = marks.map(m => m.text).join('|');
       if (badges.dataset.sig !== sig) {
         badges.dataset.sig = sig;
-        fill(badges, marks.map(m => el('span', { class: `pill ${m.cls || ''}`, title: m.title || null }, m.text)));
+        fill(badges, marks.map(m => pill(m.text, m.cls, m.title)));
       }
       const back = li.querySelector('button.reactivate');
       back.hidden = p.status === 'active' || p.status === 'unconfirmed';
@@ -536,7 +536,7 @@ export function renderStation(app) {
   const sig = badges.map(b => b.text).join('|');
   if ($('#station-badges').dataset.sig !== sig) {
     $('#station-badges').dataset.sig = sig;
-    fill($('#station-badges'), badges.map(m => el('span', { class: `pill ${m.cls || ''}` }, m.title || m.text)));
+    fill($('#station-badges'), badges.map(m => pill(m.title || m.text, m.cls)));
   }
   const first = (p.presence || [])[0];
   const sub = [
@@ -565,12 +565,13 @@ export function renderStation(app) {
   // one click to pause, or back to active from any other state
   const quick = $('#btn-status-quick');
   setText(quick, p.status === 'active' ? t('station.pause') : t('station.reactivate'));
-  quick.classList.toggle('primary', p.status !== 'active');
+  quick.classList.toggle('btn-primary', p.status !== 'active');
+  quick.classList.toggle('btn-outline-secondary', p.status === 'active');
   quick.disabled = app.readOnly;
 
   for (const [box, list] of [[$('#station-flags'), FLAGS]]) {
     if (box.childElementCount !== list.length || box.dataset.lang !== app.lang()) {
-      fill(box, list.map(f => el('button', { type: 'button', class: 'flag', 'data-flag': f }, t(`flag.${f}`))));
+      fill(box, list.map(f => rowButton({ class: 'flag', 'data-flag': f }, t(`flag.${f}`))));
       box.dataset.lang = app.lang();
     }
     for (const b of box.children) {

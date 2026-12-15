@@ -141,6 +141,36 @@ kbd{ color:inherit; background-color:transparent; font:12.5px var(--font-mono); 
   .btn-group > .btn[aria-pressed="true"]{ forced-color-adjust:none; background-color:Highlight; border-color:Highlight; color:HighlightText; }
 }
 
+/* a button that reads as a link, in running text or in a row (with .p-0):
+   the size of the text around it, underlined on hover only (Bootstrap
+   underlines it always: too heavy for a list of names); at least 24 px
+   high (WCAG 2.5.8), on touch too: it stands in lines of text */
+.btn-link{
+  --bs-btn-color:var(--accent-text); --bs-btn-bg:transparent; --bs-btn-border-color:transparent;
+  --bs-btn-hover-border-color:transparent; --bs-btn-disabled-border-color:transparent;
+  min-height:24px; font-size:inherit; text-decoration:none;
+}
+.btn-link:hover{ text-decoration:underline; }
+
+/* Workspaces of a tool: <nav class="nav nav-pills"> of links with
+   aria-current="page" and .active. The current one is filled (text on it:
+   --accent-contrast); forced colours drop the fill. */
+.nav-pills{
+  --bs-nav-link-padding-x:.8em; --bs-nav-link-padding-y:.35em; --bs-nav-link-color:var(--text); --bs-nav-link-hover-color:var(--accent-text);
+  --bs-nav-pills-border-radius:6px; --bs-nav-pills-link-active-color:var(--accent-contrast); --bs-nav-pills-link-active-bg:var(--accent);
+}
+@media (forced-colors: active){
+  .nav-pills .nav-link.active{ forced-color-adjust:none; background-color:Highlight; color:HighlightText; }
+}
+
+/* Lists of rows (.list-group): no fill, the quiet hairline between the
+   rows; the active row a tint with the normal text colour, not Bootstrap's
+   filled blue: rows hold badges and buttons with colours of their own. */
+.list-group{
+  --bs-list-group-color:var(--text); --bs-list-group-bg:transparent; --bs-list-group-border-color:var(--line);
+  --bs-list-group-active-color:var(--text); --bs-list-group-active-bg:var(--accent-soft); --bs-list-group-active-border-color:var(--line);
+}
+
 /* Links of a .nav (the help's sections): the shared focus ring, not
    Bootstrap's box-shadow, which forced colours remove. */
 :root .nav-link:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; box-shadow:none; }
@@ -164,7 +194,7 @@ dialog.modal::backdrop{ background:transparent; }
 /* Cards (the lists of logs and operations, panels): the raised surface and the quiet
    hairline of the tools. Not the .bg-body-* utilities: they read
    Bootstrap's literal rgb copies, not the tokens. */
-.card{ --bs-card-bg:var(--bg-raised); --bs-card-border-color:var(--line); --bs-card-border-radius:6px; --bs-card-inner-border-radius:5px; }
+.card{ --bs-card-bg:var(--bg-raised); --bs-card-cap-bg:var(--bg-raised); --bs-card-border-color:var(--line); --bs-card-border-radius:6px; --bs-card-inner-border-radius:5px; }
 /* a click on the card opens it (the lists of logs and operations);
    Bootstrap has no hover state for a clickable card */
 .card.clickable{ cursor:pointer; }

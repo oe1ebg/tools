@@ -6,7 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join as pathJoin } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, expect, downloadText, offlineSettled } from './fixtures.mjs';
+import { test, expect, downloadText, offlineSettled, closeWhileOpening } from './fixtures.mjs';
 import { readADI } from '../adif-spec.mjs';
 
 async function openNewLog(page, title, template = null) {
@@ -128,6 +128,11 @@ test('offline location search finds a landmark', async ({ page }) => {
   await expect(page.locator('#loc-panel')).toBeHidden();
   await expect(btn).toBeFocused();
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  // also while the panel still opens (#237)
+  expect(await closeWhileOpening(page, '#btn-loc', '#loc-panel', '#loc-close')).toBe(true);
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#loc-panel')).toBeHidden();
 });
 
 // "Exportieren" is a Bootstrap dropdown with the keys of the APG menu
@@ -197,7 +202,7 @@ test('Zusammenfassung: the summary dialog shows the text, copies it and closes w
 
 // "+ Neues Log" opens in place (a collapse, not a dialog): the title gets
 // the focus; Abbrechen and Esc close it and the focus goes back (#252).
-test('+ Neues Log: opens with the title focused, typing at once keeps every key, Abbrechen and Esc return the focus', async ({ page }) => {
+test('+ Neues Log: opens with the title focused, typing at once keeps every key, Abbrechen and Esc return the focus, also while it opens', async ({ page }) => {
   await page.goto('tools/confirm/');
   await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
   const btn = page.getByRole('button', { name: '+ Neues Log' });
@@ -223,6 +228,16 @@ test('+ Neues Log: opens with the title focused, typing at once keeps every key,
   await page.keyboard.press('Escape');
   await expect(page.locator('#new-event')).toBeHidden();
   await expect(btn).toBeFocused();
+  // Esc while the form still opens, where Bootstrap's own hide() does nothing (#237)
+  expect(await closeWhileOpening(page, '#btn-new-event', '#new-event')).toBe(true);
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#new-event')).toBeHidden();
+  // a click on the button of the open form closes it
+  await btn.click();
+  await expect(page.locator('#new-event.show')).toBeVisible();
+  await btn.click();
+  await expect(page.locator('#new-event')).toBeHidden();
 });
 
 test('two immediate submits create one line with number 1', async ({ page }) => {

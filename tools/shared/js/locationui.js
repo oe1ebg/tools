@@ -10,6 +10,7 @@ import { buildLocationIndex, locate } from './location/index.js';
 import { latLonToMaidenhead } from './maidenhead.js';
 import { mgrsOf, UTM_DEFAULT_REF } from './utm.js';
 import { sourceItem, standDate, mapLinks } from './sources.js';
+import { onPanelOpen, closePanel } from './panels.js';
 
 // The settings keep the names they had when this was part of the
 // confirmation log, so stored choices survive; every tool shares them.
@@ -311,13 +312,9 @@ export function initLocationPanel() {
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 150); });
   prec.addEventListener('change', () => { prefSet(LOC_PREC_KEY, prec.value); run(); });
 
-  // The panel is a Bootstrap collapse (#btn-loc toggles it and Bootstrap
-  // keeps its aria-expanded): opening loads the index; the search field
-  // gets the focus as soon as the panel starts to open (Bootstrap makes it
-  // displayed right after show.bs.collapse), not after the animation, so
-  // nothing typed at once is lost; "schließen" gives it back to the button.
+  // The panel is a Bootstrap collapse (panels.js; #btn-loc toggles it):
+  // opening loads the index.
   const open = async () => {
-    queueMicrotask(() => input.focus());
     setPanelStatus('Wien-Daten werden geladen…');
     const idx = await loadLocationIndex();
     if (!idx) {
@@ -327,11 +324,8 @@ export function initLocationPanel() {
     setPanelStatus(await locationStatusText(), 'ok');
     run();
   };
-  panel.addEventListener('show.bs.collapse', open);
-  $('#loc-close').addEventListener('click', () => {
-    bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false }).hide();
-    $('#btn-loc').focus();
-  });
+  onPanelOpen(panel, input, open);
+  $('#loc-close').addEventListener('click', () => closePanel(panel, $('#btn-loc'), true));
 
   // Preload in the background so the index is ready (and cached) before it's needed.
   setTimeout(fillLocationSources, 800);

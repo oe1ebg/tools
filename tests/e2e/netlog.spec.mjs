@@ -10,7 +10,7 @@ import { writeFile, readFile, mkdtemp } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join as pathJoin } from 'node:path';
-import { test, expect, offlineSettled } from './fixtures.mjs';
+import { test, expect, offlineSettled, closeWhileOpening } from './fixtures.mjs';
 
 // The test browsers run with locale de-AT: Netlog starts in German. Tests
 // that need English set the pref first.
@@ -23,6 +23,8 @@ async function open(page, { lang } = {}) {
 
 async function startSession(page, { round, own = 'OE0QXZ' } = {}) {
   await page.locator('#btn-new-session').click();
+  // (open: while the form opens, its buttons are clipped and still move)
+  await page.locator('#session-form.show').waitFor();
   await page.locator('#sf-own').fill(own);
   if (round) {
     await page.locator('#sf-round').fill(String(round));
@@ -79,6 +81,7 @@ test('ad-hoc session mid-net: partial callsign resolved later, series assigned l
   // a series afterwards: the session moves into it, numbered #1
   await toSessions(page);
   await page.locator('#btn-new-series').click();
+  await page.locator('#series-form.show').waitFor();
   await page.locator('#srf-name').fill('Fictional evening net');
   await page.locator('#series-form button[type=submit]').click();
   await expect(page.locator('#series-list')).toContainText('Fictional evening net');
@@ -233,6 +236,212 @@ test('notes: Enter saves and goes on, empty and IME Enter save nothing; order st
   await page.reload();
   await ready(page);
   await expect.poll(() => values(notesOf(page))).toEqual(expected);
+});
+
+// ---------- keyboard: every shortcut of the table, the Tab order ----------
+
+// The shortcuts as the operators know them, written out here and not taken
+// from js/keys.js: a key that is changed or lost there fails its test, a key
+// added there fails the help test. [command, keys…]
+const SHORTCUTS = [
+  ['next', 'j', 'ArrowDown'],
+  ['prev', 'k', 'ArrowUp'],
+  ['open', 'Enter'],
+  ['newNote', 'n'],
+  ['insert', 'i'],
+  ['flag', 'r'],
+  ['myTurn', 'm'],
+  ['nextSpeaker', '.'],
+  ['prevSpeaker', ','],
+  ['stActive', 'a'],
+  ['stPaused', 'p'],
+  ['stListening', 'l'],
+  ['complete', 'x'],
+  ['back', 'b'],
+  ['search', '/'],
+  ['help', '?'],
+  ['escape', 'Escape'],
+];
+// One check per command. Each starts from the state `keyNet()` leaves: Live Notes, OE0QXB
+// selected with its roster row focused (navigation mode).
+const keyNet = async page => {
+  await open(page, { lang: 'en' });
+  await startSession(page);
+  for (const c of ['OE0QXA', 'OE0QXB', 'OE0QXC']) await checkIn(page, c);
+  await page.locator('#roster button.person', { hasText: 'OE0QXA' }).click();
+  await page.locator('#btn-ncs').click();
+  await openStation(page, 'OE0QXB');
+  await page.keyboard.type('Antenna changed.');
+  await page.keyboard.press('Enter');
+  await expect(notesOf(page)).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#roster button.person', { hasText: 'OE0QXB' })).toBeFocused();
+};
+const active = page => page.locator('#roster li.active .call');
+const statusOf = (page, call) => page.evaluate(c => globalThis.NETLOG_APP.sd.participants.find(p => p.call === c).status, call);
+const noteRowOf = page => page.locator('#station-rounds li.note').first();
+const KEY_CHECKS = {
+  next: async (page, key) => { await page.keyboard.press(key); await expect(active(page)).toHaveText('OE0QXC'); },
+  prev: async (page, key) => { await page.keyboard.press(key); await expect(active(page)).toHaveText('OE0QXA'); },
+  open: async (page, key) => { await noteRowOf(page).focus(); await page.keyboard.press(key); await expect(notesOf(page).first()).toBeFocused(); },
+  newNote: async (page, key) => {
+    await page.locator('#tab-log').click(); // from any view of the session
+    await expect(page.locator('#view-log')).toBeVisible();
+    await page.keyboard.press(key);
+    await expect(page.locator('#view-live')).toBeVisible();
+    await expect(composer(page)).toBeFocused();
+  },
+  insert: async (page, key) => { await page.keyboard.press(key); await expect(composer(page)).toBeFocused(); },
+  flag: async (page, key) => {
+    await noteRowOf(page).focus(); await page.keyboard.press(key);
+    await expect(noteRowOf(page)).toHaveClass(/flagged/);
+    await expect(noteRowOf(page)).toHaveCSS('border-left-width', '4px'); // the bar that marks an open response
+  },
+  myTurn: async (page, key) => { await page.keyboard.press(key); await expect(page.locator('#view-turn')).toBeVisible(); },
+  nextSpeaker: async (page, key) => { await page.keyboard.press(key); await expect(page.locator('#roster li.on-air .call')).not.toHaveText('OE0QXB'); },
+  prevSpeaker: async (page, key) => { await page.keyboard.press(key); await expect(active(page)).toHaveText('OE0QXA'); },
+  stActive: async (page, key) => {
+    await page.locator('#btn-status-quick').click(); // paused
+    await expect.poll(() => statusOf(page, 'OE0QXB')).toBe('paused');
+    await page.locator('#roster li.active button.person').focus();
+    await page.keyboard.press(key);
+    await expect.poll(() => statusOf(page, 'OE0QXB')).toBe('active');
+  },
+  stPaused: async (page, key) => { await page.keyboard.press(key); await expect.poll(() => statusOf(page, 'OE0QXB')).toBe('paused'); },
+  stListening: async (page, key) => { await page.keyboard.press(key); await expect.poll(() => statusOf(page, 'OE0QXB')).toBe('listening'); },
+  complete: async (page, key) => {
+    await noteRowOf(page).focus();
+    await page.keyboard.press('r');
+    await expect(noteRowOf(page)).toHaveClass(/flagged/);
+    await page.keyboard.press('m');
+    const item = page.locator('#turn-items > li').first();
+    await item.focus();
+    await page.keyboard.press(key);
+    await expect(page.locator('#turn-items > li')).toHaveCount(0);
+    await expect(page.locator('#turn-history-list li')).toHaveCount(1);
+  },
+  back: async (page, key) => {
+    await page.keyboard.press('m');
+    await expect(page.locator('#view-turn')).toBeVisible();
+    await page.keyboard.press(key);
+    await expect(page.locator('#view-live')).toBeVisible();
+    await expect(page.locator('#roster button.person', { hasText: 'OE0QXB' })).toBeFocused();
+  },
+  search: async (page, key) => { await page.keyboard.press(key); await expect(page.locator('#search-q')).toBeFocused(); },
+  help: async (page, key) => {
+    await page.keyboard.press(key);
+    await expect(page.locator('#help-dlg')).toBeVisible();
+    // the help lists exactly these keys, in this order
+    const shown = k => ({ ArrowDown: '↓', ArrowUp: '↑', Escape: 'Esc' }[k] || k);
+    await expect(page.locator('#help-body table.keys').first().locator('tbody td:first-child'))
+      .toHaveText(SHORTCUTS.map(([, ...keys]) => keys.map(shown).join(' / ')));
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#help-dlg')).toBeHidden();
+    await expect(page.locator('#roster button.person', { hasText: 'OE0QXB' })).toBeFocused();
+  },
+  escape: async (page, key) => {
+    await page.keyboard.press('i');
+    await page.keyboard.type('half');
+    await page.keyboard.press(key);
+    await expect(page.locator('#mode-indicator')).toHaveText('Navigation');
+    await expect(composer(page)).toHaveValue('half'); // the input stays
+  },
+};
+for (const [cmd, ...keys] of SHORTCUTS) {
+  for (const k of keys) {
+    test(`keyboard: ${k} (${cmd})`, async ({ page }) => {
+      await keyNet(page);
+      await KEY_CHECKS[cmd](page, k);
+    });
+  }
+}
+
+test('keyboard: Ctrl+Z undoes, Ctrl+Shift+Z and Ctrl+Y redo outside text fields', async ({ page }) => {
+  await keyNet(page);
+  const n = () => page.evaluate(() => globalThis.NETLOG_APP.sd.notes.filter(x => !x.deleted).length);
+  await page.keyboard.press('Control+z');
+  await expect.poll(n).toBe(0);
+  await page.keyboard.press('Control+Shift+Z');
+  await expect.poll(n).toBe(1);
+  await page.keyboard.press('Control+z');
+  await expect.poll(n).toBe(0);
+  await page.keyboard.press('Control+y');
+  await expect.poll(n).toBe(1);
+});
+
+test('keyboard: Ctrl+Enter outside a text field hands over, in the notes and in My Turn', async ({ page }) => {
+  await keyNet(page);
+  const onAir = page.locator('#roster li.on-air .call');
+  await expect(onAir).toHaveText('OE0QXB'); // it spoke: its note was typed
+  await page.keyboard.press('Control+Enter');
+  await expect(onAir).toHaveText('OE0QXA'); // a star net: back to the net control
+  await page.keyboard.press('m');
+  await expect(page.locator('#btn-handover')).toBeEnabled();
+  await page.locator('#turn-title').focus();
+  await page.keyboard.press('Control+Enter');
+  await expect(onAir).toHaveText('OE0QXC');
+});
+
+// The Tab stops of a view, from "← All tools" to the footer's first link, by
+// their id or the hook the code uses (never a look class). The lists were
+// taken from the interface before its move to Bootstrap (#237).
+const TAB_HEADER = ['home-link', 'btn-undo', 'st-summary', 'time=utc', 'time=local', 'lang=de', 'lang=en',
+  'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'btn-help'];
+const TAB_SIDEBAR = ['btn-sessions', 'strip', 'strip', 'person', 'btn-roster-down', 'checkin-call', 'checkin-name', 'submit checkin-form',
+  'tab-live', 'tab-log', 'tab-control'];
+const TAB_ORDER = {
+  live: [...TAB_HEADER, ...TAB_SIDEBAR,
+    'btn-edit-identity', 'btn-status-quick', 'station-status', 'flag=reception', 'btn-ncs', 'a in station-links', 'a in station-links', 'a in station-links', 'a in station-links',
+    'round-toggle', 'note-text', 'act=flag', 'act=task', 'act=move', 'act=delete', 'reply-text', 'item-done', 'composer', 'act=save-new', 'act=flag-new', 'btn-next'],
+  control: [...TAB_HEADER, ...TAB_SIDEBAR,
+    'act=open', 'status-sel', 'act=me', 'act=ncs',
+    'act=open', 'status-sel', 'act=me', 'act=ncs', 'act=down',
+    'act=open', 'status-sel', 'act=me', 'act=ncs', 'act=up',
+    'btn-close-net', 'ctl-add-call', 'ctl-add-name', 'ctl-add-status', 'ctl-add-me', 'ctl-add-ncs', 'submit ctl-add-form', 'rr-details',
+    'se-own', 'se-name', 'se-repeater', 'se-freq', 'se-mode', 'se-style', 'btn-checkin-own',
+    'btn-export-stations', 'btn-export-notes', 'btn-export-adif', 'btn-export-print', 'btn-export-roster-pdf', 'export-report-notes',
+    'ev-time', 'ev-est', 'task-text', 'submit task-form'],
+  series: [...TAB_HEADER, 'btn-new-session', 'btn-new-series', 'act=toggle-card', 'act=open', 'act=export', 'assign', 'act=delete',
+    'profiles-group', 'btn-export-all', 'btn-import', 'btn-lists-open', 'btn-erase-all', 'a in offline-card'],
+};
+const stopName = () => {
+  const e = document.activeElement;
+  if (!e || e === document.body) return '';
+  if (e.id) return e.id.replace(/^composer-.*/, 'composer');
+  const hook = ['person', 'round-toggle', 'note-text', 'reply-text', 'item-done', 'status-sel', 'ev-time', 'ev-est'].find(c => e.classList.contains(c));
+  if (hook) return hook;
+  const d = e.dataset;
+  if (d.act) return `act=${d.act}`;
+  for (const k of ['time', 'lang', 'themeChoice', 'flag']) if (d[k]) return `${k}=${d[k]}`;
+  if (d.assign) return 'assign';
+  if (e.closest('#speak-strip')) return 'strip';
+  if (e.tagName === 'SUMMARY') return e.parentElement.id || 'profiles-group';
+  if (e.form && e.type === 'submit') return `submit ${e.form.id}`;
+  return `${e.tagName.toLowerCase()} in ${e.closest('[id]')?.id}`;
+};
+async function tabStops(page, browserName) {
+  await page.locator('#home-link').focus();
+  const out = [];
+  while (out.length < 120) {
+    const name = await page.evaluate(stopName);
+    if (name === 'a in st-version') break;
+    out.push(name);
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari: Option+Tab reaches links and buttons
+  }
+  return out;
+}
+test('keyboard: the Tab order of Live Notes, Net Control and Sessions & series', async ({ page, browserName }) => {
+  await keyNet(page);
+  await noteRowOf(page).focus();
+  await page.keyboard.press('r'); // a reply field and its check box
+  await expect(noteRowOf(page)).toHaveClass(/flagged/);
+  expect(await tabStops(page, browserName)).toEqual(TAB_ORDER.live);
+  await page.locator('#tab-control').click();
+  await expect(page.locator('#view-control')).toBeVisible();
+  expect(await tabStops(page, browserName)).toEqual(TAB_ORDER.control);
+  await toSessions(page);
+  await expect(page.locator('#view-series')).toBeVisible();
+  expect(await tabStops(page, browserName)).toEqual(TAB_ORDER.series);
 });
 
 test('drafts: unfinished text comes back after a station switch and a reload', async ({ page }) => {
@@ -767,7 +976,7 @@ test('times in UTC or local time, always labelled; a handover typed in local tim
   await page.locator('#btn-ncs').click();
   await page.locator('#tab-control').click();
   const time = page.locator('#ncs-history li input.ev-time');
-  await expect(page.locator('#ncs-history li .inline-field span')).toHaveText(/^Time \((CEST|CET)\)$/);
+  await expect(page.locator('#ncs-history li label:has(.ev-time) span')).toHaveText(/^Time \((CEST|CET)\)$/);
   await time.fill('21:05');
   await time.press('Enter');
   await expect.poll(() => page.evaluate(() => globalThis.NETLOG_APP.sd.events.find(e => e.type === 'ncs').time.iso.slice(11, 16))).toMatch(/^(19|20):05$/);
@@ -1061,6 +1270,7 @@ test('series and session fields: repeater search and callsign completion', async
   await page.route('**/shared/data/callsigns-oe.json', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CALLBOOK) }));
   await open(page, { lang: 'en' });
   await page.locator('#btn-new-series').click();
+  await page.locator('#series-form.show').waitFor();
   await page.locator('#srf-repeater').fill('testberg');
   await expect(page.locator('#srf-repeater').locator('xpath=..').locator('.ac-pop button')).toContainText(['OE0XRA']);
   await page.locator('#srf-repeater').press('ArrowDown');
@@ -1081,6 +1291,7 @@ test('series and session fields: repeater search and callsign completion', async
   await expect(page.locator('#series-list')).toContainText('OE0XRA · 145.600 · FM');
   // the same in "This session": all three saved
   await page.locator('#btn-new-session').click();
+  await page.locator('#session-form.show').waitFor();
   await page.locator('#sf-own').fill('OE0QXZ');
   await page.locator('#session-form button[type=submit]').click();
   await page.locator('#tab-control').click();
@@ -1188,6 +1399,7 @@ test('running a round: NCS first, Next through the order, my turn opens My Turn,
   await expect(page.locator('#station-rounds li.event-line').filter({ hasText: 'paused / away' })).toHaveCount(1);
   await page.locator('#tab-log').click();
   await expect(page.locator('#log-rounds li.event-line').filter({ hasText: 'OE0QXC: paused / away' })).toHaveCount(1);
+  await expect(page.locator('#log-rounds li.event-line').first()).toHaveCSS('border-left-width', '4px'); // the bar of a status line
   // the NCS stays first; the others reorder below it
   await page.locator('#tab-control').click();
   await expect(page.locator('#order-list li').first()).toContainText('OE0QXN');
@@ -1245,7 +1457,7 @@ test('status looks the same in both lists; checked-out stations are struck throu
   await expect(page.locator('#roster li', { hasText: 'OE0QXB' })).toHaveClass(/st-out/);
   await expect(page.locator('#order-list li', { hasText: 'OE0QXB' })).toHaveClass(/st-out/);
   await expect(page.locator('#roster li', { hasText: 'OE0QXB' }).locator('.call')).toHaveCSS('text-decoration-line', 'line-through');
-  await expect(page.locator('#order-list li', { hasText: 'OE0QXB' }).locator('.open')).toHaveCSS('text-decoration-line', 'line-through');
+  await expect(page.locator('#order-list li', { hasText: 'OE0QXB' }).locator('.open .call')).toHaveCSS('text-decoration-line', 'line-through');
   await expect(page.locator('#roster li', { hasText: 'OE0QXC' }).locator('.dot.sym')).toHaveText('🎧'); // the symbol stands in front of the call
   await expect(page.locator('#order-list li', { hasText: 'OE0QXC' }).locator('.st-mark')).toHaveText('🎧');
   // j/k also visit the checked-out and the monitoring station
@@ -1348,6 +1560,7 @@ test('export: stations and notes as CSV, check-ins as ADIF (what is left out lis
 test('free-form: no net control needed, nothing predicted; selecting only opens; "." records the selected speaker', async ({ page }) => {
   await open(page, { lang: 'en' });
   await page.locator('#btn-new-session').click();
+  await page.locator('#session-form.show').waitFor();
   await page.locator('#sf-own').fill('OE0QXZ');
   await page.locator('#sf-style').selectOption('free');
   await page.locator('#session-form button[type=submit]').click();
@@ -1368,8 +1581,8 @@ test('free-form: no net control needed, nothing predicted; selecting only opens;
   await expect(page.locator('#station-call')).toHaveText('OE0QXB');
   await expect(page.locator('#btn-next')).toHaveText('🎙 OE0QXB speaks');
   // typing the draft put OE0QXA on air (one turn); selecting recorded nothing more
-  expect(await page.evaluate(() => globalThis.NETLOG_APP.sd.contributions.length)).toBe(1);
   await expect(page.locator('#roster li.on-air .call')).toHaveText('OE0QXA');
+  expect(await page.evaluate(() => globalThis.NETLOG_APP.sd.contributions.length)).toBe(1);
   await expect(page.locator('#roster li.up-next')).toHaveCount(0);
   // "." records the selected station, also twice in a row; never a "next"
   await page.locator('#roster button.person', { hasText: 'OE0QXB' }).focus();
@@ -1379,7 +1592,6 @@ test('free-form: no net control needed, nothing predicted; selecting only opens;
   await page.keyboard.press('.');
   await expect.poll(() => page.evaluate(() => globalThis.NETLOG_APP.sd.contributions.length)).toBe(3);
   await expect(page.locator('#roster li.up-next')).toHaveCount(0);
-  await expect(page.locator('#speak-then')).toHaveText('');
   await expect(page.locator('#btn-next')).not.toContainText('Start round');
   // a late arrival, then back to OE0QXA: the draft is still there
   await checkIn(page, 'OE0QXC');
@@ -1424,7 +1636,7 @@ test('station history: earlier sessions with notes and open follow-ups, the exac
     let ctx = { sessionId: s1.id, tab };
     await ops.claimSession(store, s1.id, tab);
     const a = await ops.addParticipant(store, ctx, { call: 'OE0QXA', name: 'Anna' });
-    const n = await ops.createNote(store, ctx, { participantId: a.id, text: 'new antenna, 7 el yagi' });
+    const n = await ops.createNote(store, ctx, { participantId: a.id, text: 'new antenna, 7 el yagi\nSWR 1.2' });
     await ops.toggleTask(store, ctx, n.id, true);
     const s2 = await ops.createSession(store, { tab }, { own: 'OE0QXZ', round: 1, date: '2026-10-05' });
     ctx = { sessionId: s2.id, tab };
@@ -1444,14 +1656,15 @@ test('station history: earlier sessions with notes and open follow-ups, the exac
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const list = page.locator('#history-list');
   await expect(list).toContainText('2026-10-02 · Wiener Runde #1');
-  await expect(list).toContainText('new antenna, 7 el yagi');
+  // (innerText: as shown) a note keeps its line breaks
+  expect(await list.locator('.history-text').first().evaluate(n => n.innerText)).toBe('new antenna, 7 el yagi\nSWR 1.2');
   await expect(list).toContainText('☐ task open');
   await expect(page.locator('#history-matches')).toContainText('OE0QX? — 2026-10-05 (callsign fits)');
   // the exact source in the other session, then back
   await list.locator('button.history-open', { hasText: 'new antenna' }).click();
   await expect(page.locator('#session-line')).toContainText('Wiener Runde');
   await expect(page.locator('#station-rounds textarea.note-text').first()).toBeFocused();
-  await expect(page.locator('#station-rounds textarea.note-text').first()).toHaveValue('new antenna, 7 el yagi');
+  await expect(page.locator('#station-rounds textarea.note-text').first()).toHaveValue('new antenna, 7 el yagi\nSWR 1.2');
   await page.keyboard.press('Escape');
   await page.keyboard.press('b');
   await expect(page.locator('#station-call')).toHaveText('OE0QXA');
@@ -1937,6 +2150,230 @@ test('header: one status chip says OK or what needs a look; its panel has the de
   await expect(sum).toContainText(/⚠/);
 });
 
+// The status panel is a Bootstrap collapse that closes by Esc and by a click
+// outside, also while it still opens; its chip keeps the arrow keys for the
+// list of participants.
+test('status panel: Esc from anywhere, Esc while it opens, a click outside, arrow keys on the chip', async ({ page }) => {
+  await open(page, { lang: 'en' });
+  await startSession(page);
+  for (const c of ['OE0QXA', 'OE0QXB']) await checkIn(page, c);
+  const chip = page.locator('#st-summary');
+  const panel = page.locator('#st-panel');
+  const shown = page.locator('#st-panel.show');
+  const closed = async () => {
+    await expect(panel).toBeHidden();
+    await expect(chip).toHaveAttribute('aria-expanded', 'false');
+  };
+  // ↓ on the chip moves in the list, the panel stays closed
+  await chip.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#roster button.person:focus')).toHaveCount(1);
+  await closed();
+  // the chip opens it and keeps the focus
+  await chip.focus();
+  await page.keyboard.press('Enter');
+  await expect(shown).toBeVisible();
+  await expect(chip).toBeFocused();
+  await expect(chip).toHaveAttribute('aria-expanded', 'true');
+  // Esc from another control
+  await page.locator('#btn-help').focus();
+  await page.keyboard.press('Escape');
+  await closed();
+  await expect(chip).toBeFocused();
+  // a click outside
+  await chip.click();
+  await expect(shown).toBeVisible();
+  await page.locator('footer').click({ position: { x: 2, y: 2 } });
+  await closed();
+  // Esc while the panel opens
+  expect(await closeWhileOpening(page, '#st-summary', '#st-panel')).toBe(true);
+  await closed();
+  await expect(chip).toBeFocused();
+});
+
+// The forms of "Sessions & series" open in place (Bootstrap collapses).
+test('panels: the two forms open with the focus in the first field, one at a time; Cancel and Esc return the focus', async ({ page }) => {
+  await open(page, { lang: 'en' });
+  const sBtn = page.locator('#btn-new-session');
+  const srBtn = page.locator('#btn-new-series');
+  const session = page.locator('#session-form');
+  const series = page.locator('#series-form');
+  const state = async (btn, on) => expect(btn).toHaveAttribute('aria-expanded', String(on));
+  await sBtn.click();
+  await expect(page.locator('#sf-series')).toBeFocused();
+  await state(sBtn, true);
+  await expect(page.locator('#session-form.show')).toBeVisible();
+  await page.locator('#btn-session-cancel').click();
+  await expect(session).toBeHidden();
+  await expect(sBtn).toBeFocused();
+  await state(sBtn, false);
+  // the keyboard: Enter, then typing at once loses no character
+  await srBtn.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Evening');
+  await expect(page.locator('#srf-name')).toHaveValue('Evening');
+  await expect(page.locator('#series-form.show')).toBeVisible();
+  // the other form closes this one
+  await sBtn.click();
+  await expect(series).toBeHidden();
+  await expect(page.locator('#session-form.show')).toBeVisible();
+  await state(srBtn, false);
+  await srBtn.click();
+  await expect(session).toBeHidden();
+  await expect(page.locator('#srf-name')).toBeFocused();
+  await expect(page.locator('#srf-name')).toHaveValue(''); // a new form
+  await page.keyboard.press('Escape');
+  await expect(series).toBeHidden();
+  await expect(srBtn).toBeFocused();
+  // both at once, before the first animation ends
+  await page.evaluate(() => { document.querySelector('#btn-new-session').click(); document.querySelector('#btn-new-series').click(); });
+  await expect(page.locator('#series-form.show')).toBeVisible();
+  await expect(session).toBeHidden();
+  await state(sBtn, false);
+  await page.locator('#btn-series-cancel').click();
+  await expect(series).toBeHidden();
+  // Esc while a form opens
+  for (const [btn, form] of [['#btn-new-session', '#session-form'], ['#btn-new-series', '#series-form']]) {
+    expect(await closeWhileOpening(page, btn, form), form).toBe(true);
+    await expect(page.locator(form)).toBeHidden();
+    await expect(page.locator(btn)).toBeFocused();
+    await state(page.locator(btn), false);
+  }
+  // a click on the button while its form still closes opens it again
+  await sBtn.click();
+  await expect(page.locator('#session-form.show')).toBeVisible();
+  expect(await page.evaluate(() => {
+    document.querySelector('#btn-session-cancel').click();
+    document.querySelector('#btn-new-session').click();
+    return document.querySelector('#session-form').classList.contains('collapsing');
+  })).toBe(true);
+  await expect(page.locator('#session-form.show')).toBeVisible();
+  await expect(page.locator('#sf-series')).toBeFocused();
+  await state(sBtn, true);
+  // a click on the button of an open form closes it, and it stays closed
+  await sBtn.click();
+  await expect(page.locator('#session-form')).toBeHidden();
+  await state(sBtn, false);
+});
+
+test('panels: a series card opens the forms with its values, also when they are open; they are closed after saving', async ({ page }) => {
+  await open(page, { lang: 'en' });
+  const addSeries = async name => {
+    await page.locator('#btn-new-series').click();
+    await page.locator('#series-form.show').waitFor();
+    await page.locator('#srf-name').fill(name);
+    await page.locator('#series-form button[type=submit]').click();
+    await expect(page.locator('#series-form')).toBeHidden();
+    await expect(page.locator('#btn-new-series')).toBeFocused();
+  };
+  await addSeries('Net one');
+  await addSeries('Net two');
+  const card = name => page.locator('#series-list section.series-card', { hasText: name });
+  const name = page.locator('#srf-name');
+  const chosen = () => page.locator('#sf-series').evaluate(s => s.selectedOptions[0].text);
+  // edit: closed form, then the open one filled again
+  await card('Net one').locator('[data-act=edit-series]').click();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('Net one');
+  await expect(page.locator('#series-form-title')).toHaveText('Edit series');
+  await expect(page.locator('#series-form.show')).toBeVisible();
+  await card('Net two').locator('[data-act=edit-series]').click();
+  await expect(name).toHaveValue('Net two');
+  await expect(name).toBeFocused();
+  // a session in a series
+  await card('Net two').locator('[data-act=new-in]').click();
+  await expect(page.locator('#sf-series')).toBeFocused();
+  expect(await chosen()).toBe('Net two');
+  await expect(page.locator('#series-form')).toBeHidden();
+  await expect(page.locator('#session-form.show')).toBeVisible();
+  await card('Net one').locator('[data-act=new-in]').click();
+  await expect(page.locator('#sf-series')).toBeFocused();
+  expect(await chosen()).toBe('Net one');
+  // started: closed when the operator comes back
+  await page.locator('#session-form button[type=submit]').click();
+  await expect(page.locator('#view-live')).toBeVisible();
+  await page.locator('#btn-sessions').click();
+  await expect(card('Net one')).toBeVisible();
+  await expect(page.locator('#session-form')).toBeHidden();
+  await expect(page.locator('#btn-new-session')).toHaveAttribute('aria-expanded', 'false');
+  // the toolbar's button starts with no series again
+  await page.locator('#btn-new-session').click();
+  await expect(page.locator('#sf-series')).toHaveValue('');
+});
+
+test('Back returns the focus to the button of the note it was on', async ({ page }) => {
+  await open(page, { lang: 'en' });
+  await oneNote(page, 'Comes back.');
+  const del = page.locator('#station-rounds li.note button[data-act=delete]');
+  await del.focus();
+  await page.keyboard.press('m');
+  await expect(page.locator('#view-turn')).toBeVisible();
+  await page.keyboard.press('b');
+  await expect(page.locator('#view-live')).toBeVisible();
+  await expect(del).toBeFocused();
+});
+
+// The list is 270 px wide; "Return" takes a part of the row of a paused station.
+test('roster: the badges of a paused net control stay in its row, beside "Return"', async ({ page }) => {
+  await open(page, { lang: 'en' });
+  await startSession(page);
+  await checkIn(page, 'OE0QXB', 'Jona');
+  await openStation(page, 'OE0QXB');
+  await page.keyboard.type('Antenna changed.');
+  await page.keyboard.press('Enter');
+  await page.locator('#btn-ncs').click();
+  await page.locator('#station-rounds button.flag[data-act=flag]').first().click(); // an open response
+  const row = page.locator('#roster li.ncs');
+  await expect(row.locator('.badges')).toContainText('↩ 1');
+  const before = await row.boundingBox();
+  await page.locator('#btn-status-quick').click();
+  await expect(row.locator('button.reactivate')).toBeVisible();
+  // the list does not move under the pointer (on a phone "Return" is 44 px high)
+  if (page.viewportSize().width >= 768) expect((await row.boundingBox()).height).toBeLessThanOrEqual(before.height + 2);
+  const [badges, button] = await Promise.all([row.locator('.badges'), row.locator('button.person')].map(l => l.boundingBox()));
+  expect(badges.x + badges.width).toBeLessThanOrEqual(button.x + button.width);
+});
+
+// No view scrolls sideways at 320 CSS px (WCAG 1.4.10); tables and the
+// timeline scroll in their own region.
+test('reflow: every view and panel fits 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await open(page, { lang: 'de' });
+  await page.setInputFiles('#import-file', pathJoin(import.meta.dirname, '../../examples/backups/netlog-full.json'));
+  await expect(page.locator('#data-msg')).toContainText('Importiert');
+  // the page, and the views and cards in it: they scroll or clip on their own, so the page does not show it
+  const fits = what => expect.poll(() => page.evaluate(() => [document.documentElement, ...document.querySelectorAll('section.view, section.view .card')]
+    .filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth)
+    .map(n => `${n.id || n.className || n.tagName}: ${n.scrollWidth} > ${n.clientWidth}`)), what).toEqual([]);
+  await page.locator('#series-list .card-toggle').first().click();
+  await fits('sessions');
+  for (const form of ['session', 'series']) {
+    await page.locator(`#btn-new-${form}`).click();
+    await expect(page.locator(`#${form}-form.show`)).toBeVisible();
+    await fits(`${form} form`);
+  }
+  await page.locator('#series-list button.session-open').first().click();
+  await expect(page.locator('#view-live')).toBeVisible();
+  await page.locator('#roster button.person').nth(2).click();
+  await page.locator('#btn-history').click();
+  await page.locator('#btn-edit-identity').click();
+  await fits('notes, history, edit panel');
+  await page.locator('#st-summary').click();
+  await expect(page.locator('#st-panel.show')).toBeVisible();
+  await fits('status panel');
+  await page.keyboard.press('Escape');
+  await page.locator('#tab-log').click();
+  await expect(page.locator('#view-log')).toBeVisible();
+  await fits('log');
+  await page.locator('#tab-control').click();
+  await page.locator('#rr-details summary').click();
+  await expect(page.locator('#rr-body table')).toBeVisible();
+  await fits('net control');
+  await page.locator('#roster li.own button.person').click();
+  await expect(page.locator('#view-turn')).toBeVisible();
+  await fits('my turn');
+});
+
 // OE0QXA's note mentions OE0QXB (and OE0QXY, who is not checked in).
 const MENTION_NOTE = 'Ask @oe0qxb about the antenna. @OE0QXY too';
 async function mentionNet(page) {
@@ -2040,7 +2477,7 @@ test('@CALLSIGN mentions: Tab after an edit reaches the mention; undo while it h
   const ta = row.locator('textarea.note-text');
   const view = row.locator('.note-view');
   const mention = view.locator('button.mention');
-  await ta.click();
+  await ta.click({ position: { x: 12, y: 12 } }); // on the first word, not on the mention
   await ta.evaluate(e => e.setSelectionRange(e.value.length, e.value.length));
   await page.keyboard.type(' Over.');
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
@@ -2057,11 +2494,11 @@ test('@CALLSIGN mentions: Tab after an edit that removes the last mention moves 
   await mentionNet(page);
   const row = page.locator('#station-rounds li.note').first();
   const ta = row.locator('textarea.note-text');
-  await ta.click();
+  await ta.click({ position: { x: 12, y: 12 } }); // on the first word, not on the mention
   await ta.evaluate(e => e.select());
   await page.keyboard.type('Over.');
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-  await expect(row.locator('button.mini.flag')).toBeFocused();
+  await expect(row.locator('button.flag')).toBeFocused();
   await expect(row.locator('.note-view')).toBeHidden();
 });
 
@@ -2080,6 +2517,8 @@ for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark
     await onAirB(page);
     await page.keyboard.press('Escape');
     const axe = () => page.evaluate(async () => {
+      // (the colours of a tab just left fade for 0.15 s: measure the settled ones)
+      await Promise.all(document.getAnimations().map(x => x.finished.catch(() => {})));
       const r = await globalThis.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
       return r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
     });
@@ -2093,3 +2532,18 @@ for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark
     expect(await axe()).toEqual([]);
   });
 }
+
+// The view with the links lies over the note's field: one box, so the text
+// does not move when the field takes the focus.
+test('@CALLSIGN mentions: the linked text lies exactly over the field', async ({ page }) => {
+  await open(page, { lang: 'en' });
+  await mentionNet(page);
+  const body = page.locator('#station-rounds li.note .note-body.has-view').first();
+  await expect(body).toBeVisible();
+  const box = await body.evaluate(b => [...b.children].map(n => {
+    const c = getComputedStyle(n);
+    const r = n.getBoundingClientRect();
+    return [r.left, r.top, r.width, c.paddingTop, c.paddingLeft, c.paddingRight, c.borderTopWidth, c.borderLeftWidth, c.fontSize, c.lineHeight, c.fontFamily];
+  }));
+  expect(box[1]).toEqual(box[0]);
+});

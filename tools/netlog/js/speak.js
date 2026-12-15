@@ -33,26 +33,21 @@ function chip(app, p, st, hub) {
     : st.next && st.next.id === p.id ? 'next'
       : st.then && st.then.id === p.id ? 'then'
         : st.spoken.has(p.id) ? 'spoken' : 'waiting';
-  const sym = { 'on-air': '●', next: '▶', then: '▷', spoken: '✓', waiting: '' }[state];
-  return el('li', { class: `sp-chip ${state}${hub ? ' hub' : ''}${isOwn(app, p) ? ' own' : ''}` },
-    el('button', { type: 'button', 'data-pid': p.id, 'aria-label': `${callText(p)}: ${t(`speak.chip.${state}`)}${hub ? `, ${t('ncs.current')}` : ''}`, title: t(`speak.chip.${state}`) },
-      sym ? el('span', { class: 'sym', 'aria-hidden': 'true' }, sym) : null,
-      el('span', { class: 'c' }, callText(p)),
+  return el('li', { class: `sp-chip mw-100 ${state}` },
+    el('button', { type: 'button', class: 'btn btn-link d-inline-flex align-items-center gap-1 mw-100 px-1 py-0 font-monospace fw-semibold text-reset', 'data-pid': p.id, 'aria-label': `${callText(p)}: ${t(`speak.chip.${state}`)}${hub ? `, ${t('ncs.current')}` : ''}`, title: t(`speak.chip.${state}`) },
+      el('span', { class: 'text-truncate' }, callText(p)),
       hub ? el('span', { class: 'tag' }, 'NCS') : null,
       isOwn(app, p) ? el('span', { class: 'tag' }, t('own.badge')) : null));
 }
 
-function renderStrip(app, st, style) {
+function renderStrip(app, st) {
   const strip = $('#speak-strip');
   // only now and next (and, in a star, the station after the NCS)
   const items = [];
   const isHub = p => !!st.ncs && p.id === st.ncs.id;
-  const arrow = () => el('li', { class: 'sp-link', 'aria-hidden': 'true' }, '→');
+  const arrow = () => el('li', { class: 'text-body-secondary', 'aria-hidden': 'true' }, '→');
   if (st.onAir) items.push(chip(app, st.onAir, st, isHub(st.onAir)));
   if (st.next) { if (items.length) items.push(arrow()); items.push(chip(app, st.next, st, isHub(st.next))); }
-  // "then" on its own line, so the strip keeps one line
-  setText($('#speak-then'), '');
-  strip.classList.toggle('star', style === 'star');
   fill(strip, items);
 }
 
@@ -151,7 +146,7 @@ export function renderSpeak(app) {
   const icon = $('#speak-style');
   if (icon.dataset.style !== `${style}|${app.lang()}`) {
     icon.dataset.style = `${style}|${app.lang()}`;
-    fill(icon, topologyIcon(style), el('span', {}, t(`style.short.${style}`)));
+    fill(icon, topologyIcon(style), el('span', { class: 'visually-hidden' }, t(`style.short.${style}`)));
     icon.title = t(`style.${style}`);
   }
   const parts = [];
@@ -160,7 +155,7 @@ export function renderSpeak(app) {
   if (st.complete) parts.push(t('speak.complete', { n: round ? round.number : '?' }));
   if (!st.order.length) parts.push(t('speak.nobody'));
   setText($('#speak-state'), parts.join(' · '));
-  renderStrip(app, st, style);
+  renderStrip(app, st);
   // me: speaking now or next, loud enough to notice from across the room
   const meState = st.onAir && isOwn(app, st.onAir) ? 'onAir' : st.next && isOwn(app, st.next) ? 'next' : st.then && isOwn(app, st.then) ? 'soon' : '';
   // always there (no jumping): about me, or how far the round is
@@ -171,7 +166,6 @@ export function renderSpeak(app) {
       : st.needsNcs ? t('speak.needsNcsLine')
         : st.order.length ? t('speak.progress', { n: round ? round.number : '?', done: doneN, all: st.order.length }) : '');
   for (const k of ['onAir', 'next', 'soon']) {
-    $('#speak-panel').classList.toggle(`me-${k}`, meState === k);
     $('#tab-live').classList.toggle(`me-${k}`, meState === k);
     meP.classList.toggle(`me-${k}`, meState === k);
   }

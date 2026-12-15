@@ -60,6 +60,7 @@ const TOOLS = {
     // a station detail being typed (committed when the field is left)
     async typeInput(page) {
       await page.locator('#btn-new-session').click();
+      await page.locator('#session-form.show').waitFor();
       await page.locator('#session-form button[type=submit]').click();
       await expect(page.locator('#view-live')).toBeVisible();
       await page.locator('#checkin-call').fill('OE0QXA');

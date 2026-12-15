@@ -39,6 +39,7 @@ import { logPdf } from './logpdf.js';
 import { pdfOpen } from '../../shared/js/pdf.js';
 import { createRowCache, syncRows, resetRows } from '../../shared/js/rowcache.js';
 import { trackSiteHeaderHeight } from '../../shared/js/stickyhead.js';
+import { onPanelOpen, openPanel, closePanel, panelIsOpen } from '../../shared/js/panels.js';
 import { formatShift, formatMHz } from '../../shared/js/repeaters.js';
 import { BACKUP_FORMAT, BACKUP_MAX_BYTES, SEQ_LIMIT, validateBackup, planBackupImport, backupTexts, combineBackupParts } from './backup.js';
 import { groupParts, partFileName, partsTooLarge } from '../../shared/js/backup-parts.js';
@@ -604,28 +605,24 @@ async function updateEvent(ev, patch) {
   await renderEventList();
 }
 
-// "+ Neues Log" is a Bootstrap collapse, the one owner of its open state
-// and of aria-expanded on #btn-new-event: the button toggles it, opening
-// fills the form and focuses the title as soon as it starts to open
-// (show.bs.collapse), so nothing typed at once is lost. A prefill ("als
-// neues Log") waits in pendingPrefill until it opens.
+// "+ Neues Log" is a Bootstrap collapse (panels.js): opening fills the form
+// and focuses the title. A prefill ("als neues Log") waits in
+// pendingPrefill until it opens.
 let pendingPrefill = null;
-const newEventCollapse = () => bootstrap.Collapse.getOrCreateInstance($('#new-event'), { toggle: false });
 
 function openNewEventForm(prefill) {
   const form = $('#new-event');
-  if (form.classList.contains('show')) {
+  if (panelIsOpen($('#btn-new-event'))) {
     fillNewEventForm(prefill);
     form.title.focus();
   } else {
     pendingPrefill = prefill;
-    newEventCollapse().show();
+    openPanel(form, $('#btn-new-event'));
   }
 }
 
 function closeNewEventForm(focusButton) {
-  newEventCollapse().hide();
-  if (focusButton) $('#btn-new-event').focus();
+  closePanel($('#new-event'), $('#btn-new-event'), focusButton);
 }
 
 function fillNewEventForm(prefill) {
@@ -2538,13 +2535,9 @@ function wire() {
     renderEventList();
   }));
   // "+ Neues Log" (a collapse, see openNewEventForm())
-  $('#new-event').addEventListener('show.bs.collapse', () => {
+  onPanelOpen($('#new-event'), $('#new-event').title, () => {
     fillNewEventForm(pendingPrefill);
     pendingPrefill = null;
-    // Bootstrap makes the form displayed (.collapsing) right after this
-    // event: focus then, not after the animation, or the first keys go to
-    // the button and are lost.
-    queueMicrotask(() => $('#new-event').title.focus());
   });
   $('#btn-cancel-new').addEventListener('click', () => closeNewEventForm(true));
   // Same keys as the entry form: Enter = next field, Shift+Enter = create,

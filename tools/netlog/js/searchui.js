@@ -75,9 +75,9 @@ export function initSearch(app) {
       const pre = start > 0 ? '…' : '';
       const text = `${pre}${r.text.slice(start, end)}${end < r.text.length ? '…' : ''}`;
       const ma = a - start + pre.length, mb = b - start + pre.length;
-      return el('li', {}, el('button', { type: 'button', class: 'result', 'data-i': String(i) },
-        el('span', { class: 'r-text' }, text.slice(0, ma), el('mark', {}, text.slice(ma, mb)), text.slice(mb)),
-        el('small', { class: 'hint' }, where)));
+      return el('li', { class: 'list-group-item p-0' }, el('button', { type: 'button', class: 'result list-group-item list-group-item-action border-0 px-3', 'data-i': String(i) },
+        el('span', { class: 'r-text d-block' }, text.slice(0, ma), el('mark', {}, text.slice(ma, mb)), text.slice(mb)),
+        el('small', { class: 'hint d-block' }, where)));
     }));
     setText($('#search-count'), q.value.trim() ? t('search.count', { n: results.length }) : '');
   };

@@ -55,6 +55,7 @@ import { pdfOpen } from '../../shared/js/pdf.js';
 import { attachDatePicker, attachTimePicker } from './picker.js';
 import { createRowCache, syncRows, resetRows } from '../../shared/js/rowcache.js';
 import { trackSiteHeaderHeight } from '../../shared/js/stickyhead.js';
+import { onPanelOpen, closePanel } from '../../shared/js/panels.js';
 
 const LAST_OP_KEY = 'oe1ebg-notfunk-last-op';
 
@@ -235,28 +236,7 @@ async function updateOp(op, patch) {
   renderOps();
 }
 
-// "+ Neuer Einsatz" and the print range are Bootstrap collapses: the
-// instance owns the open state and aria-expanded, the button toggles it.
-// A panel fills itself and takes the focus as soon as it starts to open
-// (show.bs.collapse): Bootstrap makes it displayed right after that event;
-// after the animation the first keys typed would be lost.
-function onPanelOpen(panel, first, prepare = null) {
-  panel.addEventListener('show.bs.collapse', () => {
-    prepare?.();
-    queueMicrotask(() => first.focus());
-  });
-}
-
-// The one way to close a panel from inside. Bootstrap ignores hide() while
-// the panel still opens: then it closes as soon as it is open.
-function closePanel(panel, button, focusButton) {
-  const collapse = bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false });
-  const opening = panel.classList.contains('collapsing') && button.getAttribute('aria-expanded') === 'true';
-  if (opening) panel.addEventListener('shown.bs.collapse', () => collapse.hide(), { once: true });
-  else collapse.hide();
-  if (focusButton) button.focus();
-}
-
+// "+ Neuer Einsatz" and the print range are Bootstrap collapses (panels.js).
 function closeNewOp(focusButton) {
   closePanel($('#new-op'), $('#btn-new-op'), focusButton);
 }

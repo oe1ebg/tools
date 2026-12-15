@@ -97,11 +97,6 @@
 .update-bar-text{ font-weight:600; }
 .update-bar button{ min-height:32px; }
 
-/* needed by: netlog */
-/* The way back to the overview (Netlog's "← Sitzungen"): a target of at
-   least 24 px too (WCAG 2.5.8). */
-:root #back-link{ display:inline-flex; align-items:center; min-height:24px; }
-
 /* needed by: adif */
 /* A segmented choice outside the header (the header's toggles are
    Bootstrap's .btn-group). */

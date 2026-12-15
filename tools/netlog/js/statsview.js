@@ -5,7 +5,7 @@
 
 import { el, fill } from '../../shared/js/dom.js';
 import { t, lang } from './i18n.js';
-import { setText } from './keyed.js';
+import { setText, rowButton } from './keyed.js';
 import { sessionsOf } from './model.js';
 import { zone, timeMode } from './clock.js';
 import { seriesStatistics } from './stats.js';
@@ -37,22 +37,22 @@ async function svLoad(app, seriesId) {
 
 // ---------- drawing ----------
 
-const svQty = q => [q.text, q.note ? el('small', { class: 'st-note' }, ' ', q.note) : null];
+const svQty = q => [q.text, q.note ? el('small', { class: 'text-body-secondary' }, ' ', q.note) : null];
 
 // a table in a scrolling region of its own (reflow at 320 px: the page itself never scrolls
 // sideways), named by its caption
 function svTable(id, title, head, rows) {
-  return el('div', { class: 'st-scroll', role: 'region', tabindex: '0', 'aria-labelledby': `${id}-cap` },
-    el('table', { class: 'st-table' },
-      el('caption', { class: 'sr-only', id: `${id}-cap` }, title),
+  return el('div', { class: 'st-scroll table-responsive position-relative', role: 'region', tabindex: '0', 'aria-labelledby': `${id}-cap` },
+    el('table', { class: 'table st-table' },
+      el('caption', { class: 'visually-hidden', id: `${id}-cap` }, title),
       el('thead', {}, el('tr', {}, head.map(h => el('th', { scope: 'col' }, h)))),
       el('tbody', {}, rows)));
 }
 
-const svStation = r => [el('b', { class: 'call mono' }, r.call), r.name ? el('span', { class: 'st-name' }, ' ', r.name) : null];
+const svStation = r => [el('b', { class: 'call font-monospace' }, r.call), r.name ? el('span', { class: 'text-body-secondary' }, ' ', r.name) : null];
 
 function svBlock(id, title, ...kids) {
-  return el('section', { class: 'st-block', 'aria-labelledby': `${id}-h` }, el('h5', { id: `${id}-h` }, title), kids);
+  return el('section', { class: 'mt-3', 'aria-labelledby': `${id}-h` }, el('h5', { class: 'fs-6 fw-bold', id: `${id}-h` }, title), kids);
 }
 
 function svSummary(stats) {
@@ -63,7 +63,7 @@ function svSummary(stats) {
     t('stats.unknownTimes', { n: s.unknownTimes }),
     t('stats.excluded', { n: s.excluded }),
   ];
-  return el('ul', { class: 'st-summary' }, items.map(x => el('li', {}, x)));
+  return el('ul', { class: 'st-summary list-unstyled d-flex flex-wrap column-gap-3 row-gap-1 my-1' }, items.map(x => el('li', {}, x)));
 }
 
 function svLeaderboard(id, stats) {
@@ -72,13 +72,13 @@ function svLeaderboard(id, stats) {
     svTable(`${id}-t`, t('stats.lbCaption'),
       [t('stats.rank'), t('stats.station'), t('stats.attended'), t('stats.timePresent'), t('stats.speaking'), t('stats.ncsSessions'), t('stats.lastSeen')],
       rows.map(r => el('tr', {},
-        el('td', { class: 'st-num' }, String(r.rank)),
+        el('td', { class: 'text-end' }, String(r.rank)),
         el('th', { scope: 'row' }, svStation(r)),
         el('td', {}, r.attendedText),
-        el('td', { class: 'mono' }, svQty(r.timePresent)),
-        el('td', { class: 'mono' }, svQty(r.speaking)),
-        el('td', { class: 'st-num' }, String(r.ncsSessions)),
-        el('td', { class: 'mono' }, r.lastSeen)))));
+        el('td', { class: 'font-monospace' }, svQty(r.timePresent)),
+        el('td', { class: 'font-monospace' }, svQty(r.speaking)),
+        el('td', { class: 'text-end' }, String(r.ncsSessions)),
+        el('td', { class: 'font-monospace' }, r.lastSeen)))));
 }
 
 function svMatrix(id, stats) {
@@ -86,14 +86,14 @@ function svMatrix(id, stats) {
   return svBlock(id, t('stats.matrixTitle'),
     el('p', { class: 'hint' }, t('stats.matrixLegend')),
     svTable(`${id}-t`, t('stats.matrixCaption'),
-      [t('stats.station'), ...m.sessions.map(s => [el('span', { class: 'mono' }, s.date), s.number ? el('br') : null, s.number])],
+      [t('stats.station'), ...m.sessions.map(s => [el('span', { class: 'font-monospace' }, s.date), s.number ? el('br') : null, s.number])],
       m.rows.map(r => el('tr', {},
         el('th', { scope: 'row' }, svStation(r)),
         r.cells.map(c => el('td', { class: `st-cell${c.attended ? ' here' : ''}` },
-          c.attended ? null : el('span', { class: 'sr-only' }, t('stats.absent')),
-          el('span', { class: 'mono', 'aria-hidden': c.attended ? null : 'true' }, c.text),
-          c.note ? el('small', { class: 'st-note' }, ' ', c.note) : null,
-          c.ncs ? el('span', { class: 'rr-tag ncs' }, 'NCS') : null))))));
+          c.attended ? null : el('span', { class: 'visually-hidden' }, t('stats.absent')),
+          el('span', { class: 'font-monospace', 'aria-hidden': c.attended ? null : 'true' }, c.text),
+          c.note ? el('small', { class: 'text-body-secondary' }, ' ', c.note) : null,
+          c.ncs ? el('span', { class: 'rr-tag ncs ms-1' }, 'NCS') : null))))));
 }
 
 function svSessions(id, stats) {
@@ -103,14 +103,14 @@ function svSessions(id, stats) {
     svTable(`${id}-t`, t('stats.sessionsCaption'),
       [t('stats.date'), t('stats.session'), t('stats.length'), t('stats.rounds'), t('stats.present'), t('stats.ncs')],
       rows.map(r => el('tr', {},
-        el('th', { scope: 'row', class: 'mono' }, r.date),
+        el('th', { scope: 'row', class: 'font-monospace' }, r.date),
         el('td', {}, [r.number, r.name].filter(Boolean).join(' ')),
-        el('td', { class: 'mono' }, r.span ? [r.span, el('br')] : null, svQty(r.length)),
+        el('td', { class: 'font-monospace' }, r.span ? [r.span, el('br')] : null, svQty(r.length)),
         el('td', {}, r.rounds.length
-          ? r.rounds.map(x => el('div', {}, t('stats.roundN', { n: x.number ?? '?' }), ': ', el('span', { class: 'mono' }, svQty(x.duration))))
+          ? r.rounds.map(x => el('div', {}, t('stats.roundN', { n: x.number ?? '?' }), ': ', el('span', { class: 'font-monospace' }, svQty(x.duration))))
           : t('stats.noRounds')),
-        el('td', { class: 'st-num' }, String(r.present)),
-        el('td', {}, r.ncs.length ? r.ncs.map(c => el('div', { class: 'call mono' }, c)) : '–')))));
+        el('td', { class: 'text-end' }, String(r.present)),
+        el('td', {}, r.ncs.length ? r.ncs.map(c => el('div', { class: 'call font-monospace' }, c)) : '–')))));
 }
 
 function svRotation(id, stats) {
@@ -120,22 +120,22 @@ function svRotation(id, stats) {
     svTable(`${id}-t`, t('stats.rotationCaption'),
       [t('stats.date'), t('stats.session'), t('stats.ncs')],
       rows.map(r => el('tr', {},
-        el('th', { scope: 'row', class: 'mono' }, r.date),
+        el('th', { scope: 'row', class: 'font-monospace' }, r.date),
         el('td', {}, r.number),
         el('td', {}, r.holders.length
           ? r.holders.map(h => el('div', {},
-            el('b', { class: 'call mono' }, h.call), ' ',
-            el('span', { class: 'mono' }, h.from || h.to ? `${h.from || '?'}–${h.to || '?'} ${h.zone} · ` : '', svQty(h.duration))))
+            el('b', { class: 'call font-monospace' }, h.call), ' ',
+            el('span', { class: 'font-monospace' }, h.from || h.to ? `${h.from || '?'}–${h.to || '?'} ${h.zone} · ` : '', svQty(h.duration))))
           : '–')))));
 }
 
 // the whole card body for one result
 function svDraw(id, stats) {
-  if (!stats.sessionCount) return [el('p', { class: 'empty' }, t('stats.empty'))];
+  if (!stats.sessionCount) return [el('p', { class: 'empty text-body-secondary fst-italic' }, t('stats.empty'))];
   return [
     svSummary(stats),
     el('p', { class: 'hint st-estimate' }, el('b', {}, t('stats.estimateTitle')), ' ', t('stats.estimateNote')),
-    stats.leaderboard.length ? svLeaderboard(id, stats) : el('p', { class: 'empty' }, t('stats.noStations')),
+    stats.leaderboard.length ? svLeaderboard(id, stats) : el('p', { class: 'empty text-body-secondary fst-italic' }, t('stats.noStations')),
     stats.leaderboard.length ? svMatrix(id, stats) : null,
     svSessions(id, stats),
     svRotation(id, stats),
@@ -208,13 +208,13 @@ async function svRefresh(app, key, seriesId, panel) {
 
 export function statsPanel(key) {
   const id = `series-stats-${key}`;
-  return el('div', { class: 'stats-panel', id, hidden: true },
-    el('h4', { class: 'st-title' }),
-    el('p', { class: 'st-status hint', role: 'status' }),
-    el('div', { class: 'st-export', role: 'group', 'aria-labelledby': `${id}-xl` },
-      el('span', { class: 'st-export-label', id: `${id}-xl` }),
-      el('button', { type: 'button', class: 'st-export-pdf', 'data-act': 'stats-pdf', 'aria-describedby': `${id}-xn`, onclick: () => svExport(key, 'pdf') }),
-      el('button', { type: 'button', class: 'st-export-csv', 'data-act': 'stats-csv', 'aria-describedby': `${id}-xn`, onclick: () => svExport(key, 'csv') }),
+  return el('div', { class: 'stats-panel px-3 py-2 border-top', id, hidden: true },
+    el('h4', { class: 'st-title fs-6 fw-bold mb-1' }),
+    el('p', { class: 'st-status hint mb-0', role: 'status' }),
+    el('div', { class: 'st-export d-flex flex-wrap align-items-center gap-2 my-2', role: 'group', 'aria-labelledby': `${id}-xl` },
+      el('span', { class: 'st-export-label fw-semibold', id: `${id}-xl` }),
+      rowButton({ class: 'st-export-pdf', 'data-act': 'stats-pdf', 'aria-describedby': `${id}-xn`, onclick: () => svExport(key, 'pdf') }),
+      rowButton({ class: 'st-export-csv', 'data-act': 'stats-csv', 'aria-describedby': `${id}-xn`, onclick: () => svExport(key, 'csv') }),
       el('span', { class: 'st-export-note hint', id: `${id}-xn` })),
     el('div', { class: 'st-body' }));
 }
