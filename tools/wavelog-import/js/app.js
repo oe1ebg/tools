@@ -63,16 +63,16 @@ const sourceId = (b, logbookId) => `wavelog:${b.replace(/^https?:\/\//, '').repl
 async function renderSources() {
   const list = $('#wl-sources');
   if (!storage) {
-    fill(list, el('li', { class: 'hint' }, tx('The callsign store needs IndexedDB, which this browser does not offer.', 'Der Rufzeichen-Speicher braucht IndexedDB, das dieser Browser nicht bietet.')));
+    fill(list, el('li', { class: 'list-group-item px-0 text-body-secondary' }, tx('The callsign store needs IndexedDB, which this browser does not offer.', 'Der Rufzeichen-Speicher braucht IndexedDB, das dieser Browser nicht bietet.')));
     return;
   }
   const { sources } = await loadCallsignStore(storage);
   const mine = sources.filter(s => s.kind === 'wavelog' && !s.deleted);
-  if (!mine.length) { fill(list, el('li', { class: 'hint' }, tx('Nothing imported yet.', 'Noch nichts importiert.'))); return; }
-  fill(list, ...mine.map(s => el('li', { class: 'profile-row src-row' },
-    el('b', {}, s.name), el('small', {}, tx(`${s.count} callsigns · ${String(s.importedAt || '').slice(0, 10)}`, `${s.count} Rufzeichen · ${String(s.importedAt || '').slice(0, 10)}`)),
+  if (!mine.length) { fill(list, el('li', { class: 'list-group-item px-0 text-body-secondary' }, tx('Nothing imported yet.', 'Noch nichts importiert.'))); return; }
+  fill(list, ...mine.map(s => el('li', { class: 'list-group-item px-0 d-flex flex-wrap align-items-center column-gap-3 row-gap-1' },
+    el('b', {}, s.name), el('small', { class: 'text-body-secondary' }, tx(`${s.count} callsigns · ${String(s.importedAt || '').slice(0, 10)}`, `${s.count} Rufzeichen · ${String(s.importedAt || '').slice(0, 10)}`)),
     el('button', {
-      type: 'button', class: 'mini danger', 'data-erase': s.id,
+      type: 'button', class: 'btn btn-sm btn-outline-secondary danger', 'data-erase': s.id,
       'aria-label': tx(`Erase ${s.name} permanently`, `${s.name} endgültig löschen`),
     }, tx('Erase permanently', 'Endgültig löschen')))));
 }
