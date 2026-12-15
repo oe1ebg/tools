@@ -14,8 +14,6 @@ footer{ padding-top:.5em; color:var(--text-dim); font-size:13.5px; }
   /* phones: the header scrolls away (it would cover a third of the screen) */
   #site-header{ position:relative; }
 }
-/* Bootstrap gives a <summary> no pointer */
-summary{ cursor:pointer; }
 /* the shared focus ring for what is no .btn or field: rows of notes and
    stations, regions that scroll, headings that take the focus */
 :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
@@ -144,6 +142,13 @@ button.person:focus-visible{ outline-offset:-2px; }
 :is(.person-row, .order-row):is(.st-paused, .st-listening, .st-out){ background-image:repeating-linear-gradient(135deg, transparent 0 6px, var(--line) 6px 7px); }
 :is(.person-row, .order-row):is(.st-paused, .st-listening, .st-out) :is(.call, .pname){ color:var(--text-dim); font-weight:400; font-style:italic; }
 :is(.person-row, .order-row).st-out :is(.call, .pname){ text-decoration:line-through; }
+/* in the narrow list the "Return" button takes room from such a row: the
+   callsign gives up its column, so the name and the badges stay readable;
+   more badges than fit wrap inside the row, after the name has shrunk */
+.person-row:is(.st-paused, .st-listening, .st-out) button.person{ padding-right:.4em; }
+.person-row:is(.st-paused, .st-listening, .st-out) .call{ min-width:0; font-size:14px; }
+.person-row:is(.st-paused, .st-listening, .st-out) .pname{ flex-shrink:99; }
+.person-row:is(.st-paused, .st-listening, .st-out) .badges{ flex-wrap:wrap; justify-content:flex-end; }
 .btn.reactivate{ --bs-btn-color:var(--accent-text); --bs-btn-bg:var(--bg); --bs-btn-border-color:var(--accent); font-weight:600; }
 /* the marker in front: a dot for the status, red = on air; a symbol
    (pause, headphones, x) for a station that is skipped */
@@ -172,9 +177,11 @@ button.person:focus-visible{ outline-offset:-2px; }
 /* on the page's ground: notes and their fields are read and written there */
 .round, .series-card{ --bs-card-bg:var(--bg); }
 .round.current{ border-color:var(--accent); }
-li.note{ border-left:4px solid transparent; }
-li.note.flagged, li.sum-note.flagged{ border-left-color:var(--warn); }
-li.note.flagged{ background:var(--warn-soft); }
+/* a bar on the left marks an open response; .notes > …: as strong as
+   Bootstrap's .list-group-flush > .list-group-item, which has no side borders */
+.notes > li.note{ border-left:4px solid transparent; }
+.notes > li.note.flagged, li.sum-note.flagged{ border-left-color:var(--warn); }
+.notes > li.note.flagged{ background:var(--warn-soft); }
 /* rows take the focus (j/k, the search): the ring inside, always shown */
 :is(li.note, li.sum-note).highlight, :is(li.note, li.sum-note, li.turn-item):focus{ outline:2px solid var(--accent); outline-offset:-2px; }
 /* the time (in the log also the station) in a column of its own */
@@ -211,7 +218,7 @@ textarea.composer-text{ min-height:4.2em; }
 /* notes of a skipped station: visibly off until it is active again */
 .composer-text:disabled{ background:repeating-linear-gradient(135deg, transparent 0 6px, var(--line) 6px 7px); border-style:dashed; color:var(--text-dim); opacity:1; cursor:not-allowed; font-style:italic; }
 /* status lines among the notes: tinted, so they are not overlooked */
-li.event-line{ border:0; border-left:4px solid var(--accent-dim); border-radius:0 4px 4px 0; background:var(--accent-soft); font-size:14px; }
+.notes > li.event-line{ border:0; border-left:4px solid var(--accent-dim); border-radius:0 4px 4px 0; background:var(--accent-soft); font-size:14px; }
 .event-line .time{ min-width:5.5em; }
 /* the boxes to tick without a label beside them (WCAG 2.5.8) */
 .note-select, .turn-done, .task-row > .item-done{ width:24px; height:24px; }
@@ -222,6 +229,8 @@ label.check > input{ flex-shrink:0; }
 .history-body{ max-height:22em; }
 .history-session + .history-session{ border-top:1px solid var(--line); }
 .history-note, .history-followup, #history-matches{ font-size:13.5px; }
+/* the line breaks of a note, as in the notes themselves */
+.history-text{ white-space:pre-wrap; }
 /* narrow: time and round on one line, the text below it in the full width
    (not squeezed into a narrow column) */
 @media (max-width: 575.98px){
