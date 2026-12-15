@@ -1,9 +1,11 @@
 # ADIF Editor
 
-A dependency-free, client-side ADIF (ADI/ADX) viewer/editor. Drag-drop
-a log file in, edit cells/rows/fields in a table, export a fresh `.adi` or `.adx`. No
-network calls, no framework. The published page loads plain ES modules; a
-generated single-file version (`adif-editor.html`) runs without a server.
+A client-side ADIF (ADI/ADX) viewer/editor. Drag-drop a log file in, edit
+cells/rows/fields in a table, export a fresh `.adi` or `.adx`. No network
+calls, no CDN, nothing to install. The only third-party code is Bootstrap 5.3
+(MIT), vendored in this repository, for the user interface. The published page
+loads plain ES modules; a generated single-file version (`adif-editor.html`)
+runs without a server.
 
 ## Why this exists / process
 

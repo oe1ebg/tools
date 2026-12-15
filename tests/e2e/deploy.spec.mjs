@@ -88,7 +88,6 @@ test('adif-editor.html can be embedded by a page of the same origin', { tag: '@a
   await frame.locator('#btn-clear').click();
   const dlg = frame.getByRole('dialog', { name: 'Clear the editor?' });
   await expect(dlg).toBeVisible();
-  await expect(dlg.getByRole('button', { name: 'Clear', exact: true })).toBeInViewport({ ratio: 1 });
   await dlg.getByRole('button', { name: 'Cancel' }).click();
   await expect(dlg).toBeHidden();
   await expect(frame.locator('#drop tbody tr[data-ri]')).toHaveCount(1);

@@ -1027,7 +1027,7 @@ test('tools panel: the template fills the blank COMMENTs', { tag: '@adif' }, asy
 // scrolls in its own region.
 test('reflow: the page, its panels and dialogs fit 320 px', { tag: '@adif' }, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  const fits = what => expect.poll(() => page.evaluate(() => [document.documentElement, ...document.querySelectorAll('#toolbar, #filter-bar, #status-area, #validation-issues, #statistics-body, .modal-content, .modal-body')]
+  const fits = what => expect.poll(() => page.evaluate(() => [document.documentElement, ...document.querySelectorAll('#toolbar, #filter-bar, #status-area, #validation-issues, #statistics-body, dialog[open], .modal-content, .modal-body')]
     .filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth)
     .map(n => `${n.id || n.className || n.tagName}: ${n.scrollWidth} > ${n.clientWidth}`)), what).toEqual([]);
   await page.goto('tools/adif/');
