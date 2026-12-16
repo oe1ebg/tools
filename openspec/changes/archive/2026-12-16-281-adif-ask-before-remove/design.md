@@ -16,6 +16,10 @@ On a phone a cell with the focus opens the keyboard. With "×" the next removal 
 
 The focus goes to "×" before the question also. Safari does not focus a button on a click: a cell with a change would keep the focus, and its row can have another number after the removal. When the question closes, the "×" is looked up again, because a check or an import can have drawn the table again.
 
+### A double click does not confirm
+
+The question can open with its button "Remove" under the pointer: in wide windows, and on a phone when the table is scrolled. The second click of a double click does not confirm it. The browser counts the clicks of a mouse. WebKit (Safari on iPhones) does not count taps, so a tap in the first half second does nothing. Alternative: no answer at all for a short time. Rejected: it is too short for a slow double click, and it also stops a single click.
+
 ## Consequences
 
 - Each removal needs one more step.

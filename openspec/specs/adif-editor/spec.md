@@ -274,14 +274,19 @@ Tests: `tests/e2e/adif.spec.mjs` ("clear: asks every time; …").
 
 ### Requirement: The questions are safe by default
 
-In each question (new log, clear, remove a row or a column) "Cancel" / "Abbrechen" SHALL have the focus, Esc SHALL mean no, and after a no the focus SHALL go back to the button, also when the table was drawn again. The questions SHALL also work when another page shows the editor in a frame. (WCAG 2.4.3.)
+In each question (new log, clear, remove a row or a column) "Cancel" / "Abbrechen" SHALL have the focus, Esc SHALL mean no, and after a no the focus SHALL go back to the button, also when the table was drawn again. The second click or tap of a double click SHALL NOT mean yes. The questions SHALL also work in a frame of another page. (WCAG 2.4.3.)
 
-Tests: `tests/e2e/adif.spec.mjs` ("new: …", "clear: …", "remove …"); `tests/e2e/deploy.spec.mjs` ("adif-editor.html can be embedded …").
+Tests: `tests/e2e/adif.spec.mjs` ("new: …", "clear: …", "remove …"), `tests/e2e/deploy.spec.mjs` ("… embedded …").
 
 #### Scenario: Esc keeps the log
 
 - **WHEN** the operator presses "clear…" and then Esc
 - **THEN** the log is as before, and the focus is on "clear…"
+
+#### Scenario: Double click on ×
+
+- **WHEN** the operator double-clicks or double-taps "×" of a column, and the button "Remove" / "Entfernen" of the question opens at that place
+- **THEN** the question stays open with the focus on "Cancel" / "Abbrechen", and the column is at its place
 
 ### Requirement: Changes that are not exported
 

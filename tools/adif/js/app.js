@@ -1341,6 +1341,10 @@ const NEW_LOG_COLUMNS = ['CALL', 'QSO_DATE', 'TIME_ON', 'BAND', 'FREQ', 'MODE', 
 // no. Resolves true for OK; on no, back() puts the focus back on the button
 // that asked: a function, because the table can have been rendered anew with
 // another button in that place (and Safari doesn't focus a clicked button).
+// OK can open right under the pointer, so the second click of a double click
+// doesn't confirm; WebKit doesn't count taps (detail stays 1), there the time
+// of a double tap decides.
+const DOUBLE_TAP_MS = 500;
 function askConfirm({ title, message, ok, back }){
   const dlg = document.getElementById('confirm-dlg');
   const okBtn = document.getElementById('confirm-ok');
@@ -1350,16 +1354,24 @@ function askConfirm({ title, message, ok, back }){
   okBtn.textContent = ok;
   return new Promise(resolve => {
     let yes = false;
-    const onOk = () => { yes = true; dlg.close(); };
+    const opened = performance.now();
+    const onOk = e => {
+      if (e.detail > 1){ cancelBtn.focus(); return; } // the press took the focus
+      yes = true;
+      dlg.close();
+    };
+    const onOkTouch = e => { if (e.timeStamp - opened < DOUBLE_TAP_MS) e.preventDefault(); }; // no click follows
     const onCancel = () => dlg.close();
     const onClose = () => {
       okBtn.removeEventListener('click', onOk);
+      okBtn.removeEventListener('touchend', onOkTouch);
       cancelBtn.removeEventListener('click', onCancel);
       dlg.removeEventListener('close', onClose);
       if (!yes) back();
       resolve(yes);
     };
     okBtn.addEventListener('click', onOk);
+    okBtn.addEventListener('touchend', onOkTouch);
     cancelBtn.addEventListener('click', onCancel);
     dlg.addEventListener('close', onClose); // also after Esc
     dlg.showModal();

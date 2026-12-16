@@ -1078,6 +1078,74 @@ test('remove the last column: the focus goes to the field for a new one', { tag:
   await expect(page.getByLabel('new field name')).toBeFocused();
 });
 
+// A point on a column's × that the confirm button of its own question
+// covers, in this layout: there a double click could answer the question.
+async function coveredColumnX(page) {
+  const all = page.locator('#drop thead .rmcol');
+  for (let i = 0; i < await all.count(); i++) {
+    const box = await all.nth(i).boundingBox();
+    if (box.x < 0 || box.x + box.width > page.viewportSize().width) continue;
+    await all.nth(i).evaluate(b => b.click());
+    await expect(page.locator('#confirm-cancel')).toBeFocused();
+    const at = await page.evaluate(b => [.5, .25, .75].map(part => ({ x: b.x + b.width / 2, y: b.y + b.height * part }))
+      .find(({ x, y }) => document.elementFromPoint(x, y)?.id === 'confirm-ok'), box);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#confirm-dlg')).toBeHidden();
+    if (at) return at;
+  }
+  throw new Error('no × lies under the confirm button: the test needs another layout');
+}
+const WIDE_QSO = { CALL: 'OE1ABC', QSO_DATE: '20260901', TIME_ON: '1200', BAND: '20m', FREQ: '14.200', MODE: 'SSB', RST_SENT: '59', RST_RCVD: '59', NAME: 'text', QTH: 'text', COMMENT: 'text', NOTES: 'text', RIG: 'text', MY_RIG: 'text' };
+
+test('remove: a double click on × opens the question and does not confirm it', { tag: '@adif' }, async ({ page }) => {
+  await page.setViewportSize({ width: 1728, height: 900 });
+  await page.goto('tools/adif/');
+  await page.locator('#file-input').setInputFiles(adiFile('wide.adi', Array(20).fill(WIDE_QSO)));
+  await expect(page.locator('#stats')).toContainText('20 QSOs');
+  const order = await heads(page);
+  const { x, y } = await coveredColumnX(page);
+  const dlg = page.locator('#confirm-dlg');
+  for (const delay of [0, 75]) { // held down so long each time
+    await page.mouse.dblclick(x, y, { delay });
+    await expect(dlg).toBeVisible();
+    await expect(page.locator('#confirm-cancel')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dlg).toBeHidden();
+  }
+  expect(await heads(page)).toEqual(order);
+  // a click of its own at the same place is an answer
+  await page.mouse.click(x, y);
+  await expect(dlg).toBeVisible();
+  await page.mouse.click(x, y);
+  await expect(dlg).toBeHidden();
+  expect(await heads(page)).toHaveLength(order.length - 1);
+});
+
+test('remove: a double tap on × opens the question and does not confirm it', { tag: '@adif' }, async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'touch only');
+  await page.goto('tools/adif/');
+  await page.locator('#file-input').setInputFiles(adiFile('phone.adi', Array(60).fill(WIDE_QSO)));
+  await expect(page.locator('#stats')).toContainText('60 QSOs');
+  // scrolled down, the head of the table is near the top; the filter makes the question longer
+  await page.locator('#flt-text').fill('oe1');
+  await expect(page.locator('#flt-count')).toHaveText('60 of 60 QSOs shown');
+  await page.locator('#drop').evaluate(d => { d.scrollTop = 600; });
+  await expect(page.locator('body')).toHaveClass(/compact/);
+  const order = await heads(page);
+  const { x, y } = await coveredColumnX(page);
+  const dlg = page.locator('#confirm-dlg');
+  await page.touchscreen.tap(x, y);
+  await page.touchscreen.tap(x, y);
+  await expect(dlg).toBeVisible();
+  await expect(page.locator('#confirm-cancel')).toBeFocused();
+  expect(await heads(page)).toEqual(order);
+  // a tap of its own, after the time of a double tap, is an answer
+  await page.waitForTimeout(600);
+  await page.touchscreen.tap(x, y);
+  await expect(dlg).toBeHidden();
+  expect(await heads(page)).toHaveLength(order.length - 1);
+});
+
 test('remove: a no finds the × again when a re-check rendered the table anew', { tag: '@adif' }, async ({ page }) => {
   // the re-check after an edit (app.js, scheduleRevalidate: 150 ms) waits for the test
   await page.addInitScript(() => {

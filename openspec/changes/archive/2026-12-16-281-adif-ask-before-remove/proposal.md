@@ -5,6 +5,7 @@ In the ADIF editor "×" removes a QSO or a whole column at once. There is no que
 ## What Changes
 
 - **Visible change:** "×" of a row and of a column asks first, by mouse and by keyboard, in the dialog that "new" and "clear…" use already.
+- A double click or double tap on "×" opens the question and does not confirm it. This is also true for "new" and "clear…".
 - After a no the log is as before and the focus is on the "×".
 - After a yes the focus is on the "×" that is now at that place, and a status message says what was removed.
 - **Visible change:** the column with the row numbers is some pixels wider. With some fonts it was too narrow on a phone: the browser drew "…" in place of the "×" of a row, and a tap did not reach it.

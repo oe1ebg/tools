@@ -4,6 +4,7 @@
 - [x] 1.2 `askConfirm()` puts the focus back with a function, for all its questions
 - [x] 1.3 A long callsign or field name wraps in the dialog
 - [x] 1.4 The column with the row numbers is as wide as its measured number and the "×" (`measureFont()`, `buildColgroup()`)
+- [x] 1.5 The second click or tap of a double click does not confirm a question (`askConfirm()`)
 
 ## 2. Tests
 
@@ -13,6 +14,7 @@
 - [x] 2.4 The table is drawn again while the question is open ("remove: a no finds the × again …")
 - [x] 2.5 The German texts (`tests/e2e/adif-i18n.spec.mjs`); a long name at 320 px ("reflow: …")
 - [x] 2.6 The single file in a sandboxed `<iframe>` (`tests/e2e/deploy.spec.mjs`)
+- [x] 2.7 "Double click on ×", with a mouse in a wide window and with taps on a phone ("remove: a double click …", "remove: a double tap …")
 
 ## 3. Checks
 
