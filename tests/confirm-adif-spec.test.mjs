@@ -33,7 +33,12 @@ test('every template exports spec-conformant ADIF', () => {
     assert.equal(h.PROGRAMVERSION, 'abc1234');
     assert.equal(h.CREATED_TIMESTAMP, '20261006 123456');
     assert.equal(records.length, 3, tpl.key);
-    for (const r of records) assert.ok(isCompleteQSO(r), `${tpl.key}: ${JSON.stringify(r)}`);
+    const [a, b, c] = records;
+    for (const r of [a, b]) assert.ok(isCompleteQSO(r), `${tpl.key}: ${JSON.stringify(r)}`);
+    // c: over a repeater without a known output, so without a frequency
+    for (const f of ['CALL', 'QSO_DATE', 'TIME_ON', 'MODE']) assert.ok(c[f], `${tpl.key}: ${f}`);
+    assert.equal(c.PROP_MODE, 'RPT');
+    for (const f of ['FREQ', 'BAND', 'FREQ_RX', 'BAND_RX']) assert.equal(c[f], undefined, `${tpl.key}: ${f}`);
   }
 });
 
@@ -90,7 +95,8 @@ test('adifIssues lists what logbook programs would reject', () => {
   assert.ok(b.problems.includes('keine Frequenz'));
   assert.ok(b.problems.includes('keine Betriebsart'));
   assert.ok(b.problems.some(p => p.startsWith('Operator')));
-  assert.deepEqual(adifIssues({ id: 'x', title: 'T', template: tpl.key, header }, entriesFor(tpl).slice(0, 2)), []);
+  assert.deepEqual(adifIssues({ id: 'x', title: 'T', template: tpl.key, header }, entriesFor(tpl)),
+    [{ nr: 3, call: 'OE1AAA', problems: ['keine Frequenz'] }], 'only the line over a repeater without an output');
 });
 
 test('no template field maps onto a field the exporter writes itself (no field twice per record)', () => {

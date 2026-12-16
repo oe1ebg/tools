@@ -6,7 +6,7 @@ How the operator enters, corrects and reads the lines of a log. This happens dur
 
 Scope: Confirm. The location field is in [confirm-location](../confirm-location/spec.md), comments are in [confirm-comments](../confirm-comments/spec.md), drafts and storage in [confirm-persistence](../confirm-persistence/spec.md), the cards on a phone in [confirm-log-cards](../confirm-log-cards/spec.md), the format of times in [date-time-format](../date-time-format/spec.md).
 
-Open, not a rule of this spec (conflicts 2, 20 and 27 of the change `242-baseline-confirm`): in the repeater field, Esc does nothing while the field has the repeater that it started with, and discards the whole line when the field is empty; a repeater that the list does not have gets the direct frequency of the Betrieb in the exports; the date of the callsign list is not in the ISO format. The reasons for the design are in `design.md` of this capability.
+Open, not a rule of this spec (conflicts 20 and 27 of the change `242-baseline-confirm`): in the repeater field, Esc does nothing while the field has the repeater that it started with, and discards the whole line when the field is empty; the date of the callsign list is not in the ISO format. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 

@@ -1122,3 +1122,22 @@ test('repeater of an edited line: one without a callsign stays (#285)', async ({
   expect(await line1(page)).toMatchObject({ viaRepeater: true, snap: none });
   await expect(rptField(page)).toHaveAttribute('placeholder', 'direkt');
 });
+
+test('ADIF export names a line over a repeater without an output, and has no frequency for it (#286)', async ({ page }) => {
+  await lineOver(page, 'E2E Relais 8',
+    { viaRepeater: true, repeaterCall: 'OE9ZZZ', repeaterFreq: '', repeaterShift: '', freq: '145.500', mode: 'FM' });
+  const downloads = [];
+  page.on('download', d => downloads.push(d));
+  await page.locator('#btn-export-menu').click();
+  await page.locator('#export-list [data-export="adif"]').click();
+  await expect(page.locator('#export-msg')).toContainText('ADIF: 1 Zeile(n) unvollständig.');
+  await expect(page.locator('#export-msg')).toContainText('Nr. 1 OE1ABC: keine Frequenz');
+  expect(downloads).toHaveLength(0);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Trotzdem exportieren' }).click();
+  const { records } = readADI(await downloadText(await download));
+  expect(records).toHaveLength(1);
+  expect(records[0]).toMatchObject({ CALL: 'OE1ABC', PROP_MODE: 'RPT', APP_OE1EBG_REPEATER: 'OE9ZZZ' });
+  expect(records[0].FREQ).toBeUndefined();
+  expect(records[0].BAND).toBeUndefined();
+});

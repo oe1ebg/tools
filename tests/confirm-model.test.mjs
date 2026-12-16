@@ -65,12 +65,14 @@ test('checkin numbers follow time order and skip deleted lines', () => {
   assert.deepEqual(stats(entries), { total: 4, unique: 2 });
 });
 
-test('line frequencies: repeater uses output + shift', () => {
+test('line frequencies: repeater uses output + shift, none without an output', () => {
   const snap = headerSnapshot({ freq: '145.500', repeaterFreq: '438.950', repeaterShift: '-7.6' });
   assert.deepEqual(lineFrequencies({ viaRepeater: true, snap }), { tx: 431.35, rx: 438.95 });
   assert.deepEqual(lineFrequencies({ viaRepeater: false, snap }), { tx: 145.5, rx: null });
-  const noOut = headerSnapshot({ freq: '145,6' });
-  assert.deepEqual(lineFrequencies({ viaRepeater: true, snap: noOut }), { tx: 145.6, rx: 145.6 });
+  for (const repeaterShift of ['', '-7.6']) {
+    const noOut = headerSnapshot({ freq: '145,6', repeaterShift });
+    assert.deepEqual(lineFrequencies({ viaRepeater: true, snap: noOut }), { tx: null, rx: null }, `shift "${repeaterShift}"`);
+  }
 });
 
 test('time display modes; storage stays ISO UTC', () => {

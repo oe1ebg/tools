@@ -6,7 +6,7 @@ import { toCSV, toADIF, toSummary, toKML, xmlEscape, KML_MIME, adifFieldTargets 
 import { TEMPLATES, templateFor, exampleValues, fieldVisible } from '../tools/confirm/js/templates.js';
 import { adifAscii } from '../tools/shared/js/adif.js';
 import { stationsForMap } from '../tools/confirm/js/mapdata.js';
-import { headerSnapshot } from '../tools/confirm/js/model.js';
+import { headerSnapshot, REPEATER_KEYS } from '../tools/confirm/js/model.js';
 
 const header = {
   operator: 'OE1EBG', station: 'OE1XKS', freq: '145.500', mode: 'FM', myGrid: 'JN88ef', myQth: 'Wien',
@@ -234,6 +234,26 @@ test('per-line repeater override: snapshot values drive CSV, ADIF and summary', 
   assert.match(recs[1].COMMENT, /CTCSS 162.2/);
   const sum = toSummary(ev, es);
   assert.match(sum, /Nach Relais:\n  OE3XSA: 2 \(OE3BBB, OE3CCC\)\n  OE1XUU: 1 \(OE1AAA\)\n  direkt: 1 \(OE1DDD\)/);
+});
+
+test('repeater without an output: no frequency in CSV and ADIF', () => {
+  const typed = { ...header, repeaterCall: 'OE9ZZZ', repeaterFreq: '', repeaterShift: '' };
+  const callOnly = { ...headerSnapshot(header), ...Object.fromEntries(REPEATER_KEYS.map(k => [k, ''])),
+    repeaterCall: 'OE9ZZZ', repeaterOverride: true };
+  const es = [headerSnapshot(typed), callOnly].map((snap, i) => ({
+    id: `n${i}`, seq: i + 1, call: 'OE1AAA', ts: `2026-10-04T10:0${i}:00Z`, viaRepeater: true, snap, fields: {}, note: '',
+  }));
+  const [cols, ...rows] = toCSV(event, es, ';').slice(1).trim().split('\r\n').map(l => l.split(';'));
+  const recs = parseADIF(toADIF(event, es));
+  assert.deepEqual([rows.length, recs.length], [2, 2]);
+  for (const r of rows) {
+    const cell = c => r[cols.indexOf(c)];
+    assert.deepEqual(['freq_mhz', 'freq_rx_mhz', 'band', 'ueber_relais', 'relais'].map(cell), ['', '', '', 'ja', 'OE9ZZZ']);
+  }
+  for (const r of recs) {
+    for (const f of ['FREQ', 'BAND', 'FREQ_RX', 'BAND_RX']) assert.equal(r[f], undefined, f);
+    assert.deepEqual([r.PROP_MODE, r.APP_OE1EBG_REPEATER], ['RPT', 'OE9ZZZ']);
+  }
 });
 
 test('KML: same stations as the map, escaped, lon,lat, metadata on <Document>', () => {

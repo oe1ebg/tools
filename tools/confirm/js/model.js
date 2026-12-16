@@ -139,11 +139,12 @@ export function emptyHeader() {
 
 // Frequencies for one line: via repeater the station transmits on
 // output+shift and listens on the output; direct it's the header's direct
-// frequency (the last one entered; empty if there never was one).
+// frequency (the last one entered; empty if there never was one). A repeater
+// without a known output has no frequency (both null), never the direct one.
 export function lineFrequencies(entry) {
   const s = entry.snap || {};
   if (entry.viaRepeater) {
-    const out = parseMHz(s.repeaterFreq) ?? parseMHz(s.freq);
+    const out = parseMHz(s.repeaterFreq);
     const shift = parseMHz(s.repeaterShift);
     const tx = out !== null && shift !== null ? Math.round((out + shift) * 1e6) / 1e6 : out;
     return { tx, rx: out };
