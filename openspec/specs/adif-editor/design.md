@@ -24,7 +24,11 @@ A visible date field of the browser shows the date in the form of the browser's 
 
 ### An own dialog instead of `confirm()`
 
-A page that shows the editor in a sandboxed frame can block `confirm()`. The question before clearing a log must also work there.
+A page that shows the editor in a sandboxed frame can block `confirm()`. The questions before a new log, before clearing and before a row or a column is removed must also work there.
+
+### Ask before a row or a column is removed
+
+"×" deletes log data, and Enter on it is an easy mistake in a table where Enter normally goes one row down. The editor always asks first (decision of the owner, 2026-12-16, #281). Alternative: an undo, which `AGENTS.md` prefers. Not chosen: the editor has no history, and an undo needs rules for each sort, import or edit after the removal. After the question the focus goes to "×" and not to a cell, because a cell opens the keyboard of a phone.
 
 ### Only the visible rows exist, all columns exist
 
@@ -42,3 +46,4 @@ The editor keeps the settings of the view but not the log. The log belongs in th
 
 - A row has one line, and the full value is visible only in the cell with the focus and in the export.
 - After a reload the operator must load the file again.
+- Each removal of a row or a column needs one more step, and is final after a yes.

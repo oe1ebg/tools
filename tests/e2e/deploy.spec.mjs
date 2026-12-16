@@ -69,12 +69,12 @@ test('security headers on pages, assets and errors', async ({ request }) => {
 
 // The documented embedding: a page of the same site shows adif-editor.html
 // in an <iframe> of the size the README gives. The embedding page is stubbed
-// (same origin, no headers).
+// (same origin, no headers); its sandbox blocks confirm() (no allow-modals).
 test('adif-editor.html can be embedded by a page of the same origin', { tag: '@adif' }, async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem('oe1ebg-adif-lang', 'en'); } catch { /* blocked */ } }); // English texts below (the editor follows the browser: de-AT)
   await page.route('**/tools/embed-test.html', route => route.fulfill({
     contentType: 'text/html',
-    body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>embed</title><iframe src="adif/adif-editor.html" title="ADIF Editor" style="width:100%;height:85vh"></iframe>',
+    body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>embed</title><iframe src="adif/adif-editor.html" title="ADIF Editor" sandbox="allow-scripts allow-same-origin allow-downloads" style="width:100%;height:85vh"></iframe>',
   }));
   await page.goto('tools/embed-test.html');
   const frame = page.frameLocator('iframe');
@@ -90,6 +90,12 @@ test('adif-editor.html can be embedded by a page of the same origin', { tag: '@a
   await expect(dlg).toBeVisible();
   await dlg.getByRole('button', { name: 'Cancel' }).click();
   await expect(dlg).toBeHidden();
+  // the × of a row asks in the same dialog
+  await frame.getByRole('button', { name: 'delete row 1' }).click();
+  const del = frame.getByRole('dialog', { name: 'Delete row 1?' });
+  await expect(del).toBeVisible();
+  await del.getByRole('button', { name: 'Cancel' }).click();
+  await expect(del).toBeHidden();
   await expect(frame.locator('#drop tbody tr[data-ri]')).toHaveCount(1);
 });
 

@@ -452,7 +452,11 @@ test('enumeration cells are selects: Enter commits and moves down, Esc restores,
   await mode2.selectOption('');
   await mode2.press('Enter'); // last row: takes the value
   // Tab at the end of a row (a select there) goes on to the next row
-  for (const col of ['MY_SOTA_REF', 'RST_RCVD', 'RST_SENT']) await page.getByRole('button', { name: `remove column ${col}` }).click();
+  for (const col of ['MY_SOTA_REF', 'RST_RCVD', 'RST_SENT']) {
+    await page.getByRole('button', { name: `remove column ${col}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(page.locator('#confirm-dlg')).toBeHidden();
+  }
   const lastMode = cell(page, 0, 'MODE').locator('select');
   await lastMode.focus();
   await lastMode.press('Tab');
@@ -927,6 +931,180 @@ test('core fields first in the table, file order on request; the export order st
   expect(await heads()).toEqual(file);
 });
 
+/* ---------- × asks before it removes a row or a column (#281) ---------- */
+
+// Four valid QSOs with a user-defined and a typed application field.
+const REMOVE_LOG = {
+  name: 'remove.adi', mimeType: 'application/octet-stream',
+  buffer: Buffer.from('<ADIF_VER:5>3.1.8 <USERDEF1:15:E>MYCLASS,{Al,Be} <EOH>\n' + ['<CALL:6>OE1ABC', '<CALL:5>DL1AA', '<CALL:6>OE3XYZ', '<CALL:6>OE5DEF'].map((call, i) => (
+    `${call} <QSO_DATE:8>20260901 <TIME_ON:4>120${i} <BAND:3>20m <MODE:3>SSB <MYCLASS:2>${i % 2 ? 'Be' : 'Al'} <APP_TEST_N:1:N>${i} <EOR>\n`)).join('')),
+};
+
+async function loadRemoveLog(page) {
+  await page.goto('tools/adif/');
+  await page.locator('#file-input').setInputFiles(REMOVE_LOG);
+  await expect(page.locator('#stats')).toContainText('4 QSOs');
+}
+const rowX = (page, n) => page.getByRole('button', { name: `delete row ${n}`, exact: true });
+const colX = (page, name) => page.getByRole('button', { name: `remove column ${name}`, exact: true });
+const heads = page => page.locator('#drop thead th[data-col]').evaluateAll(ths => ths.map(th => th.dataset.col));
+// "checking…" is gone: it can take a line above the table, so a click while it
+// comes or goes can miss its button
+const checked = page => expect(page.locator('#validation-summary')).toContainText('current log').then(() => expect(page.locator('#validation-checking')).toBeHidden());
+const calls = text => parseADIFAuto(text, [], 'export.adi', {}).map(r => r.CALL);
+
+// Answers the open question, which has this title and "Cancel" focused.
+async function answer(page, title, button) {
+  const dlg = page.getByRole('dialog', { name: title, exact: true });
+  await expect(dlg).toBeVisible();
+  await expect(dlg.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  if (button === 'Escape') await page.keyboard.press('Escape');
+  else await dlg.getByRole('button', { name: button, exact: true }).click();
+  await expect(dlg).toBeHidden();
+}
+
+test('remove a row or a column: after a no, by mouse and by keyboard, the log is as before', { tag: '@adif' }, async ({ page, browserName }) => {
+  await loadRemoveLog(page);
+  const before = await exportAdi(page);
+  expect(before).toContain('<USERDEF1:15:E>MYCLASS,{Al,Be}');
+  expect(before).toContain('<APP_TEST_N:1:N>');
+  const order = await heads(page);
+
+  await rowX(page, 2).click();
+  await expect(page.locator('#confirm-msg')).toHaveText('This removes the QSO with DL1AA from the log. This cannot be undone.');
+  await answer(page, 'Delete row 2?', 'Cancel');
+  await expect(rowX(page, 2)).toBeFocused();
+  // Shift+Tab from the first cell, then Enter (Safari: Option+Tab reaches buttons)
+  await cell(page, 1, 'CALL').focus();
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+  await expect(rowX(page, 2)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await answer(page, 'Delete row 2?', 'Escape');
+  await expect(rowX(page, 2)).toBeFocused();
+
+  await colX(page, 'MYCLASS').click();
+  await expect(page.locator('#confirm-msg')).toHaveText('This removes the field and its values from the whole log (4 QSOs have a value). This cannot be undone.');
+  await answer(page, 'Remove column MYCLASS?', 'Cancel');
+  await expect(colX(page, 'MYCLASS')).toBeFocused();
+  await colX(page, 'APP_TEST_N').focus();
+  await page.keyboard.press('Enter');
+  await answer(page, 'Remove column APP_TEST_N?', 'Escape');
+  await expect(colX(page, 'APP_TEST_N')).toBeFocused();
+
+  expect(await heads(page)).toEqual(order);
+  await expect(page.locator('#table-status')).toHaveText('');
+  expect(await asksBeforeLeaving(page)).toBe(false);
+  expect(await exportAdi(page)).toBe(before);
+});
+
+test('remove with an active filter: a no keeps all, a yes removes the QSO that the question named', { tag: '@adif' }, async ({ page }) => {
+  await loadRemoveLog(page);
+  const before = await exportAdi(page);
+  await page.locator('#flt-text').fill('oe');
+  await expect(page.locator('#flt-count')).toHaveText('3 of 4 QSOs shown');
+
+  await rowX(page, 3).click(); // the second one shown
+  await answer(page, 'Delete row 3?', 'Cancel');
+  await expect(rowX(page, 3)).toBeFocused();
+  await colX(page, 'MYCLASS').click();
+  await expect(page.locator('#confirm-msg')).toContainText('(4 QSOs have a value), also from QSOs that the filter hides.');
+  await answer(page, 'Remove column MYCLASS?', 'Cancel');
+  await expect(colX(page, 'MYCLASS')).toBeFocused();
+  await expect(page.locator('#flt-count')).toHaveText('3 of 4 QSOs shown');
+  expect(await exportAdi(page)).toBe(before);
+
+  await rowX(page, 3).click();
+  await answer(page, 'Delete row 3?', 'Delete');
+  await expect(page.locator('#flt-count')).toHaveText('2 of 3 QSOs shown');
+  await expect(rowX(page, 3)).toBeFocused(); // OE5DEF moved up
+  expect(calls(await exportAdi(page))).toEqual(['OE1ABC', 'DL1AA', 'OE5DEF']);
+  await checked(page);
+
+  // the last one shown: nothing is left in the table, the filter hides the rest
+  await page.locator('#flt-text').fill('oe5');
+  await expect(page.locator('#flt-count')).toHaveText('1 of 3 QSOs shown');
+  await rowX(page, 3).click();
+  await answer(page, 'Delete row 3?', 'Delete');
+  await expect(page.locator('#flt-clear')).toBeFocused();
+  expect(calls(await exportAdi(page))).toEqual(['OE1ABC', 'DL1AA']);
+});
+
+test('remove after a yes: the focus stays in the table, a status message says what is gone', { tag: '@adif' }, async ({ page }) => {
+  await loadRemoveLog(page);
+  const status = page.locator('#table-status');
+  await expect(status).toHaveRole('status');
+  // a cell of another row is still being edited, and the click leaves the
+  // focus there (as Safari does)
+  await cell(page, 2, 'CALL').click();
+  await cell(page, 2, 'CALL').fill('OE3NEW');
+  await rowX(page, 2).evaluate(b => b.click());
+  await answer(page, 'Delete row 2?', 'Delete');
+  await expect(status).toHaveText('Row 2 deleted, 3 QSOs in the log.');
+  await expect(rowX(page, 2)).toBeFocused();
+  expect(calls(await exportAdi(page))).toEqual(['OE1ABC', 'OE3NEW', 'OE5DEF']);
+  await checked(page);
+
+  const order = await heads(page);
+  await colX(page, 'MYCLASS').click();
+  await answer(page, 'Remove column MYCLASS?', 'Remove');
+  await expect(status).toHaveText('Column MYCLASS removed.');
+  await expect(colX(page, order[order.indexOf('MYCLASS') + 1])).toBeFocused();
+  expect(await exportAdi(page)).not.toContain('MYCLASS');
+  await checked(page);
+
+  // the last row, then the last QSO of the log
+  await rowX(page, 3).click();
+  await answer(page, 'Delete row 3?', 'Delete');
+  await expect(rowX(page, 2)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await answer(page, 'Delete row 2?', 'Delete');
+  await expect(status).toHaveText('Row 2 deleted, 1 QSO in the log.');
+  await checked(page);
+  await rowX(page, 1).click();
+  await answer(page, 'Delete row 1?', 'Delete');
+  await expect(page.locator('#empty-msg')).toBeVisible();
+  await expect(page.locator('#btn-open')).toBeFocused();
+});
+
+test('remove the last column: the focus goes to the field for a new one', { tag: '@adif' }, async ({ page }) => {
+  await page.goto('tools/adif/');
+  await page.locator('#file-input').setInputFiles(adiFile('two.adi', [{ CALL: 'OE1ABC', NOTES: 'x' }]));
+  await colX(page, 'NOTES').click();
+  await expect(page.locator('#confirm-msg')).toContainText('(1 QSO has a value)');
+  await answer(page, 'Remove column NOTES?', 'Remove');
+  await expect(colX(page, 'CALL')).toBeFocused(); // the one before
+  await page.keyboard.press('Enter');
+  await answer(page, 'Remove column CALL?', 'Remove');
+  await expect(page.getByLabel('new field name')).toBeFocused();
+});
+
+test('remove: a no finds the × again when a re-check rendered the table anew', { tag: '@adif' }, async ({ page }) => {
+  // the re-check after an edit (app.js, scheduleRevalidate: 150 ms) waits for the test
+  await page.addInitScript(() => {
+    const orig = window.setTimeout;
+    window.__held = [];
+    window.setTimeout = (fn, ms, ...args) => (ms === 150 ? orig(() => window.__held.push(fn), 0) : orig(fn, ms, ...args));
+  });
+  await page.goto('tools/adif/');
+  await page.locator('#file-input').setInputFiles(adiFile('bad.adi', ['20261301', '20260901', '20261302'].map(QSO_DATE => (
+    { CALL: 'OE1ABC', QSO_DATE, TIME_ON: '1200', BAND: '20m', MODE: 'SSB' }))));
+  // corrected, but still an error for the filter until the re-check
+  await cell(page, 0, 'QSO_DATE').fill('2026-09-01');
+  await page.locator('#flt-status').focus(); // not in a row: the filter keeps the QSO that has the focus
+  await page.locator('#flt-status').selectOption('errors');
+  await expect(page.locator('#flt-count')).toHaveText('2 of 3 QSOs shown');
+
+  await rowX(page, 3).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Delete row 3?' })).toBeVisible();
+  const asked = await page.locator('#drop tbody tr[data-ri="2"]').elementHandle();
+  await page.evaluate(() => window.__held.forEach(f => f()));
+  await expect(page.locator('#flt-count')).toHaveText('1 of 3 QSOs shown');
+  expect(await asked.evaluate(tr => tr.isConnected)).toBe(false);
+  await answer(page, 'Delete row 3?', 'Cancel');
+  await expect(rowX(page, 3)).toBeFocused();
+});
+
 /* ---------- the move to Bootstrap (#238) ---------- */
 
 // The Tab stops with a log loaded, from "← All tools" to the first cells,
@@ -1048,6 +1226,15 @@ test('reflow: the page, its panels and dialogs fit 320 px', { tag: '@adif' }, as
   await page.locator('#btn-export').click();
   await expect(page.locator('#export-decisions').getByRole('button', { name: 'Export with reported validation errors' })).toBeEnabled();
   await fits('export dialog');
+  await page.keyboard.press('Escape');
+  // a question with a long name that has no place to break
+  const long = `APP_OE1EBG_${'X'.repeat(60)}`;
+  await page.getByLabel('new field name').fill(long);
+  await page.getByRole('button', { name: '+ field' }).click();
+  await page.getByRole('button', { name: `remove column ${long}` }).click();
+  await expect(page.getByRole('dialog', { name: `Remove column ${long}?` })).toBeVisible();
+  // (only the dialog: with the table scrolled, the toolbar is one row that scrolls sideways)
+  expect(await page.locator('#confirm-dlg .modal-content').evaluate(n => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 // The editor has no service worker: once loaded, the served page needs no

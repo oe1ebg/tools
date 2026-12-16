@@ -682,7 +682,7 @@ function render(){
     const col = btn?.closest('th')?.dataset.col;
     if (!col) return;
     if (btn.classList.contains('sortcol')) sortByColumn(col);
-    else if (btn.classList.contains('rmcol')) removeColumn(col);
+    else if (btn.classList.contains('rmcol')) askRemoveColumn(col);
   });
   const tbody = document.createElement('tbody');
   bindBodyEvents(tbody);
@@ -755,6 +755,24 @@ function focusCell(pos, col){
   (cellSelect(td) || td).focus({ preventScroll: true });
   td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   return true;
+}
+
+// Focus the × of the row at a display position, or of the last row when
+// there are fewer (around a question and after a removal). The × and not a
+// cell: a phone keeps its keyboard closed. Without a row in the view: the
+// button that shows the hidden ones, or the one that adds a file.
+function focusRowRemove(pos){
+  const last = viewLength() - 1;
+  if (last >= 0) body.reveal(Math.min(pos, last)).querySelector('.del').focus({ preventScroll: true });
+  else document.getElementById(records.length ? 'flt-clear' : 'btn-open').focus();
+}
+
+// The same for the × of a column header; without a column: the field for a
+// new one.
+function focusColumnRemove(ci){
+  const last = shown.length - 1;
+  if (last >= 0) tableEl.tHead.rows[0].children[Math.min(ci, last) + 1].querySelector('.rmcol').focus();
+  else dropEl.querySelector('.new-field').focus();
 }
 
 /* ---------- editing (delegated on the table body) ---------- */
@@ -928,7 +946,7 @@ function bindBodyEvents(tbody){
   tbody.addEventListener('click', e => {
     const del = e.target.closest('button.del');
     const tr = del?.closest('tr');
-    if (tr?.dataset.ri) deleteRow(Number(tr.dataset.ri));
+    if (tr?.dataset.ri) askDeleteRow(Number(tr.dataset.ri));
   });
 }
 
@@ -978,6 +996,33 @@ function deleteRow(ri){
   else refreshBody();
 }
 
+// The result of a removal, for screen readers (the focus is on the next ×).
+function announceRemoval(text){ document.getElementById('table-status').textContent = text; }
+
+// The × of a row. The focus goes to it before the question: Safari does not
+// focus a clicked button, and a cell being edited must be committed while its
+// row still has its index. The row is looked up again after the question: a
+// re-check or an import can have rendered the table anew by then.
+async function askDeleteRow(ri){
+  const rec = records[ri];
+  const pos = posOf(ri);
+  focusRowRemove(pos);
+  const currentPos = () => { const p = posOf(records.indexOf(rec)); return p < 0 ? pos : p; };
+  if (!await askConfirm({
+    title: tx(`Delete row ${ri + 1}?`, `Zeile ${ri + 1} löschen?`),
+    message: (rec.CALL ? tx(`This removes the QSO with ${rec.CALL} from the log.`, `Das entfernt das QSO mit ${rec.CALL} aus dem Log.`)
+      : tx('This removes the QSO from the log.', 'Das entfernt das QSO aus dem Log.')) +
+      tx(' This cannot be undone.', ' Das kann nicht rückgängig gemacht werden.'),
+    ok: tx('Delete', 'Löschen'),
+    back: () => focusRowRemove(currentPos()),
+  })) return;
+  const at = currentPos();
+  deleteRow(records.indexOf(rec));
+  focusRowRemove(at);
+  const n = records.length, count = `${adifFormatCount(n)} QSO${n === 1 ? '' : 's'}`;
+  announceRemoval(tx(`Row ${ri + 1} deleted, ${count} in the log.`, `Zeile ${ri + 1} gelöscht, ${count} im Log.`));
+}
+
 function addColumn(name){
   if (!name || columns.includes(name)) return;
   columns.push(name);
@@ -1000,6 +1045,26 @@ function removeColumn(name){
   invalidateAllRecords();
   replaceView(filterView());
   render();
+}
+
+// The × of a column, as askDeleteRow.
+async function askRemoveColumn(name){
+  const focusRemove = () => focusColumnRemove(colIndex.get(name));
+  focusRemove();
+  const n = records.reduce((sum, rec) => sum + (rec[name] ? 1 : 0), 0);
+  const count = adifFormatCount(n);
+  if (!await askConfirm({
+    title: tx(`Remove column ${name}?`, `Spalte ${name} entfernen?`),
+    message: tx(`This removes the field and its values from the whole log (${count} ${n === 1 ? 'QSO has' : 'QSOs have'} a value)`, `Das entfernt das Feld und seine Werte aus dem ganzen Log (${count} ${n === 1 ? 'QSO hat' : 'QSOs haben'} einen Wert)`) +
+      (view ? tx(', also from QSOs that the filter hides', ', auch aus QSOs, die der Filter ausblendet') : '') +
+      tx('. This cannot be undone.', '. Das kann nicht rückgängig gemacht werden.'),
+    ok: tx('Remove', 'Entfernen'),
+    back: focusRemove,
+  })) return;
+  const ci = colIndex.get(name);
+  removeColumn(name);
+  focusColumnRemove(ci);
+  announceRemoval(tx(`Column ${name} removed.`, `Spalte ${name} entfernt.`));
 }
 
 let sortState = { col: null, asc: true };
@@ -1265,9 +1330,10 @@ const NEW_LOG_COLUMNS = ['CALL', 'QSO_DATE', 'TIME_ON', 'BAND', 'FREQ', 'MODE', 
 
 // Asks in a modal <dialog> (not confirm(): blocked inside a sandboxed
 // iframe, where the editor may be embedded). Cancel has the focus; Esc is
-// no. Resolves true for OK; on no the focus goes back to opener, the
-// button that asked (Safari doesn't focus a clicked button).
-function askConfirm({ title, message, ok, opener }){
+// no. Resolves true for OK; on no, back() puts the focus back on the button
+// that asked: a function, because the table can have been rendered anew with
+// another button in that place (and Safari doesn't focus a clicked button).
+function askConfirm({ title, message, ok, back }){
   const dlg = document.getElementById('confirm-dlg');
   const okBtn = document.getElementById('confirm-ok');
   const cancelBtn = document.getElementById('confirm-cancel');
@@ -1282,7 +1348,7 @@ function askConfirm({ title, message, ok, opener }){
       okBtn.removeEventListener('click', onOk);
       cancelBtn.removeEventListener('click', onCancel);
       dlg.removeEventListener('close', onClose);
-      if (!yes && opener?.isConnected) opener.focus();
+      if (!yes) back();
       resolve(yes);
     };
     okBtn.addEventListener('click', onOk);
@@ -1322,6 +1388,7 @@ function resetEditor(){
   sortState = { col: null, asc: true };
   clearWarnings();
   suggest.hide();
+  announceRemoval('');
   dirty = false;
 }
 
@@ -1334,7 +1401,7 @@ async function newLog(){
     title: tx('Start a new log?', 'Neues Log beginnen?'),
     message: tx('The current log has edits that have not been exported. A new log discards them.', 'Das aktuelle Log hat Änderungen, die nicht exportiert sind. Ein neues Log verwirft sie.'),
     ok: tx('Discard and start new', 'Verwerfen und neu beginnen'),
-    opener: document.getElementById('btn-new'),
+    back: () => document.getElementById('btn-new').focus(),
   })) return;
   if (importing) return;
   resetEditor();
@@ -1356,7 +1423,7 @@ async function clearEditor(){
     message: (dirty ? tx('The log has edits that have not been exported; they will be lost. ', 'Das Log hat Änderungen, die nicht exportiert sind; sie gehen verloren. ') : '') +
       tx(`This removes all ${adifFormatCount(n)} QSO${n === 1 ? '' : 's'} from the editor. Files on your disk are not changed.`, `Das entfernt alle ${adifFormatCount(n)} QSO${n === 1 ? '' : 's'} aus dem Editor. Dateien auf dem Datenträger bleiben unverändert.`),
     ok: tx('Clear', 'Leeren'),
-    opener: document.getElementById('btn-clear'),
+    back: () => document.getElementById('btn-clear').focus(),
   })) return;
   if (importing) return;
   resetEditor();
