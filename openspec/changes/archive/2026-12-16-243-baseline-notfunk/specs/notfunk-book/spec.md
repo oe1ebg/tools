@@ -67,7 +67,7 @@ Tests: `tests/notfunk-model.test.mjs` ("filters, replies, deleted messages hidde
 
 ### Requirement: The next step in the row
 
-A row SHALL have a button with the next step of the message. The button SHALL open a dialog with the inputs of this step. Enter SHALL record it; "Abbrechen" ("cancel") and Esc SHALL leave without a change. Then the row SHALL have the focus, on its next button. (SC 2.4.3.)
+A row SHALL have a button with the next step of the message. The button SHALL open a dialog with the inputs of this step. Enter SHALL record it; "Abbrechen" ("cancel") and Esc SHALL leave without a change. Then the row SHALL have the focus, on its next button, if it is still in the list. (SC 2.4.3.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("book step dialog: …").
 
@@ -75,6 +75,11 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("book step dialog: …").
 
 - **WHEN** the operator activates "übergeben" in the row of S1-002 and presses Enter in the dialog
 - **THEN** S1-002 is "übergeben", the dialog is closed, and the focus is on "Übernahme bestätigt" in the same row
+
+#### Scenario: Row that leaves the filter
+
+- **WHEN** the filter is "offen", and the operator records the takeover of W1-001 in the dialog
+- **THEN** W1-001 is not in the list any more, and no control has the focus: it is on the page itself
 
 #### Scenario: Esc with a list open
 

@@ -48,5 +48,7 @@ A single page of an exercise must not be taken for a real message (#186). So the
 
 ## Consequences
 
-- No font is embedded, so a PDF has only the characters of WinAnsi (Helvetica). The others are printed as "?". This is a limit of the writer, not a decision about the text.
+- The shared writer maps Latin-1 and the German quotation marks, dashes, "…" and "€". It prints each other character as "?". This is a limit of the writer, not a decision about the text. It has two parts:
+  - `Š`, `š`, `Ž`, `ž`, `Œ`, `œ` and `Ÿ` are in WinAnsi, the encoding of the PDF, but not in the table of the writer (`PDF_WIN_ANSI` in `tools/shared/js/pdf.js`). They need only entries in this table.
+  - Letters such as `č`, `ć`, `Ł` and `ő` are not in WinAnsi. They need another encoding or an embedded font.
 - A new field must be added to the one drawing function and fits both forms, or none.

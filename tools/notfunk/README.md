@@ -250,8 +250,9 @@ Rules: [`notfunk-book`](../../openspec/specs/notfunk-book/spec.md), [`notfunk-me
 
 Rules: [`notfunk-print`](../../openspec/specs/notfunk-print/spec.md).
 
-- The PDFs are written with the shared `shared/js/pdf.js` (Helvetica,
-  WinAnsi): `js/paperpdf.js` for the forms, `js/bookpdf.js` for the book.
+- The PDFs are written with the shared `shared/js/pdf.js` (Helvetica;
+  Latin-1 and a few more characters): `js/paperpdf.js` for the forms,
+  `js/bookpdf.js` for the book.
   The filled form and the Vordruck come from ONE drawing function fed by
   `formSheet()` / `blankFormSheet()` in `print.js`; `bookSheet()` supplies the
   rows of the book, `einsatzFields()` the fields under the head.

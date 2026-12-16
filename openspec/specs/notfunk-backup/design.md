@@ -38,5 +38,5 @@ The browser can block several downloads, so the page cannot know if the set is c
 
 ## Consequences
 
-- An older app version can restore a single part as if it were a whole backup, and ignores long texts that were cut into chunks. The manual warns of this.
+- An older app version can restore a single part as if it were a whole backup, and ignores long texts that were cut into chunks. The manual of Confirm warns of this; the manual of Notfunk does not yet.
 - A very long single record without one long text cannot be split and is refused.

@@ -93,16 +93,26 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("Einsatz panel: …", "Übung: header mark 
 - **WHEN** the operator opens the panel, changes "Operator" and "Für Stelle", and activates "Rückgängig"
 - **THEN** both fields have their old values, the status line says "Einsatz wie beim Öffnen." ("operation as when opened"), and the button is disabled
 
-### Requirement: Fields that another tab changed stay
+### Requirement: Archive, trash and backup keep the header of another tab
 
-A change of an operation SHALL write only the fields that changed, on the operation as it is stored at that moment. The name, header, archive, trash and backup time that another tab wrote SHALL stay.
+Archive, trash, their way back, and the time of a backup SHALL write only their own value, on the operation as it is stored at that moment. "Rückgängig" SHALL write only the fields that differ from the opened state in this tab. All other fields that another tab wrote SHALL stay. A change in the panel "Einsatz" writes all its fields.
 
-Tests: `tests/notfunk-integrity.test.mjs` ("patchOperation keeps the other fields another tab changed").
+Tests: `tests/notfunk-integrity.test.mjs` ("patchOperation keeps the other fields another tab changed", the backup time). The others: no test.
 
 #### Scenario: Two tabs, two fields
 
 - **WHEN** tab B changes the name, and tab A then archives the same operation
 - **THEN** the operation is archived and has the name from tab B
+
+#### Scenario: The panel in two tabs
+
+- **WHEN** an operation is open in two tabs, tab B changes the name and the frequency, and tab A then changes only the operator in its panel
+- **THEN** the operation has the operator from tab A, and the name and the frequency that tab A still shows; the changes of tab B are lost, and no tab says so
+
+#### Scenario: Header changed in another tab
+
+- **WHEN** tab B changes the operator, and the operator saves a message in tab A without a reload
+- **THEN** tab A still shows the old operator, and the message has the old one
 
 ### Requirement: Archive and trash erase nothing
 

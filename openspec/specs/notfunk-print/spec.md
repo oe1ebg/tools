@@ -109,7 +109,7 @@ Tests: `tests/notfunk-paperpdf.test.mjs` ("blankFormPdf: …"); `tests/notfunk-f
 
 ### Requirement: Characters on a printout
 
-A printout SHALL have the letters of German and of the other West European languages, and the German quotation marks, dashes, "…" and "€". Each other character SHALL be printed as "?", and the PDF does not say so. Several blanks in a row become one. The stored text does not change.
+A printout SHALL have the characters of Latin-1, which has all German letters, and the German quotation marks, dashes, "…" and "€". Each other character SHALL be printed as "?", also `Š`, `ž` and `œ`, and the PDF does not say so. Several blanks in a row become one. The stored text does not change.
 
 Tests: `tests/pdf.test.mjs` ("pdfHex: German text in WinAnsi", "pdfWrap: …").
 

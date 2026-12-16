@@ -77,7 +77,7 @@ The specs say what the code does. In these places a document, a rule or another 
 ### notfunk-print
 
 19. **open: "nothing is truncated".** `tools/notfunk/AGENTS.md` said so; it now links the spec. But the name of the operation is shortened on the form without a repeat, a very long location runs over the edge of the form, and the book leaves out a field of the header that does not fit. None of these is reported. (ran)
-20. **open: letters outside West European languages are printed as "?"**, for example `Š`, `č`, `Ł`. Names with such letters are usual in Vienna, and the PDF does not say that the text was changed. Several blanks become one. The README and `AGENTS.md` promise a verbatim text, which is true for the stored one only. The writer is the shared `pdf.js`, so Confirm is affected too. (ran)
+20. **open: letters outside Latin-1 are printed as "?"**, for example `Š`, `č`, `Ł`. Names with such letters are usual in Vienna, and the PDF does not say that the text was changed. `Š`, `š`, `Ž`, `ž`, `Œ`, `œ` and `Ÿ` are missing only in the table of the writer (`PDF_WIN_ANSI`), not because of the font; `č`, `ć`, `Ł` and `ő` need another encoding or an embedded font. `tools/shared/README.md` says "WinAnsi text", which is more than the writer has. Several blanks become one. The README and `AGENTS.md` promise a verbatim text, which is true for the stored one only. The writer is the shared `pdf.js`, so Confirm is affected too. (ran)
 21. **open: the form has the header of the operation at the time of the print**, not of the message. After a change of shift the head has the new operator, and the frequency and the relay that the message was saved with are not on the form. (ran)
 22. The form has no option for the channel Fax. It prints "anders: Fax". (ran)
 23. "Bis 14:07" for the printed book leaves out a message that was saved at 14:07:30 with empty time fields. (ran)
@@ -99,6 +99,12 @@ The specs say what the code does. In these places a document, a rule or another 
 33. A sentence in the README, "Resource limits", had lost its middle part. (README passage replaced.)
 
 Numbers 30 and 31 are still in the README, because they are in sections that this change does not touch.
+
+### Found in the review of the pull request
+
+34. **open: a change in the panel "Einsatz" takes back the header changes of another tab** (`notfunk-operations`). The panel writes all its fields as this tab shows them, and a tab does not read the header again when another one changed it. New messages of this tab get the old header too. Comments in `app.js` and `ops.js` say that the change of another tab to other fields stays; this holds for archive, trash and the backup time. (ran)
+35. **open: the focus is lost after a step in the filter "offen"** (`notfunk-book`). The recorded takeover or receipt takes the row out of the list, and the focus goes to the page body (SC 2.4.3). The keyboard starts again at the top of the page. (ran)
+36. **open: the manual of Notfunk has no warning about older versions** (`notfunk-backup`). An older version can restore a single part of a backup as if it were the whole one, and ignores long texts that were cut into chunks. Root `AGENTS.md`, "Confirm/Notfunk backup parts", wants this warning in the manuals. The manual of Confirm has it, `docs/notfunk-anleitung/manual/backup.de.md` does not.
 
 ### Requirements without a test
 
