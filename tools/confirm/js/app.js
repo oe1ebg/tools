@@ -9,7 +9,7 @@ import { requestPersistence } from '../../shared/js/storage.js';
 import { openStorageWithNotices, offerFallbackMigration } from '../../shared/js/storageui.js';
 import {
   MODES, modeInfo, headerSnapshot, emptyHeader, checkinNumbers, previousCheckins, adifModeText, SIGNALLING,
-  signallingText, REPEATER_KEYS, parseMHz, liveSorted, stats, isComment, COMMENT_CATEGORIES, newComment,
+  signallingText, lineSnapshot, parseMHz, liveSorted, stats, isComment, COMMENT_CATEGORIES, newComment,
   headerChangeMarkers, headerFromRepeater,
 } from './model.js';
 import { newId, nowIso, laterIso, splitUtc, splitTime, zoneLabel, zoneAbbr, parseTimeInput, isoUtc, localZoneAbbrText } from '../../shared/js/time.js';
@@ -1270,6 +1270,7 @@ function onCallInput() {
 }
 
 function clearForm() {
+  state.editingId = null; // first: the repeater field starts from it
   setCommentMode(false);
   $('#f-call').value = '';
   $('#f-note').value = '';
@@ -1277,7 +1278,6 @@ function clearForm() {
   writeFields({});
   state.locField?.clear();
   state.lineRpt?.reset();
-  state.editingId = null;
   $('#entry-form').classList.remove('editing');
   $('#btn-discard').textContent = 'Verwerfen (Esc)';
   setSaveLabel('Speichern');
@@ -1492,24 +1492,6 @@ function resolveTime(text, fallbackIso) {
   return iso ? { iso } : { error: true };
 }
 
-// A line's header snapshot with its own repeater, if one was chosen.
-// Clearing an override on edit falls back to the current header repeater.
-function lineSnapshot(base, override, header) {
-  const snap = { ...base };
-  if (override) return { ...snap, ...override, repeaterOverride: true };
-  if (snap.repeaterOverride) {
-    const h = headerSnapshot(header);
-    for (const k of REPEATER_KEYS) snap[k] = h[k];
-  }
-  delete snap.repeaterOverride;
-  return snap;
-}
-
-function overrideOf(snap) {
-  if (!snap?.repeaterOverride) return null;
-  return Object.fromEntries(REPEATER_KEYS.map(k => [k, snap[k] ?? '']));
-}
-
 /* --- map view --- */
 
 function mapContext() {
@@ -1645,11 +1627,12 @@ async function saveEntryLocked() {
   }
 
   const ops = [];
+  const route = { viaRepeater: f.viaRepeater, pick: f.rptOverride };
   let entry;
   let nextEvent = ev;
   if (editing) {
     entry = { ...editing, call: f.call, fields: f.fields, loc: f.loc, viaRepeater: f.viaRepeater, note: f.note, ts: t.iso, updated: laterIso(editing.updated),
-      snap: lineSnapshot(editing.snap, f.rptOverride, ev.header) };
+      snap: lineSnapshot(editing.snap, route, ev.header) };
     ops.push({ store: 'revisions', put: { id: newId(), eventId: ev.id, entryId: editing.id, savedAt: nowIso(), reason: 'edit', data: editing } });
   } else {
     // The number is taken inside the write transaction from the stored
@@ -1657,7 +1640,7 @@ async function saveEntryLocked() {
     entry = {
       id: newId(), eventId: ev.id, seq: 0, ts: t.iso,
       call: f.call, fields: f.fields, loc: f.loc, viaRepeater: f.viaRepeater, note: f.note,
-      snap: lineSnapshot(headerSnapshot(ev.header), f.rptOverride, ev.header), created: nowIso(), updated: nowIso(), deleted: null,
+      snap: lineSnapshot(headerSnapshot(ev.header), route, ev.header), created: nowIso(), updated: nowIso(), deleted: null,
     };
   }
   ops.push({ store: 'entries', put: entry });
@@ -1741,7 +1724,7 @@ function startEdit(id, { focus = true, scroll = true } = {}) {
   $('#f-call').value = e.call;
   writeFields(e.fields);
   state.locField?.set(e.loc);
-  state.lineRpt?.set(overrideOf(e.snap), !!e.viaRepeater);
+  state.lineRpt?.reset(); // to the route of this line
   $('#f-note').value = e.note || '';
   const { date, time } = splitTime(e.ts, timeMode());
   $('#f-time').value = `${date} ${time}`;
@@ -2644,6 +2627,10 @@ function wire() {
   state.lineRpt = createLineRepeater({
     input: $('#f-rpt-q'), sug: $('#f-rpt-sug'),
     getHeader: () => state.event?.header || emptyHeader(),
+    getLine: () => {
+      const e = state.editingId && state.entries.find(x => x.id === state.editingId);
+      return e && !isComment(e) ? { ...e.snap, viaRepeater: !!e.viaRepeater } : null;
+    },
     onChange: scheduleDraft,
   });
   $('#btn-discard').addEventListener('click', discardForm);

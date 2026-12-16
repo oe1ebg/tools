@@ -1,41 +1,64 @@
-// Per-line repeater in the entry form. The log header's repeater is the
-// default and stands in the field (not just as a placeholder), so the form
-// shows what will be saved; for exercises over a linked repeater network, a
-// different one can be chosen for each line (search the ÖVSV list, or type
-// any call). An empty field means "direkt" (its placeholder says so): the
-// station came in without a repeater. After saving, the field returns to
-// the header's repeater (empty when the Betrieb runs direct).
+// Per-line repeater in the entry form. The field has a default: the log
+// header's repeater for a new line, the line's own one while a saved line is
+// edited (the Betrieb may have changed since). The default stands in the
+// field (not just as a placeholder), so the form shows what will be saved;
+// for exercises over a linked repeater network, a different one can be chosen
+// for each line (search the ÖVSV list, or type any call). An empty field
+// means "direkt" (its placeholder says so): the station came in without a
+// repeater. After saving, the field returns to the header's repeater (empty
+// when the Betrieb runs direct).
 
 import { el, fill, popover } from '../../shared/js/dom.js';
 import { loadRepeaterIndex, describeRepeater } from '../../shared/js/repeaterui.js';
 import { searchRepeaters, positionFromLocator } from '../../shared/js/repeaters.js';
-import { repeaterFields, REPEATER_KEYS } from './model.js';
+import { repeaterFields, routeCall, sameRepeater, REPEATER_KEYS } from './model.js';
 import { normalizeCall } from '../../shared/js/callbook.js';
 
-
-export function createLineRepeater({ input, sug, getHeader, onChange }) {
-  let override = null; // null = use the header's repeater
+// getLine(): the route of the saved line being edited (its snapshot with
+// viaRepeater), null for a new line.
+export function createLineRepeater({ input, sug, getHeader, getLine, onChange }) {
+  let override = null; // the repeater chosen here; null = the default
   let direct = false; // emptied on purpose: no repeater for this line
   let timer = null;
 
-  // the Betrieb's relay, only when the log runs over it ("direkt" with a
-  // relay call left over from before is no relay)
-  function headerCall() {
-    const h = getHeader();
-    return h.viaRepeater ? h.repeaterCall || '' : '';
+  // the route the field starts from
+  function base() {
+    return getLine() || getHeader();
+  }
+
+  function defaultCall() {
+    return routeCall(base());
+  }
+
+  // Choosing the default's own repeater is no choice.
+  function chosen(ov) {
+    return ov && !sameRepeater(ov, base()) ? ov : null;
+  }
+
+  // An edited line over a repeater that was never named ("Relais" in the
+  // log): its empty field does not mean direct until it is emptied on purpose.
+  function unnamed() {
+    const line = getLine();
+    return !direct && !!line?.viaRepeater && !line.repeaterCall;
+  }
+
+  // Orange: another repeater than the Betrieb's.
+  function mark() {
+    const call = direct ? '' : override ? override.repeaterCall : defaultCall();
+    input.classList.toggle('override', !!call && !sameRepeater(override || base(), getHeader()));
+    input.placeholder = unnamed() ? 'Relais' : 'direkt';
   }
 
   function refreshDefault() {
     // not while the field is being typed in
-    if (!override && !direct && document.activeElement !== input) input.value = headerCall();
-    input.classList.toggle('override', !!override);
+    if (!override && !direct && document.activeElement !== input) input.value = defaultCall();
+    mark();
   }
 
   function apply(ov) {
-    // Choosing the header's own repeater is not an override.
-    override = ov && ov.repeaterCall !== headerCall() ? ov : null;
+    override = chosen(ov);
     direct = false;
-    input.value = override ? override.repeaterCall : headerCall();
+    input.value = override ? override.repeaterCall : defaultCall();
     sug.replaceChildren();
     pop.hide();
     refreshDefault();
@@ -47,20 +70,20 @@ export function createLineRepeater({ input, sug, getHeader, onChange }) {
     sug.replaceChildren();
     if (!q) {
       pop.update();
-      override = null;
-      direct = true;
-      refreshDefault();
       onChange();
       return;
     }
-    direct = false;
     const idx = await loadRepeaterIndex();
     if (!idx) return;
     const hits = searchRepeaters(idx, q, { position: positionFromLocator(getHeader().myGrid), limit: 5 });
-    // An exact callsign is taken right away (typing "OE3XSA" is enough).
-    const exact = hits.find(h => h.r.call === normalizeCall(q));
+    // An exact callsign is taken right away (typing "OE3XSA" is enough). A
+    // callsign can have repeaters on several bands: if the line or the Betrieb
+    // has this one, it is theirs, not the first of the list.
+    const call = normalizeCall(q);
+    const exact = hits.find(h => h.r.call === call);
     if (exact) {
-      override = exact.r.call !== headerCall() ? repeaterFields(exact.r) : null;
+      const known = [base(), getHeader()].find(route => routeCall(route) === call && route.repeaterFreq);
+      override = chosen(known ? Object.fromEntries(REPEATER_KEYS.map(k => [k, known[k] ?? ''])) : repeaterFields(exact.r));
       refreshDefault();
       onChange();
     }
@@ -73,12 +96,15 @@ export function createLineRepeater({ input, sug, getHeader, onChange }) {
   }
 
   input.addEventListener('input', () => {
+    // at once, not after the delay: a save may come first
     override = null;
+    direct = !input.value.trim();
+    mark();
     clearTimeout(timer);
     timer = setTimeout(suggest, 120);
   });
-  // Esc with the dropdown closed: back to the header's repeater (registered before
-  // the dropdown's own handler, which closes the dropdown first).
+  // Esc with the dropdown closed: back to the default (registered before the
+  // dropdown's own handler, which closes the dropdown first).
   input.addEventListener('keydown', ev => {
     if (ev.key === 'Escape' && input.value && sug.hidden) {
       ev.stopPropagation();
@@ -89,27 +115,29 @@ export function createLineRepeater({ input, sug, getHeader, onChange }) {
 
   return {
     refreshDefault,
-    // over a repeater at all: the field is not empty
+    // over a repeater at all
     via() {
-      return !!input.value.trim();
+      return !!input.value.trim() || unnamed();
     },
-    // Value for saving: null = header repeater; an unknown typed call is
-    // kept as call-only override (frequencies then come from the header).
+    // Value for saving: null = the default (the Betrieb's repeater, or the
+    // edited line's own); an unknown typed call is kept as call-only override
+    // (frequencies then come from the header).
     get() {
       const q = normalizeCall(input.value);
-      if (override) return override;
-      if (q && q !== headerCall()) return { ...Object.fromEntries(REPEATER_KEYS.map(k => [k, ''])), repeaterCall: q };
-      return null;
+      if (override || !q) return override;
+      return chosen({ ...Object.fromEntries(REPEATER_KEYS.map(k => [k, ''])), repeaterCall: q });
     },
-    // a line's repeater: its override, the header's, or none (via false)
+    // puts a saved form state back: a choice, the default (null), or no
+    // repeater (via false)
     set(ov, via = true) {
       clearTimeout(timer);
-      override = via && ov ? ov : null;
+      override = via && ov ? chosen(ov) : null;
       direct = !via;
-      input.value = !via ? '' : override ? override.repeaterCall : headerCall();
+      input.value = !via ? '' : override ? override.repeaterCall : defaultCall();
       sug.replaceChildren();
       refreshDefault();
     },
+    // the default, after the line to edit changed (getLine)
     reset() {
       this.set(null);
     },

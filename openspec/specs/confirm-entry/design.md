@@ -22,6 +22,12 @@ In the location and the repeater field the first suggestion is nearly always the
 
 The question is "does this Austrian callsign exist?", and only the official list can answer it. An own list says who a station is and not if the licence exists. Without the official list the tool makes no conclusion. Holders who do not publish their data are in the official list as a callsign without details, so "not in the list" is a real statement.
 
+### An edited line starts with its own repeater
+
+The repeater field has a default, and a save without a choice means "the default". For a new line the default is the repeater of the Betrieb, for an edited line it is the route that the line has. Until issue #285 the form used the Betrieb of now for both, so a correction of a note changed the repeater of an old line. An edit does not follow the Betrieb, because the station came in over the repeater of that time. Alternative: store the complete route in the form and in the draft. Rejected: the draft of a new line then does not follow a change of the Betrieb, and old drafts need a conversion.
+
+A choice is compared by callsign and output frequency. One callsign can have repeaters on several bands (OE3XSA: 2 m, 70 cm, 23 cm), so the callsign alone does not show a correction from one band to another.
+
 ### Discard and delete have an undo and no question
 
 A question interrupts a net, and operators confirm it without reading. An undo costs nothing when the key was correct. To delete a whole log asks first. The README gives the reason for the undo ("an accidental Esc costs nothing"); the rest is worked out from the code.
