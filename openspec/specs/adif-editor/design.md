@@ -1,0 +1,44 @@
+# adif-editor: decisions
+
+## Context
+
+Operators want to look at a log and correct it before an upload, on their own computer, with a page that can be read and checked. The editor is one page of plain ES modules, and one HTML file without a server.
+
+## Decisions
+
+### An own editor
+
+In September 2026 nothing else did this. Loggers (Log4OM, DXKeeper, Cloudlog, ADIF Master) are programs or servers and cannot be a part of a website. Websites that show ADIF files upload the log, which has the callsign, the locator and the times of the operator. Libraries for ADIF exist, but without a table to edit. A notebook (Jupyter) is for analysis: it would load tens of megabytes to read a simple text format, and it is not made to edit a grid.
+
+### A cell stores its value when the focus leaves it
+
+This is also true for selection lists: some browsers change the value of a closed list at each step with the arrow keys. To store it at each change would put values in the log that the operator only passed. Esc restores the old value.
+
+### A stored value is always shown as it is
+
+A list gets an additional option for a value that it does not have. Alternative: show the nearest option or an empty one. Rejected: the log would change when the operator only looks at it.
+
+### The calendar only gives a date
+
+A visible date field of the browser shows the date in the form of the browser's language. The editor therefore uses a text field with ISO 8601 and takes only the value from the calendar. There is no picker for times, because it shows AM and PM in some languages.
+
+### An own dialog instead of `confirm()`
+
+A page that shows the editor in a sandboxed frame can block `confirm()`. The question before clearing a log must also work there.
+
+### Only the visible rows exist, all columns exist
+
+A log of 50,000 QSOs with 180 fields would have nine million cells. The page has only the rows near the visible part, with one height for all. Alternative for the columns: the same. Rejected: it would change the structure of the table for the keyboard and for screen readers, and the measured times are good without it.
+
+### Core fields first
+
+Some logs start with fields that nobody reads, and CALL is far to the right (#108, B4). The order of the table is a setting of the view; it never goes into a file.
+
+### No storage of the log
+
+The editor keeps the settings of the view but not the log. The log belongs in the file of the operator; the browser asks before changes are lost.
+
+## Consequences
+
+- A row has one line, and the full value is visible only in the cell with the focus and in the export.
+- After a reload the operator must load the file again.
