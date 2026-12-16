@@ -23,9 +23,14 @@ Tests: `tests/e2e/adif-adx.spec.mjs` ("malformed/prohibited XML …"); `tests/ad
 | --- | --- | --- |
 | `ADX_ENCODING` | the file is not UTF-8, or it declares another encoding | IV.B |
 | `ADX_XML_SYNTAX` | the XML is malformed or cut off | IV.B |
-| `ADX_PROHIBITED_XML` | a DOCTYPE or an entity declaration | IV.B.1 |
-| `ADX_STRUCTURE` | the root is not `ADX`; not one `HEADER` and then one `RECORDS`; something else than `RECORD` in `RECORDS`; text outside fields; element or attribute names that are not in upper case; an unknown or a double attribute; `APP` in the header | IV.B |
+| `ADX_PROHIBITED_XML` | a DOCTYPE or an entity declaration after the start of the root `ADX` | IV.B.1 |
+| `ADX_STRUCTURE` | the root is not `ADX`; a DOCTYPE before the root (with the text "XML content is not an ADX document."; see the proposal of change 245, conflict 23); not one `HEADER` and then one `RECORDS`; something else than `RECORD` in `RECORDS`; text directly in `ADX`, `HEADER` or `RECORDS`; element or attribute names that are not in upper case; an unknown or a double attribute; `APP` in the header | IV.B |
 | `ADX_FIELD_CONTENT` | an element or a CDATA section in a field | IV.B.1 |
+
+#### Scenario: Text directly in a RECORD
+
+- **WHEN** a RECORD has text that is not in a field
+- **THEN** the file loads without this text, and no message or issue says so (see the proposal of change 245, conflict 24)
 
 #### Scenario: Bad and good file together
 
@@ -88,14 +93,14 @@ Tests: `tests/e2e/adif-adx.spec.mjs` ("APP components …", "different source AP
 
 ### Requirement: Two application-defined fields with the same joined name
 
-When two fields of one file have the same joined name, the editor SHALL show the second one in its own column with a longer name. This longer name SHALL NOT be in an exported file.
+When two fields of one file have the same joined name, each SHALL have its own column. The field whose program name has no underscore SHALL keep the joined name; without such a field, the first one in sorted order SHALL keep it. Each other field SHALL have a longer name. The longer name SHALL be in the header of a CSV export and SHALL NOT be in an ADI or ADX export.
 
-Tests: `tests/e2e/adif-adx.spec.mjs` ("colliding APP identities …").
+Tests: `tests/e2e/adif-adx.spec.mjs` ("colliding APP identities …"). The sorted order and the CSV header: no test.
 
 #### Scenario: Field Z of X_Y and field Y_Z of X
 
 - **WHEN** a QSO has the field `Z` of program `X_Y` with `3` and the field `Y_Z` of program `X` with `text`
-- **THEN** the table has the columns `APP_X_Y_Z` and, for example, `APP_X_Y_Z [3:X_Y1:Z]`
+- **THEN** the table has the column `APP_X_Y_Z` with `text` and the column `APP_X_Y_Z [3:X_Y1:Z]` with `3`, and a CSV export has the same two names
 - **AND** the ADX export has both fields with their own program name, type and value
 
 ### Requirement: The ADX file
@@ -116,14 +121,19 @@ Tests: `tests/adif-adx.test.mjs` (schema; skips without lxml, CI requires it); `
 
 ### Requirement: Special characters in ADX
 
-An ADX export SHALL escape characters that have a meaning in XML, and SHALL write a CR as `&#13;`, so that a line break is the same after the next import. When a value has a character that XML does not allow, the export SHALL stop before the download and SHALL say so.
+An ADX export SHALL escape characters that have a meaning in XML, and SHALL write a CR as `&#13;`, so that a line break is the same after the next import. When a field of an international type has a character that XML does not allow, the export SHALL stop before the download and SHALL say so. In another field such a character needs a decision.
 
-Tests: `tests/adif-adx.test.mjs` ("ADX escaping, …"); `tests/e2e/adif-adx.spec.mjs`. The stop: no test.
+Tests: `tests/adif-adx.test.mjs` ("ADX escaping, …"); `tests/e2e/adif-adx.spec.mjs`. Characters that XML does not allow: no test.
 
-#### Scenario: Control character in a note
+#### Scenario: Control character in an international field
 
-- **WHEN** NOTES has a control character that XML does not allow
-- **THEN** no file is saved, and the dialog says "An exported value contains a character forbidden in XML. Edit that value before exporting." / "Ein exportierter Wert enthält ein in XML verbotenes Zeichen. Den Wert vor dem Export bearbeiten."
+- **WHEN** NOTES_INTL has a control character that XML does not allow
+- **THEN** no file is saved, and the dialog says "Export stopped: An exported value contains a character forbidden in XML. …" / "Export abgebrochen: Ein exportierter Wert enthält ein in XML verbotenes Zeichen. …"
+
+#### Scenario: Control character in an ordinary field
+
+- **WHEN** NOTES has `a`, a control character and `b`
+- **THEN** the dialog asks whether to convert the value to `a?b` or to omit the field, and the export then completes
 
 ### Requirement: Conversion between ADI and ADX
 

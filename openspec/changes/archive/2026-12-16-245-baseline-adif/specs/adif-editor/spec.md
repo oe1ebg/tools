@@ -22,7 +22,9 @@ Tests: `tests/e2e/adif.spec.mjs` ("enumeration cells are selects: …", "stored 
 | Enter | stores the value and goes one row down; in the last row it only leaves the cell |
 | Esc | restores the value from before the change and leaves the cell |
 | Tab | stores the value and goes to the next field; at the end of a row to the first field of the next row |
-| Shift+Tab | the same in the other direction; at the start of a row to the last field of the row above |
+| Shift+Tab | stores the value and goes to the field before; at the first field of a row to the button "×" ("delete row N" / "Zeile N löschen") of the same row, and from there to the last field of the row above |
+
+Enter on this button deletes the row without a question (see the proposal of change 245, conflict 16).
 
 ### Requirement: A row has one line
 

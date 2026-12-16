@@ -6,6 +6,8 @@ How the ADIF editor checks a log against ADIF 3.1.8, what each issue code means,
 
 Scope: ADIF editor, also as the single file `adif-editor.html`. The codes are stable: the tests and the help refer to them. The reasons for the design are in `design.md` of this capability.
 
+Open: the table and the check read two kinds of ADI files differently, a file that starts with a field tag and also has `<EOH>`, and an `<EOR>` without fields before it. This spec does not settle them; see the [proposal of change 245](../../changes/archive/2026-12-16-245-baseline-adif/proposal.md), conflicts 1 and 2.
+
 ## Requirements
 
 ### Requirement: Every log is checked against ADIF 3.1.8
@@ -185,7 +187,7 @@ Tests: `tests/adif-enum-options.test.mjs` (no list of counties for DXCC 291); th
 
 ### Requirement: A broken QSO does not stop the check
 
-The check SHALL give a result for every input. After a broken field or QSO it SHALL go on with the next one. The table and the check SHALL agree on where fields and QSOs end, so that an issue is at the correct row.
+The check SHALL give a result for every input. After a broken field or QSO it SHALL go on with the next one. The table and the check SHALL agree on where fields and QSOs end, so that an issue is at the correct row, except in the two open cases in the Purpose.
 
 Tests: `tests/adif-validate.test.mjs` ("validation continues …", "unrecoverable input …", "garbage never throws …"); `tests/adif-userdef.test.mjs` ("validator and parseADIFAuto agree …").
 
@@ -294,7 +296,7 @@ Tests: no test.
 
 ### Requirement: From an issue to its row
 
-"row N" / "Zeile N" in the list SHALL remove only the filters that hide this QSO and SHALL move the focus to its row. A QSO that the operator deleted SHALL have "removed from the table" / "aus der Tabelle entfernt" instead.
+"row N" / "Zeile N" in the list SHALL remove only the filters that hide this QSO and SHALL move the focus to its row. The check after the deletion of a QSO SHALL remove the QSO from the list. (Until then an open list can have a button without effect; see the proposal of change 245, conflict 25.)
 
 Tests: `tests/e2e/adif.spec.mjs` ("status and file filters; the issue list reveals a hidden QSO"); `tests/adif-filter.test.mjs` ("revealRecordFilter …"). A deleted QSO: no test.
 
@@ -302,6 +304,12 @@ Tests: `tests/e2e/adif.spec.mjs` ("status and file filters; the issue list revea
 
 - **WHEN** a filter hides QSO 3 and the operator presses "row 3" / "Zeile 3"
 - **THEN** that filter is removed, and the focus is in row 3 of the table
+
+#### Scenario: Deleted QSO
+
+- **WHEN** the operator deletes a QSO that is in the open list
+- **THEN** its "row N" / "Zeile N" stays until the next check ends and does nothing, and then the QSO is not in the list
+- **AND** when the list is opened between the deletion and the end of this check, it has "removed from the table" / "aus der Tabelle entfernt" for the QSO
 
 ### Requirement: Cells with issues are marked
 

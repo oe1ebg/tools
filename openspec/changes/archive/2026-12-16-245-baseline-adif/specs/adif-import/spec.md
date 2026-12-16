@@ -181,7 +181,7 @@ Tests: `tests/adif-chunked.test.mjs` ("limits: …"); `tests/e2e/adif.spec.mjs`,
 
 ### Requirement: A file with very many errors stays readable
 
-For one file the editor SHALL keep at most 100,000 issues and 200 messages, and SHALL show at most 50 messages. The totals of the issues SHALL stay exact, and the editor SHALL say how many messages and issues it does not show.
+For one file the editor SHALL keep at most 100,000 issues and 200 messages, and SHALL show at most 50 messages. The totals of the issues SHALL stay exact, and the editor SHALL say how many issues it does not show. The number of hidden messages SHALL be exact for up to 200 messages. (Above that it is too low; see the proposal of change 245, conflict 22.)
 
 Tests: `tests/adif-chunked.test.mjs` ("maxIssues …", "limits: malformed input keeps few warnings …"). The limit of 50 messages: no test.
 
@@ -189,6 +189,11 @@ Tests: `tests/adif-chunked.test.mjs` ("maxIssues …", "limits: malformed input 
 
 - **WHEN** a file causes 120 messages
 - **THEN** the page shows 50 of them and "70 more warning(s) not shown." / "70 weitere Warnung(en) nicht angezeigt."
+
+#### Scenario: 1,000 messages
+
+- **WHEN** an ADI file has 1,000 fields without a length
+- **THEN** the page shows 50 messages and "151 more warning(s) not shown." / "151 weitere Warnung(en) nicht angezeigt.", although 950 are not shown
 
 ### Requirement: A file that the browser cannot read
 
@@ -214,9 +219,9 @@ Tests: `tests/e2e/adif.spec.mjs` ("a big import …"); `tests/adif-chunked.test.
 
 ### Requirement: A load can be cancelled
 
-"Cancel" / "Abbrechen" SHALL have the focus when a load starts. The button and Esc SHALL cancel the load. Esc SHALL cancel only while the focus is in the progress box or on no control. (WCAG 2.1.1, 2.4.3.)
+"Cancel" / "Abbrechen" SHALL have the focus when a load starts. The button and Esc SHALL cancel the load. Esc SHALL do so while the focus is in the progress box, in a cell or on no control, and SHALL NOT do so in another control. (WCAG 2.1.1, 2.4.3. That Esc in a cell cancels is a defect; see the proposal of change 245, conflict 21.)
 
-Tests: `tests/e2e/adif.spec.mjs` ("cancelling a big import …", "Escape cancels …"). Esc with the focus in another control: no test.
+Tests: `tests/e2e/adif.spec.mjs` ("cancelling a big import …", "Escape cancels …"). Esc in a cell or in another control: no test.
 
 #### Scenario: Focus after a cancel
 
@@ -226,7 +231,8 @@ Tests: `tests/e2e/adif.spec.mjs` ("cancelling a big import …", "Escape cancels
 #### Scenario: Esc in a cell
 
 - **WHEN** files load and the operator presses Esc in a cell
-- **THEN** the cell gets its old value, and the load continues
+- **THEN** the cell gets its old value, and the load is also cancelled
+- **AND** when a list of suggestions is open in the cell, the first Esc only closes the list
 
 ### Requirement: A load changes the log in one step
 

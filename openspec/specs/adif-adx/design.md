@@ -24,9 +24,9 @@ Both official schemas of 3.1.8 use a look-ahead in one regular expression, which
 
 ### An own column for fields with the same joined name
 
-`X_Y` + `Z` and `X` + `Y_Z` have the same name in ADI. The second one of a file gets a column with a longer name, and the original names stay with the QSO. Alternative: let the last one win, as ADI does. Rejected: a value would be lost at the load, without a question.
+`X_Y` + `Z` and `X` + `Y_Z` have the same joined name. The field whose program name has no underscore (`X` + `Y_Z`) keeps it, because ADI reads the joined name in this way; without such a field, the first one in sorted order keeps it. The other field gets a column with a longer name, and the original names stay with the QSO. Alternative: let the last one win, as ADI does. Rejected: a value would be lost at the load, without a question.
 
 ## Consequences
 
-- ADI has no name for the second field, so an ADI export needs the decision to leave it out.
+- ADI has no name for the field with the longer name, so an ADI export needs the decision to leave it out. ADX has the original names. CSV has the longer name in its header.
 - The output keeps the content, not the bytes of the source.

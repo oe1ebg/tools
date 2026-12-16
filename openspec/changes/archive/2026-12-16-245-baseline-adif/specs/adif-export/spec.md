@@ -46,7 +46,7 @@ Tests: `tests/adif.test.mjs`, `tests/adif-userdef.test.mjs`; `tests/e2e/adif-adx
 
 ### Requirement: The fields of an ADI file
 
-Each value SHALL be written with its length in characters, and each QSO SHALL end with `<EOR>`. A data type indicator SHALL be written only for fields that ADIF does not define and no USERDEF declares. A field without a value SHALL NOT be written. (ADIF 3.1.8 IV.A.1, IV.A.4, IV.A.6.)
+Each value SHALL be written with its length in characters, and each QSO SHALL end with `<EOR>`. A data type indicator SHALL be written only for fields that ADIF does not define and no USERDEF declares. A field without a value SHALL NOT be written, except an empty field of an ADX file. (ADIF 3.1.8 IV.A.1, IV.A.4, IV.A.6.)
 
 Tests: `tests/adif.test.mjs`, `tests/adif-userdef.test.mjs`, `tests/adif-official.test.mjs`, `tests/adif-crosscheck.test.mjs`; `tests/e2e/adif-adx.spec.mjs`.
 
@@ -100,7 +100,7 @@ Tests: `tests/adif-adx.test.mjs`; `tests/e2e/adif-adx.spec.mjs`.
 | a field that ADIF does not define and no file declares | ADX | declare as text, omit the field |
 | an import-only field or value | ADX | omit it |
 | a header field in a QSO | ADX | omit it |
-| characters outside ASCII in an ordinary type | ADX | approve the conversion, omit the field |
+| characters outside ASCII or control characters in an ordinary type | ADX | approve the conversion, omit the field |
 
 #### Scenario: Umlaut in a comment
 

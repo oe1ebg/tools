@@ -41,7 +41,7 @@ The specs say what the code does, except for conflicts 1 and 2, which the specs 
 1. **A file that starts with a header field.** For `<PROGRAMID:3>abc<ADIF_VER:5>3.1.8<EOH><CALL:3>ABC<EOR>` the table shows PROGRAMID and ADIF_VER as fields of the first QSO. The check reads them as a header (`HEADER_STARTS_WITH_TAG`). With `<ADIF_VER:…>` as the first field both read a header. The README says that both read a file in the same way. ADIF 3.1.8 IV.A.3 says that such a file has no header.
 2. **An `<EOR>` without fields.** For `<CALL:3>ABC<EOR><EOR>` the table gets an empty row. The check ignores the empty record (`EMPTY_RECORD`). The numbers of QSOs are then different, so the issues of all QSOs of the file are in the group "File", without a link and without marked cells, until the first change.
 3. The README said that the messages of the limits are in English. They are in German and English. (README passage replaced.)
-4. The README said "Escape cancels too". Esc cancels only with the focus in the progress box or on no control. (README passage replaced.)
+4. The README said "Escape cancels too". Esc does not cancel in a field outside the table or in a dialog; in a cell it does, see conflict 21. (README passage replaced.)
 5. The README says 50 MB for one file in one place and 50 MiB in another. The code has 50 MiB, and the message to the operator says "50 MB".
 6. The text over the table while a file is dragged ("drop .adi / .adx file(s)") is only in English. `AGENTS.md` wants both languages.
 
@@ -62,11 +62,20 @@ The specs say what the code does, except for conflicts 1 and 2, which the specs 
 
 ### adif-editor
 
-16. **"×" removes a row or a column without a question and without undo.** `AGENTS.md` (SC 3.3.4) wants one of them.
+16. **"×" removes a row or a column without a question and without undo.** `AGENTS.md` (SC 3.3.4) wants one of them. Shift+Tab from the first field of a row goes to the "×" of this row, so Enter there deletes the row.
 17. **DXCC `001`** is accepted by the check and shown as "001 – CANADA" in the cell, but the statistics count it as "(invalid)".
 18. **To sort a column of numbers with additional zeros** (`14.200`, `7.100`) compares them as text: `14.200` is before `7.100`.
 19. "new" does not ask when all rows with changes were deleted before.
 20. The section "Files" of the README names paths that do not exist (`oe1ebg/tests/…`, `just preview`) and does not name `adx.js`, `conversion.js`, `export-ui.js`, `columns.js`, `statistics.js` and `statistics-ui.js`. A comment in `tools/adif/js/load.js` names a test file that does not exist.
+
+### Found in the review of the pull request
+
+21. **Esc in a cell also cancels a load** (`adif-import`). The comment in `app.js` says that Esc then belongs to the cell. But the cell gives up the focus first, so the page sees no focused control and cancels.
+22. **The number of hidden messages is wrong above 200** (`adif-import`). The editor keeps 200 messages and one line with the number of the others. This line is not among the 50 that the page shows, and the number on the page counts only the kept lines: 151 in place of 950 for 1,000 messages.
+23. **A DOCTYPE before the root gets the wrong code** (`adif-adx`). The file is refused, but with `ADX_STRUCTURE` and "XML content is not an ADX document.", not with `ADX_PROHIBITED_XML`.
+24. **Text directly in a `RECORD` is lost without a message** (`adif-adx`). In `ADX`, `HEADER` and `RECORDS` such text refuses the file.
+25. **A deleted QSO stays in the open list of issues** with a "row N" that does nothing, until the next check ends (`adif-validation`). The text "removed from the table" appears only when the list is built in this short time.
+26. The README said that the check after a change runs when the browser is idle (`requestIdleCallback`). It starts 150 ms after the last change and runs in slices. (README sentence corrected.)
 
 ### Requirements without a test
 

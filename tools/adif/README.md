@@ -78,8 +78,8 @@ The rules, the **issue codes** and what the page shows are in
 `../shared/js/adif-validate.js` (`validateAdif(source)`, pure, no DOM); ADX
 uses native XML parsing and the same field/header/cross-field semantics.
 Problem cells get `cell-error`, `cell-warning` or `cell-info`. The re-check
-waits 150 ms after the last edit and then runs when the browser is idle
-(`requestIdleCallback`, a timeout in Safari).
+waits 150 ms after the last edit (`setTimeout`) and then runs in slices
+(`chunkedRun()`).
 
 **Result** of `validateAdif()`:
 `{ valid, errors, warnings, infos, issues, records, header, specVersion }`;
