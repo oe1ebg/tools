@@ -134,7 +134,7 @@ export function createLocationField({ input, plzInput, chip, results, onChange, 
       const as = loc.matched ? ` – eingegeben als „${loc.matched}“${LOC_NAME_TYPES[loc.nameType] && loc.nameType !== 'alias' ? ` (${LOC_NAME_TYPES[loc.nameType]})` : ''}` : '';
       const t = `✓ ${describeLocation(loc, logUtmDigits())}${as} (${loc.manual ? 'gewählt' : 'automatisch'}, ${LOC_CONF_TEXT[loc.confidence] || loc.confidence}${from}) `;
       fill(chip, t,
-        el('button', { type: 'button', class: 'link', tabindex: '-1', onclick: () => { setLoc(null); input.focus(); resolve(); } }, 'ändern'));
+        el('button', { type: 'button', class: 'btn btn-link p-0', tabindex: '-1', onclick: () => { setLoc(null); input.focus(); resolve(); } }, 'ändern'));
       chip.title = t;
     } else if (text) {
       chip.classList.add('unresolved');

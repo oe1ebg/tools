@@ -1,0 +1,257 @@
+/* What Bootstrap lacks, shared by the offline tools with log forms and the
+   shared list dialogs: completion lists, the location search, the offline
+   map and its pins, the update bar, sticky column names, the 44 px touch
+   size and the dense field labels. Loaded after tokens.css and before
+   bootstrap-theme.css and the tool's own style.css, which may refine any of
+   it. Colours only from the tokens. Nothing here that a Bootstrap class
+   does: buttons, fields, alerts, cards and option chips are .btn,
+   .form-control, .alert, .card and .btn-check, with their look in
+   bootstrap-theme.css.
+
+   Sizes are for hectic use and readers of every age: fields, buttons and
+   option chips 15px, labels 12.5px, hints and info lines 13.5px, nothing
+   under 12px.
+
+   Each rule group is marked with the tools that need it ("needed by:",
+   tool directory names; tests/bootstrap.test.mjs checks the marks): a tool
+   that stops using one drops its name, and a group nobody needs goes. */
+
+/* needed by: confirm, netlog, notfunk, wavelog-import (custom: Bootstrap's
+   .form-label is a block of its own with a margin; here a field is one dense
+   column of small capitals, control and info line) */
+label.field, div.field{ display:flex; flex-direction:column; gap:.2em; font-size:12.5px; color:var(--text-dim); }
+label.field > span, div.field > span, div.field > label{ text-transform:uppercase; letter-spacing:.04em; font-weight:500; }
+/* callsign fields show capitals while typing; the placeholder keeps its own case */
+.call-input{ text-transform:uppercase; }
+.call-input::placeholder{ text-transform:none; }
+
+/* needed by: confirm, netlog, notfunk, wavelog-import (custom: a check box
+   before its label on one line, inside a .field too; Bootstrap's .form-check
+   floats the box into a left padding) */
+label.check{ display:flex; align-items:center; gap:.4em; font-size:15px; }
+label.check input[type=checkbox]{ width:1.15em; height:1.15em; margin:0; }
+div.field > label.check{ text-transform:none; letter-spacing:0; color:var(--text); }
+
+/* needed by: confirm, netlog, notfunk, wavelog-import (custom: a size
+   between Bootstrap's .small and .form-text) */
+.hint{ font-size:13.5px; color:var(--text-dim); }
+
+/* needed by: confirm, netlog, notfunk, wavelog-import (custom: Bootstrap has
+   no rule for touch) */
+/* touch screens: every control at least 44px high */
+@media (pointer: coarse){
+  button, .btn{ min-height:44px; box-sizing:border-box; }
+  label.check{ min-height:44px; }
+  /* the header's toggles and links stay compact (.btn-sm, 24 px and more;
+     the header must not cover the page on a phone); the header's buttons
+     (Standort, help, update) keep 44 px. Text links (.btn-link) keep their
+     24 px: bootstrap-theme.css. */
+  #site-header .btn-group > .btn, #site-header a.btn{ min-height:0; }
+}
+
+/* needed by: confirm, netlog, notfunk (custom: Bootstrap has no completion list) */
+/* completion: info right under the field, suggestions as a dropdown */
+.ac-wrap{ position:relative; }
+.ac-pop{
+  position:absolute; top:calc(100% + 2px); left:0; z-index:30;
+  min-width:100%; width:max-content; max-width:min(36em, 92vw);
+  display:flex; flex-direction:column; gap:1px; padding:.25em;
+  background:var(--bg); border:1px solid var(--accent); border-radius:6px;
+  box-shadow:0 6px 18px #0003;
+}
+.ac-pop[hidden]{ display:none !important; }
+.ac-pop .ac-head{ font-size:12.5px; color:var(--text-dim); padding:.1em .4em; text-transform:none; letter-spacing:0; }
+.ac-pop button.ac-item{
+  display:flex; gap:.6em; align-items:baseline; text-align:left; width:100%;
+  border:none; border-radius:4px; background:none; padding:.4em .55em; font-size:15px; color:var(--text);
+}
+.ac-pop button.ac-item:hover, .ac-pop button.ac-item:focus{ background:var(--accent-soft); outline:none; color:var(--text); }
+.ac-pop button.ac-item b{ font-family:var(--font-mono); }
+.ac-pop button.ac-item small{ color:var(--text-dim); }
+.ac-pop button.ac-item .alt{ color:var(--text); }
+.ac-pop button.ac-item .lc-conf{ margin-left:auto; }
+/* info lines under a field never widen the field: they take its width and wrap */
+.ac-info{ width:0; min-width:100%; font-size:13.5px; text-transform:none; letter-spacing:0; overflow-wrap:anywhere; }
+.ac-info:empty{ display:none; }
+.ac-info .btn-link{ min-height:0; border:0; vertical-align:baseline; } /* ("ändern"): one line of text; more would not fit Confirm's hint slot */
+.ac-info.known{ color:var(--ok); }
+.ac-info.unknown, .ac-info.warn{ color:var(--warn); }
+
+/* needed by: confirm, netlog, notfunk */
+/* .over-suggestions: the action row under a field with an .ac-pop list
+   (Save, Discard …). With a mouse the open list (z-index 30) lies over it:
+   the whole list stays readable. On touch screens and phones the row stays
+   above the list: a tap on Save must never pick a suggestion that happens
+   to lie under it. */
+.over-suggestions{ background:var(--bg-raised); }
+@media (max-width: 640px), (pointer: coarse){
+  .over-suggestions{ position:relative; z-index:31; }
+}
+
+/* needed by: confirm, netlog, notfunk (custom: offline.js) */
+/* A waiting update (offline.js): a bar over the top of the page, above the
+   sticky header; not modal ("Später" puts the button back in the header). */
+.update-bar{ position:fixed; top:0; left:0; right:0; z-index:40; display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+  gap:.5em 1em; padding:.55em 1em; background:var(--bg-raised); color:var(--text); border-bottom:2px solid var(--accent); box-shadow:0 2px 12px #0004; }
+.update-bar-text{ font-weight:600; }
+.update-bar button{ min-height:32px; }
+
+/* needed by: confirm, notfunk (custom: js/locationui.js) */
+/* ---------- location lookup (../js/locationui.js): the search panel
+   ("📍 Standort") and the candidates, also in the location fields ---------- */
+#loc-q{ width:100%; font-size:16px; }
+#loc-status.ok{ color:var(--ok); }
+#loc-status.err{ color:var(--err); font-weight:600; }
+#loc-examples button{ margin-right:.7em; font-size:13.5px; }
+#loc-results{ display:grid; gap:.5em; margin-top:.7em; }
+.loc-cand{ border:1px solid var(--line); border-left:4px solid var(--line); border-radius:6px; padding:.5em .8em; background:var(--bg); }
+.loc-cand.conf-exact, .loc-cand.conf-high{ border-left-color:var(--ok); }
+.loc-cand.conf-likely{ border-left-color:var(--accent); }
+.loc-cand.conf-ambiguous, .loc-cand.conf-low{ border-left-color:var(--warn); }
+.loc-cand.auto{ box-shadow:0 0 0 2px var(--ok) inset; }
+.lc-head{ display:flex; gap:.5em; align-items:baseline; flex-wrap:wrap; }
+.lc-type{ font-size:12.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-dim); }
+.lc-conf{ font-size:12.5px; padding:0 .45em; border-radius:999px; border:1px solid currentColor; }
+.conf-exact .lc-conf, .conf-high .lc-conf{ color:var(--ok); }
+.conf-likely .lc-conf{ color:var(--accent-text); }
+.conf-ambiguous .lc-conf, .conf-low .lc-conf{ color:var(--warn); }
+.lc-meta{ font-family:var(--font-mono); font-size:14.5px; margin:.15em 0; }
+.lc-why, .lc-detail{ font-size:13.5px; color:var(--text-dim); }
+.lc-note{ font-size:13.5px; color:var(--warn); }
+.lc-name{ font-size:13.5px; }
+.lc-name q{ font-weight:600; quotes:"„" "“"; }
+.nt, .lc-outside{ font-size:12.5px; padding:0 .45em; border-radius:999px; border:1px solid var(--line); color:var(--text-dim); white-space:nowrap; }
+.nt{ background:var(--bg-raised); }
+.nt.hist{ border-style:dashed; }
+.lc-actions{ display:flex; gap:.35em; flex-wrap:wrap; margin-top:.35em; }
+
+/* needed by: confirm, notfunk (custom: the map, js/basemap.js) */
+/* ---------- offline map (../js/basemap.js): Confirm, Notfunk ---------- */
+#map-panel{ margin-bottom:1em; }
+/* isolation: keep Leaflet's internal z-indices (400-1000) below the sticky header */
+#map{ height:60vh; min-height:320px; border:1px solid var(--line); border-radius:6px; background:var(--bg); position:relative; z-index:0; isolation:isolate; }
+#map-unplaced{ margin-top:.3em; }
+.leaflet-container{ font-family:var(--font-ui); background:var(--bg); }
+.leaflet-control-layers-toggle{ background-image:none !important; } /* never request Leaflet's PNG */
+.leaflet-control-layers-toggle::after{ content:"Ebenen"; display:flex; height:100%; align-items:center; justify-content:center; font-size:12px; color:var(--text); }
+.leaflet-touch .leaflet-control-layers-toggle{ width:64px; }
+.leaflet-control-layers, .leaflet-bar a, .leaflet-control-attribution{ background:var(--bg-raised) !important; color:var(--text) !important; }
+.leaflet-control-attribution{ font-size:10px; }
+.leaflet-tooltip.map-district{ background:none; border:none; box-shadow:none; color:var(--text-dim); font-weight:700; font-size:13px; }
+.leaflet-tooltip.map-grid-label{ background:none; border:none; box-shadow:none; color:var(--accent-text); font-family:var(--font-mono); font-size:10px; opacity:.8; }
+.leaflet-tooltip.map-district::before, .leaflet-tooltip.map-grid-label::before{ display:none; }
+/* Pins stand out on any part of the map, in both themes: a white ring
+   and a dark outer ring (one of them always contrasts, also on water and
+   roads), and a shadow. 22 px (iconSize in the mapviews). */
+.map-pin{ border-radius:50%; background:var(--accent); border:2px solid #fff; box-shadow:0 0 0 1.5px #000c, 0 1px 5px #0009;
+  display:flex !important; align-items:center; justify-content:center; color:#fff; font:700 11px var(--font-ui); }
+/* Notfunk: the most pressing priority of a pin's messages */
+/* fills, not text colours: a clear amber (dark number) and red; the rings
+   give the contrast against the map */
+.map-pin.prio-priority{ background:#f2a900; color:#1a1a1a; }
+.map-pin.prio-emergency{ background:#d7261e; }
+/* an uncertain place: hollow, dashed */
+.map-pin.weak{ background:var(--bg); border:2.5px dashed var(--warn); color:var(--text); }
+/* the own station: a neutral disc with a star, never a pin's colour */
+.map-own{ border-radius:50%; background:var(--text); border:3px solid var(--bg); box-shadow:0 0 0 2px var(--text), 0 2px 8px #0008;
+  display:flex !important; align-items:center; justify-content:center; color:var(--bg); font-size:15px; }
+.leaflet-tooltip.pin-tip, .pin-tip .leaflet-popup-content-wrapper{ background:var(--bg); color:var(--text); border:1px solid var(--accent); }
+.pin-tip-body{ font-size:12px; width:max-content; max-width:260px; white-space:normal; }
+.pin-tip-head{ font-size:13px; }
+.pin-tip-loc{ color:var(--text-dim); }
+.pin-tip-body b{ font-family:var(--font-mono); }
+.pin-tip-body ul{ margin:.25em 0 0; padding:0; list-style:none; }
+.pin-tip-body li + li{ margin-top:.1em; }
+.pin-tip-more{ color:var(--text-dim); }
+.pin-tip-warn{ color:var(--warn); }
+.pin-tip-body .map-links{ display:flex; margin:.3em 0 0; }
+
+/* needed by: confirm, netlog, notfunk, wavelog-import (custom: the
+   content of the shared list dialogs) */
+/* ---------- the callsign and place lists dialogs (js/callsignlists.js,
+   js/placelists.js): their content; the frame is Bootstrap's modal ---------- */
+.cl-shared{ margin:0 0 .8em; padding:.5em .7em; border:1px solid var(--accent); border-radius:6px; background:var(--accent-soft); color:var(--text); }
+.cl-wrap{ overflow-x:auto; margin:0 0 .8em; }
+.cl-table{ width:100%; border-collapse:collapse; font-size:14.5px; }
+.cl-table th{ text-align:left; font-weight:700; padding:.4em .45em; border-bottom:2px solid var(--text-dim); white-space:nowrap; }
+.cl-table td{ padding:.4em .45em; border-top:1px solid var(--line); vertical-align:baseline; }
+.cl-table tbody tr:first-child td{ border-top:0; }
+.cl-table .cl-num{ text-align:right; font-variant-numeric:tabular-nums; }
+.cl-table .cl-on{ width:2.5em; text-align:center; }
+.cl-table .cl-date{ white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cl-table .cl-order{ white-space:nowrap; }
+.cl-table .cl-act{ white-space:nowrap; text-align:left; }
+.cl-table .cl-act:empty{ padding:0; }
+.cl-table .cl-name{ width:99%; min-width:13em; }
+.cl-table .cl-off .cl-title{ color:var(--text-dim); }
+.cl-table .cl-title{ font-weight:600; overflow-wrap:anywhere; }
+.cl-table .cl-meta{ display:block; color:var(--text-dim); }
+.cl-table .cl-deleted .cl-title{ text-decoration:line-through; }
+.cl-table .cl-call{ font-weight:600; white-space:nowrap; }
+.cl-entries td{ overflow-wrap:anywhere; }
+.cl-count{ margin:.3em 0; color:var(--text-dim); min-height:1.4em; }
+.cl-view .field{ margin:.4em 0; }
+.cl-test{ margin-top:1.2em; padding-top:.2em; border-top:1px solid var(--line-strong); }
+.cl-test h3{ margin:.5em 0 .3em; font-size:16px; }
+.cl-merged-box{ margin:.7em 0; padding:.4em .8em .5em; border:1px solid var(--accent); border-radius:6px; background:var(--accent-soft); }
+.cl-merged-box h4{ margin:.2em 0 .1em; font-size:15px; }
+.cl-merged-box .cl-wrap{ margin:0; }
+.cl-merged-table th{ border-bottom:1px solid var(--line-strong); }
+.cl-merged-table td{ border-top:1px solid var(--line); }
+.cl-val{ font-weight:700; font-size:15.5px; }
+.cl-from{ display:block; color:var(--text-dim); font-size:12.5px; }
+.cl-note{ margin:.1em 0; }
+.cl-test h4{ margin:.7em 0 .2em; font-size:15px; }
+.cl-msg{ min-height:1.4em; margin:.4em 0; }
+.cl-msg.ok::before{ content:"✔ "; }
+.cl-msg.err{ color:var(--err); }
+.cl-msg.err::before{ content:"✖ "; }
+.cl-msg.warn::before{ content:"⚠ "; }
+.cl-body pre{ white-space:pre-wrap; overflow-wrap:anywhere; font-size:13.5px; padding:.4em .6em; border:1px solid var(--line); border-radius:4px; }
+/* phone: one card per list or entry, each value with its column name */
+@media (max-width: 640px){
+  .cl-table, .cl-table tbody, .cl-table tr, .cl-table td{ display:block; }
+  .cl-table thead{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .cl-table tr{ padding:.5em 0; border-top:1px solid var(--line-strong); }
+  .cl-table tbody tr:first-child{ border-top:0; }
+  .cl-table td{ border:0; padding:.15em 0; text-align:left; display:flex; gap:.6em; align-items:baseline; }
+  .cl-table td::before{ content:attr(data-label); flex:0 0 7em; color:var(--text-dim); font-size:13px; }
+  .cl-table .cl-on, .cl-table .cl-num{ width:auto; text-align:left; }
+  .cl-table .cl-name{ width:auto; min-width:0; }
+  .cl-table .cl-act{ display:inline-flex; padding:.15em .5em .15em 0; }
+  .cl-table .cl-act::before{ display:none; }
+  .cl-table .cl-act:empty{ display:none; }
+  .cl-entries td:empty{ display:none; }
+}
+
+/* needed by: confirm, notfunk (custom: Bootstrap has no sticky table head) */
+/* ---------- tables: column names that stay in view (.sticky-head) ---------- */
+/* On the wrapper around a <table>: the column names stay in view while the
+   page scrolls, right below the sticky page header (--site-header-h, kept
+   current by trackSiteHeaderHeight() in js/stickyhead.js). The wrapper clips
+   instead of scrolling (a scroll container would hold the sticky header),
+   so the columns must fit; browsers without overflow: clip keep the
+   scrolling wrapper and a header that scrolls away. Clearly a header:
+   bold, opaque over the rows, a strong rule below. */
+@supports (overflow: clip){
+  .table-wrap.sticky-head{ overflow-x:clip; }
+}
+.sticky-head th{
+  font-weight:700; color:var(--text); white-space:nowrap;
+  background:linear-gradient(var(--line), var(--line)) var(--bg); /* opaque while it sticks over rows */
+  border-bottom:2px solid var(--text-dim);
+  position:sticky; top:var(--site-header-h, 0px); z-index:2;
+}
+/* the line under the header stays with it while it sticks */
+.sticky-head thead th{ box-shadow:0 1px 0 var(--text-dim); }
+
+/* needed by: confirm, notfunk (custom: the row in the edit form) */
+/* ---------- tables: the row being edited (table.row-marks) ---------- */
+/* On the <table>; JS sets .row-editing on the <tr> whose record is in the
+   edit form. Framed in the form's editing colour and marked "✎" (not by
+   colour alone: other rows may be tinted too). The specificity is above a
+   tool's own row tints (tr.match td …), so the frame wins. The marker text
+   is the screen reader's alternative (German: the tools are used in German). */
+table.row-marks tbody tr.row-editing > td{ background:var(--warn-soft); border-top:2px solid var(--warn); border-bottom:2px solid var(--warn); }
+table.row-marks tbody tr.row-editing > td:first-child{ box-shadow:inset 4px 0 0 var(--warn); }
+table.row-marks tbody tr.row-editing > td:first-child::before{ content:"✎ "; content:"✎ " / "wird bearbeitet: "; color:var(--warn); font-weight:700; }

@@ -165,9 +165,9 @@ function historySessionEntry(app, p, entry) {
   const head = [entry.session.date || '', entry.label || t('history.adhoc'), asThen ? t('history.asThen', { who: asThen }) : '']
     .filter(Boolean).join(' · ');
   return el('li', { class: 'history-session py-1' },
-    el('div', { class: 'd-flex flex-wrap align-items-baseline column-gap-2 fw-semibold' },
-      historyOpenButton(entry, null, el('span', {}, head)),
-      el('span', { class: 'hint fw-normal' }, t('history.notes', { n: entry.notes.length }))),
+    el('div', { class: 'd-flex flex-wrap align-items-baseline column-gap-2' },
+      historyOpenButton(entry, null, el('span', { class: 'fw-semibold' }, head)),
+      el('span', { class: 'hint' }, t('history.notes', { n: entry.notes.length }))),
     entry.notes.length ? el('ul', { class: 'list-unstyled ms-1 ms-sm-3 mb-0' }, entry.notes.map(n => historyNoteRow(app, entry, n))) : null);
 }
 

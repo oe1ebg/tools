@@ -3,7 +3,8 @@
 // before adding requests.
 
 import { localZoneText } from '../../shared/js/time.js';
-import { copyToClipboard, fill } from '../../shared/js/dom.js';
+import { copyToClipboard, fill, trackExpanded } from '../../shared/js/dom.js';
+import { panelIsOpen } from '../../shared/js/panels.js';
 import { commitUrl, extLink, releaseText } from '../../shared/js/sources.js';
 import { initHelpDialog } from '../../shared/js/helpdialog.js';
 import { tx, i18nInit, i18nApply, i18nToggle } from '../../shared/js/i18n.js';
@@ -123,11 +124,15 @@ i18nApply();
 // in the warnings box keep their language.
 function relabel(){
   i18nApply();
-  const toolbarShown = $id('toolbar-controls').classList.contains('show');
-  $id('btn-toggle-toolbar').textContent = toolbarShown ? tx('filters ▴', 'Filter ▴') : tx('filters ▾', 'Filter ▾');
+  labelFilters(panelIsOpen($id('btn-toggle-toolbar')));
   applyTimeDisplayButtons();
   mapView?.relabel();
   renderAll();
+}
+
+// The phone's filters button: its arrow says which way a press goes.
+function labelFilters(open){
+  $id('btn-toggle-toolbar').textContent = open ? tx('filters ▴', 'Filter ▴') : tx('filters ▾', 'Filter ▾');
 }
 
 // The date range fields hold typed text (ISO, ../shared/js/isodate.js):
@@ -420,8 +425,8 @@ const hint = text => setSearchHint(searchPanel(), searchStatus(), text);
 
 function clearSearchPanel(){
   const panel = searchPanel();
+  panel.hidden = true;
   panel.replaceChildren();
-  panel.classList.remove('show');
   searchStatus().textContent = '';
 }
 
@@ -451,7 +456,6 @@ async function doSummitSearch(term){
   }
 
   hint(tx('searching…', 'suche…'));
-  searchPanel().classList.add('show');
   let results;
   try { results = await searchSummits(trimmed, run.signal); }
   catch (err) {
@@ -471,11 +475,9 @@ async function doAreaSearch(){
   const bounds = mapView.map.getBounds();
   if (bounds.getNorth() - bounds.getSouth() > AREA_SEARCH_MAX_SPAN_DEG || bounds.getEast() - bounds.getWest() > AREA_SEARCH_MAX_SPAN_DEG){
     hint(tx('zoom in further before searching this area (keeps the query small and fast).', 'vor der Suche in diesem Ausschnitt weiter hineinzoomen (hält die Abfrage klein und schnell).'));
-    searchPanel().classList.add('show');
     return;
   }
   hint(tx('searching OpenStreetMap for tagged summits in view…', 'suche in OpenStreetMap markierte Gipfel im Ausschnitt…'));
-  searchPanel().classList.add('show');
   let elements;
   btn.disabled = true;
   try { elements = await searchOsmSummitsInView(bounds); }
@@ -532,7 +534,6 @@ function watchTheme(){
 function applyTimeDisplayButtons(){
   document.querySelectorAll('#time-toggle button').forEach(b => {
     const on = b.dataset.timeChoice === state.timeDisplay;
-    b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', String(on));
     // the local choice names the device's zone and its offset now
     if (b.dataset.timeChoice === 'local') b.textContent = localZoneText('local');
@@ -606,7 +607,7 @@ function wireFacetGroup(containerId, selected, save){
 
 async function toggleAllSummits(){
   const btn = $id('btn-toggle-all-summits');
-  const setPressed = on => { btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', String(on)); };
+  const setPressed = on => btn.setAttribute('aria-pressed', String(on));
   const on = btn.getAttribute('aria-pressed') !== 'true';
   setPressed(on);
   mapView.setAllSummits(on);
@@ -688,20 +689,13 @@ function wireEvents(){
     await loadSummits(true);
     renderAll();
   }));
-  $id('btn-toggle-toolbar').addEventListener('click', () => {
-    const btn = $id('btn-toggle-toolbar');
-    const shown = $id('toolbar-controls').classList.toggle('show');
-    btn.setAttribute('aria-expanded', String(shown));
-    btn.textContent = shown ? tx('filters ▴', 'Filter ▴') : tx('filters ▾', 'Filter ▾');
-  });
-  $id('btn-toggle-list').addEventListener('click', e => {
-    const shown = $id('list-panel').classList.toggle('show');
-    e.currentTarget.setAttribute('aria-expanded', String(shown));
-  });
-  $id('btn-toggle-bandmode').addEventListener('click', e => {
-    const shown = $id('bandmode-panel').classList.toggle('show');
-    e.currentTarget.setAttribute('aria-expanded', String(shown));
-  });
+  // The filters (phone) and the bands/modes are Bootstrap collapses: their
+  // data-bs-toggle buttons open them and Bootstrap keeps aria-expanded.
+  $id('toolbar-controls').addEventListener('show.bs.collapse', () => labelFilters(true));
+  $id('toolbar-controls').addEventListener('hide.bs.collapse', () => labelFilters(false));
+  // The list stands beside the map: no height to animate, so just hidden.
+  trackExpanded($id('btn-toggle-list'), $id('list-panel'));
+  $id('btn-toggle-list').addEventListener('click', () => { $id('list-panel').hidden = !$id('list-panel').hidden; });
   $id('btn-toggle-all-summits').addEventListener('click', toggleAllSummits);
   $id('btn-clear-bandmode').addEventListener('click', () => {
     state.selectedBands.clear();

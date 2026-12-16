@@ -1042,13 +1042,13 @@ any tiles**.
   "Exportieren" and "Leerformular" and the collapse panels "+ Neues Log"
   and "📍 Standort", #252; Confirm is the pilot, #230; Bootstrap is the UI base of all
   tools, see `tools/shared/README.md`, "Theme and CSS"), the shared
-  `tools/shared/css/tools.css` (colour tokens, one light and one dark set),
-  `forms.css`, the OE1EBG theme layer `bootstrap-theme.css` (Bootstrap's
+  `tools/shared/css/tokens.css` (colour tokens, one light and one dark set),
+  `custom.css` (what Bootstrap lacks), the OE1EBG theme layer `bootstrap-theme.css` (Bootstrap's
   variables from the tokens, the look of `.btn`, `.btn-group`,
   `.form-control`, `.table`, `.card`, `.alert`) and `tools/shared/js/theme.js`
   (light/auto/dark, the same for all tools); the order and the rules are
   in `tools/shared/README.md` ("Theme and CSS"). The markup keeps its IDs
-  and hook classes (`primary`, `call-input`, `field`, `log`, …) for the JS
+  and hook classes (`call-input`, `field`, `log`, …) for the JS
   and the tests; Bootstrap's classes stand beside them. The rules for the markup are in `tools/shared/README.md` ("HTML &
   interop rules"); `tests/tools-html.test.mjs` checks them.
 - Icons: `icon.svg` (favicon, manifest), `icon-maskable.svg` (full-bleed,
@@ -1083,7 +1083,7 @@ any tiles**.
   search), `data.js` (loads `tools/shared/data/*.json`, inlined as
   `globalThis.OE1EBG_DATA` in the offline bundle), `storage.js`
   (IndexedDB/localStorage), `prefs.js` and `dom.js` (DOM and clipboard
-  helpers); the form styles are in `tools/shared/css/forms.css`.
+  helpers); the shared styles that Bootstrap lacks are in `tools/shared/css/custom.css`.
 
 The JS lives in separate files: plain ES modules with no dependencies, so
 the node tests in `oe1ebg/tests/` can import them. Two rules keep the

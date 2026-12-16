@@ -49,7 +49,7 @@ function drawPins(ctx) {
     const icon = L.divIcon({
       className: `map-pin${weak ? ' weak' : ''}`,
       html: n > 1 ? `<span>${n}</span>` : '',
-      iconSize: [22, 22], // forms.css .map-pin
+      iconSize: [22, 22], // custom.css .map-pin
       iconAnchor: [11, 11],
     });
     const m = L.marker([s.loc.lat, s.loc.lon], { icon, title: s.call, keyboard: true, riseOnHover: true });

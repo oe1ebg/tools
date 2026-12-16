@@ -1,6 +1,6 @@
 // Light / dark theme for every tool page. A CLASSIC script (not a module),
 // loaded in the page head as the first script, before the stylesheets
-// (this file, then css/tools.css next to this folder), so the page never
+// (this file, then css/tokens.css next to this folder), so the page never
 // paints in the wrong theme. The single-file bundles inline it, so this
 // comment names no tags or paths that a bundle check would take for an
 // external reference.
@@ -8,7 +8,7 @@
 // It always sets the resolved theme, data-theme="light|dark" on the root
 // element ("auto" follows prefers-color-scheme, also when the OS switches
 // while the page is open), so the CSS needs exactly one light and one dark
-// token set (tools.css). It sets Bootstrap's colour mode, data-bs-theme,
+// token set (tokens.css). It sets Bootstrap's colour mode, data-bs-theme,
 // to the same value at the same time, so Bootstrap's dark-mode component
 // rules (select arrow, switches, close button) follow the theme too.
 // Buttons with data-theme-choice="light|auto|dark" become the toggle

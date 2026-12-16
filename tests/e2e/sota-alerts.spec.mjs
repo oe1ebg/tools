@@ -85,6 +85,7 @@ test('reference, filters, search, pins, popups and a shared link', async ({ page
 
   // band filter
   await page.locator('#btn-toggle-bandmode').click();
+  await expect(page.locator('#bandmode-panel')).toHaveClass(/\bshow\b/); // fully open: the driver also clicks a label still clipped
   await page.locator('#band-checks label', { hasText: '40m' }).click();
   await expect(stats).toHaveText('1 alerts · 1 summits on map · 0 yours');
   await expect(page.locator('#btn-toggle-bandmode')).toHaveText('bands/modes (1) ▾');
@@ -153,7 +154,9 @@ const AGE = /^alerts as of \d{4}-\d\d-\d\d \d\d:\d\dZ$/;
 // On a phone the toolbar controls sit behind the "filters" toggle.
 async function showToolbar(page) {
   const toggle = page.locator('#btn-toggle-toolbar');
-  if (await toggle.isVisible()) await toggle.click();
+  if (!(await toggle.isVisible())) return;
+  await toggle.click();
+  await expect(page.locator('#toolbar-controls')).toHaveClass(/\bshow\b/); // fully open: the buttons no longer move
 }
 
 test('a hung alerts request runs into the deadline; refresh works afterwards', async ({ page }) => {
@@ -433,4 +436,149 @@ test('the local time choice names the zone and its offset', async ({ page }) => 
   await page.route('https://api2.sota.org.uk/**', route => route.fulfill({ json: [] }));
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#time-toggle button[data-time-choice="local"]')).toHaveText(/^Europe\/Vienna \(UTC\+[12]\)$/);
+});
+
+/* ---------- the move to Bootstrap (#239) ---------- */
+
+const stubAll = async page => {
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  await stubSota(page, {
+    '/api/alerts': route => route.fulfill({ json: alertsIn(3) }),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+    '/api/summits/ZZ/TE-002': route => route.fulfill({ json: { ...summitJson, name: 'Test Two' } }),
+    '/api/summits/search/test': route => route.fulfill({ json: searchHit('ZZ/TE-002', 'Test Two') }),
+  });
+};
+
+// The Tab stops with every panel open, a reference and a pin, from "← All
+// tools" to the last row of the list, by id or by the hook the code uses
+// (never a look class). Taken from the page before its move to Bootstrap.
+const TAB_ORDER = ['home-link', 'a', 'timeChoice=utc', 'timeChoice=local', 'lang=de', 'lang=en',
+  'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'btn-help',
+  'range-from', 'for=range-from', 'range-to', 'for=range-to', 'btn-today', 'callsigns-input',
+  'summit-search', 'btn-summit-search', 'btn-area-search', 'btn-share', 'btn-open-sotlas', 'btn-locate',
+  'btn-refresh-alerts', 'btn-refresh-summits', 'btn-toggle-bandmode', 'btn-toggle-all-summits', 'btn-toggle-list',
+  'btn-clear-ref-toolbar', 'setrefCandKey=ZZ/TE-002',
+  'band-checks-40m', 'band-checks-2m', 'mode-checks-CW', 'mode-checks-FM', 'btn-clear-bandmode',
+  'map', 'toggleRef=', 'removeCandidate=ZZ/TE-002', 'row ZZ/TE-001', 'row OE/WI-001'];
+const tabStop = () => {
+  const e = document.activeElement;
+  if (!e || e === document.body) return '';
+  if (e.closest('#map') && e.id !== 'map') return 'in map';
+  if (e.id) return e.id;
+  for (const k of ['timeChoice', 'lang', 'themeChoice', 'for', 'setrefCandKey', 'pinCandKey', 'toggleRef', 'removeCandidate']) if (e.dataset[k] !== undefined) return `${k}=${e.dataset[k]}`;
+  return e.dataset.summitKey ? `row ${e.dataset.summitKey}` : e.tagName.toLowerCase();
+};
+
+test('keyboard: the Tab order with every panel open', async ({ page, browserName }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'the order of the desktop layout');
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  await page.locator('#btn-toggle-list').click();
+  await page.locator('#btn-toggle-bandmode').click();
+  await page.locator('#summit-search').fill('test');
+  await page.locator('#search-panel').getByRole('button', { name: '+ pin' }).click();
+  await page.locator('#list-items .list-item', { hasText: 'ZZ/TE-001' }).click();
+  await expect(page.locator('#ref-indicator')).toContainText('(ZZ/TE-001)');
+  // no browser calendar: no calendar buttons (isodate.js)
+  const picker = await page.evaluate(() => 'showPicker' in HTMLInputElement.prototype);
+  const order = TAB_ORDER.filter(n => picker || !n.startsWith('for='));
+  await page.locator('#home-link').focus();
+  const out = [];
+  for (let i = 0; i < 80 && out.at(-1) !== order.at(-1); i++) {
+    const stop = await page.evaluate(tabStop);
+    if (stop !== 'in map') out.push(stop); // pins and Leaflet's own controls
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari: Option+Tab reaches links and buttons
+  }
+  expect(out).toEqual(order);
+});
+
+const active = page => page.evaluate(() => document.activeElement.id);
+const pressTab = (page, browserName) => page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+
+test('panels: "filters" opens and closes its controls on a phone', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  const button = page.locator('#btn-toggle-toolbar');
+  const panel = page.locator('#toolbar-controls');
+  await expect(button).toHaveText('filters ▾');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toBeHidden();
+  // closed: the next Tab stop is behind the filters
+  await button.focus();
+  await pressTab(page, browserName);
+  expect(await page.evaluate(() => !!document.activeElement.closest('#toolbar-controls'))).toBe(false);
+
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(panel).toHaveClass(/\bshow\b/);
+  await expect(button).toHaveText('filters ▴');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  expect(await active(page)).toBe('btn-toggle-toolbar');
+  await pressTab(page, browserName);
+  expect(await active(page)).toBe('range-from');
+
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(panel).toBeHidden();
+  await expect(button).toHaveText('filters ▾');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  expect(await active(page)).toBe('btn-toggle-toolbar');
+});
+
+test('panels: from 768 px the filters are always visible', async ({ page }) => {
+  await stubAll(page);
+  await page.setViewportSize({ width: 768, height: 800 });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#range-from')).toBeVisible();
+  await expect(page.locator('#btn-toggle-toolbar')).toBeHidden();
+  await page.setViewportSize({ width: 767, height: 800 });
+  await expect(page.locator('#range-from')).toBeHidden();
+  await expect(page.locator('#btn-toggle-toolbar')).toBeVisible();
+});
+
+for (const [name, id, panelId] of [['bands/modes', 'btn-toggle-bandmode', 'bandmode-panel'], ['list', 'btn-toggle-list', 'list-panel']]) {
+  test(`panels: "${name}" opens and closes in place, the focus stays`, async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await stubAll(page);
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+    const button = page.locator(`#${id}`);
+    const panel = page.locator(`#${panelId}`);
+    for (const open of [false, true, false]) {
+      await expect(button).toHaveAttribute('aria-expanded', String(open));
+      await expect(panel).not.toHaveClass(/\bcollapsing\b/); // (a moving panel ignores its button)
+      if (open) await expect(panel).toBeVisible();
+      else await expect(panel).toBeHidden(); // hidden: no Tab stops
+      await button.focus();
+      await page.keyboard.press('Enter');
+      expect(await active(page)).toBe(id);
+    }
+  });
+}
+
+// No sideways scroll at 320 CSS px (WCAG 1.4.10): not of the page, and not
+// inside the boxes that scroll themselves (the page's width hides those).
+test('reflow: the page, its open panels and the help fit 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  const fits = async sel => expect(await page.locator(sel).evaluate(e => e.scrollWidth - e.clientWidth), sel).toBeLessThanOrEqual(0);
+  await fits('html');
+  await page.locator('#btn-toggle-toolbar').click();
+  await expect(page.locator('#toolbar-controls')).toHaveClass(/\bshow\b/);
+  await page.locator('#btn-toggle-bandmode').click();
+  await expect(page.locator('#bandmode-panel')).toHaveClass(/\bshow\b/);
+  await page.locator('#btn-toggle-list').click();
+  await page.locator('#summit-search').fill('test');
+  await expect(page.locator('#search-panel')).toContainText('Test Two');
+  await expect(page.locator('#list-panel')).toBeVisible();
+  for (const sel of ['html', '#search-panel', '#list-panel']) await fits(sel);
+  await page.locator('#btn-help').click();
+  await expect(page.locator('#help-dlg')).toBeVisible();
+  await fits('#help-dlg .modal-body');
 });

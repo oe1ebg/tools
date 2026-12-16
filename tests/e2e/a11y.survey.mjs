@@ -85,9 +85,42 @@ const VIEWS = [
   ['adif', 'export dialog', async p => { await p.keyboard.press('Escape'); await p.locator('#btn-export').click(); await p.locator('#export-decisions .btn-primary:enabled').waitFor({ timeout: 30000 }); }],
   ['sota-alerts', 'map with alerts', async p => {
     await p.route(TILE_HOSTS, r => r.fulfill({ contentType: 'image/png', body: TILE }));
-    await p.route('https://api2.sota.org.uk/**', r => (new URL(r.request().url()).pathname === '/api/alerts' ? r.fulfill({ json: ALERTS }) : r.fulfill({ status: 404, json: {} })));
+    await p.route('https://api2.sota.org.uk/**', r => {
+      const path = new URL(r.request().url()).pathname;
+      if (path === '/api/alerts') return r.fulfill({ json: ALERTS });
+      if (path.startsWith('/api/summits/search/')) return r.fulfill({ json: [{ summitCode: 'ZZ/TE-002', name: 'Demo Two', altM: 800, points: 2, latitude: 47.6, longitude: 15.6, locator: null }] });
+      return r.fulfill({ status: 404, json: {} });
+    });
     await p.goto(BASE + 'sota-alerts/'); await p.locator('#map.leaflet-container').waitFor();
     await p.locator('#stats').filter({ hasText: /alert|Alert/ }).waitFor({ timeout: 20000 }).catch(() => {});
+  }],
+  ['sota-alerts', 'filters, bands/modes and the list', async p => {
+    if (await p.locator('#btn-toggle-toolbar').isVisible()) { await p.locator('#btn-toggle-toolbar').click(); await p.locator('#toolbar-controls.show').waitFor(); }
+    await p.locator('#btn-toggle-bandmode').click(); await p.locator('#bandmode-panel.show').waitFor();
+    await p.locator('#btn-toggle-list').click(); await p.locator('#list-items .list-item').first().waitFor();
+  }],
+  ['sota-alerts', 'search results, a pin and a message', async p => {
+    await p.locator('#summit-search').fill('Demo');
+    const pin = p.locator('#search-panel [data-pin-cand-key]');
+    await pin.waitFor(); await pin.click();
+    await p.locator('#range-from').fill('2020-01-01'); await p.locator('#range-from').press('Tab'); await p.locator('#warnings').waitFor();
+  }],
+  ['wavelog-import', 'start', async p => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
+    const qsos = [{ id: 1, station_id: 1, call: 'OE0QXA', band: '20m', mode: 'SSB', submode: null, qso_date: '2026-03-01 12:00:00', gridsquare: 'JN77', name: 'Anna Beispiel', qth: 'Graz' }];
+    await p.route('https://wl.example.org/**', r => {
+      const path = new URL(r.request().url()).pathname;
+      const body = path.endsWith('/logbook') ? { data: [{ id: 3, name: 'Contest', active: true, station_ids: [1] }] }
+        : path.endsWith('/token') ? { data: { scopes: ['logbook:read', 'qso:read'] } }
+          : { data: qsos, meta: { page: 1, per_page: 1000, count: 1, total: 1, total_pages: 1, has_more: false } };
+      return r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: cors, body: r.request().method() === 'OPTIONS' ? '' : JSON.stringify(body) });
+    });
+    await p.goto(BASE + 'wavelog-import/'); await ready(p, 'WAVELOG_IMPORT_READY');
+  }],
+  ['wavelog-import', 'error at a field', async p => { await p.locator('#wl-url').fill('not an address'); await p.locator('#wl-url').blur(); await p.locator('#wl-url-err:not(:empty)').waitFor(); }],
+  ['wavelog-import', 'after an import', async p => {
+    await p.locator('#wl-url').fill('https://wl.example.org'); await p.locator('#wl-token').fill('wl2_survey'); await p.locator('#btn-logbooks').click();
+    await p.locator('#btn-import').click(); await p.locator('#wl-sources [data-erase]').waitFor();
   }],
 ];
 
@@ -108,7 +141,8 @@ async function audit(page) {
     const vis = e => { const b = e.getBoundingClientRect(); const s = getComputedStyle(e); return b.width > 0 && b.height > 0 && s.visibility !== 'hidden' && !e.closest('[hidden]'); };
     const inline = e => e.tagName === 'A' && e.closest('p, li, td, span.hint, small') && (e.parentElement.textContent || '').trim().length > (e.textContent || '').trim().length + 8;
     const small = [];
-    for (const e of document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], summary')) {
+    // the target of a toggle chip is its label: Bootstrap clips the input (.btn-check)
+    for (const e of document.querySelectorAll('button, a[href], input:not([type=hidden], .btn-check), .btn-check + label, select, textarea, [role=button], summary')) {
       if (!vis(e) || inline(e)) continue;
       const b = e.getBoundingClientRect();
       if (b.width < 24 || b.height < 24) small.push(`${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''} "${(e.getAttribute('aria-label') || e.textContent || e.value || '').trim().slice(0, 30)}" ${Math.round(b.width)}×${Math.round(b.height)}`);

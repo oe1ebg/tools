@@ -1,29 +1,26 @@
-/* Wavelog import: the shared tokens (../shared/css/tools.css, forms.css)
-   plus a narrow single column. */
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:var(--font-ui);
-  font-size:15px;
-  line-height:1.45;
-}
-.page{ max-width:44rem; margin:0 auto; padding:1rem 16px 3rem; }
-.card{ margin:0 0 1rem; }
-.field-err{ margin:.25em 0 0; color:var(--err); min-height:0; }
+/* Wavelog import: a narrow single column of Bootstrap cards and fields with
+   the shared theme layer (bootstrap-theme.css, custom.css). Only what
+   Bootstrap lacks is here. */
+
+/* a column to read (Bootstrap's containers start at 540px and jump) */
+main{ max-width:44rem; }
+/* an error under its field: no room while there is none. Not Bootstrap's
+   .invalid-feedback: aria-invalid is the one state. */
+.field-err{ margin:.25em 0 0; color:var(--err); }
 .field-err:empty{ display:none; }
+[aria-invalid="true"]{ border-color:var(--err); }
+/* The running status: a quiet line that keeps its room, because it changes
+   with every page of an import (an .alert would come and go). The glyph says
+   the kind, not the colour alone. */
 .status{ margin:.5em 0 1rem; min-height:1.4em; }
 .status.err{ color:var(--err); }
 .status.err::before{ content:"✖ "; }
 .status.ok::before{ content:"✔ "; }
-#wl-progress{ width:100%; margin:.25em 0 0; }
-.src-row{ display:flex; flex-wrap:wrap; align-items:center; gap:.25em .75em; }
-.src-row small{ color:var(--text-dim); }
-.profile-list{ list-style:none; margin:0; padding:0; }
-.profile-row{ padding:.25em 0; border-top:1px solid var(--line); }
-.profile-row:first-child{ border-top:0; }
-.token-help p{ margin:.3em 0; }
-.token-help ul{ margin:.3em 0; padding-left:1.4em; }
-.token-help code{ font-family:var(--font-mono); font-size:.95em; }
-.token-note{ margin:.25em 0 .5em; }
-.page input[type=url], .page input[type=password]{ width:100%; box-sizing:border-box; }
+/* native: it has an indeterminate state and a value without inline styles */
+#wl-progress{ accent-color:var(--accent); }
+/* the steps under the token: closer than Bootstrap's paragraphs */
+.token-help :is(p, ul){ margin:.3em 0; }
+@media (pointer: coarse){
+  /* iOS zooms into a field with text under 16px */
+  :root .form-control, :root .form-select{ font-size:16px; }
+}

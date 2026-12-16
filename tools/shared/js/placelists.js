@@ -80,7 +80,7 @@ export function createPlaceLists({ service } = {}) {
     ui.rows = el('tbody', {});
     ui.table = el('table', { class: 'cl-table', 'aria-labelledby': 'pl-title' }, el('thead', {}, ui.head), ui.rows);
     ui.list = el('div', { class: 'table-wrap cl-wrap' }, ui.table);
-    ui.add = el('button', { type: 'button', class: 'primary' }, 'Liste hinzufügen…');
+    ui.add = el('button', { type: 'button', class: 'btn btn-primary' }, 'Liste hinzufügen…');
     ui.file = el('input', { type: 'file', accept: '.csv,.txt,text/csv,text/plain', hidden: true });
     ui.msg = el('p', { class: 'cl-msg', role: 'status' });
     ui.hint = el('div', { class: 'hint' },
@@ -89,7 +89,7 @@ export function createPlaceLists({ service } = {}) {
       el('p', {}, 'Name, Breite und Länge (Grad, Dezimalpunkt oder -komma) sind Pflicht; Typ, Adresse und Aliase (getrennt durch |) sind freiwillig. Zeilen ohne Name oder gültige Koordinaten werden übersprungen und genannt. Höchstens 2 MB und 10.000 Orte je Liste, 50.000 insgesamt. Die Listen sind in keiner Sicherung enthalten: die Originaldatei aufbewahren (oder „Exportieren“).'));
     ui.sTitle = el('h3', { id: 'pl-test-title' }, 'Ort suchen');
     ui.sLabel = el('label', { for: 'pl-test-search' }, 'Name oder Alias – in allen Listen, wie im Feld Ort');
-    ui.sSearch = el('input', { type: 'search', id: 'pl-test-search', autocomplete: 'off', spellcheck: 'false' });
+    ui.sSearch = el('input', { type: 'search', id: 'pl-test-search', class: 'form-control', autocomplete: 'off', spellcheck: 'false' });
     ui.sCount = el('p', { class: 'cl-count', role: 'status' });
     ui.sHead = el('tr', {});
     ui.sRows = el('tbody', {});
@@ -115,7 +115,7 @@ export function createPlaceLists({ service } = {}) {
       el('div', { class: 'modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-md-down' }, el('div', { class: 'modal-content' },
       el('div', { class: 'modal-header flex-wrap gap-2' }, ui.title, ui.close),
       el('div', { class: 'modal-body cl-body' }, ui.shared, ui.empty, ui.list,
-        el('div', { class: 'toolbar' }, ui.add), ui.file, ui.msg, ui.hint,
+        el('div', { class: 'd-flex flex-wrap align-items-center gap-2 mb-3' }, ui.add), ui.file, ui.msg, ui.hint,
         el('section', { class: 'cl-test', 'aria-labelledby': 'pl-test-title' }, ui.sTitle,
           el('div', { class: 'field' }, ui.sLabel, ui.sSearch), ui.sCount, el('div', { class: 'table-wrap cl-wrap' }, ui.sTable))))));
     dlg.addEventListener('close', () => { if (opener && opener.isConnected) opener.focus(); opener = null; });

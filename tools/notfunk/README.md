@@ -356,7 +356,7 @@ The manifest has no `id` on purpose; see `../confirm/README.md`, "App identity" 
   (IndexedDB, `atomic()` for the numbering), `offline.js` and `sw-core.js`
   (PWA and updates), `callsearch.js`, `repeaterui.js`, `locfield.js` and
   the location lookup, `callbook.js`, `time.js`, `sources.js`, `dom.js`,
-  `prefs.js`, the styles `css/tools.css`, `css/forms.css` and
+  `prefs.js`, the styles `css/tokens.css`, `css/custom.css` and
   `css/bootstrap-theme.css`.
 - `scripts/build_notfunk.py` (on `scripts/offline_tool.py`): `precache.js`,
   `build-info.js` and the single-file `notfunk-offline.html` (git-ignored).

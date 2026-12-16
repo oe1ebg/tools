@@ -19,8 +19,8 @@ export function createWarnings(box){
     const next = [...eventWarnings.values(), ...renderWarnings];
     const current = [...box.children].map(d => d.textContent);
     if (current.length === next.length && current.every((t, i) => t === next[i])) return;
+    box.hidden = !next.length; // shown first: a live region must be there when its text changes
     fill(box, next.map(text => el('div', null, text)));
-    box.classList.toggle('show', next.length > 0);
   }
 
   return {

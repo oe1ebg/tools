@@ -1,5 +1,5 @@
-/* ADIF editor. The colour tokens, [hidden] and .sr-only come from the
-   shared tools.css; the page base, layout and components (alerts, buttons,
+/* ADIF editor. The colour tokens, [hidden] and .visually-hidden come from the
+   shared tokens.css and Bootstrap; the page base, layout and components (alerts, buttons,
    fields, tables, collapse, dialogs) from Bootstrap with the shared theme
    layer (bootstrap-theme.css). Only what Bootstrap lacks is here. */
 

@@ -64,7 +64,7 @@ test('precache lists every module and file the page loads, plus build-info.js', 
   const files = new Set(pre.files);
   assert.ok(files.has('./') && files.has('index.html') && files.has('build-info.js'));
   for (const p of walk(join(DIR, 'js'))) assert.ok(files.has(`js/${p.slice(join(DIR, 'js').length + 1)}`), p);
-  for (const f of ['style.css', 'manifest.webmanifest', 'icon.svg', '../shared/js/theme.js', '../shared/css/tools.css', '../shared/js/storage.js', '../shared/js/offline.js']) {
+  for (const f of ['style.css', 'manifest.webmanifest', 'icon.svg', '../shared/js/theme.js', '../shared/css/tokens.css', '../shared/js/storage.js', '../shared/js/offline.js']) {
     assert.ok(files.has(f), f);
   }
   assert.ok(!files.has('sw.js') && !files.has('precache.js'));

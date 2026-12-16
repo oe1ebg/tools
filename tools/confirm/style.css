@@ -1,5 +1,5 @@
 /* Confirmation log (Bestätigungsverkehr). Colour tokens, color-scheme,
-   [hidden] and .sr-only come from the shared tools.css; the page base
+   [hidden] and .visually-hidden come from Bootstrap and the shared tokens.css; the page base
    (body font, size, colours) and the shared components (buttons, fields,
    the log table, the logs view's cards and tabs, the banners, the header
    forms' grid) from Bootstrap with the shared OE1EBG theme layer
@@ -9,7 +9,6 @@ table.log td .date{ font-size:12.5px; color:var(--text-dim); }
 
 main{ max-width:1200px; margin:0 auto; padding:1em; }
 
-.ac-info button.link{ font-size:13.5px; }
 .ac-info.prefilled{ color:var(--accent-text); font-style:italic; }
 /* fixed-height slot for the info lines under a field (no such thing in
    Bootstrap): hints never move any input (full text in the title).
@@ -112,7 +111,6 @@ details.hdr .body{ padding:0 1em 1em; }
 /* last action ("gespeichert", "gelöscht" …), always in the same place above the log */
 .log-status{ min-height:1.7em; margin:0 0 .4em; font-size:14.5px; display:flex; flex-wrap:wrap; gap:.3em; align-items:center; }
 .log-status .ok-mark{ color:var(--ok); font-weight:700; }
-.log-status button.link{ font-size:14.5px; }
 /* the row just saved/restored, for a moment */
 table.log tr.fresh td{ background:var(--accent-soft); }
 table.log tr.fresh td:first-child{ box-shadow:inset 3px 0 0 var(--ok); }
@@ -141,24 +139,20 @@ table.log tr.fresh td:first-child{ box-shadow:inset 3px 0 0 var(--ok); }
 /* "19:16:42 MESZ": the time and a zone of up to 4 letters (a typed date scrolls) */
 #f-time{ font-family:var(--font-mono); width:calc(13ch + 1.4em); box-sizing:border-box; }
 .clock{ font-family:var(--font-mono); font-size:13.5px; color:var(--text-dim); }
-.radio-group.grade label{ min-width:2.1em; text-align:center; font-family:var(--font-mono); font-weight:600; }
+.radio-group.grade .btn{ min-width:2.1em; font-family:var(--font-mono); font-weight:600; }
 /* a light tint for what an answer means, as in the log (green good, amber
    middling, red bad); the chosen one keeps the accent outline and gets a
    stronger tint. The text says it too (the number, the word). */
-.radio-group.grade label[data-value="1"], .radio-group.grade label[data-value="2"],
-.radio-group[data-key="atalert"] label[data-value="ja"]{ background:var(--ok-soft); }
-.radio-group.grade label[data-value="3"]{ background:var(--warn-soft); }
+.radio-group.grade .btn:is([data-value="1"], [data-value="2"]),
+.radio-group[data-key="atalert"] .btn[data-value="ja"]{ --bs-btn-bg:var(--ok-soft); --tint:#2e7d3240; }
+.radio-group.grade .btn[data-value="3"]{ --bs-btn-bg:var(--warn-soft); --tint:#f9a82550; }
+.radio-group.grade .btn:is([data-value="4"], [data-value="5"]),
+.radio-group[data-key="atalert"] .btn[data-value="nein"]{ --bs-btn-bg:var(--err-soft); --tint:#c6282840; }
+.radio-group:is(.grade, [data-key="atalert"]) .btn-check:checked + .btn{ --bs-btn-active-bg:var(--tint, var(--accent-soft)); box-shadow:inset 0 0 0 1px var(--accent); }
 /* the same marks as in the log, as shapes (not read out: the word says it) */
-.radio-group[data-key="atalert"] label[data-value="ja"] span::before{ content:"✓ "; content:"✓ " / ""; font-weight:700; }
-.radio-group[data-key="atalert"] label[data-value="nein"] span::before{ content:"✕ "; content:"✕ " / ""; font-weight:700; }
-.radio-group.grade label[data-value="4"], .radio-group.grade label[data-value="5"],
-.radio-group[data-key="atalert"] label[data-value="nein"]{ background:var(--err-soft); }
-.radio-group.grade label:has(input:checked), .radio-group[data-key="atalert"] label:has(input:checked){ box-shadow:inset 0 0 0 1px var(--accent); }
-.radio-group.grade label[data-value="1"]:has(input:checked), .radio-group.grade label[data-value="2"]:has(input:checked),
-.radio-group[data-key="atalert"] label[data-value="ja"]:has(input:checked){ background:#2e7d3240; }
-.radio-group.grade label[data-value="3"]:has(input:checked){ background:#f9a82550; }
-.radio-group.grade label[data-value="4"]:has(input:checked), .radio-group.grade label[data-value="5"]:has(input:checked),
-.radio-group[data-key="atalert"] label[data-value="nein"]:has(input:checked){ background:#c6282840; }
+.radio-group[data-key="atalert"] .btn::before{ font-weight:700; margin-right:.3em; }
+.radio-group[data-key="atalert"] .btn[data-value="ja"]::before{ content:"✓"; content:"✓" / ""; }
+.radio-group[data-key="atalert"] .btn[data-value="nein"]::before{ content:"✕"; content:"✕" / ""; }
 #form-status{ font-size:14.5px; }
 #form-status.ok{ color:var(--ok); }
 #form-status.err{ color:var(--err); font-weight:600; }
@@ -171,9 +165,9 @@ table.log tr.fresh td:first-child{ box-shadow:inset 3px 0 0 var(--ok); }
 #repeat-box ul{ margin:.2em 0 .4em; padding-left:1.2em; font-size:14.5px; }
 .edit-tag{ font-weight:700; color:var(--warn); }
 
-.table-wrap{ overflow-x:auto; border:1px solid var(--line); border-radius:6px; position:relative; } /* positioned: hidden button texts (.sr-only) stay inside the scrolling */
+.table-wrap{ overflow-x:auto; border:1px solid var(--line); border-radius:6px; position:relative; } /* positioned: hidden button texts (.visually-hidden) stay inside the scrolling */
 /* dividers, header and padding: .table (bootstrap-theme.css); the header
-   stays in view: .sticky-head (tools.css) */
+   stays in view: .sticky-head (custom.css) */
 table.log{ font-size:14.5px; }
 table.log td.mono{ font-family:var(--font-mono); white-space:nowrap; }
 table.log td.call{ font-family:var(--font-mono); font-weight:600; font-size:14px; white-space:nowrap; }
@@ -240,7 +234,7 @@ table.log td.col-rpt{ white-space:nowrap; }
 /* ---------- location lookup ---------- */
 .hint.ok{ color:var(--ok); }
 .hint.err{ color:var(--err); font-weight:600; }
-/* the candidates and the search panel: shared forms.css */
+/* the candidates and the search panel: shared custom.css */
 .map-links{ display:inline-flex; gap:.6em; align-items:center; font-size:13.5px; margin-left:.3em; }
 /* External map links lead nowhere offline: hidden (js/sources.js trackOnline()). */
 :root.offline .online-only{ display:none !important; }
@@ -274,11 +268,11 @@ footer .src-list > span:not(:empty) ~ span:not(:empty)::before{ content:" · "; 
 footer details.vendor-license{ margin-top:.4em; }
 footer details.vendor-license pre{ white-space:pre-wrap; }
 
-/* ---------- map: shared forms.css ---------- */
+/* ---------- map: shared custom.css ---------- */
 
 /* iOS Safari zooms into focused fields with text under 16px. */
 @media (pointer: coarse){
-  /* :root for the specificity of input:not([type]) etc.; #f-call keeps its 24px */
+  /* :root for the specificity of .form-control; #f-call keeps its 24px */
   :root input, :root select, :root textarea{ font-size:16px; }
 }
 
@@ -329,7 +323,7 @@ footer details.vendor-license pre{ white-space:pre-wrap; }
 /* the log's own printout is a PDF (Drucken, logpdf.js); the browser's print
    of the page just leaves out the controls */
 @media print{
-  #site-header, .toolbar button, #entry-form, details.hdr > summary::before, .no-print, footer, table.log td.act, table.log th.act, .marker-row .act{ display:none !important; }
+  #site-header, .log-bar button, #entry-form, details.hdr > summary::before, .no-print, footer, table.log td.act, table.log th.act, .marker-row .act{ display:none !important; }
   details.hdr .body{ display:none; }
   body{ background:#fff; color:#000; font-size:11px; }
   .table-wrap{ border:none; }

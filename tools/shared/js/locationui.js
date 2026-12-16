@@ -296,7 +296,7 @@ export function initLocationPanel() {
   const utmChanged = () => document.dispatchEvent(new CustomEvent('oe1ebg:utm-prefs'));
   utmPrec.addEventListener('change', () => { prefSet(UTM_PREC_KEY, utmPrec.value); run(); utmChanged(); });
   utmLog.addEventListener('change', () => { prefSet(UTM_LOG_KEY, utmLog.checked ? '1' : ''); utmChanged(); });
-  fill($('#loc-examples'), ...EXAMPLES.map(q => el('button', { type: 'button', class: 'link', onclick: () => { input.value = q; run(); } }, q)));
+  fill($('#loc-examples'), ...EXAMPLES.map(q => el('button', { type: 'button', class: 'btn btn-link p-0', onclick: () => { input.value = q; run(); } }, q)));
 
   let timer = null;
   const run = async () => {

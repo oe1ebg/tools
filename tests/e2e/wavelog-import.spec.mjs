@@ -180,3 +180,22 @@ test('the token must be a v2 token (wl2_…): refused before any request; extra 
   await expect(page.locator('#wl-status')).toContainText('qso:write, station:delete');
   await expect(page.locator('#wl-status')).toHaveClass(/ok/);
 });
+
+// No page-wide sideways scroll at 320 CSS px (WCAG 1.4.10).
+test('reflow: start, an error and a finished import fit 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await stub(page);
+  await open(page);
+  const fits = async what => expect(await page.evaluate(() => document.documentElement.scrollWidth), what).toBeLessThanOrEqual(320);
+  await fits('start');
+  await page.locator('#wl-url').fill('not an address');
+  await page.locator('#wl-url').blur();
+  await expect(page.locator('#wl-url-err')).toContainText('keine brauchbare Adresse');
+  await fits('error');
+  await page.locator('#wl-url').fill(HOST);
+  await page.locator('#wl-token').fill('wl2_good');
+  await page.locator('#btn-logbooks').click();
+  await page.locator('#btn-import').click();
+  await expect(page.locator('#wl-status')).toContainText('Fertig');
+  await fits('after the import');
+});

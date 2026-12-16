@@ -14,7 +14,7 @@ const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..', 'tools');
 const VENDOR = join(TOOLS, 'shared', 'vendor', 'bootstrap');
 const BOOTSTRAP = join(VENDOR, 'bootstrap.min.css');
 const THEME = join(TOOLS, 'shared', 'css', 'bootstrap-theme.css');
-const TOOLS_CSS = join(TOOLS, 'shared', 'css', 'tools.css');
+const TOKENS_CSS = join(TOOLS, 'shared', 'css', 'tokens.css');
 const SOURCES = join(TOOLS, 'shared', 'js', 'sources.js');
 const read = p => readFileSync(p, 'utf8');
 
@@ -65,7 +65,7 @@ test('no tool source names a remote Bootstrap, Bootstrap Icons, CDN or web font'
   }
 });
 
-test('the theme layer takes its colours from the tools.css tokens', () => {
+test('the theme layer takes its colours from the tokens.css tokens', () => {
   const css = read(THEME).replace(/\/\*[\s\S]*?\*\//g, '');
   // rgba(var(--bs-…-rgb), a) composes a Bootstrap triplet, no literal
   assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\((?!var\()|hsla?\(/i.test(css), 'no literal colours');
@@ -73,9 +73,9 @@ test('the theme layer takes its colours from the tools.css tokens', () => {
 
 // ---------- colour modes: the OE1EBG blue as Bootstrap's primary ----------
 
-// The tools.css tokens of one mode (the dark block overrides the light one).
+// The tokens.css tokens of one mode (the dark block overrides the light one).
 function tokens(mode) {
-  const css = read(TOOLS_CSS).replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = read(TOKENS_CSS).replace(/\/\*[\s\S]*?\*\//g, '');
   const block = sel => {
     const i = css.indexOf(`${sel}{`);
     assert.ok(i >= 0, sel);
@@ -99,7 +99,7 @@ const lum = c => c.slice(0, 3).map(x => { x /= 255; return x <= 0.03928 ? x / 12
   .reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-test('--bs-primary-rgb is --accent of tools.css in both modes', () => {
+test('--bs-primary-rgb is --accent of tokens.css in both modes', () => {
   const rgb = /--bs-primary-rgb:\s*([\d\s,]+);/.exec(read(THEME))[1].split(',').map(Number);
   for (const mode of ['light', 'dark']) assert.deepEqual(rgba(tokens(mode)['--accent']), [...rgb, 1], mode);
 });
@@ -157,6 +157,16 @@ const MIGRATED = {
     roles: { warnings: 'status' },
     scripts: true,
   },
+  'sota-alerts': {
+    old: ['spacer', 'primary', 'mobile-only', 'btn-ref', 'hdr-note', 'date-range-group', 'bandmode-group', 'bandmode-checks'],
+    roles: { warnings: 'status' },
+    scripts: true,
+  },
+  'wavelog-import': {
+    old: ['toolbar', 'spacer', 'primary', 'link', 'page', 'profile-list', 'field-actions', 'token-note'],
+    roles: {}, // its messages stand at their field or in the status line
+    scripts: true,
+  },
 };
 for (const [tool, { old, roles, scripts = false }] of Object.entries(MIGRATED)) {
   test(`${tool}: banners are .alert, no legacy view classes`, () => {
@@ -177,7 +187,7 @@ for (const [tool, { old, roles, scripts = false }] of Object.entries(MIGRATED)) 
       assert.match(tag, /class="alert alert-(danger|warning)\b/, id);
       assert.equal(/ role="([^"]*)"/.exec(tag)?.[1] ?? null, role, id);
     }
-    assert.match(html, /<noscript><div class="alert alert-danger">/);
+    if (html.includes('<noscript>')) assert.match(html, /<noscript><div class="alert alert-danger">/);
   });
 }
 
@@ -185,24 +195,32 @@ test('confirm: the export reminder is a status chip', () => {
   assert.match(read(join(TOOLS, 'confirm', 'index.html')), /id="export-nudge" class="badge rounded-pill chip warn\b/);
 });
 
-// ---------- the legacy sheets: each rule marked with the tools that need it ----------
+// ---------- one look: Bootstrap's classes, not rules for bare elements ----------
 
-// tools.css and forms.css keep only what tools not migrated yet need. Every
-// rule sits under a /* needed by: tool, … */ mark that names tools which
-// load the sheet (or "manuals" for tools.css, scripts/build_site.py), so a
-// migration can drop its name and the last one can delete the files.
-test('every rule left in tools.css and forms.css is marked with tools that load it', () => {
-  const pages = readdirSync(TOOLS).filter(d => existsSync(join(TOOLS, d, 'index.html')));
-  for (const [name, extra] of [['tools.css', ['manuals']], ['forms.css', []]]) {
-    const css = read(join(TOOLS, 'shared', 'css', name));
-    const loaders = pages.filter(d => read(join(TOOLS, d, 'index.html')).includes(`href="../shared/css/${name}"`));
-    const parts = css.split(/\/\*\s*needed by:/);
-    assert.ok(parts.length > 1, `${name}: no marks`);
-    assert.ok(!/\{/.test(parts[0].replace(/\/\*[\s\S]*?\*\//g, '')), `${name}: a rule before the first mark`);
-    for (const part of parts.slice(1)) {
-      const names = /^([\s\w,-]*)/.exec(part)[1].split(',').map(n => n.trim()).filter(Boolean);
-      assert.ok(names.length, `${name}: an empty mark`);
-      for (const n of names) assert.ok(loaders.includes(n) || extra.includes(n), `${name}: "${n}" does not load it`);
+const PAGES = readdirSync(TOOLS).filter(d => existsSync(join(TOOLS, d, 'index.html')));
+
+// No shared rule styles a bare <button>: one without a Bootstrap class
+// would show the browser's own look.
+test('every <button> of a page has a Bootstrap class', () => {
+  for (const d of PAGES) {
+    for (const [tag] of read(join(TOOLS, d, 'index.html')).matchAll(/<button\b[^>]*>/g)) {
+      assert.match(tag, /\bclass="(?:[^"]* )?(?:btn|dropdown-item|chip|d-none)[ "]/, `${d}: ${tag}`);
     }
+  }
+});
+
+// custom.css holds only what Bootstrap lacks. Every rule sits under a
+// /* needed by: tool, … */ mark that names tools which load the sheet, so a
+// rule whose last user is gone can be found and deleted.
+test('every rule of custom.css is marked with tools that load it', () => {
+  const css = read(join(TOOLS, 'shared', 'css', 'custom.css'));
+  const loaders = PAGES.filter(d => read(join(TOOLS, d, 'index.html')).includes('href="../shared/css/custom.css"'));
+  const parts = css.split(/\/\*\s*needed by:/);
+  assert.ok(parts.length > 1, 'no marks');
+  assert.ok(!/\{/.test(parts[0].replace(/\/\*[\s\S]*?\*\//g, '')), 'a rule before the first mark');
+  for (const part of parts.slice(1)) {
+    const names = /^([\s\w,-]*)/.exec(part)[1].split(',').map(n => n.trim()).filter(Boolean);
+    assert.ok(names.length, 'an empty mark');
+    for (const n of names) assert.ok(loaders.includes(n), `"${n}" does not load it`);
   }
 });

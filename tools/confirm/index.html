@@ -25,17 +25,17 @@
 <!-- iOS ignores SVG and manifest icons for the home screen -->
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <!-- Theme first (sets data-theme before anything paints), then the styles:
-     the vendored Bootstrap CSS as the base (pilot, #230), the shared tokens
-     and components over its reboot, the OE1EBG theme layer for Bootstrap's
-     components after forms.css, the tool's own last; Bootstrap's JS bundle
+     the vendored Bootstrap CSS as the base, the shared tokens and the rules
+     for what Bootstrap lacks, the OE1EBG theme layer for Bootstrap's
+     components after custom.css, the tool's own last; Bootstrap's JS bundle
      for the dropdowns and collapse panels. Inlined into
      confirm-offline.html and precached like the rest. -->
 <!-- CONFIRM-VENDOR-BEGIN -->
 <script src="../shared/js/theme.js"></script>
 <link rel="stylesheet" href="../shared/vendor/bootstrap/bootstrap.min.css">
 <script src="../shared/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-<link rel="stylesheet" href="../shared/css/tools.css">
-<link rel="stylesheet" href="../shared/css/forms.css">
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="../shared/css/custom.css">
 <link rel="stylesheet" href="../shared/css/bootstrap-theme.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../shared/vendor/leaflet/leaflet.css">
@@ -112,7 +112,7 @@
         <button type="button" class="btn" data-tab="archived" aria-pressed="false">Archiv</button>
         <button type="button" class="btn" data-tab="deleted" aria-pressed="false">Papierkorb</button>
       </div>
-      <button type="button" id="btn-new-event" class="primary btn btn-primary ms-auto" data-bs-toggle="collapse" data-bs-target="#new-event" aria-expanded="false" aria-controls="new-event">+ Neues Log</button>
+      <button type="button" id="btn-new-event" class="btn btn-primary ms-auto" data-bs-toggle="collapse" data-bs-target="#new-event" aria-expanded="false" aria-controls="new-event">+ Neues Log</button>
       <button type="button" id="btn-import" class="btn btn-outline-secondary" title="Eine Sicherung (JSON) einlesen: Logs aus der Datei übernehmen">Wiederherstellen…</button>
       <input type="file" id="import-file" accept=".json,application/json" multiple hidden>
       <button type="button" id="btn-backup-all" class="btn btn-outline-secondary">Alles sichern (JSON)</button>
@@ -141,7 +141,7 @@
       </details>
       <div id="new-header" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2"></div>
       <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-        <button type="submit" class="primary btn btn-primary" aria-keyshortcuts="Shift+Enter" title="Log anlegen (Shift+Enter, aus jedem Feld)">Log anlegen <span aria-hidden="true">⇧⏎</span></button>
+        <button type="submit" class="btn btn-primary" aria-keyshortcuts="Shift+Enter" title="Log anlegen (Shift+Enter, aus jedem Feld)">Log anlegen <span aria-hidden="true">⇧⏎</span></button>
         <button type="button" id="btn-cancel-new" class="btn btn-outline-secondary">Abbrechen (Esc)</button>
         <span class="hint">Tab/Enter nächstes Feld · ↓ Vorschläge, Enter übernimmt</span>
       </div>
@@ -166,21 +166,21 @@
 
   <!-- ===== Log ===== -->
   <section id="view-log" hidden>
-    <div class="toolbar log-bar">
-      <button type="button" id="btn-back">← Logs</button>
-      <input id="log-title" aria-label="Titel des Logs">
+    <div class="log-bar d-flex flex-wrap align-items-center gap-2 mb-3">
+      <button type="button" id="btn-back" class="btn btn-outline-secondary">← Logs</button>
+      <input id="log-title" class="form-control" aria-label="Titel des Logs">
       <span class="stat"><b id="st-unique">0</b> Stationen · <b id="st-total">0</b> Check-ins</span>
       <span id="export-nudge" class="badge rounded-pill chip warn text-wrap mw-100" hidden></span>
-      <button type="button" id="btn-map" aria-pressed="false" aria-controls="map-panel" title="Karte mit allen Stationen (offline)">Karte</button>
+      <button type="button" id="btn-map" class="btn btn-outline-secondary" aria-pressed="false" aria-controls="map-panel" title="Karte mit allen Stationen (offline)">Karte</button>
       <!-- Bootstrap dropdowns; "outside": changing the CSV options keeps it
            open (js/app.js initExportMenu()) -->
       <div class="dropdown no-print" id="export-menu">
-        <button type="button" id="btn-export-menu" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-controls="export-list">Exportieren <span aria-hidden="true">▾</span></button>
+        <button type="button" id="btn-export-menu" class="btn btn-outline-secondary" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-controls="export-list">Exportieren <span aria-hidden="true">▾</span></button>
         <div id="export-list" class="dropdown-menu dropdown-menu-end shadow">
           <div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 pe-3 pb-2 mb-2 border-bottom">
             <button type="button" class="dropdown-item w-auto" data-export="csv">CSV</button>
             <label class="check small text-body-secondary" title="; für Excel mit deutschen Ländereinstellungen, , für Excel mit englischen">Trennzeichen
-              <select id="csv-sep"><option value=";">;</option><option value=",">,</option></select></label>
+              <select id="csv-sep" class="form-select w-auto"><option value=";">;</option><option value=",">,</option></select></label>
             <label class="check small text-body-secondary ps-3" title="Eigene Zeilen im CSV, Spalten typ (checkin/kommentar) und kategorie. ADIF und KML enthalten nie Kommentare."><input type="checkbox" id="csv-comments"> mit Operator-Kommentaren</label>
           </div>
           <button type="button" class="dropdown-item" data-export="adif">ADIF (.adi)</button>
@@ -201,14 +201,14 @@
       <summary><b>Betrieb</b> <span class="hdr-sum" id="hdr-sum"></span></summary>
       <div class="body">
         <div id="log-header" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2"></div>
-        <div class="hdr-actions"><button type="button" id="btn-hdr-undo" disabled title="Betrieb wie beim Öffnen; automatische Marker dieser Änderungen kommen in den Papierkorb">Rückgängig</button></div>
+        <div class="hdr-actions"><button type="button" id="btn-hdr-undo" class="btn btn-outline-secondary" disabled title="Betrieb wie beim Öffnen; automatische Marker dieser Änderungen kommen in den Papierkorb">Rückgängig</button></div>
         <p class="hint">Änderungen am Betrieb gelten für neue Zeilen. Bereits geloggte Zeilen behalten Operator, Station, Frequenz und Relais vom Zeitpunkt des Eintrags.
           Ein Wechsel von Operator oder Relais/Frequenz schreibt automatisch einen Marker ins Log (Text ergänzbar).<br>
           Tastatur: Tab/Enter nächstes Feld · ↓ Vorschläge, Enter übernimmt · Esc stellt das Feld zurück · Ziffern bei Betriebsart</p>
       </div>
     </details>
 
-    <!-- px-2 on phones: a completion list (up to 92vw wide, forms.css)
+    <!-- px-2 on phones: a completion list (up to 92vw wide, custom.css)
          under the callsign stays inside a 320 px screen -->
     <form id="entry-form" class="mb-3 px-2 px-sm-3 py-2" autocomplete="off">
       <!-- What this line is: a check-in or an operator comment (operator
@@ -225,7 +225,7 @@
              and names the zone (js/app.js tickClock()) -->
         <label class="d-flex flex-column position-relative"><span id="time-label" class="small text-uppercase fw-medium text-body-secondary text-nowrap">Zeit</span>
           <input id="f-time" class="form-control" placeholder="jetzt" aria-describedby="time-help" autocomplete="off" enterkeyhint="next">
-          <span id="time-help" class="sr-only"></span>
+          <span id="time-help" class="visually-hidden"></span>
         </label>
         <div class="d-flex flex-column position-relative ac-field ci-only"><label for="f-call" class="small text-uppercase fw-bold text-body text-nowrap" title="Rufzeichen der Gegenstation">Rufzeichen</label>
           <div class="ac-wrap">
@@ -256,7 +256,7 @@
       </div>
       <div id="repeat-box" hidden></div>
       <div class="entry-actions over-suggestions d-flex flex-wrap align-items-center column-gap-2 row-gap-1 mt-2 pt-2 border-top">
-        <button type="submit" class="primary btn btn-primary" id="btn-save" aria-keyshortcuts="Shift+Enter" title="Zeile speichern (Shift+Enter, aus jedem Feld)">Speichern <span aria-hidden="true">⇧⏎</span></button>
+        <button type="submit" class="btn btn-primary" id="btn-save" aria-keyshortcuts="Shift+Enter" title="Zeile speichern (Shift+Enter, aus jedem Feld)">Speichern <span aria-hidden="true">⇧⏎</span></button>
         <button type="button" class="btn btn-outline-secondary" id="btn-discard" aria-keyshortcuts="Escape" title="Alle Eingaben dieser Zeile verwerfen (mit Rückgängig)">Verwerfen (Esc)</button>
         <div id="form-status" role="status"></div>
         <div class="kbd-hint form-text m-0 flex-grow-1"><kbd>⇧</kbd>+<kbd>Enter</kbd> speichert · <strong>!</strong> am Anfang des Rufzeichens = Kommentar</div>
@@ -271,7 +271,7 @@
     <div id="log-status" class="log-status" role="status" aria-live="polite"></div>
     <div class="table-wrap sticky-head">
       <table class="log row-marks table">
-        <caption class="sr-only">Log-Zeilen</caption>
+        <caption class="visually-hidden">Log-Zeilen</caption>
         <thead id="log-head"></thead>
         <tbody id="log-body"></tbody>
       </table>
@@ -342,7 +342,7 @@
   <!-- Filled by js/app.js with the link to the source code (repoLink()). -->
   <span id="st-source" class="online-only"></span>
   <span id="offline-file-link"> · <a href="confirm-offline.html" download="bestaetigungsverkehr-offline.html">Offline-Datei</a></span>
-  <span class="lists-line"> · Rufzeichenlisten (gemeinsam für alle Tools): <button type="button" id="btn-lists-open" class="link" aria-haspopup="dialog">verwalten…</button> <span id="lists-summary"></span></span>
+  <span class="lists-line"> · Rufzeichenlisten (gemeinsam für alle Tools): <button type="button" id="btn-lists-open" class="btn btn-link p-0" aria-haspopup="dialog">verwalten…</button> <span id="lists-summary"></span></span>
   <details class="sources">
     <summary>Datenquellen und Lizenzen (alle offline enthalten)</summary>
     <!-- Grouped by origin; the spans are filled by js/app.js and
