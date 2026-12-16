@@ -12,6 +12,25 @@ now redirected; see "Move to /tools/" in `../shared/README.md`), and the source 
 `scripts/build_site.py` copies `tools/confirm/` into the bundle
 (`site/tools/confirm/`) at build time, leaving out the Markdown files.
 
+## Specifications
+
+What Confirm does is in the specs. This README has how it is made: the
+data, the build, the stored formats and the code. When the two disagree,
+the spec wins.
+
+| Spec | What |
+| --- | --- |
+| [`confirm-logs`](../../openspec/specs/confirm-logs/spec.md) | list of logs, new logs, templates, the Betrieb with repeater search and signalling |
+| [`confirm-entry`](../../openspec/specs/confirm-entry/spec.md) ([decisions](../../openspec/specs/confirm-entry/design.md)) | the check-in form, keys, times, numbers, callsign lists, repeater of a line, the log view |
+| [`confirm-comments`](../../openspec/specs/confirm-comments/spec.md) ([decisions](../../openspec/specs/confirm-comments/design.md)) | comments of the operator, automatic markers |
+| [`confirm-persistence`](../../openspec/specs/confirm-persistence/spec.md) ([decisions](../../openspec/specs/confirm-persistence/design.md)) | save, draft, tabs, backup and restore |
+| [`confirm-export`](../../openspec/specs/confirm-export/spec.md) ([decisions](../../openspec/specs/confirm-export/design.md)) | CSV, ADIF, KML, summary |
+| [`confirm-print`](../../openspec/specs/confirm-print/spec.md) ([decisions](../../openspec/specs/confirm-print/design.md)) | printed log, Leerformular |
+| [`location-lookup`](../../openspec/specs/location-lookup/spec.md) ([decisions](../../openspec/specs/location-lookup/design.md)) | the offline search for places (also Notfunk) |
+| [`confirm-location`](../../openspec/specs/confirm-location/spec.md) ([decisions](../../openspec/specs/confirm-location/design.md)) | the place of a check-in |
+| [`confirm-map`](../../openspec/specs/confirm-map/spec.md) ([decisions](../../openspec/specs/confirm-map/design.md)) | the offline map |
+| [`confirm-panels`](../../openspec/specs/confirm-panels/spec.md), [`confirm-menus`](../../openspec/specs/confirm-menus/spec.md), [`confirm-log-cards`](../../openspec/specs/confirm-log-cards/spec.md), [`location-search-panel`](../../openspec/specs/location-search-panel/spec.md), [`date-time-format`](../../openspec/specs/date-time-format/spec.md) | panels, menus, cards on a phone, dates and times |
+
 ## Hard requirements
 
 1. **100% offline.** The tool is meant for disasters and large emergencies,
@@ -22,43 +41,17 @@ now redirected; see "Move to /tools/" in `../shared/README.md`), and the source 
    enforces this by checking that no external URL appears in the shipped
    sources.
 2. **No work is ever lost.** See [Persistence](#persistence).
-3. **It works like a logbook.** The log header holds the operator and the
-   station they work for (e.g. operator OE1EBG for station OE1XKS),
-   frequency, mode and repeater. Each line gets an automatic UTC timestamp
-   and records whether it went via the repeater. A station that checks in
-   again is clearly marked, and its earlier answers are shown. Export is CSV
-   and ADIF.
+3. **It works like a logbook.** See the specs [`confirm-logs`](../../openspec/specs/confirm-logs/spec.md) and
+   [`confirm-entry`](../../openspec/specs/confirm-entry/spec.md).
 
-## Time: always an ISO timestamp, displayed in UTC or local time
+## Time
 
-- **Storage.** Every line stores `ts`, an **ISO 8601 UTC timestamp**
-  (`2026-10-04T19:42:07.123Z`). It is set automatically when the line is
-  saved, or taken from a typed correction. The display mode never changes
-  what is stored.
-- **UTC / Lokal toggle** in the page header, remembered in `localStorage`;
-  **Lokal** by default (what local nets go by). The local button names the
-  device's zone and offset (`localZoneText()` in `../shared/js/time.js`,
-  e.g. "Europe/Vienna (UTC+2)"; "Lokal (UTC+2)" without a zone name). Exports are unaffected:
-  CSV `zeitstempel_utc` and ADIF stay UTC.
-  - It controls the time column (UTC shown with a trailing `Z`, e.g. `19:30:00Z`), the clock, the time field's label and
-    edit prefill, status messages, the repeat-check-in box, the recycle bin
-    and the summary.
-  - Local times are labelled with the offset that applied at that moment
-    (`UTC+2` in summer, `UTC+1` in winter).
-  - **A typed correction** (`HH:MM`, or `JJJJ-MM-TT HH:MM`) is read in the
-    current mode. A local time that doesn't exist because of the DST switch
-    is rejected. A half-typed correction is converted, not reinterpreted,
-    when the mode is switched.
-- **The time is always the first column:** in the log table, as the first
-  field of the entry form (the cursor still starts in the callsign field),
-  and in the CSV.
-  - The CSV starts with a single timestamp column, `zeitstempel_utc`, in
-    ISO 8601 with a space instead of "T" and no zone letter
-    (`2026-10-04 19:42:07`, always UTC as the column name says). Checked
-    with Microsoft Excel: this format is recognised as a date/time value,
-    while `2026-10-04T19:42:07Z` stays text.
-  - ADIF stays in UTC (`QSO_DATE`/`TIME_ON`), as the ADIF specification
-    requires.
+- **Storage.** Every line stores `ts`, an ISO 8601 UTC timestamp with
+  milliseconds (`2026-10-04T19:42:07.123Z`). The display mode never changes
+  what is stored; the mode is in `localStorage` (`oe1ebg-confirm-time-mode`).
+  The helpers are in `../shared/js/time.js`.
+- Display, typed times and the zone: spec [`confirm-entry`](../../openspec/specs/confirm-entry/spec.md); formats on
+  the screen: [`date-time-format`](../../openspec/specs/date-time-format/spec.md); times in files: [`confirm-export`](../../openspec/specs/confirm-export/spec.md).
 
 ## How it is used offline
 
@@ -140,107 +133,37 @@ now redirected; see "Move to /tools/" in `../shared/README.md`), and the source 
 
 ## Persistence
 
-- **Storage.** Data is kept in IndexedDB (`oe1ebg-confirm`, stores
-  `events`, `entries`, `revisions`, `drafts` and `snapshots`). If IndexedDB
-  isn't available, localStorage is used as a fallback and a warning is
-  shown.
-- **Saving.** A saved line is written in one transaction with
-  `durability: "strict"`, and the UI only says "gespeichert" after the
-  commit has succeeded. If the write fails, a red banner appears and the
-  input stays in the form.
-- **Wording contract (saved / draft / backup).** "gespeichert" only after
-  the commit; a draft is a best-effort copy that can be lost (another tab,
-  cleared site data, quota) and is never called saved; "Sicherung" in the UI
-  means a file download was *started*: the browser does not tell us whether
-  it finished or where it went, so no text may say a backup is "kept" or
-  "safe". Backups are plaintext JSON; the revision history is not
-  tamper-evident. The manual (`docs/confirm-anleitung.md`, "Gespeichert,
-  Entwurf und Sicherung") says the same.
-- **Import (`importBackup`).** The file is validated first (nothing is
-  written when it isn't a valid backup); all logs of a file are written in
-  one transaction, all or nothing; nothing stored is overwritten (a log whose
-  id exists comes in as a copy, "(Import)"); old backups import with
-  warnings listed ("Hinweise zur Sicherung").
-- **Fallback.** Without IndexedDB, localStorage is used. Without Web Locks
-  (plain `http://` is not a secure context) two tabs are not serialised; the
-  per-event single-writer lock of the app relies on the same API.
-  `offerFallbackMigration()` offers to copy fallback records into IndexedDB
-  ("In IndexedDB übernehmen"), never overwriting, and lists what it kept
-  with the reason. Details: `../shared/README.md`, "Storage contract".
+What the operator can rely on (saved, draft, copies, tabs, backup and
+restore, limits) is in the spec [`confirm-persistence`](../../openspec/specs/confirm-persistence/spec.md), the reasons in its
+[decisions](../../openspec/specs/confirm-persistence/design.md); the keys and the stable
+layout of the form are in [`confirm-entry`](../../openspec/specs/confirm-entry/spec.md). How it is made:
+
+- **Storage.** IndexedDB `oe1ebg-confirm`, stores `events`, `entries`,
+  `revisions`, `drafts`, `snapshots` and `stations` (last known location per
+  callsign, since schema v2). Without IndexedDB, localStorage is used.
+- **Saving.** A line is written in one transaction with
+  `durability: "strict"`. The line number is taken from the stored log
+  inside the write transaction.
+- **Header snapshot per line.** Each line stores a copy of the header fields
+  (`snap`), so a change of operator or repeater never rewrites older lines.
+- **Edits.** The replaced version goes into `revisions`; a deletion sets
+  `deleted` on the line or the log.
+- **Drafts** are debounced by 300 ms and flushed on
+  `visibilitychange`/`pagehide`.
+- **Fallback.** Without Web Locks (plain `http://` is not a secure context)
+  two tabs are not serialised; the per-event single-writer lock of the app
+  relies on the same API. `offerFallbackMigration()` offers to copy fallback
+  records into IndexedDB. Details: `../shared/README.md`, "Storage contract".
+- **Several tabs.** The Web Locks API gives one writer per event; a
+  `BroadcastChannel` keeps the read-only tab's view current.
+- **Persistent storage.** `navigator.storage.persist()` is requested.
 - **Origin trust.** Storage is per origin, not per directory: same-origin
   scripts can read it. See the root `README.md`, "Trust, storage and
   backups".
-- **Drafts.** The half-typed line is saved as a draft (debounced 300 ms, and
-  flushed on `visibilitychange`/`pagehide`), then restored after a reload or
-  crash.
-- **Discarding input.** "Verwerfen (Esc)" clears everything typed for the
-  current line: fields, resolved location, per-line repeater, time
-  correction and the stored draft. It offers **Rückgängig** (undo) to put
-  all of it back, so an accidental Esc costs nothing. While editing a line
-  it cancels the edit and leaves the line unchanged. Esc first closes an
-  open completion dropdown.
-- **Keyboard only** (one hand is on the microphone):
-  - **Tab** and **Enter** move to the next field. Dropdown items and the
-    small link buttons are not Tab stops.
-  - **↓** opens a field's dropdown list, and **Enter** takes the highlighted
-    item. In the location and repeater fields, Enter takes the first item
-    even without ↓.
-  - **Shift+Enter** saves the line from anywhere in the form: any field,
-    a radio group or a dropdown item. Plain Enter only saves on the
-    "Speichern" button, which is where Enter ends up after the last field.
-  - On radio groups, the **digits 1–9** pick the n-th visible option (the
-    siren grades 1–5 map directly), and **Backspace/Delete** clears the
-    group.
-  - **Esc** discards the line (with undo).
-- **The log header works the same way** (in a log and in "+ Neues Log"):
-  Enter moves on (from the last header field to the callsign), info lines
-  sit under the fields (callsign list for Operator/Station, locator
-  check), "Eigener QTH" uses the offline location lookup and fills an
-  empty "Eigener Locator", "Relais" has the repeater dropdown, and
-  "Betriebsart" is a chip group (digits pick). In "+ Neues Log",
-  Shift+Enter creates the log and Esc cancels; plain Enter never submits.
-- **Stable layout.** The info lines under the callsign and location fields
-  (name, warnings, resolution) sit in a slot with a fixed height of two
-  lines. They are truncated, with the full text in the tooltip, so no input
-  moves while typing.
-- **No destructive edits.** Editing a line stores the previous version in
-  `revisions`. Deleting is a soft delete (the line gets a `deleted`
-  timestamp) with undo and a recycle bin, for lines and for events alike.
-- **Snapshots.** Every 10 lines, and when an event is left, a full JSON
-  snapshot of the event is stored (the newest 5 are kept). These can be
-  downloaded from the "Gelöschte Zeilen und automatische Sicherungen"
-  section.
-- **Persistent storage.** `navigator.storage.persist()` is requested, and
-  the result is shown in the header.
-- **Several tabs.** The Web Locks API allows only one writer per event, so a
-  second tab gets a read-only view with a "Hier bearbeiten" (take over)
-  button. A `BroadcastChannel` keeps the read-only tab's view current.
-- **Header snapshot per line.** Each line stores a copy of the header fields
-  (`snap`), so changing the operator or repeater mid-event never rewrites
-  older lines. Such a change also writes an automatic log marker (see
-  [Operator comments](#operator-comments-and-log-markers-issue-32)).
-- **Edit keeps the exact time.** Editing a line prefills the time field to
-  the second; if it is left unchanged, the stored timestamp (with
-  milliseconds) is kept, so lines logged within the same second never swap
-  places.
 - **Schema versions.** The IndexedDB schema is versioned. Add a migration
-  branch in `openIdb()` and never drop stores. v2 added `stations` (last
-  known location per callsign). The browser tests check that a v1 database
-  from PR 1 upgrades with its data intact.
-- **Load failure.** If the app code fails to load on the very first visit
-  (a flaky connection, before anything is cached), a banner asks the user
-  to reload instead of leaving a dead page.
-- **Backups.** JSON backups can be made per event or for all events, and
-  imported again (`js/backup.js`, pure and node-tested). The whole file is
-  validated first (format, version, shapes, ids, timestamps, a line's or
-  revision's log and references, unique line numbers); a file with any
-  problem imports nothing and lists the problems. Then, in ONE storage
-  transaction (all logs of the file or none), a log whose id, any line id
-  or any revision id already exists (in the store or earlier in the same
-  file) is imported as a copy: fresh ids for log, lines and revisions with
-  every reference remapped, title “… (Import)”; nothing is overwritten.
-  Saving a line or comment is guarded against double submission, and the
-  line number is taken from the stored log inside the write transaction.
+  branch in `openIdb()` and never drop stores.
+- **Backups** are in `js/backup.js` (pure and node-tested): `validateBackup()`
+  first, then `planBackupImport()` writes in ONE storage transaction.
 - **Resource limits (issue #15).** An import is refused as a whole, before
   anything is read into the page or written, with a German message: a file
   over 50 MB (`BACKUP_MAX_BYTES`, ~10x a 5000-line log with all versions),
@@ -262,180 +185,41 @@ now redirected; see "Move to /tools/" in `../shared/README.md`), and the source 
 
 ## Operator comments and log markers (issue #32)
 
-An operator comment is a line in the log that is not a contact: "Wechsel
-auf 145.500", "OE1XYZ übernimmt von OE1ABC", "Netz pausiert", "Relais
-ausgefallen, weiter simplex". It is shown as a full-width banner between
-the check-ins (blue band with a category tag; in the printed PDF a tinted row with
-a dark bar and the category in capitals, so it also shows in black and white).
+What a comment is, how it is entered, when a marker is written and which
+export has comments: spec [`confirm-comments`](../../openspec/specs/confirm-comments/spec.md), reasons in its
+[decisions](../../openspec/specs/confirm-comments/design.md).
 
-- **Data model.** Comments live in the existing `entries` store, so there
-  was **no schema change** (still v2): `{ id, eventId, kind: 'comment', ts,
-  text, category, auto, snap, created, updated, deleted }`.
-  - `kind` is only set on comments. A line without `kind` is a check-in,
-    so all existing data and older JSON backups load unchanged.
-  - A comment has no `call`, no `seq` (it does not use up a line number)
-    and no check-in number.
-  - `category` is optional: `Frequenzwechsel`, `Schichtwechsel / Übergabe`,
-    `Unterbrechung`, `Technik` or `Sonstiges` (`COMMENT_CATEGORIES` in
-    `js/model.js`).
-  - `snap` is the header at that moment, like on a check-in, so a comment
-    carries the operator who wrote it. `auto` is `'operator'` or
-    `'repeater'` for automatic markers, otherwise `null`.
-  - `ts` works as for check-ins: automatic, or a typed correction.
-  - Same data rules as check-ins: edits store a revision first, deletes are
-    soft (undo, recycle bin), drafts survive a reload, and the JSON backup
-    and import include comments.
-- **Not counted anywhere.** `liveCheckins()` in `js/model.js` is the
-  check-in list; `checkinNumbers()`, `previousCheckins()` (repeat
-  check-ins), `stats()` (Stationen / Check-ins, the export counter) and
-  `stationsForMap()` (map and KML) all use it.
-- **Adding one by keyboard.** Type **`!`** as the first character in the
-  callsign field (`!` can never be part of a callsign). The form switches
-  to comment mode, and the rest of what was typed becomes the comment text,
-  so `!Netz pausiert` works in one go. The comment text and a category
-  chip group replace the check-in fields. Enter moves on to the category
-  (digits 1–5 pick, Backspace clears it), Shift+Enter saves, and Esc
-  discards with undo. Backspace in the empty text goes back to a check-in.
-  The time field stays in front, as for check-ins. The placeholder in the
-  callsign field and the keyboard line under the form both mention `!`.
-  If the check-in fields already hold input, `!` is refused with a hint,
-  so nothing typed is hidden.
-- **Automatic markers (option c of the issue).** Every finished change of
-  the **operator** or the **repeater** in the log header writes a marker at
-  that moment:
-  - operator → `Schichtwechsel / Übergabe`, "OE1XYZ übernimmt von OE1ABC";
-  - repeater changed, switched on or off → `Frequenzwechsel`, "OE1XUU
-    (438.950 MHz) → direkt (145.500 MHz)"; a change of the direct frequency
-    while no repeater is used counts as well.
-  - "Finished" means the header's `change` event: leaving the field, Enter,
-    the "direkt / über Relais" choice, or picking a repeater from the list. So
-    typing a callsign letter by letter writes one marker, not six. Pending
-    changes are also checked before a line is saved, before an export, and
-    when the log is left.
-  - The decision is the pure function `headerChangeMarkers(base, next,
-    hasEntries)` in `js/model.js`, which is unit-tested. Half-typed states
-    are skipped (an empty operator, "über Relais" chosen with no repeater
-    callsign). A log with no lines yet gets no markers, so filling in the
-    header of a fresh log is not a "change". Station, locator, QTH and mode
-    changes write no marker.
-  - **Adding text:** if the entry form is empty while the operator is still
-    in the header, the new marker is opened in the form for editing, and
-    focus stays in the header. Enter from the last header field then lands
-    at the end of the marker text: type, Shift+Enter, done. Esc leaves the
-    marker as it is. If the operator was already in the entry form, or a
-    check-in was half-typed, the form is left alone and the status line
-    offers "Text ergänzen". The table's "Bearbeiten" button works for every
-    comment.
-  - Check-ins before and after the marker keep their own header snapshot
-    (`snap`). That has not changed: CSV/ADIF read operator and repeater per
-    line.
-- **Exports.** Comments are not contacts, so:
-
-  | Export | Comments |
-  |---|---|
-  | ADIF | never (no QSO records, nothing in the header) |
-  | CSV | left out by default; with **"Operator-Kommentare einschließen"** (checkbox next to CSV, remembered) the CSV gets the columns `typ` (`checkin` / `kommentar`) and `kategorie` after `zeitstempel_utc`, one row per comment in time order. Comment rows have the text in `notiz`, plus `operator`, `station`, `my_locator` and `log`; all QSO fields stay empty. |
-  | Zusammenfassung | always: a section "Operator-Kommentare" in time order (time, category, text, operator), and once the operator changed, a line "Operators: OE1ABC 18:00–19:30, OE1XYZ 19:30–19:55 UTC" (`operatorShifts()`: runs of the same `snap.operator` over all lines; a handover marker carries the new operator). The time span covers comments too. |
-  | JSON backup | always, unchanged (raw `entries` store) |
-  | KML, map | never |
-
-  The default CSV stays one row per check-in, so Excel sums and filters
-  keep working; the option is for a full protocol.
+- **Data model.** Comments live in the `entries` store: `{ id, eventId,
+  kind: 'comment', ts, text, category, auto, snap, created, updated,
+  deleted }`. `kind` is only set on comments; a comment has no `call` and no
+  `seq`. `category` is one of `COMMENT_CATEGORIES` (`js/model.js`) or empty.
+  `auto` is `'operator'` or `'repeater'` for automatic markers, otherwise
+  `null`.
+- **Counting.** `liveCheckins()` in `js/model.js` is the check-in list;
+  `checkinNumbers()`, `previousCheckins()`, `stats()` and `stationsForMap()`
+  all use it.
+- **Markers.** The decision is the pure function `headerChangeMarkers(base,
+  next, hasEntries)` in `js/model.js`; `flushMarkers()` in `js/app.js` calls
+  it on the header's `change` event, before a save, before an export and when
+  the log is left.
+- **Operators line** of the summary: `operatorShifts()`, runs of the same
+  `snap.operator` over all lines.
 
 ## Export
 
-- **CSV.** UTF-8 with a BOM so Excel shows umlauts correctly, `;` as the
-  separator (switchable to `,` next to the CSV button, for Excel with
-  English regional settings). There is one row per check-in (operator
-  comments only with the option, see above). It starts
-  with the timestamp `zeitstempel_utc` (`2026-10-04 19:42:07`), then `checkin_nr`, the template
-  fields as display text, the repeater flag and callsign, and the operator,
-  station, frequency, band and mode as they were when the line was logged.
-  The location columns (resolved location, locator, UTMREF) are listed
-  further down, under the location lookup's "Export" and
-  [UTMREF](#utmref-utm-grid-reference-issue-55).
-  Spreadsheet-safe (`../shared/js/csv.js`, policy in `../shared/README.md`,
-  "CSV exports"): a value starting with `=`, `+`, `-`, `@` or a control
-  character (a note like `- Akku leer`) gets a leading `'`, so Excel doesn't
-  run it as a formula; plain numbers like `-10` stay as they are. The
-  export bar (`#export-msg`) says how many values got one. ADIF and the JSON
-  backup keep the values without it.
-- **ADIF 3.1.7 (`.adi`).** The output is ASCII only, with German characters
-  transliterated (ä → ae, ß → ss).
-  - Standard fields: `CALL`, `QSO_DATE`, `TIME_ON`, `OPERATOR`,
-    `STATION_CALLSIGN`, `FREQ`/`BAND`, `MODE`/`SUBMODE` (DMR, C4FM,
-    D-STAR and M17 are written as `DIGITALVOICE` + submode, TETRA as
-    `DIGITALVOICE` alone: ADIF 3.1.7 has no TETRA submode; the header shows
-    the mapping under the mode chips), `MY_GRIDSQUARE`,
-    `MY_CITY`, and `RST_SENT`/`RST_RCVD`, `NAME`, `QTH` in the RST template.
-  - **Via repeater:** `PROP_MODE=RPT`, `FREQ` = output + shift (what the
-    station transmits on), `FREQ_RX` = repeater output, and
-    `APP_OE1EBG_REPEATER` = repeater callsign. The same information is also
-    added to `COMMENT`.
-  - Template fields with no standard ADIF field (siren, AT-Alert, PLZ,
-    address and so on) go into `APP_OE1EBG_<FIELD>` and, in readable form,
-    into `COMMENT`. `APP_OE1EBG_CHECKIN` and `APP_OE1EBG_EVENT` are added as
-    well.
-  - Signalling (CTCSS, DMR colour code, …) has no ADIF field:
-    `APP_OE1EBG_SIGNALLING` ("CC 1 TS 2 TG 232") and `COMMENT`.
-  - ADIF has no UTM field: `APP_OE1EBG_UTM` (station) and
-    `APP_OE1EBG_MY_UTM` (own position), see [UTMREF](#utmref-utm-grid-reference-issue-55).
-  - **No check-ins, no file.** A log with only operator comments (or only
-    deleted lines) would give a header-only file that logbook programs
-    report as an error. "ADIF" shows a message instead, with a shortcut to
-    the CSV export including comments.
-- **KML (`.kml`, `application/vnd.google-earth.kml+xml`)** for Google
-  Earth and Google My Maps (both import plain KML; a log is small, so there
-  is no KMZ/zip). `toKML()` in `js/export.js` writes one placemark per
-  station with a resolved location — exactly the map view's set
-  (`stationsForMap()` in `js/mapdata.js`), at the station's latest located
-  check-in; stations without coordinates are left out. Placemark name =
-  callsign; the description (HTML in Google Earth) and `<ExtendedData>`
-  (columns in My Maps) list the check-in times in UTC, repeater(s),
-  location text and typed input, locator (plus covered squares for an
-  area), confidence, the source (Quelle), the name
-  it was found by ("Gefunden als": „Lainzer Krankenhaus“ (früherer Name)),
-  its kind ("Art": Kreuzung / Bereich / außerhalb Wiens), the UTMREF and the
-  coordinates. The
-  `<Document>` carries the log title, date, operator, station, the own
-  position as UTMREF and "N von M Stationen mit Standort". Coordinates are `lon,lat` with 5 decimals. KML
-  export does not reset the "seit letztem Export" counter, since it is no
-  full backup.
-- **Zusammenfassung.** A plain-text report: the list of unique calls and,
-  for the Probealarm, the average siren grade with its distribution per
-  situation, AT-Alert received/not received, "not received" by platform
-  and major version, and a line per PLZ (AT-Alert ratio and average
-  grades). Only each station's latest check-in is counted. A block
-  "Standorte (UTMREF)" lists the own position and every station with a
-  location (latest located check-in, like the map). Operator
-  comments and the "Operators:" line are described above.
-- **No comments in ADIF or KML.** See the table in
-  [Operator comments](#operator-comments-and-log-markers-issue-32).
-- **Drucken (PDF).** The whole log as an A4 landscape PDF, not the browser's
-  print view: `js/logpdf.js` (`logPdf(event, entries, { mode, now, callbook,
-  utmDigits })`) writes it with the shared `../shared/js/pdf.js`, opened in a
-  new tab (downloaded where blocked) as `<date>_<slug>_Log.pdf`. Every live
-  line, oldest first (deleted ones left out), in the columns of the screen
-  log (`logColumns()`: Nr, Zeit, Rufzeichen, the template's columns, Relais,
-  Notiz). Every page repeats the header: title, all labelled fields of the
-  Betrieb, range (first to last line), time zone (UTC or local, as the screen),
-  template and print time; the footer has "Seite x von y". Notes are wrapped in
-  full, a row that does not fit continues on the next page. Comment/marker
-  lines are tinted full-width rows with a bar; a Relais differing from the
-  Betrieb is framed dashed and labelled; siren grades are numbers in boxes
-  (tinted, the digit carries the information). Tests:
-  `tests/confirm-logpdf.test.mjs`.
-- **Leerformular (PDF).** An empty sheet in a template's columns, printed
-  in advance for a net without a device (or when one fails): one A4
-  landscape page with 15 lines, nothing filled in. `js/paperpdf.js` lays out
-  the sheet and writes the PDF itself on click with the shared writer
-  `../shared/js/pdf.js` (no library: lines and text in the PDF's
-  built-in Helvetica, WinAnsi text), opened in a new tab, downloaded where
-  the tab is blocked. A PDF rather than the printed page, because every
-  browser's print engine scales and breaks pages differently; the PDF
-  prints at its own size everywhere. Each Sirene grade and AT-Alert's
-  „ok“ / „fehlt“ is a cell of its own to tick, the full line between the
-  groups. Tests: `tests/confirm-paperpdf.test.mjs`.
+Formats, columns, ADIF fields and the summary: spec [`confirm-export`](../../openspec/specs/confirm-export/spec.md),
+reasons in its [decisions](../../openspec/specs/confirm-export/design.md). The printed log and
+the Leerformular: spec [`confirm-print`](../../openspec/specs/confirm-print/spec.md), [decisions](../../openspec/specs/confirm-print/design.md).
+
+- `js/export.js` has `toCSV()`, `toADIF()`, `toKML()`, `toSummary()` and
+  `adifIssues()`. Spreadsheet-safe cells: `../shared/js/csv.js`, policy in
+  `../shared/README.md`, "CSV exports".
+- KML uses the set of the map view (`stationsForMap()` in `js/mapdata.js`)
+  and the media type `application/vnd.google-earth.kml+xml`.
+- `js/logpdf.js` (`logPdf(event, entries, { mode, now, callbook, utmDigits })`)
+  and `js/paperpdf.js` lay out the PDFs and write them with the shared writer
+  `../shared/js/pdf.js` (no library: lines and text in the PDF's built-in
+  Helvetica, WinAnsi text).
 
 ## Callsign list
 
@@ -461,48 +245,22 @@ builds `tools/shared/data/callsigns-oe.json` at build time. It is about
   street addresses and no licence class. Holders who opted out of
   publication (`*-*-*`) stay in the list as a callsign without details, so
   "not in the list" really means "not a licensed OE station on that date".
-- **In the tool.**
-  - The name and location appear directly under the callsign field.
+- **In the tool.** What the operator sees: spec [`confirm-entry`](../../openspec/specs/confirm-entry/spec.md) (name,
+  warning, suggestions) and [`confirm-location`](../../openspec/specs/confirm-location/spec.md) (place of the licence).
+  The lookup is the shared callsign service
+  (`tools/shared/js/callsign-service.js`, see `tools/shared/README.md`,
+  "Callsign store"; issue #81), the dropdown `shared/js/callsearch.js`:
   - **Short forms:** `1ABC` finds OE1ABC first, then OE<other digit>ABC;
-    `ABC` finds OE<any digit>ABC, then calls whose suffix starts with
-    ABC. The suggestions appear as a dropdown under the field (↓, then
-    Enter; Esc). Enter alone does not take a suggestion here, so a correct
-    call that isn't in the list is never replaced.
-  - An OE call that isn't in the list gets a soft warning, "nicht in der
-    Rufzeichenliste (Stand …) – Tippfehler?". Saving is never blocked.
-  - The dropdown under the call field is the shared callsign search
-    (`shared/js/callsearch.js` over the callsign service, as in every
-    callsign field of the tools): while typing, the exact call, prefix
-    matches, short forms, calls one edit away (substitution, insertion,
-    deletion or swapped letters), names, places and notes, from the
-    Austrian list and the user's own lists (a list other than the Austrian
-    one is named); `OE1A?` / `?ABC` patterns work too. A complete call that
-    a list has needs no suggestion. Enter never takes one here (it moves on;
-    Shift+Enter saves as typed): ↓ first.
-  - An empty Name field is auto-filled; values the operator typed are never
-    overwritten. The licence location is **not** written into a QTH
-    location field, because it isn't necessarily where the station is
-    now. It is offered in the location field's dropdown instead ("laut
-    Rufzeichenliste: 1220 Wien", ↓/Enter), next to the last known location.
-  - The name and location are also shown under each call in the log.
-  - Portable forms (`OE1EBG/P`, `HB9/OE1EBG`) are looked up by their base
-    call.
-  - **Own lists** (issue #81): the lookup is the shared callsign service
-    (`tools/shared/js/callsign-service.js`, see `tools/shared/README.md`,
-    "Callsign store"): the Austrian list and the user's own lists, opened
-    from the footer ("Rufzeichenlisten – verwalten…", the shared dialog,
-    which says the lists are shared by all tools). Name and location come
-    from the first list in their order that has one; a value from a list
-    other than the Austrian one is named in the info line ("(aus „X“)") and
-    in the suggestions. **The typo warning stays about the Austrian list
-    only**: a call that only an own list has still gets it, and it is not
-    given at all while the Austrian list is switched off. The city of the
-    Austrian list is offered as "laut Rufzeichenliste" (licence address), a
-    city of another list as "laut Liste „X“" with the origin `list`
-    (`standort_quelle` "eigene Rufzeichenliste"; older app versions show no
-    label for an unknown origin). The log rows and the printed log use the
-    merged name and location, so names from own lists can appear on paper.
-    The lists are read again when the window is looked at again.
+    `ABC` finds OE<any digit>ABC, then calls whose suffix starts with ABC.
+    `OE1A?` / `?ABC` patterns work too.
+  - Then calls one edit away (substitution, insertion, deletion or swapped
+    letters), names, places and notes, from the Austrian list and the user's
+    own lists. A complete call that a list has needs no suggestion.
+  - Name and location come from the first list in their order that has one.
+    The log rows and the printed log use the merged name and location, so
+    names from own lists can appear on paper.
+  - The lists are read again when the window is looked at again. Older app
+    versions show no label for the origin `list`.
 
 ## Repeater list (all of Austria)
 
@@ -530,86 +288,32 @@ voice repeaters, 54 KiB) from the **ÖVSV repeater database**
 - **Local corrections.** Wrong upstream values are patched by
   `scripts/data/repeater-overrides.json`, cached or fresh (see
   `tools/shared/README.md`, “Local corrections”).
-- **In the tool.** The **"Relais"** field in the log header (for new
-  events and existing logs) is also the search box: typing opens a
-  completion dropdown (↓/Enter, like the per-line repeater in the entry
-  form), and the line under the field describes the repeater it holds.
-  - **Search terms:** callsign (`OE1XUU`, `xuu`), site or town
-    (`Kahlenberg`, `Krems`), frequency (output or input: `438.95`, or
-    `145` for the whole MHz, GHz repeaters included), band (`2m`, `70cm`)
-    and mode (`DMR`, `C4FM`, …), in any combination.
-  - **Sorting:** with your own locator set, results are sorted by distance,
-    and an empty search lists the nearest repeaters.
-  - **Picking one** fills in the repeater callsign, output frequency, shift,
-    CTCSS and (DMR) colour code. It also switches to "über Relais" and sets
-    a mode the repeater supports. The direct frequency is left alone: it is
-    only used for lines that come in direct.
-  - **Existing lines are unaffected:** each line keeps its own copy of the
-    header, so the new repeater only applies to lines logged after the
-    change.
-- **Per-line repeater** (exercises over a linked repeater network).
-  - The header's repeater is the default for every line: the "Relais"
-    field in the entry form is prefilled with it (as the field's value, not
-    a placeholder), and an emptied field means the header's repeater again.
-  - To log a station that came in on a different repeater, type its
-    callsign (an exact match is taken immediately, e.g. `OE3XSA`), or a
-    site or frequency and pick from the suggestions. An unknown callsign
-    is stored as entered, and the frequencies then come from the header.
-  - The line's header snapshot then holds that repeater's callsign, output
+- **In the tool.** Search, take-over, the repeater of a line and the fields
+  for connection and signalling: specs [`confirm-logs`](../../openspec/specs/confirm-logs/spec.md) and
+  [`confirm-entry`](../../openspec/specs/confirm-entry/spec.md); the exported fields: [`confirm-export`](../../openspec/specs/confirm-export/spec.md).
+  - Search terms: callsign (`OE1XUU`, `xuu`), site or town (`Kahlenberg`),
+    frequency (`438.95`, or `145` for the whole MHz), band (`2m`, `70cm`) and
+    mode (`DMR`), in any combination.
+  - A repeater of its own is in the line's header snapshot: callsign, output
     frequency, shift, CTCSS and colour code (`REPEATER_KEYS`,
-    `repeaterOverride: true`), so ADIF
-    `FREQ`/`FREQ_RX` are correct per line.
-  - After saving, the field goes back to the header default. The log's Relais
-    column shows each line's repeater (the header's too) or "direkt"; a
-    line that differs from the header (another repeater, direct instead of
-    via one or the other way round) is framed dashed. When editing, the
-    line's own repeater is shown; clearing the field reverts to the header
-    repeater.
-  - CSV column `relais_quelle` is `Vorgaben` or `Zeile`. The summary lists
-    the stations per repeater ("Nach Relais: OE3XSA: 2 (…), OE1XUU: 1, direkt: 1").
-- **Export.** CTCSS goes to CSV (`relais_ctcss`), all signalling to CSV
-  `signalisierung` and ADIF (see above). `FREQ`/`FREQ_RX` are computed from
-  output and shift.
-
-### Verbindung and signalling (log header)
-
-- **Betriebsart first**, with its ADIF `MODE`/`SUBMODE` under the chips
-  (`adifModeText()` in `js/model.js`).
-- **Verbindung** is one row: the route "direkt (Simplex)" or "über Relais"
-  (`viaRepeater`, the default for new lines; each line can still switch),
-  then only that route's fields: direct → Frequenz; repeater → Relais,
-  Ausgabe, Shift, with the input frequency shown under Shift. The other
-  route's values are kept, not cleared. A line switched to direct while
-  the header is on a repeater uses the header's direct frequency (empty if
-  there never was one).
-- **Signalling depends on the mode, not on the route** (DMR simplex needs a
-  colour code too). `SIGNALLING` in `js/model.js`: FM CTCSS (`repeaterTone`,
-  the old name kept for existing data) and DCS; DMR colour code, time slot
-  and talkgroup; C4FM DG-ID; D-STAR module; M17 CAN; nothing for SSB, AM,
-  CW and TETRA. All of them are in every line's snapshot;
-  `signallingText()` only uses the ones of the line's mode.
+    `repeaterOverride: true`).
+  - `SIGNALLING` in `js/model.js` has the fields for each mode
+    (`repeaterTone` is the CTCSS tone, the old name kept for existing data).
+    All of them are in every line's snapshot; `signallingText()` only uses
+    the ones of the line's mode. `adifModeText()` gives the ADIF
+    `MODE`/`SUBMODE` of a mode.
 
 ## Location lookup (offline): Vienna addresses, Austria-wide PLZ and Bezirke
 
-The **📍 Standort** panel takes imperfect operator input and turns it into
-an official address, PLZ, district, coordinates and a Maidenhead locator,
-all offline. Inputs it handles include an exact address, a PLZ, an
-abbreviated or misspelled street, a district plus a street, a landmark, a
-locator, coordinates, and combinations of these such as
-`Donauinsel 1220 JN88ge`. Streets, addresses and landmarks cover Vienna
-only; **PLZ, Gemeinden and political Bezirke cover all of Austria** (see
-[Austria-wide PLZ and Bezirke](#austria-wide-plz-and-bezirke)). The design follows the
-original brief (*Offline Vienna PLZ and Maidenhead Lookup*); where this
-implementation differs, the reason is given below.
+What a query gives, the levels of confidence and their limits: spec
+[`location-lookup`](../../openspec/specs/location-lookup/spec.md), reasons in its [decisions](../../openspec/specs/location-lookup/design.md). It is
+shared with Notfunk. The panel **📍 Standort**: spec [`location-search-panel`](../../openspec/specs/location-search-panel/spec.md).
+What Confirm does with the answer: spec [`confirm-location`](../../openspec/specs/confirm-location/spec.md).
 
-Each result card has copy buttons (Adresse / Koordinaten / PLZ / Locator)
-and, **only while the browser is online**, "Google Maps" and
-"OpenStreetMap" links to the point (coordinates with 5 decimals; zoom by
-result type: address 18, street 16, PLZ 12, Bezirk 11, locator by its
-precision). They are plain `<a target="_blank" rel="noopener">` links built
-by `mapLinkUrls()` in `tools/shared/js/sources.js`; nothing is fetched, and they are
-hidden (CSS `html.offline .online-only`) as soon as the `offline` event
-fires. The compact dropdown in the log's location field has no links.
+The links to Google Maps and OpenStreetMap are built by `mapLinkUrls()` in
+`tools/shared/js/sources.js`, with a zoom by result type (`mapLinkZoom()`);
+they are hidden by CSS (`html.offline .online-only`) as soon as the `offline`
+event fires.
 
 ### Data (build time, `scripts/build_location_data.py`, `just build-location`)
 
@@ -689,8 +393,7 @@ The lookup engine is shared with other tools (`tools/shared/`, published at
 
 ### Name types and where a name comes from
 
-Every searchable name has a type, and a result found by another name than
-its own says so (`matchedName`, `nameType`, and a note):
+Every searchable name has a type (`matchedName`, `nameType`):
 
 | Type | From | Exact match | Shown as |
 |---|---|---|---|
@@ -700,76 +403,38 @@ its own says so (`matchedName`, `nameType`, and a note):
 | historical | OSM `old_name`, curated `type = "historical"` (renamed hospitals, Südbahnhof, Hanappi-Stadion) | 88 | früher „Rudolfstiftung“ |
 | generated | short forms made at build time ("U-Bahn Station X" → "X") | 85 | „X“ |
 
-Only official names (and addresses) reach "exact"; every other type is
-capped at "high". A place's alt name that is exactly a street name is
-ignored (OSM sometimes has the address there, and "Mariahilfer Straße"
-would find the MuseumsQuartier). Names with an ordinal ("Zentralfriedhof
-2.Tor") are also found the way people say them ("Zentralfriedhof Tor 2").
+A place's alt name that is exactly a street name is ignored (OSM sometimes has
+the address there, and "Mariahilfer Straße" would find the MuseumsQuartier).
 
-Results also carry `sources` (`osm`, `gip`, `wl`, `curated`), a `role`
-for what the point stands for (`stop`, `area`, `label_point` for GIP: where
-the map label sits, not an entrance; `point`), and `umland: true` outside
-Vienna. **Places around Vienna** rank 5 below a Vienna place with the same
-text, so "Mauer" means Wien-Mauer first; a PLZ, district or locator in the
-input decides. A PLZ outside Vienna ("Stift Klosterneuburg 3400") keeps
-them. Their PLZ and Gemeinde (`postcode`, `city`) are an estimate without
-boundaries: of the Austrian PLZ with addresses in the place's 6-character
-locator, the one with the nearest centre ("Seegrotte" → 2371 Hinterbrühl,
-the airport → 1300 Schwechat). The same applies to a Vienna dataset's name
-just outside the city (GIP's "Flughafen Wien").
+Results also carry `sources` (`osm`, `gip`, `wl`, `curated`), a `role` for what
+the point stands for (`stop`, `area`, `label_point` for GIP: where the map label
+sits, not an entrance; `point`), and `umland: true` outside Vienna. Places around
+Vienna rank 5 below a Vienna place with the same text; a PLZ outside Vienna ("Stift Klosterneuburg 3400") keeps them. Their PLZ and Gemeinde
+(`postcode`, `city`) are an estimate without boundaries: of the Austrian PLZ with
+addresses in the place's 6-character locator, the one with the nearest centre.
+The same applies to a Vienna dataset's name just outside the city (GIP's
+"Flughafen Wien").
 
 ### Free text: reports from the public
 
-In a crisis, places come in the way people say them, not as addresses. When
-the text as a whole is not a known name, `locate()` also tries:
+The rules for position words, corners, "zwischen A und B", street families and
+kinds of places are in the spec [`location-lookup`](../../openspec/specs/location-lookup/spec.md). Details of the search:
 
-- **"Wien …" names** ("Wien Mitte", "Wien Museum Karlsplatz") keep the city
-  word when the whole text is a known name; otherwise "Wien" is dropped as
-  before.
-- **Position words** ("beim Schottentor", "Nähe Praterstern", "vor dem
-  Westbahnhof", "in der Nähe vom Donauturm", "gegenüber", "Höhe", …) are
-  stripped and shown as a reason (`Lage „beim“`); the place keeps its
-  confidence. "am/an/im/in/auf" are only stripped when the rest is a known
-  name, so "Am Spitz" and typos like "Am Spiz" stay intact.
-- **Street corners** ("Gürtel Ecke Thaliastraße", "Thaliastraße/Gürtel",
-  "Ecke Thaliastraße Gürtel", "A und B", "Kreuzung A B"): both sides are
-  resolved to streets (exact, abbreviated or close typos) or a named place,
-  and the corner is the midpoint of their nearest points; corner houses
-  carry both addresses, so that is usually 0 m. Up to 150 m apart it is a
-  corner ("likely" at most), up to 500 m a vague one ("low", "Kreuzung
-  ungefähr"); a bridge has one address point at most, so "Handelskai Ecke
+- "am/an/im/in/auf" are only stripped when the rest is a known name, so "Am
+  Spitz" and typos like "Am Spiz" stay intact. "Wien Mitte" keeps the city word
+  when the whole text is a known name.
+- Corner houses carry both addresses, so the distance of the two streets is
+  usually 0 m. A bridge has one address point at most, so "Handelskai Ecke
   Reichsbrücke" ends up ~500 m off (a known miss in the gold set).
-  Further apart, each side is offered on its own ("low"). Result type
-  `intersection` ("Kreuzung").
-- **"zwischen A und B"**: the midpoint of the two places (at most 5 km
-  apart), then A and B; type `between` ("Bereich"), never auto-selected.
-- **Street families** ("Gürtel", "Ring", "Kai", "Lände"; curated in
-  `location-aliases.toml`): the name alone lists every member street; in a
-  corner the member nearest to the other street is used.
-- **Category word + name or area** (first or last word: Kirche, Spital /
-  Krankenhaus / Klinik, Bahnhof / Station / Haltestelle / U1–U6, Friedhof,
-  Park, Schule, Feuerwehr, Polizei, Markt, Brücke, Bad, Stift, Flughafen,
-  Schloss), in this order: the official name with another category word
-  ("Spital Floridsdorf" → "Klinik Floridsdorf", also when the parser took
-  "Floridsdorf" as the district); the rest as a name whose category fits
-  ("U6 Josefstädter Straße" → the station, not the street); places of that
-  category near what the rest names ("Kirche Mauer": churches within
-  1.2 km of Mauer, 2.5 km of a district or PLZ).
-- **All words inside a longer name** ("Ottakringer Brauerei" → "Alte
-  Technik - Ottakringer Brauerei"), fewer extra words first.
+- Street families and generic street names are curated in
+  `location-aliases.toml`; generic are also names that end three or more other
+  Vienna street names.
+- Kinds of places are searched in this order: the official name with another
+  category word; the rest as a name whose category fits; places of that category
+  within 1.2 km of what the rest names (2.5 km of a district or PLZ).
 
-**Cost.** The index build takes about 0.25 s on an M-series Mac (it was
-0.18 s before the GIP names, stops and Umland places); lookups stay under
-25 ms, most under 10 ms.
-
-**Confidence caps.** Inferred matches never claim more than they can:
-corners, family members, "category near area" and all-words matches are at
-most "likely" (so never auto-selected at the default threshold); a name
-rebuilt with another category word at most "high". **Generic street
-names** (the curated list, plus names that end three or more other Vienna
-street names, like "Hauptstraße") are at most "likely" unless a PLZ,
-district or locator in the input points to Vienna: a caller who says
-"Bahnhofstraße" may well mean their own municipality's.
+**Cost.** The index build takes about 0.25 s on an M-series Mac; lookups stay
+under 25 ms, most under 10 ms.
 
 **Gold set.** `tests/location-goldset.txt` holds about 190 real-world inputs
 by category (official, Grätzel, colloquial, historical, position words,
@@ -782,28 +447,11 @@ miss reported from the field.
 
 ### Austria-wide PLZ and Bezirke
 
-Typing a PLZ ("2340", "A-2340", or "23" while typing), a Gemeinde
-("Perchtoldsdorf"), a political Bezirk ("Bezirk Liezen", "Graz", "Krems
-(Land)") or a Statutarstadt resolves anywhere in Austria. An area has no
-single locator, so the result is:
-
-- **Centre:** the mean of the area's addresses, its 6-character locator
-  (what is stored as `maidenhead` and exported to CSV/ADIF).
-- **Covered squares:** the 6-character locators holding the area's
-  addresses, biggest share first (`JN88db 53 % · JN88dc 47 %`), until 95 %
-  of the addresses are covered (max. 12, nothing under 1 %), plus the
-  total number of squares, and the 4-character squares. The dropdown shows
-  "JN88db +1"; the card lists them all with a "Alle Locatoren" copy button.
-  A picked area stores them on the line as `loc.areaLocators`.
-- **Locator → PLZ** also works outside Vienna: "JN77rb" lists the PLZ whose
-  main squares include it (8010 Graz, 8020 Graz, …).
-
-Ranking: a Gemeinde name finds its PLZ first and the Bezirk of the same
-name second (a PLZ inside its Bezirk is not "ambiguous"). A Gemeinde with
-more than 3 PLZ that is also a Bezirk name ("Graz", "St. Pölten") goes to
-the Bezirk. A PLZ outside Vienna plus a street ("2340 Hauptstraße") gives
-the PLZ area with a note, since there are no street data outside Vienna.
-Vienna PLZ and district results carry the same locator coverage.
+What a PLZ, a Gemeinde or a Bezirk gives: spec [`location-lookup`](../../openspec/specs/location-lookup/spec.md). The stored
+centre is the mean of the area's addresses with its 6-character locator
+(`maidenhead`); the covered squares are in `loc.areaLocators`, nothing under 1 %.
+A Gemeinde with more than 3 PLZ that is also a Bezirk name ("Graz", "St. Pölten")
+goes to the Bezirk.
 
 **Data** (`scripts/build_austria_areas.py`): `tools/shared/data/austria-areas.json`,
 ~300 KB raw / ~90 KB gzip, 2,232 PLZ and 117 Bezirke.
@@ -834,78 +482,22 @@ Vienna PLZ and district results carry the same locator coverage.
 
 ### In the log: the `location` field (all templates: QTH / Standort)
 
-- **Free text, resolved while typing.** The operator types what they hear,
-  e.g. "Zehnter, Quellenstraße 10" or "Kahlenberg". The text is resolved
-  while typing (debounced 200 ms), and the candidates appear in a
-  **dropdown directly under the field** (↓, Enter, Esc).
-- **Choosing a candidate fills in the field fully:** the official address
-  (e.g. "Quellenstraße 10" or "Währinger Straße 40-42") or the landmark
-  name, plus the PLZ (this overwrites the PLZ, because it was a deliberate
-  choice). The originally typed text is kept in `loc.input`. An
-  **automatic** match leaves the typed text as it is.
-- **Source (`loc.origin`).** Where the location came from:
-  `search` (typed and resolved), `callbook` (the licence-list city from
-  the dropdown; resolved down to "wahrscheinlich", since Vienna PLZ are
-  never "hoch"), `previous` (taken over from an earlier check-in,
-  `originAt` = its time). Unresolved text counts as `text`. `loc.input`
-  only holds what was typed for this line ('' for the callsign list and
-  earlier check-ins). Lines from before this have no origin (shown as
-  unknown). The log shows the source in its own column "Quelle" right
-  before the location column, so labels never shift the text; the labels
-  are in `LOC_ORIGINS` (`js/model.js`), and a source with an empty label
-  leaves the cell empty. The whole `loc` object is in the JSON backup.
-- **Resolution stored alongside.** The chosen result is saved on the line
-  as `loc`: type, label, street, house number, PLZ, district, lat/lon,
-  6-character locator, source, confidence, manual-or-auto flag, and the
-  input it came from. When it was found by another name, also `matched`
-  (that name) and `nameType` (alias / colloquial / historical / generated);
-  outside Vienna `city` (estimated Gemeinde) and `umland: true`. Older
-  lines simply lack them.
-- **How the input was understood** is shown neutrally, not as a warning:
-  the result card has a line "gefunden als „Rudolfstiftung“ [früherer
-  Name]", "„Gürtel“ = Lerchenfelder Gürtel" or "Lage „beim“ – Punkt ist
-  Schottentor, nicht der genaue Standort"; stops are labelled
-  "Haltestelle", places outside Vienna "außerhalb Wiens" (their PLZ
-  "geschätzt"), and the sources are listed ("OpenStreetMap + Stadt Wien
-  (GIP-Namen) + Wiener Linien"). Yellow notes stay for real uncertainty
-  (corner estimated or vague, house number not found). The dropdown shows
-  the matched name in italics, the confirmation under the field "–
-  eingegeben als „Lainzer Krankenhaus“ (früherer Name)", and the log line
-  adds "· früher „…“", "· Kreuzung", "· außerhalb Wiens".
-- **Auto vs. pick.** The best candidate is only taken automatically at or
-  above the setting **"Im Log automatisch übernehmen ab"** in the Standort
-  panel: exakt / **hoch** (default) / wahrscheinlich / nie. Otherwise the
-  candidates are shown, and the operator picks one with "Übernehmen" (↓
-  jumps from the field into the list).
-- **Never blocking.** Lines without a resolution are saved and marked
-  "nicht zugeordnet" in the log.
-- **PLZ.** The PLZ field is filled from the resolution, but only while it is
-  empty or still holds an earlier auto-filled value. A PLZ the operator
-  typed is never overwritten.
-- **Station memory** (IndexedDB store `stations`, schema v2). Every resolved
-  location is remembered per callsign, across events.
-  - On the next check-in, **leaving the callsign field prefills** an empty
-    location field with the last location. It is marked "↺ vorgeschlagen
-    (zuletzt …)", and its text is selected, so typing replaces it and Tab
-    keeps it.
-  - A different callsign replaces the suggestion, and an empty one removes
-    it. Text the operator typed is never overwritten.
-  - Nothing is prefilled while the call is being typed, on Shift+Enter
-    straight from the callsign field, or while editing a line.
-  - Other suggestions, such as the licence-list city, appear in the field's
-    dropdown (↓, Enter).
-- **Export.** The CSV gains the columns `standort_aufgeloest`, `lat`, `lon`,
-  `locator`, `utm`, `utm_zone`, `utm_easting`, `utm_northing` (see
-  [UTMREF](#utmref-utm-grid-reference-issue-55)), `standort_konfidenz`, `standort_quelle` (source:
-  Suche / Rufzeichenliste / früheres Log / Freitext), `standort_eingabe` (typed text),
-  `standort_namenstyp` (Name / anderer Name / umgangssprachlich / früherer
-  Name / Kurzform / Kreuzung / Bereich; empty for coordinates, locators and
-  unresolved text) and `standort_gefunden_als` (the other name it was found
-  by). ADIF gets `GRIDSQUARE`, `LAT`/`LON` (`N048 12.500` format),
-  `APP_OE1EBG_LOCATION`, `APP_OE1EBG_LOC_SOURCE`, `APP_OE1EBG_LOC_INPUT`,
-  `APP_OE1EBG_LOC_NAMETYPE` (code: name, alias, colloquial, historical,
-  generated, intersection, between), `APP_OE1EBG_LOC_MATCHED` and the
-  resolution in `COMMENT`.
+What the field does, the PLZ, the last place and the origin: spec
+[`confirm-location`](../../openspec/specs/confirm-location/spec.md), reasons in its [decisions](../../openspec/specs/confirm-location/design.md).
+
+- **Stored data.** The result is on the line as `loc`: type, label, street,
+  house number, PLZ, district, lat/lon, 6-character locator, source, confidence,
+  `manual` flag, and `input` (what was typed for this line; empty for the
+  callsign list and earlier check-ins). Found by another name: also `matched`
+  and `nameType`; outside Vienna `city` (estimated Gemeinde) and `umland: true`.
+  Older lines simply lack them. The whole `loc` object is in the JSON backup.
+- **`loc.origin`:** `search`, `callbook`, `list`, `previous` (`originAt` = the
+  time of the earlier check-in). Unresolved text counts as `text`. Lines from
+  before this have no origin. The labels are in `LOC_ORIGINS`
+  (`../shared/js/locmeta.js`).
+- **Station memory:** IndexedDB store `stations`, across events.
+- Typing is debounced by 200 ms. The place of a callsign list is resolved down to
+  "wahrscheinlich", since Vienna PLZ are never "hoch".
 
 ### UTMREF (UTM grid reference, issue #55)
 
@@ -915,76 +507,28 @@ MGRS), in Austria written with spaces: `33U XP 02013 40385` = zone and
 latitude band, 100 km square, easting and northing digits. Austria lies in
 zones 32 (west of 12° E) and 33, bands T and U.
 
+- Input: spec [`location-lookup`](../../openspec/specs/location-lookup/spec.md); log and storage: [`confirm-location`](../../openspec/specs/confirm-location/spec.md);
+  exports: [`confirm-export`](../../openspec/specs/confirm-export/spec.md); map grid: [`confirm-map`](../../openspec/specs/confirm-map/spec.md).
 - **Conversion** (`tools/shared/js/utm.js`, pure, offline): transverse
   Mercator with Krüger's series to 6th order (Karney 2011), MGRS letters
   including the Norway/Svalbard zone exceptions. `tests/utm.test.mjs`
   checks it against PROJ (`uv run --with pyproj`), to the millimetre.
   Digits are truncated, as MGRS prescribes.
-- **Area.** Like a locator, a UTMREF is an area whose size depends on the
-  digits: 10 = 1 m, 8 = 10 m, 6 = 100 m, 4 = 1 km. `mgrsToBounds()` has
-  the shape of `maidenheadToBounds()`; the point is the square's middle.
-- **Input.** The location search (and every location field) takes a
-  UTMREF with or without spaces (`33UXP0201340385`, `33U XP 0201 4038`).
-  Without zone (`XP 0201 4038`) it uses the zone of the open log's own
-  position (resolved QTH, else the header locator), else 33U; the result
-  says which ("ohne Zone eingegeben – 33U angenommen (…)"). The zone-less
-  form must be the whole input and have at least 4 digits, so locators
-  (`JN88`) are never read as UTMREF; with zone it may stand anywhere in the
-  text (`Feuerwehrhaus 33U XP 0201 4038`). 8 or 10 digits near a Vienna
-  address are "exakt", coarser ones an area ("wahrscheinlich", never
-  taken automatically). Gold-set category `utm`.
-- **Display.** Each search result shows its UTMREF (with a copy button) at
-  the precision chosen next to the locator precision (1 / 10 / 100 m,
-  `oe1ebg-confirm-utm-precision`). "UTMREF im Log zeigen"
-  (`oe1ebg-confirm-show-utm`, off by default to keep the lines short) adds
-  it to the info line under the location field and to the log table.
+- `mgrsToBounds()` has the shape of `maidenheadToBounds()`; the point is the
+  square's middle.
+- Settings: `oe1ebg-confirm-utm-precision`, `oe1ebg-confirm-show-utm`.
 - **Storage.** Nothing new is stored for found places: the UTMREF is
-  computed from the stored lat/lon. A typed UTMREF is kept as typed in
-  `loc.utm` (its precision), with `type: 'utm'`.
-- **Export** (always full precision, 1 m; a typed UTMREF as typed):
-  - CSV: `utm` (`33U XP 02013 40385`), `utm_zone` (`33U`), `utm_easting`,
-    `utm_northing` (whole metres, truncated like the digits), and the same
-    for the own position as `my_utm`, `my_utm_zone`, `my_utm_easting`,
-    `my_utm_northing`.
-  - ADIF: `APP_OE1EBG_UTM`, `APP_OE1EBG_MY_UTM`.
-  - KML: `UTMREF` per placemark, "Eigener Standort (UTMREF)" on the document.
-  - Summary: "Standorte (UTMREF)" block.
-  - The own position is the map's (`ownPosition()`): the header QTH if it
-    resolves confidently (resolved before the export), else the centre of
-    the header locator, then only as fine as the locator's square (a
-    6-character locator gives `33U XP 0 4`, 10 km), so the export doesn't
-    claim a precision it doesn't have.
-- **Map.** Layer "UTM-Raster (1 km)" (`utmGridLines()` in `../shared/js/mapgrid.js`):
-  1 km lines, the 10 km lines stronger and labelled with their square
-  (`XP 0 4`); computed offline, at most 400 lines (otherwise 10 km).
-- **Not included:** BMN/GK (MGI, Bundesmeldenetz) would need a datum
-  transformation MGI ↔ WGS84; a separate issue if needed.
-
-### Differences from the brief
-
-- **Compact JSON with in-memory indexes instead of SQLite/WASM.**
-  - The query types are fixed and small, and all of them are index lookups.
-    SQLite's FTS5 isn't typo-tolerant either, so a separate fuzzy layer
-    would be needed anyway. sql.js would also hold the whole database in
-    memory.
-  - Measured: parsing takes 24 ms and building the index 180 ms on an
-    M-series Mac. Under 6× CPU throttling, fetching and parsing take about
-    0.2 s and a search about 60 ms.
-  - Switch criteria from the plan: move to sql.js if the data exceeds about
-    8 MB gzipped, or if index build or lookup times become too slow on
-    phones. Only the data layer would change, not the API.
-- **Plain JS and Python/uv,** matching the repo, instead of TS/React/npm.
-- **Text normalization exists only in JS,** applied at index build time.
-  There is no duplicate Python implementation to keep in sync.
-- **No map** (the brief's maps are optional). If one is added later, it
-  must work offline.
+  computed from the stored lat/lon. A typed UTMREF is kept in `loc.utm`, with
+  `type: 'utm'`.
+- The own position is the map's (`ownPosition()`).
+- Map grid: `utmGridLines()` in `../shared/js/mapgrid.js`, at most 400 lines
+  (otherwise 10 km).
 
 ## Map view ("Karte")
 
-The "Karte" button in a log opens an offline map above the table. It is
-drawn by the vendored Leaflet 1.9.4 (`tools/shared/vendor/leaflet/`, shared
-with `sota-alerts`, BSD-2) on a **vector outline basemap, without
-any tiles**.
+What the map shows: spec [`confirm-map`](../../openspec/specs/confirm-map/spec.md), reasons in its
+[decisions](../../openspec/specs/confirm-map/design.md). It is drawn by the vendored Leaflet 1.9.4
+(`tools/shared/vendor/leaflet/`, shared with `sota-alerts`, BSD-2).
 
 - **Basemap data.** `scripts/build_map_data.py` (`just build-map`, part of
   `build-confirm`) writes `tools/shared/data/vienna-map.json`, about
@@ -998,41 +542,13 @@ any tiles**.
     unreliable, and CI has no cache.
   - All geometry is simplified (Ramer–Douglas–Peucker, 8–10 m) and rounded
     to 5 decimals.
-- **Layers:** districts with their numbers, waters, roads, and a 6-character
-  Maidenhead grid that can be switched on. The layer menu is always open on
-  wide screens; on phones it collapses to a text "Ebenen" button instead of
-  Leaflet's image icon.
-- **Pins:** one per station, at its latest check-in with a resolved
-  location. A low or ambiguous match is drawn as a hollow, dashed circle,
-  and a number on the pin shows repeat check-ins. Stations without a
-  location are listed under the map.
-- **Hover** (or tap on touch screens, which opens a popup instead) shows a
-  short card: callsign, number of check-ins and the name from the callsign
-  list, the resolved location with PLZ and locator, and the latest three
-  check-ins as one line each (number, time and the template's key values
-  in short form, from `shortSummary()` and the fields' `short` labels in
-  `js/templates.js`). The table has the full details. A click also
-  highlights the station's rows in the table. The click popup (not the
-  hover tooltip) adds Google Maps / OpenStreetMap links while online.
-- **Own position:**
-  - the header's "Eigener QTH" if it resolves with "high" confidence or
-    better, otherwise the centre of "Eigener Locator", with the locator
-    square drawn and the note "Locator-Mitte";
-  - drawn as a larger, highlighted star marker;
-  - the map re-fits its bounds when the own position changes.
-- **Updates:** the map updates live when lines are saved, edited, deleted
-  or restored. It is only redrawn when entries or the header actually
-  change, not on every keystroke.
-- **No requests while running:** no tile layers, no image icons (pins are
-  CSS `divIcon`s), and Leaflet's layer-toggle PNG is disabled in CSS. The
-  offline test enforces this, and the browser test checks that no image or
-  foreign request happens. `vendor/` is precached and inlined into
-  `confirm-offline.html`.
+- **No requests while running:** pins are CSS `divIcon`s, and Leaflet's
+  layer-toggle PNG is disabled in CSS. The offline test enforces this. `vendor/`
+  is precached and inlined into `confirm-offline.html`.
 - **Stacking:** `#map` has its own stacking context (`isolation:isolate`),
   so Leaflet's internal z-indices stay below the sticky header.
-- **Coverage:** only stations whose location resolved can have a pin, and
-  the basemap is Vienna-only (locations elsewhere in Austria are PLZ/Bezirk
-  centres outside the map).
+- The lines of the card come from `shortSummary()` and the fields' `short` labels
+  in `js/templates.js`.
 
 ## Code layout
 

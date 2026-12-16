@@ -1,8 +1,10 @@
 # AGENTS.md — Confirm (Bestätigungsverkehr)
 
 Apply the root `AGENTS.md` and read `tools/confirm/README.md` before editing.
-Paths below are relative to the repository root. This guide contains the
-Confirm-specific contracts; the README contains design and data schemas.
+Paths below are relative to the repository root. What the tool does is in the
+specs `confirm-*` and `location-lookup` (`openspec/specs/`; table in the README,
+"Specifications"). This guide has the rules for people who change the code; the
+README has the data, the build and the stored formats.
 
 ## Persistence and recovery
 
@@ -10,44 +12,36 @@ Confirm-specific contracts; the README contains design and data schemas.
   for a schema change and extend its `upgrade()` callback; preserve older
   stores and migration branches. Shared storage behaviour is documented in
   `tools/shared/README.md`, “Storage contract”.
-- Await the storage transaction before reporting success. Edits retain the
-  replaced record as a revision; entries and logs are soft-deleted. Preserve
-  transaction boundaries, draft recovery, snapshots, and the read-only
-  second-tab behaviour described in the README, “Persistence”.
-- Backup imports validate before writing, apply the whole file or part set atomically,
-  and copy colliding logs with references remapped. Preserve old-data
-  warnings and export/restore compatibility (`tools/confirm/js/backup.js`).
+- Saved, draft, copies, tabs, backup and restore: spec
+  [`confirm-persistence`](../../openspec/specs/confirm-persistence/spec.md). Await the storage
+  transaction before reporting success and preserve transaction boundaries.
+  Backup code: `tools/confirm/js/backup.js`.
 - `backupTexts()` and `groupParts()` / `combineBackupParts()` must preserve
   the root backup-parts contract before `planBackupImport()` applies the set.
 - Edits, deletes, and restores must advance `updated` with `laterIso()`,
   including when the clock stalls or moves backwards; row reuse relies on it.
-- “Gespeichert” requires a completed commit. A draft is not a saved entry;
-  starting a download does not establish that a backup was retained. Keep
-  UI/help and `docs/confirm-anleitung.md` consistent.
+- Keep the words for saved, draft and backup in the UI, the help and
+  `docs/confirm-anleitung.md` as in the
+  [decisions](../../openspec/specs/confirm-persistence/design.md).
 
 ## Entry and export contracts
 
-- An entry without `kind` is a check-in. `kind: 'comment'` entries have no
-  callsign, sequence number, or check-in number. Use `liveCheckins()` and
+- Comments and markers: spec [`confirm-comments`](../../openspec/specs/confirm-comments/spec.md).
+  An entry without `kind` is a check-in. Use `liveCheckins()` and
   the existing counting/map helpers for stations and QSOs; `liveSorted()`
   includes both kinds. Preserve old records and raw JSON backups.
-- Comments stay out of ADIF, KML, and the map. CSV includes them only with
-  `toCSV(..., { comments: true })`; the summary includes them and the
-  operator shifts. Preserve the `!` shortcut and automatic header markers,
-  including `flushMarkers()` after header changes and before saves, exports,
-  and leaving a log.
-  A marker may open for editing only with an empty form and header focus;
-  never switch a form under an operator who is logging.
-- ADIF export must remain ADIF 3.1.7-conformant. Non-callsign/non-locator
-  header values belong in `COMMENT`, not `OPERATOR`/`MY_GRIDSQUARE`.
-  Template mappings must not duplicate `ADIF_FIXED_FIELDS`. Preserve
-  `adifIssues()` feedback before export and follow the root cross-check rule.
+- The CSV has comments only with `toCSV(..., { comments: true })`. Preserve
+  `flushMarkers()` after header changes and before saves, exports, and leaving
+  a log.
+- CSV, ADIF, KML, summary: spec [`confirm-export`](../../openspec/specs/confirm-export/spec.md);
+  paper: [`confirm-print`](../../openspec/specs/confirm-print/spec.md). Template mappings must not
+  duplicate `ADIF_FIXED_FIELDS`. Keep `adifIssues()` before the ADIF export and
+  follow the root cross-check rule.
 - KML uses `stationsForMap()` from `tools/confirm/js/mapdata.js`, so the
   exported stations match the map.
-- UTMREF for found places is derived from stored coordinates; only typed
-  UTMREF is retained as `loc.utm`. Exports use full precision. Preserve
-  `ownUtm()` resolution and zone-less input using `utmRef()` (default 33U).
-  See the README, “UTMREF”.
+- UTMREF: specs [`confirm-location`](../../openspec/specs/confirm-location/spec.md) and
+  [`location-lookup`](../../openspec/specs/location-lookup/spec.md). Only a typed UTMREF is stored
+  (`loc.utm`). Preserve `ownUtm()` and `utmRef()`. See the README, “UTMREF”.
 
 ## Keyboard and DOM
 
@@ -55,8 +49,9 @@ Confirm-specific contracts; the README contains design and data schemas.
   displayed value must enter the row signature or shared context; context
   changes invalidate cached rows. Preserve focus and use `highlightMatches()`
   / `markEditing()` without rebuilding the table on every keystroke.
-- Shift+Enter saves from any entry control; Enter advances with
-  `focusNext()`. Preserve the corresponding header/new-log shortcuts.
+- Keys of the form, the Betrieb and the new log: specs
+  [`confirm-entry`](../../openspec/specs/confirm-entry/spec.md) and
+  [`confirm-logs`](../../openspec/specs/confirm-logs/spec.md). Enter advances with `focusNext()`.
 - Keep field hints inside fixed-height `.ac-hints` slots and avoid extra
   Tab stops in them. Completion lists use shared `popover()`; list items
   are not Tab stops. Typo guesses use `{ enterPicksFirst: false }`, so Enter
@@ -66,6 +61,7 @@ Confirm-specific contracts; the README contains design and data schemas.
 
 ## Offline data and map
 
+- The map: spec [`confirm-map`](../../openspec/specs/confirm-map/spec.md).
 - No runtime network dependency, including tiles or marker images.
   Dataset/licence/map URLs in `tools/shared/js/sources.js` are user-opened
   links. Keep online map links hidden offline through `mapLinks()` and
