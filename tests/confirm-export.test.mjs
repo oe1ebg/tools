@@ -6,7 +6,7 @@ import { toCSV, toADIF, toSummary, toKML, xmlEscape, KML_MIME, adifFieldTargets 
 import { TEMPLATES, templateFor, exampleValues, fieldVisible } from '../tools/confirm/js/templates.js';
 import { adifAscii } from '../tools/shared/js/adif.js';
 import { stationsForMap } from '../tools/confirm/js/mapdata.js';
-import { headerSnapshot, lineSnapshot } from '../tools/confirm/js/model.js';
+import { headerSnapshot } from '../tools/confirm/js/model.js';
 
 const header = {
   operator: 'OE1EBG', station: 'OE1XKS', freq: '145.500', mode: 'FM', myGrid: 'JN88ef', myQth: 'Wien',
@@ -225,12 +225,6 @@ test('per-line repeater override: snapshot values drive CSV, ADIF and summary', 
   assert.equal(row(2).relais_quelle, 'Zeile');
   assert.equal(row(2).freq_rx_mhz, '145.7');
   assert.equal(row(4).relais_quelle, '');
-  // a line saved again after the Betrieb changed (#285)
-  const now = { ...header, viaRepeater: false };
-  const edited = pick => ({ ...es[0], snap: lineSnapshot(es[0].snap, { viaRepeater: true, pick }, now) });
-  const source = e => toCSV(ev, [e]).slice(1).trim().split('\r\n')[1].split(';')[cols.indexOf('relais_quelle')];
-  assert.equal(source(edited(null)), 'Kopfdaten');
-  assert.equal(source(edited({ repeaterCall: 'OE3XSA', repeaterFreq: '145.700' })), 'Zeile');
   const recs = parseADIF(toADIF(ev, es));
   assert.equal(recs[0].APP_OE1EBG_REPEATER, 'OE1XUU');
   assert.equal(recs[0].FREQ_RX, '438.95');

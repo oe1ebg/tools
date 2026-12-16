@@ -212,6 +212,8 @@ test('lineSnapshot: a line with its own repeater that is now direct loses it', (
 
 test('sameRepeater: one callsign can have repeaters on several bands', () => {
   assert.equal(sameRepeater({ repeaterCall: 'OE3XSA', repeaterFreq: '438.350' }, RPT_XSA), false);
+  // a route without a frequency can be completed by a pick
+  assert.equal(sameRepeater({ repeaterCall: 'OE3XSA', repeaterFreq: '145.700' }, { ...RPT_XSA, repeaterFreq: '' }), false);
   assert.equal(sameRepeater({ repeaterCall: 'OE3XSA', repeaterFreq: '145.700' }, { ...RPT_XSA, repeaterFreq: '145,7' }), true);
   assert.equal(sameRepeater({ repeaterCall: 'OE3XSA', repeaterFreq: '' }, RPT_XSA), true);
   assert.equal(sameRepeater({ repeaterCall: 'OE3XSA', repeaterFreq: '' }, { ...RPT_XSA, viaRepeater: false }), false);

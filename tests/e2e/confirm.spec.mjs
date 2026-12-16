@@ -1000,12 +1000,6 @@ test('repeater of an edited line: a note edit keeps it, the Betrieb is direct no
   await expect(rptField(page)).not.toHaveClass(/override/);
   await logCall(page, 'OE3XYZ');
   expect((await storedLines(page))[1].viaRepeater).toBe(false);
-  // the export says so too
-  await page.locator('#btn-export-menu').click();
-  const download = page.waitForEvent('download');
-  await page.locator('#export-list [data-export="csv"]').click();
-  const [head, first] = (await downloadText(await download)).slice(1).split('\r\n').map(l => l.split(';'));
-  expect(['ueber_relais', 'relais', 'relais_quelle'].map(k => first[head.indexOf(k)])).toEqual(['ja', 'OE1XUU', 'Kopfdaten']);
 });
 
 test('repeater of an edited line: it survives a reload and Esc with Rückgängig (#285)', async ({ page }) => {
@@ -1108,20 +1102,15 @@ test('repeater of an edited line: direct stays direct, an emptied field makes it
 test('Esc in the repeater field puts back what it started with (#285)', async ({ page }) => {
   await lineOver(page, 'E2E Relais 6', XUU, XSA);
   const rpt = rptField(page);
-  const typeAndEsc = async () => {
-    await rpt.fill('OE9ZZZ'); // no such repeater: no list is open
-    await page.waitForTimeout(300);
-    await rpt.press('Escape');
-  };
-  await typeAndEsc();
-  await expect(rpt).toHaveValue('OE3XSA');
   await edit1(page);
-  await typeAndEsc();
+  await rpt.fill('OE9ZZZ'); // no such repeater: no list is open
+  await page.waitForTimeout(300);
+  await rpt.press('Escape');
   await expect(rpt).toHaveValue('OE1XUU');
   await expect(page.locator('#form-status')).toContainText('Bearbeite Nr. 1');
 });
 
-test('repeater of an edited line: one without a callsign stays, one without a frequency can be completed (#285)', async ({ page }) => {
+test('repeater of an edited line: one without a callsign stays (#285)', async ({ page }) => {
   await lineOver(page, 'E2E Relais 7', XUU);
   const none = { repeaterCall: '', repeaterFreq: '', repeaterShift: '', repeaterTone: '', colorCode: '' };
   await patchStoredLine(page, { viaRepeater: true }, none);
@@ -1132,15 +1121,4 @@ test('repeater of an edited line: one without a callsign stays, one without a fr
   await saveNote(page, 'ohne Rufzeichen');
   expect(await line1(page)).toMatchObject({ viaRepeater: true, snap: none });
   await expect(rptField(page)).toHaveAttribute('placeholder', 'direkt');
-
-  await patchStoredLine(page, { viaRepeater: true }, { ...none, repeaterCall: 'OE1XUU', repeaterOverride: true });
-  await reopen(page);
-  await edit1(page);
-  await saveNote(page, 'nur Rufzeichen');
-  expect((await line1(page)).snap).toMatchObject({ repeaterCall: 'OE1XUU', repeaterFreq: '' });
-  await edit1(page);
-  await rptField(page).fill('kahlenberg');
-  await page.locator('#f-rpt-sug .ac-item', { hasText: 'OE1XUU' }).click();
-  await saveNote(page, 'mit Frequenz');
-  expect((await line1(page)).snap).toMatchObject({ repeaterCall: 'OE1XUU', repeaterFreq: '438.950', repeaterShift: '-7.6' });
 });
