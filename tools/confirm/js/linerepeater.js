@@ -121,7 +121,7 @@ export function createLineRepeater({ input, sug, getHeader, getLine, onChange })
     },
     // Value for saving: null = the default (the Betrieb's repeater, or the
     // edited line's own); an unknown typed call is kept as call-only override
-    // (frequencies then come from the header).
+    // (the line then has no frequency; the ADIF export names it).
     get() {
       const q = normalizeCall(input.value);
       if (override || !q) return override;

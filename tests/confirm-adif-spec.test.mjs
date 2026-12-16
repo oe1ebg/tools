@@ -33,7 +33,8 @@ test('every template exports spec-conformant ADIF', () => {
     assert.equal(h.PROGRAMVERSION, 'abc1234');
     assert.equal(h.CREATED_TIMESTAMP, '20261006 123456');
     assert.equal(records.length, 3, tpl.key);
-    for (const r of records) assert.ok(isCompleteQSO(r), `${tpl.key}: ${JSON.stringify(r)}`);
+    // the third line is over a repeater without an output: no frequency, so not complete
+    for (const r of records.slice(0, 2)) assert.ok(isCompleteQSO(r), `${tpl.key}: ${JSON.stringify(r)}`);
   }
 });
 
@@ -90,7 +91,8 @@ test('adifIssues lists what logbook programs would reject', () => {
   assert.ok(b.problems.includes('keine Frequenz'));
   assert.ok(b.problems.includes('keine Betriebsart'));
   assert.ok(b.problems.some(p => p.startsWith('Operator')));
-  assert.deepEqual(adifIssues({ id: 'x', title: 'T', template: tpl.key, header }, entriesFor(tpl).slice(0, 2)), []);
+  assert.deepEqual(adifIssues({ id: 'x', title: 'T', template: tpl.key, header }, entriesFor(tpl)),
+    [{ nr: 3, call: 'OE1AAA', problems: ['keine Frequenz'] }], 'only the line over a repeater without an output');
 });
 
 test('no template field maps onto a field the exporter writes itself (no field twice per record)', () => {

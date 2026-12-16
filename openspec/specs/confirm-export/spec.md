@@ -6,7 +6,7 @@ The files and the text that leave Confirm: CSV for spreadsheets, ADIF 3.1.7 for 
 
 Scope: Confirm. The menu is in [confirm-menus](../confirm-menus/spec.md), comments in exports are in [confirm-comments](../confirm-comments/spec.md), the JSON backup is in [confirm-persistence](../confirm-persistence/spec.md), paper in [confirm-print](../confirm-print/spec.md).
 
-Open, not a rule of this spec (conflicts 2 and 20 of the change `242-baseline-confirm`): the frequency of a line over a repeater that the list does not have, and the German date in the origin "früheres Log". The reasons for the design are in `design.md` of this capability.
+Open, not a rule of this spec (conflict 20 of the change `242-baseline-confirm`): the German date in the origin "früheres Log". The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -98,7 +98,7 @@ Tests: `tests/confirm-export.test.mjs` ("ADIF: valid lengths, operator/station, 
 
 ### Requirement: Contact over a repeater in ADIF
 
-For a line over a repeater the record SHALL have `PROP_MODE` `RPT`, the output plus the shift as `FREQ`, and the output as `FREQ_RX`. The callsign of the repeater and the signalling SHALL be in application fields and in `COMMENT`. (ADIF 3.1.7 II.B, III.B.)
+For a line over a repeater the record SHALL have `PROP_MODE` `RPT` and, with a known output, the output plus the shift as `FREQ` and the output as `FREQ_RX`. The callsign of the repeater and the signalling SHALL be in application fields and in `COMMENT`. (ADIF 3.1.7 II.B, III.B.)
 
 Tests: `tests/confirm-export.test.mjs` ("ADIF: valid lengths, operator/station, repeater marking, APP fields", "signalling goes into CSV and ADIF, for repeater and direct lines").
 
@@ -144,7 +144,7 @@ Tests: `tests/confirm-adif-spec.test.mjs` ("header values that are no callsign/l
 
 If lines have no frequency, or values that log programs refuse, the tool SHALL say which ones before the download and SHALL offer "Trotzdem exportieren" (export anyway) and "Betrieb bearbeiten" (edit the operation data).
 
-Tests: `tests/confirm-adif-spec.test.mjs` ("adifIssues lists what logbook programs would reject"). The message: no test.
+Tests: `tests/confirm-adif-spec.test.mjs` ("adifIssues lists what logbook programs would reject"); `tests/e2e/confirm.spec.mjs` ("ADIF export names a line …", "logs a check-in and exports CSV and ADIF"). "Betrieb bearbeiten": no test.
 
 #### Scenario: No frequency
 
@@ -210,3 +210,19 @@ Tests: `tests/confirm-export.test.mjs` ("UTMREF in CSV (station and own position
 
 - **WHEN** the own locator is JN88ef and there is no QTH
 - **THEN** `my_utm` is `33U XP 0 4`, a square of 10 km
+
+### Requirement: Repeater without a known output
+
+A line over a repeater without an output SHALL have no frequency and no band in CSV and ADIF, and SHALL NOT get the direct frequency. The ADIF record SHALL still have `PROP_MODE` `RPT` and the callsign of the repeater. The warning before the ADIF export SHALL name the line (issue #286).
+
+Tests: `tests/confirm-export.test.mjs` ("repeater without an output: …"); `tests/confirm-adif-spec.test.mjs` ("adifIssues lists …"); `tests/e2e/confirm.spec.mjs` ("ADIF export names a line …").
+
+#### Scenario: Repeater that the list does not have
+
+- **WHEN** the Betrieb has the typed repeater OE9ZZZ and the direct frequency 145.500, output and shift are empty, and the operator logs a line
+- **THEN** the CSV cells `freq_mhz`, `freq_rx_mhz` and `band` are empty, and the ADIF record has no `FREQ`, `BAND`, `FREQ_RX` or `BAND_RX`
+
+#### Scenario: Warning names the line
+
+- **WHEN** this line is number 1 with the callsign OE1ABC and the operator chooses the ADIF export
+- **THEN** the message has "Nr. 1 OE1ABC: keine Frequenz" (no frequency), and no file is written before the operator chooses

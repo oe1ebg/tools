@@ -236,6 +236,18 @@ test('per-line repeater override: snapshot values drive CSV, ADIF and summary', 
   assert.match(sum, /Nach Relais:\n  OE3XSA: 2 \(OE3BBB, OE3CCC\)\n  OE1XUU: 1 \(OE1AAA\)\n  direkt: 1 \(OE1DDD\)/);
 });
 
+test('repeater without an output: no frequency in CSV and ADIF', () => {
+  const snap = headerSnapshot({ ...header, repeaterCall: 'OE9ZZZ', repeaterFreq: '', repeaterShift: '' });
+  const es = [{ id: 'n', seq: 1, call: 'OE1AAA', ts: '2026-10-04T10:00:00Z', viaRepeater: true, snap, fields: {}, note: '' }];
+  const [cols, ...rows] = toCSV(event, es, ';').slice(1).trim().split('\r\n').map(l => l.split(';'));
+  const recs = parseADIF(toADIF(event, es));
+  assert.deepEqual([rows.length, recs.length], [1, 1]);
+  assert.deepEqual(['freq_mhz', 'freq_rx_mhz', 'band', 'ueber_relais', 'relais'].map(c => rows[0][cols.indexOf(c)]),
+    ['', '', '', 'ja', 'OE9ZZZ']);
+  for (const f of ['FREQ', 'BAND', 'FREQ_RX', 'BAND_RX']) assert.equal(recs[0][f], undefined, f);
+  assert.deepEqual([recs[0].PROP_MODE, recs[0].APP_OE1EBG_REPEATER], ['RPT', 'OE9ZZZ']);
+});
+
 test('KML: same stations as the map, escaped, lon,lat, metadata on <Document>', () => {
   const loc = (lat, lon, extra = {}) => ({ type: 'address', label: 'Währinger Straße 1', postcode: '1090', lat, lon, maidenhead: 'JN88dg', source: 'vienna-ogd', confidence: 'high', manual: false, input: 'Währinger 1', ...extra });
   const ev = { id: 'k', title: 'Übung <A&B> "Ö"', template: 'rst', created: '2026-10-04T09:00:00Z', header };
