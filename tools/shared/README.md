@@ -9,7 +9,7 @@ browser loads.
 
 | Path | What | Used by |
 | --- | --- | --- |
-| `js/location/` | offline location lookup (Vienna addresses/landmarks, Austria-wide PLZ/Gemeinden/Bezirke); design in `../confirm/README.md` | confirm, notfunk |
+| `js/location/` | offline location lookup (Vienna addresses/landmarks, Austria-wide PLZ/Gemeinden/Bezirke): [`location-lookup` spec](../../openspec/specs/location-lookup/spec.md), code and data in `../confirm/README.md`, "Location lookup" | confirm, notfunk |
 | `js/maidenhead.js` | Maidenhead locator ↔ WGS84, up to 20 characters | confirm, location lookup, repeater search |
 | `js/utm.js` | WGS84 ↔ UTM and UTMREF/MGRS (Krüger series, zones 1-60 with the Norway/Svalbard exceptions) | confirm, location lookup |
 | `js/geo.js` | haversine distance | confirm, location lookup, sota-alerts |
@@ -106,7 +106,7 @@ has corrected (remove them; the whole entry once all are). The list may
 be empty; the example above was removed on 2026-11-22 after upstream
 corrected OE1XUF.
 
-Formats are documented in `../confirm/AGENTS.md`. Load them with
+Formats are documented in `../confirm/README.md`. Load them with
 `loadDataFile('name.json')` and a string literal: the offline tools' build
 scripts collect those literals to precache and inline exactly the files the
 tool uses. `data.js` fetches `../shared/data/<name>`, relative to the page,
