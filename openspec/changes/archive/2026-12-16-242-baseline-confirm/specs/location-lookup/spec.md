@@ -231,7 +231,7 @@ Tests: `tests/location-areas.test.mjs` ("PLZ alone -> area with centre locator a
 
 ### Requirement: Locators
 
-A locator with an even number of characters from 4 to 20 SHALL give its square with the middle as the point, and the PLZ in it. A locator is an area and not a point (issue #55 has the same rule for UTMREF).
+A locator with an even number of characters from 4 to 20 SHALL give its square with the middle as the point, and the PLZ in it. A locator is an area and not a point, as a UTMREF is.
 
 Tests: `tests/location-maidenhead.test.mjs` ("full length up to 20 characters …", "validation"); `tests/location-search.test.mjs` ("locator evidence re-ranks; …"); `tests/location-areas.test.mjs` ("locator -> Austrian PLZ in that square").
 
@@ -253,7 +253,7 @@ Tests: `tests/location-search.test.mjs` ("coordinates -> nearest PLZ"); `tests/l
 
 ### Requirement: UTMREF
 
-The search SHALL read a UTMREF with and without blanks (issue #55). Without a zone it SHALL use the zone of the own position, or else 33U, and SHALL say so. A UTMREF is an area: 10 digits are 1 m, 8 are 10 m, 6 are 100 m, 4 are 1 km. Text without a zone SHALL be a UTMREF only if it is all of the input.
+The search SHALL read a UTMREF with and without blanks. Without a zone it SHALL use the zone of the own position, or else 33U, and SHALL say so. A UTMREF is an area: 10 digits are 1 m, 8 are 10 m, 6 are 100 m, 4 are 1 km. Text without a zone SHALL be a UTMREF only if it is all of the input.
 
 Tests: `tests/location-search.test.mjs` ("UTMREF input: an area result, zone from the reference or 33U"); `tests/utm.test.mjs` ("parse: rejects what is not a UTMREF").
 

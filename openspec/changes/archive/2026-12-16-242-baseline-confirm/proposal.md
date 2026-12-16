@@ -18,11 +18,11 @@ Fixes #242. Refs #240.
 
 - `confirm-logs`: the list of logs, new logs, templates, the Betrieb (operation data) with repeater search and signalling.
 - `confirm-entry`: the check-in form, its keys, times, numbers, repeated check-ins, callsign lists, the repeater of a line, edit, delete and the log view.
-- `confirm-comments`: comments of the operator and automatic markers (#32).
+- `confirm-comments`: comments of the operator and automatic markers.
 - `confirm-persistence`: save, draft, copies, tabs, backup and restore with its limits (#15).
 - `confirm-export`: CSV, ADIF 3.1.7, KML, summary.
 - `confirm-print`: the printed log and the empty form.
-- `location-lookup`: what a query for a place gives, and how certain it is (#55).
+- `location-lookup`: what a query for a place gives, and how certain it is.
 - `confirm-location`: what Confirm does with the answer: field, PLZ, last place, origin.
 - `confirm-map`: the offline map.
 
@@ -59,7 +59,7 @@ The specs say what the code does. In these places a document, a rule or another 
 ### confirm-comments
 
 10. The README and the title of a test say "Operator-Kommentare einschließen"; the page says "mit Operator-Kommentaren". README passage replaced.
-11. From a repeater to direct, with the direct frequency entered after that, gives two markers, and the second one says "direkt → direkt (145.500 MHz)". The rule of #32 is one marker for each finished change; for the operator it is one change. Tried.
+11. From a repeater to direct, with the direct frequency entered after that, gives two markers, and the second one says "direkt → direkt (145.500 MHz)". The README says one marker for each finished change; for the operator it is one change. Tried.
 
 ### location-lookup
 
@@ -84,9 +84,10 @@ The specs say what the code does. In these places a document, a rule or another 
 
 ### Documents
 
-21. Old paths `oe1ebg/…`, and the recipe `just preview`, which does not exist, in the README. Corrected in the passages that stay.
+21. The README has old paths (`oe1ebg/location-pois.json`, `oe1ebg/tests/`; the files are in `data-src/` and `tests/` now) and the recipe `just preview`, which does not exist. These passages stay as they are.
 22. `tools/shared/README.md` said that the formats of the data are in `../confirm/AGENTS.md`. They are in the README of Confirm. Corrected.
 23. After the summary dialog closes, the focus is not on a visible control (#260). The specs do not say where the focus goes.
+24. The README and comments in the code name the issues #32 (comments) and #55 (UTMREF). In this repository #32 is another pull request and #55 does not exist; the numbers are probably from an earlier repository. The headings of the README keep them, and the specs do not cite them.
 
 ### Requirements without a test
 

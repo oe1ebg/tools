@@ -119,7 +119,7 @@ Tests: `tests/confirm-locfield.test.mjs` ("name type, matched name and Umland ar
 
 ### Requirement: UTMREF of a place
 
-The UTMREF of a found place SHALL be calculated from its coordinates. A UTMREF that the operator typed SHALL stay as typed, also in exports, so it does not look more exact than it was (issue #55). The log SHALL show the UTMREF only if the operator sets it.
+The UTMREF of a found place SHALL come from its coordinates, with 1 m in exports. A UTMREF that the operator typed SHALL stay as typed, also in exports, so it does not look more exact than it was. The log SHALL show the UTMREF only if the operator sets it.
 
 Tests: `tests/confirm-locfield.test.mjs` ("UTMREF in the info line only when asked, typed UTMREF kept"); `tests/confirm-export.test.mjs` ("UTMREF in CSV …").
 

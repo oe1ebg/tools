@@ -1,8 +1,16 @@
-## ADDED Requirements
+# confirm-comments Specification
+
+## Purpose
+
+Lines in the log that are not contacts: what the operator writes about the net, and markers that the tool writes when the operator, the frequency or the repeater changes. A reader can see later who was at the station, on which frequency, and why there was a break.
+
+Scope: Confirm. The Betrieb is in [confirm-logs](../confirm-logs/spec.md), the form in [confirm-entry](../confirm-entry/spec.md). The reasons for the design are in `design.md` of this capability.
+
+## Requirements
 
 ### Requirement: A comment is not a contact
 
-The operator SHALL be able to write a line that is not a contact, for example "Netz pausiert" (net is paused) (issue #32). A comment SHALL have a time, a text, a category or both, and the Betrieb of that moment. It SHALL NOT have a callsign or a number, and it SHALL NOT count as a station or a check-in. An old line without a type is a check-in.
+The operator SHALL be able to write a line that is not a contact, for example "Netz pausiert" (net is paused). A comment SHALL have a time, a text, a category or both, and the Betrieb of that moment. It SHALL NOT have a callsign or a number, and it SHALL NOT count as a station or a check-in. An old line without a type is a check-in.
 
 Tests: `tests/confirm-comments.test.mjs` ("old entries without `kind` are check-ins", "comments do not affect …", "newComment: …").
 
