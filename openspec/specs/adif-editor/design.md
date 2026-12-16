@@ -30,7 +30,7 @@ A page that shows the editor in a sandboxed frame can block `confirm()`. The que
 
 "×" deletes log data, and Enter on it is an easy mistake in a table where Enter normally goes one row down. The editor always asks first (decision of the owner, 2026-12-16, #281). Alternative: an undo, which `AGENTS.md` prefers. Not chosen: the editor has no history, and an undo needs rules for each sort, import or edit after the removal. After the question the focus goes to "×" and not to a cell, because a cell opens the keyboard of a phone.
 
-The question can open with its button "Remove" under the pointer. The second click of a double click on "×" must not confirm it. The browser counts the clicks of a mouse, so the setting of the operator for a double click applies. WebKit (Safari on iPhones) does not count taps: there a tap in the first half second after the question opens does nothing. Alternative: no answer at all for a short time. Rejected: it is too short for a slow double click, and it also stops a single click.
+The question can open with its button "Remove" under the pointer. The second click of a double click on "×" must not confirm it. The browser counts the clicks of a mouse, so the setting of the operator for a double click applies. WebKit (Safari on iPhones) does not count taps, and browsers move a tap beside a button onto it. Thus a tap less than half a second after the tap before does nothing, at each place of the screen, until the operator makes a pause. Alternative: no answer at all for a short time. Rejected: it is too short for a slow double click, and it also stops a single click.
 
 ### Only the visible rows exist, all columns exist
 

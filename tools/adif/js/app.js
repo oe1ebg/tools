@@ -1341,9 +1341,10 @@ const NEW_LOG_COLUMNS = ['CALL', 'QSO_DATE', 'TIME_ON', 'BAND', 'FREQ', 'MODE', 
 // no. Resolves true for OK; on no, back() puts the focus back on the button
 // that asked: a function, because the table can have been rendered anew with
 // another button in that place (and Safari doesn't focus a clicked button).
-// OK can open right under the pointer, so the second click of a double click
-// doesn't confirm; WebKit doesn't count taps (detail stays 1), there the time
-// of a double tap decides.
+// OK can open right under the pointer, so the clicks that follow the one on
+// the button that asked don't confirm. The browser counts those of a mouse
+// (detail). WebKit doesn't count taps, and browsers move a tap beside a button
+// onto it: a touch that soon after the one before makes no click, wherever it is.
 const DOUBLE_TAP_MS = 500;
 function askConfirm({ title, message, ok, back }){
   const dlg = document.getElementById('confirm-dlg');
@@ -1354,24 +1355,28 @@ function askConfirm({ title, message, ok, back }){
   okBtn.textContent = ok;
   return new Promise(resolve => {
     let yes = false;
-    const opened = performance.now();
+    let lastTap = performance.now(); // of the taps that opened the question
     const onOk = e => {
       if (e.detail > 1){ cancelBtn.focus(); return; } // the press took the focus
       yes = true;
       dlg.close();
     };
-    const onOkTouch = e => { if (e.timeStamp - opened < DOUBLE_TAP_MS) e.preventDefault(); }; // no click follows
+    const onTouchEnd = e => {
+      if (e.timeStamp - lastTap >= DOUBLE_TAP_MS) return;
+      lastTap = e.timeStamp;
+      e.preventDefault(); // no click follows
+    };
     const onCancel = () => dlg.close();
     const onClose = () => {
       okBtn.removeEventListener('click', onOk);
-      okBtn.removeEventListener('touchend', onOkTouch);
+      document.removeEventListener('touchend', onTouchEnd);
       cancelBtn.removeEventListener('click', onCancel);
       dlg.removeEventListener('close', onClose);
       if (!yes) back();
       resolve(yes);
     };
     okBtn.addEventListener('click', onOk);
-    okBtn.addEventListener('touchend', onOkTouch);
+    document.addEventListener('touchend', onTouchEnd);
     cancelBtn.addEventListener('click', onCancel);
     dlg.addEventListener('close', onClose); // also after Esc
     dlg.showModal();

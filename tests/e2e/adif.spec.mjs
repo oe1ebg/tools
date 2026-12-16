@@ -1078,6 +1078,14 @@ test('remove the last column: the focus goes to the field for a new one', { tag:
   await expect(page.getByLabel('new field name')).toBeFocused();
 });
 
+// Esc, and wait for the dialog's close event: it comes after the dialog is
+// hidden, and the answer takes effect only then.
+async function escapeQuestion(page) {
+  await page.evaluate(() => { window.__closed = new Promise(done => document.getElementById('confirm-dlg').addEventListener('close', done, { once: true })); });
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__closed.then(() => {}));
+}
+
 // A point on a column's × that the confirm button of its own question
 // covers, in this layout: there a double click could answer the question.
 async function coveredColumnX(page) {
@@ -1089,8 +1097,7 @@ async function coveredColumnX(page) {
     await expect(page.locator('#confirm-cancel')).toBeFocused();
     const at = await page.evaluate(b => [.5, .25, .75].map(part => ({ x: b.x + b.width / 2, y: b.y + b.height * part }))
       .find(({ x, y }) => document.elementFromPoint(x, y)?.id === 'confirm-ok'), box);
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#confirm-dlg')).toBeHidden();
+    await escapeQuestion(page);
     if (at) return at;
   }
   throw new Error('no × lies under the confirm button: the test needs another layout');
@@ -1109,16 +1116,14 @@ test('remove: a double click on × opens the question and does not confirm it', 
     await page.mouse.dblclick(x, y, { delay });
     await expect(dlg).toBeVisible();
     await expect(page.locator('#confirm-cancel')).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(dlg).toBeHidden();
+    await escapeQuestion(page);
   }
   expect(await heads(page)).toEqual(order);
   // a click of its own at the same place is an answer
   await page.mouse.click(x, y);
   await expect(dlg).toBeVisible();
   await page.mouse.click(x, y);
-  await expect(dlg).toBeHidden();
-  expect(await heads(page)).toHaveLength(order.length - 1);
+  await expect.poll(() => heads(page)).toHaveLength(order.length - 1);
 });
 
 test('remove: a double tap on × opens the question and does not confirm it', { tag: '@adif' }, async ({ page, hasTouch }) => {
@@ -1132,18 +1137,43 @@ test('remove: a double tap on × opens the question and does not confirm it', { 
   await page.locator('#drop').evaluate(d => { d.scrollTop = 600; });
   await expect(page.locator('body')).toHaveClass(/compact/);
   const order = await heads(page);
-  const { x, y } = await coveredColumnX(page);
-  const dlg = page.locator('#confirm-dlg');
-  await page.touchscreen.tap(x, y);
-  await page.touchscreen.tap(x, y);
-  await expect(dlg).toBeVisible();
+  // put the × of MODE under the confirm button of its question
+  const mode = colX(page, 'MODE'), okBtn = page.locator('#confirm-ok');
+  const moveX = async to => {
+    const box = await mode.boundingBox();
+    await page.locator('#drop').evaluate((d, by) => { d.scrollLeft += by; }, box.x + box.width / 2 - to);
+  };
+  await mode.evaluate(b => b.click());
   await expect(page.locator('#confirm-cancel')).toBeFocused();
-  expect(await heads(page)).toEqual(order);
+  const ok = await okBtn.boundingBox();
+  await escapeQuestion(page);
+  await moveX(ok.x + ok.width / 2);
+  const { x, y } = await coveredColumnX(page);
+
+  // the second tap on the button, and just beside it: browsers move a tap to
+  // a button close by. Three slow taps are one sequence too.
+  const beside = ok.x + ok.width + 6;
+  for (const at of [x, beside]) {
+    await moveX(at);
+    for (const [taps, gap] of [[2, 0], [2, 150], [2, 300], [3, 300]]) {
+      await page.touchscreen.tap(at, y);
+      for (let i = 1; i < taps; i++) {
+        await page.waitForTimeout(gap);
+        await page.touchscreen.tap(at, y);
+      }
+      await page.waitForTimeout(100); // a click would have come by now
+      await expect(page.getByRole('dialog', { name: 'Remove column MODE?' })).toBeVisible();
+      await expect(page.locator('#confirm-cancel')).toBeFocused();
+      expect(await heads(page)).toEqual(order);
+      await escapeQuestion(page);
+    }
+  }
   // a tap of its own, after the time of a double tap, is an answer
+  await mode.evaluate(b => b.click());
+  await expect(okBtn).toBeVisible();
   await page.waitForTimeout(600);
   await page.touchscreen.tap(x, y);
-  await expect(dlg).toBeHidden();
-  expect(await heads(page)).toHaveLength(order.length - 1);
+  await expect.poll(() => heads(page)).toEqual(order.filter(c => c !== 'MODE'));
 });
 
 test('remove: a no finds the × again when a re-check rendered the table anew', { tag: '@adif' }, async ({ page }) => {

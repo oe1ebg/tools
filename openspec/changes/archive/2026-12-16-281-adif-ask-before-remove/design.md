@@ -18,7 +18,7 @@ The focus goes to "×" before the question also. Safari does not focus a button 
 
 ### A double click does not confirm
 
-The question can open with its button "Remove" under the pointer: in wide windows, and on a phone when the table is scrolled. The second click of a double click does not confirm it. The browser counts the clicks of a mouse. WebKit (Safari on iPhones) does not count taps, so a tap in the first half second does nothing. Alternative: no answer at all for a short time. Rejected: it is too short for a slow double click, and it also stops a single click.
+The question can open with its button "Remove" under the pointer: in wide windows, and on a phone when the table is scrolled. The second click of a double click does not confirm it. The browser counts the clicks of a mouse. WebKit (Safari on iPhones) does not count taps, and browsers move a tap beside a button onto it. Thus a tap less than half a second after the tap before does nothing, at each place of the screen, until the operator makes a pause. Alternative: no answer at all for a short time. Rejected: it is too short for a slow double click, and it also stops a single click.
 
 ## Consequences
 

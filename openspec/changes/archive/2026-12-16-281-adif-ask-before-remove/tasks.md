@@ -14,7 +14,7 @@
 - [x] 2.4 The table is drawn again while the question is open ("remove: a no finds the × again …")
 - [x] 2.5 The German texts (`tests/e2e/adif-i18n.spec.mjs`); a long name at 320 px ("reflow: …")
 - [x] 2.6 The single file in a sandboxed `<iframe>` (`tests/e2e/deploy.spec.mjs`)
-- [x] 2.7 "Double click on ×", with a mouse in a wide window and with taps on a phone ("remove: a double click …", "remove: a double tap …")
+- [x] 2.7 "Double click on ×", with a mouse in a wide window and with taps on a phone, on the button and beside it ("remove: a double click …", "remove: a double tap …")
 
 ## 3. Checks
 

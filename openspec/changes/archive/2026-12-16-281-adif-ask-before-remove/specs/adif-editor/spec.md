@@ -74,7 +74,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("new: …", "clear: …", "remove …"), `test
 
 #### Scenario: Double click on ×
 
-- **WHEN** the operator double-clicks or double-taps "×" of a column, and the button "Remove" / "Entfernen" of the question opens at that place
+- **WHEN** the operator double-clicks or double-taps "×" of a column, and the button "Remove" / "Entfernen" of the question opens at that place or just beside it
 - **THEN** the question stays open with the focus on "Cancel" / "Abbrechen", and the column is at its place
 
 ## ADDED Requirements
