@@ -7,57 +7,27 @@ calls, no CDN, nothing to install. The only third-party code is Bootstrap 5.3
 loads plain ES modules; a generated single-file version (`adif-editor.html`)
 runs without a server.
 
+## Specification
+
+What the editor does is in the specs; the reasons are in the `design.md`
+beside each one. This README has the code layout, the formats, the
+measurements and the comparison with other tools. When they disagree, the
+spec is right.
+
+| Spec | Subject |
+| --- | --- |
+| [`adif-import`](../../openspec/specs/adif-import/spec.md), [design](../../openspec/specs/adif-import/design.md) | loading files: formats, encodings, errors, field definitions, limits, progress, cancel |
+| [`adif-validation`](../../openspec/specs/adif-validation/spec.md), [design](../../openspec/specs/adif-validation/design.md) | the check, the issue codes, the verdict, the list of issues |
+| [`adif-export`](../../openspec/specs/adif-export/spec.md), [design](../../openspec/specs/adif-export/design.md) | ADI, CSV and SOTA CSV, decisions before an export |
+| [`adif-adx`](../../openspec/specs/adif-adx/spec.md), [design](../../openspec/specs/adif-adx/design.md) | ADX: refused files, application-defined fields, conversion |
+| [`adif-editor`](../../openspec/specs/adif-editor/spec.md), [design](../../openspec/specs/adif-editor/design.md) | the table, dates, rows and columns, filters, statistics, languages |
+| [`adif-panels`](../../openspec/specs/adif-panels/spec.md) | the panel "tools" |
+
 ## Why this exists / process
 
-**Problem:** wanted a browser-based drag-and-drop ADIF viewer/editor to embed
-in a Zensical site. Requirements: auditable, self-hostable, minimal
-dependencies.
+Why an own editor, and not a logger, a website or a notebook: [design](../../openspec/specs/adif-editor/design.md).
 
-**Survey of existing options (Sept 2026):**
-- Full loggers (Log4OM, DXKeeper, Cloudlog, ADIF Master) — desktop/server
-  apps, not embeddable browser components, way over-scoped for "load, edit,
-  save."
-- "Online ADIF viewer/converter" sites (fileproinfo.com, filext.com) — upload
-  your log to a third-party server to view it. Rejected on privacy/auditability
-  grounds; a log file contains your callsign, grid square, and QSO timestamps.
-- `nigelhewitt/Logger` (GitHub) — native WinForms app, not browser-based.
-- JS libraries exist (`adif-parser-ts`, actively maintained; `adif`/node-adif,
-  abandoned ~11 years) but nothing wraps them in a self-contained drag-drop
-  editor UI.
-
-**Conclusion:** nothing fit, so built one from scratch rather than vendor a
-dependency for a format simple enough to parse in ~40 lines.
-
-**Why not Jupyter/JupyterLite:** ADIF parsing needs no numeric/scientific
-stack (unlike NEC2 or Touchstone work) — it's a flat tagged-length format
-(`<FIELDNAME:LENGTH:TYPE>value`, records terminated by `<EOR>`). Pulling in
-Pyodide for this would mean tens of MB and a slower cold start to do what
-plain `FileReader` + a `<table>` does natively. A notebook's cell-execution
-model is also the wrong shape for "drag a file, edit a grid, export" — that's
-an app, not an exploratory script. Reserved Jupyter/Voici for where it
-actually earns its keep (the propagation-dashboard notebook work).
-
-**Format handling:**
-- Header is optional per the ADIF spec (a file may begin directly with the
-  first field tag). Parser detects this: if it can't find a plausible
-  free-text-header shape, it looks for `<EOH>`; if that's absent too, the
-  whole file is treated as records with a warning surfaced in the UI rather
-  than failing silently.
-- All field/tag names are case-folded to uppercase internally; ADIF is
-  case-insensitive on tag names.
-- Field length is taken literally from the `<FIELD:LEN>` declaration, not
-  inferred from delimiters — this matches spec behavior (values are not
-  required to be separated by whitespace) and was verified against
-  deliberately squeezed-together sample records with no separators. Text
-  that looks like a tag inside a value (`<NOTES:9>a <EOR> b`, also `<EOH>`
-  inside a header value) stays part of the value (issue #12).
-- Trailing fields after the last `<EOR>` (malformed/truncated files) are
-  recovered as a final record rather than silently dropped, with a warning.
-- Export always regenerates a minimal `<EOH>`-terminated header; it does not
-  attempt to preserve arbitrary free-text header content from the input file,
-  only the USERDEF declarations (see *Field definitions*).
-  A header field whose length runs past `<EOH>` is read up to the next tag
-  (with a warning); the header fields and USERDEFs around it are kept.
+**Format handling:** [`adif-import`](../../openspec/specs/adif-import/spec.md).
 
 **Verified before handoff** (Node, outside the browser, since this is pure
 string logic with no DOM dependency):
@@ -65,132 +35,25 @@ string logic with no DOM dependency):
 - Headered and headerless input both parse correctly.
 - Files with no final `<EOR>` recover the trailing record with a warning.
 
-**Editing:** a cell takes its value when it loses focus; Enter takes it
-and moves one row down (only MultilineString fields such as ADDRESS or
-NOTES may hold line breaks; those from a loaded file are kept), Esc restores the
-value from before the edit. Cells are `contenteditable="plaintext-only"`
-where supported, so pasted text brings no markup. Cells are one line high
-(the table is virtualized, see *Performance*): long values end in …, line
-breaks show as ¶; the cell shows the whole value while it is edited. Tab
-at the end of a row goes on to the next row's first field. With edits
-that haven't been exported (ADI or CSV), closing or reloading the tab
-asks first.
+**Editing:** [`adif-editor`](../../openspec/specs/adif-editor/spec.md). How it is made:
+- Cells are `contenteditable="plaintext-only"` where supported, so pasted
+  text brings no markup.
+- Which fields get a select or suggestions, and their options:
+  `js/enum-options.js`; the select cells and the suggestion list:
+  `js/cell-editors.js`. A select has only its current value until it is used;
+  the full list is filled in on pointer-down, hover or focus, once per select.
+- Dates and times: `js/datetime.js`, with the browser's date picker from
+  `../shared/js/isodate.js`.
+- The parts above the table fold away with `body.compact` (`style.css`).
 
-**Dropdowns and suggestions** (`js/enum-options.js`, `js/cell-editors.js`).
-ADIF 3.1.8 has two kinds of enumerated fields, and the editor treats them
-as the validator does:
-- **Strict** (type `Enumeration`: any other value is an error): the cell is
-  a native `<select>`. That is BAND, BAND_RX, MODE, DXCC, MY_DXCC, the
-  QSL/LoTW/eQSL/DCL sent and received fields, QSL_SENT_VIA/QSL_RCVD_VIA,
-  the upload/download status fields, PROP_MODE, ANT_PATH, (MY_)ARRL_SECT,
-  CONT, EQSL_AG, QSO_COMPLETE, REGION, (MY_)MORSE_KEY_TYPE, and a USERDEF
-  field declared with type `E` and values (`NAME,{A,B}`). The first option
-  is empty: it removes the field. Import-only values (MODE PSK31, QSL_RCVD
-  V, QSL_VIA M, …) are not offered; REGION's `KO`, listed three times in
-  the spec data, once. DXCC options read `291 – UNITED STATES OF AMERICA`,
-  deleted entities are marked `(deleted)`.
-- **STATE, MY_STATE, CNTY, MY_CNTY**: a select only when the row's DXCC
-  (MY_DXCC) has a list in the spec data, else text (the validator checks
-  them only then, too). Changing DXCC switches the row's cells.
-- **Open lists** (a `String` field that recommends an enumeration; other
-  values are valid, the validator only warns): CONTEST_ID and SUBMODE stay
-  free text with suggestions. SUBMODE's follow the row's MODE (none for
-  an ADIF mode without submodes such as FT8; all submodes without a MODE,
-  or for one ADIF doesn't know). Typing shows the matching
-  values (case-insensitive; those starting with the text first, at most 30,
-  then "… n more"); ↓ opens the list, ↑/↓ move the highlight (announced to
-  screen readers), Enter takes the highlighted value, or the typed text when
-  none is highlighted, and moves down as usual; the first Esc closes the
-  list, the second restores the value; Tab closes it. A click takes a value.
-- Everything else (MY_COUNTRY: the spec data has no Country list; DARC_DOK:
-  no data; credit and award lists, CNTY_ALT, `APP_` fields) stays text.
+**Encoding:** [`adif-import`](../../openspec/specs/adif-import/spec.md) (reading), [`adif-export`](../../openspec/specs/adif-export/spec.md) (writing).
 
-**A stored value is never changed by showing it.** The selected option's
-value is always the stored value: one that matches an option except for
-letter case (`20M`) or DXCC zero padding (`001`) keeps its own spelling; an
-import-only value stays in the list as `PSK31 (import-only)`; any other
-stays too, as `zz (not in ADIF 3.1.8)`, `(not declared in USERDEF)` or
-`(not listed for DXCC=291)`. Focusing or tabbing through a cell edits
-nothing. A select shows only its current value until it is used (the full
-list is filled in on pointer-down, hover or focus, once per select). It
-commits like a text cell: on blur, Enter (and down), Tab, or before its row
-scrolls out; not on `change`, because some browsers step a closed select's
-value with the arrow keys. Esc restores the value from before.
-
-**Dates and times** (`js/datetime.js`, ISO 8601 as everywhere in these
-tools). The 16 `Date` fields (QSO_DATE, QSO_DATE_OFF, the QSL, LoTW, eQSL
-and DCL sent/received dates, the Club Log, HAMLOG.EU, HamQTH, HRDLog and
-QRZ.COM upload/download dates), TIME_ON and TIME_OFF, and USERDEF/`APP_`
-fields declared `D` or `T` are shown as `2026-09-01`, `12:00` and
-`12:00:30`, and stored as ADIF (`20260901`, `1200`, `120030`). You can type
-`2026-09-01`, `2026-9-1` (also with `.` or `/`) or `20260901`; `12:00`,
-`9:05`, `12:00:30`, `1200` or `120030`. Seconds are stored only when typed.
-Anything else is kept as typed, and the validator reports it. A stored
-value that isn't ADIF's spelling (`2026-09-02`, `12:00`) is shown as it
-is, and leaving it as shown is no edit. A focused date cell has a calendar
-button (not in the Tab order; Alt+↓ does the same) that opens the
-browser's date picker (`../shared/js/isodate.js`). The picked date is stored at once. Only the
-picker's value is used, never its locale-formatted field, so no
-`<input type="date">` shows. Without `showPicker` (Safari before 16) there
-is no calendar, and typing works everywhere. Times have no picker: the
-browser's time picker shows AM/PM in some locales.
-
-**new / clear…** in the toolbar. *new* starts an empty log with the
-columns CALL, QSO_DATE, TIME_ON, BAND, FREQ, MODE, RST_SENT, RST_RCVD, one
-empty row and the focus on CALL (export file name `new.adi`); with
-unexported edits it asks first. *clear…* always asks (naming unexported
-edits) and empties the editor: the log, its files, field definitions,
-validation, filters, sort order and warnings; it is disabled while the
-editor is empty. Both wait while a file loads. The question is a modal
-`<dialog>` (Cancel has the focus, Esc is no), not `confirm()`, which a
-sandboxed iframe of an embedding page blocks.
-
-**Room for the table.** Validation verdict, file versions, *Log statistics*
-and *About ADIF compliance* share one line under the filter bar; a panel
-opened from it takes the whole width. Once the table is scrolled down more
-than 48 px, the parts only read now and then fold away (`body.compact`):
-the log overview in the toolbar, the file versions and the closed
-*Log statistics* / *About* lines. The verdict, the toolbar buttons and the
-filter stay. On a phone (≤ 600 px) the page header goes too, and the
-toolbar and the filter line become one row each that scrolls sideways.
-Scrolling the table back to the top unfolds everything. What is open or
-has the focus stays. A table that would scroll less than 48 px once folded
-is not folded, so the layout doesn't flip back and forth.
-
-**Encoding:** files are read as UTF-8, else as Windows-1252 (with a
-warning). The ADI export is ASCII, as ADIF requires: an explicit preflight decision
-is required before other characters are transliterated (ä → ae, é → e, the rest → ?), line breaks become blanks
-except in MultilineString fields (written as CR LF), and the editor says how
-many values that changed.
-
-**Field definitions** (issue #12): what a file says about fields ADIF
-doesn't define is kept through load → edit → export. `parseADIF(…, defs)`
-(`../shared/js/adif.js`) collects the header's `USERDEFn` declarations as
-written (type letter, enumeration `{A,B}` or range `{min:max}`) and the
-data type of each application-defined field from its first occurrence
-(its indicator, or none = MultilineString, ADIF 3.1.8 IV.A.4; for other
-fields the first indicator given); `js/export.js`
-merges them per loaded file (`mergeFieldDefs`) and `serializeADIF(…,
-defs)` writes them back: `<USERDEFn:len:T>` in the header (renumbered
-1…n in load order), the indicator on application-defined fields
-(`<APP_X_Y:1:N>`), none on USERDEF fields (their type is in the header).
-Line breaks stay in fields of type M (USERDEF or `APP_` with `:M`, or an
-`APP_` field without indicator, which ADIF reads as MultilineString); in
-any other type they become a blank, counted in the export's note.
-Removing a column drops its declaration. Without `defs` the export is
-the same as before. Combining files whose declarations differ:
-- same USERDEF name and type, other enumeration values or range: the
-  export declares the union of the values / the wider range (or no
-  restriction when one file has none), so the values of both files stay
-  valid; the warnings box says so;
-- same name, another type (USERDEF, or the type of an `APP_` field, where
-  no indicator counts as M, so `<APP_X_Y:13>a\r\nb` in one file and
-  `<APP_X_Y:1:N>1` in the other conflict): the combined ADI preview retains the first loaded file's
-  declaration, while export requires an explicit definition choice. The warnings box names the
-  conflict at load, and the validation panel switches right away to the
-  check of the log *as it would be exported*, so every value that no
-  longer fits its declaration is in the issue list (and flagged in the
-  table) before anything is exported.
+**Field definitions** (issue #12): the rules are in [`adif-import`](../../openspec/specs/adif-import/spec.md) and
+[`adif-export`](../../openspec/specs/adif-export/spec.md). `parseADIF(…, defs)` (`../shared/js/adif.js`) collects
+the header's `USERDEFn` declarations as written and the data type of each
+application-defined field; `js/export.js` merges them per loaded file
+(`mergeFieldDefs`), and `serializeADIF(…, defs)` writes them back. Without
+`defs` the export is the same as before.
 
 **Known gaps** (not implemented — flag if you want these):
 - No in-browser paste-from-clipboard entry point (file/drag-drop only).
@@ -210,118 +73,31 @@ the same as before. Combining files whose declarations differ:
 
 ## Validation
 
-Every loaded file is checked against ADIF 3.1.8. ADI source syntax uses
+The rules, the **issue codes** and what the page shows are in
+[`adif-validation`](../../openspec/specs/adif-validation/spec.md). ADI source syntax uses
 `../shared/js/adif-validate.js` (`validateAdif(source)`, pure, no DOM); ADX
-uses native XML parsing and the same field/header/cross-field semantics. The page shows a summary line (`✓ ADIF valid`,
-`⚠ ADIF valid with warnings`, `✕ Invalid ADIF`, with the counts) in a
-`role="status"` region; "show issues" opens the list, grouped per file and
-per QSO (with its current table row). Problem cells get `cell-error`,
-`cell-warning` or `cell-info` and the messages as tooltip; the row number
-shows the worst severity.
+uses native XML parsing and the same field/header/cross-field semantics.
+Problem cells get `cell-error`, `cell-warning` or `cell-info`. The re-check
+waits 150 ms after the last edit and then runs when the browser is idle
+(`requestIdleCallback`, a timeout in Safari).
 
-Until the first edit the panel shows the check of the loaded files' own
-text (so it catches wrong lengths, malformed tags, non-ASCII, header
-problems). After any edit an ADI-only log is checked *as the ADI export
-would write it* (`serializeADIF`); a log containing ADX is checked directly
-with each source file's definitions and format, preserving Unicode and
-keeping conversion effects separate. The records follow table order; rows without any
-value are skipped. Sorting keeps the flags (they belong to the record).
-The re-check waits 150 ms after the last edit and then runs when the
-browser is idle (`requestIdleCallback`, a timeout in Safari); meanwhile
-the bar says "checking…" (`aria-busy` on the status).
-
-**Semantics** (issue #56, comment): `valid` = no `error`; warnings and
-infos never fail validation. `error` = ADIF syntax or specification
-violation, `warning` = valid but inconsistent or suspicious, `info` =
-interoperability hint. The result is
+**Result** of `validateAdif()`:
 `{ valid, errors, warnings, infos, issues, records, header, specVersion }`;
 an issue is `{ severity, code, message, recordType: 'file'|'header'|'qso',
 recordIndex (0-based into records), field, value, offset, line, column }`.
-Input never makes it throw: when no field structure can be found the result
-holds one `UNRECOVERABLE_PARSE_ERROR`.
 
-**How it works.** A tolerant scanner reads tags. A declared length that
-fits in the file always counts (ADIF 3.1.8 IV.A.1): the value is the
-declared number of characters, never split at tag-shaped text inside it,
-and characters after it outside a field or `<EOR>` are ignored (IV.A.6),
-also the rest of a tag-shaped sequence the length ends in. So
-`<NOTES:20>literal <EOR> insideignored annotation<EOR>` is valid, and
-`<NOTES:7><CALL:5> annotation<EOR>` gives NOTES = `<CALL:5`. Suspicious
-boundaries are warnings that never move a boundary: tag-shaped text inside
-a value (`TAG_IN_VALUE`; `RECORD_END_IN_VALUE` for an `<EOR>`, which a
-too-long length swallowing a QSO end looks like), and text after a value
-before the next tag, directly or after a blank, or a length ending inside
-a tag (`FIELD_LENGTH_MISMATCH` as a warning, also next to
-`RECORD_END_IN_VALUE`). Only a length past the end of the file is cut: at
-the first tag inside it, resyncing there (`FIELD_LENGTH_MISMATCH`, error),
-else `TRUNCATED_FIELD`. `parseADIF` reads every one of these the same way,
-so the editor and the validator agree on fields and QSOs
-(`tests/adif-userdef.test.mjs`). Lengths counted in UTF-8 bytes (many
-loggers): `adifCountsBytes()` (`../shared/js/adif.js`, also used by
-`parseADIFAuto`) decides for the whole file; then the validator reads it by
-bytes, reports values and positions in characters, and says so once
-(`LENGTHS_IN_BYTES`). A broken QSO is reported and the next ones
-are still read. Within a file, the first occurrence of an `APP_` field
-determines its type (IV.A.4), also an empty one: later values are checked against it, a
-different type is `APP_FIELD_TYPE_INCONSISTENT`. Field and value checks are driven by
+**How it works.** A tolerant scanner reads tags. `parseADIF` reads them the
+same way, so the editor and the validator agree on fields and QSOs
+(`tests/adif-userdef.test.mjs`). `adifCountsBytes()` (`../shared/js/adif.js`,
+also used by `parseADIFAuto`) decides for the whole file if its lengths count
+UTF-8 bytes; then the validator reads it by bytes and reports values and
+positions in characters. Field and value checks are driven by
 `../shared/js/adif-spec-data.js`, generated from the official ADIF 3.1.8
 resources archive (`https://adif.org.uk/318/resources`, `exports/csv/`:
 data types, fields, enumerations) by `scripts/build_adif_spec.py`
 (`just build-adif-spec`; the output is committed, rerun it only for a
 new ADIF version). Only the cross-field checks and heuristics are code.
-
-**Codes** (stable; tests assert codes, not wording):
-
-| Code | Severity | Meaning |
-| --- | --- | --- |
-| `UNRECOVERABLE_PARSE_ERROR` | error | empty input or no field tag at all |
-| `MALFORMED_FIELD` | error | `<` without `>`, tag without length, bad length/type syntax |
-| `TRUNCATED_FIELD` | error | declared length runs past the end of the file |
-| `FIELD_LENGTH_MISMATCH` | error / warning | error: the length runs past the end of the file over a tag (cut there), or it counted the line break of a one-line field; warning: text follows the value before the next tag, directly or after a blank, or the length ends inside a tag (read as declared, the rest is ignored, IV.A.6; non-ASCII values: probably counted in bytes) |
-| `MISSING_EOH` / `DUPLICATE_EOH` | error | header text without `<EOH>`; a second `<EOH>` |
-| `MISSING_EOR` | error | fields after the last `<EOR>` (still read as a QSO) |
-| `MALFORMED_RECORD` | error | `<EOR>` inside the header |
-| `DUPLICATE_FIELD` | error | a field twice in one QSO (or header) |
-| `INVALID_ADIF_VERSION` | error | `ADIF_VER` not X.Y.Z |
-| `INVALID_USERDEF` | error | USERDEF without type, bad syntax, or naming an ADIF field |
-| `INVALID_APPLICATION_FIELD` | error | `APP_` name not `APP_{PROGRAMID}_{FIELD}` |
-| `INVALID_DATATYPE_INDICATOR` | error | unknown type letter in `<NAME:LEN:X>` |
-| `INVALID_DATATYPE` | error | `CREATED_TIMESTAMP`, IOTA/POTA/SOTA/WWFF references, Character |
-| `INVALID_CHARACTER` | error | non-ASCII, or a line break outside a MultilineString |
-| `INTL_FIELD_IN_ADI` | error | `*_INTL` (Intl types) are for ADX only |
-| `INVALID_BOOLEAN`, `INVALID_NUMBER`, `INVALID_DATE`, `INVALID_TIME` | error | data type format (dates from 1930, real days of the month) |
-| `NUMBER_OUT_OF_RANGE` | error (info for `ANT_AZ`/`ANT_EL`, whose out-of-range values are import-only) | field min/max |
-| `INVALID_ENUM` | error | value not in the enumeration (STATE/MY_STATE checked per DXCC where ADIF lists codes) |
-| `INVALID_GRIDSQUARE` | error | not a 2/4/6/8-character locator (10/12 characters belong into `*_EXT`) |
-| `INVALID_LOCATION` | error | not `XDDD MM.MMM`, wrong direction letter, out of range |
-| `UNSUPPORTED_ADIF_VERSION` | warning | file declares a newer ADIF than 3.1.8 |
-| `LENGTHS_IN_BYTES` | warning | the field lengths count UTF-8 bytes, not characters (IV.A.1); read by bytes, as the editor does (once per file) |
-| `HEADER_STARTS_WITH_TAG` | warning | file starts with `<` but has an `<EOH>` |
-| `TAG_IN_VALUE` | warning | tag-shaped text inside a value whose declared length ends cleanly: read as part of the value (IV.A.1); a too-long length can look the same, and naive readers split there |
-| `RECORD_END_IN_VALUE` | warning | the same with `<EOR>` inside the value: the typical sign of a too-long length that swallowed the end of the QSO (two QSOs read as one); valid per spec, so a warning |
-| `UNKNOWN_FIELD` | warning | not an ADIF 3.1.8 field, not `APP_`, not USERDEF (once per field name) |
-| `FIELD_NOT_IN_HEADER` / `HEADER_FIELD_IN_RECORD` | warning | QSO field in the header, or the other way round |
-| `TYPE_INDICATOR_MISMATCH` | warning | type letter differs from the field's type |
-| `APP_FIELD_TYPE_INCONSISTENT` | warning | an `APP_` field with another type than at its first occurrence in the file (no indicator = M), which determines its type (IV.A.4) |
-| `IMPORT_ONLY_VALUE` | warning | e.g. `MODE=C4FM` (use `MODE=DIGITALVOICE SUBMODE=C4FM`), Award values |
-| `NONSTANDARD_ENUM_VALUE` | warning | `CONTEST_ID`/`SUBMODE` outside the recommended enumeration |
-| `BAND_FREQUENCY_MISMATCH` | warning | `FREQ` outside `BAND` (and `FREQ_RX`/`BAND_RX`) |
-| `MODE_SUBMODE_MISMATCH` | warning | SUBMODE of another MODE, or SUBMODE without MODE |
-| `GRIDSQUARE_EXT_MISMATCH` | warning | `*_EXT` without an 8-character locator |
-| `INCOMPLETE_LOCATION` | warning | LAT without LON (or MY_…) |
-| `DATE_IN_FUTURE` | warning | a date after today (UTC) |
-| `EMPTY_RECORD` | warning | `<EOR>` with no fields |
-| `MISSING_QSO_FIELD` | warning | no CALL, QSO_DATE, TIME_ON, BAND or FREQ, MODE |
-| `SUSPICIOUS_CITY_VALUE` | warning | `MY_CITY`/`QTH` holds a locator ("Did you mean MY_GRIDSQUARE?") |
-| `APP_FIELD_WITHOUT_TYPE` | info | `APP_` field without type letter (once per field name); its value is checked as MultilineString, as ADIF says |
-| `IMPORT_ONLY_FIELD` | info | `GUEST_OP`, `VE_PROV` |
-| `FREQUENCY_OUTSIDE_BANDS` | info | FREQ in no ADIF band, no BAND given |
-| `LINE_BREAK_NOT_CRLF` | info | bare CR or LF in a MultilineString |
-| `NO_HEADER` / `MISSING_ADIF_VERSION` / `NO_RECORDS` | info | |
-
-Not checked (yet): secondary subdivisions (`CNTY`, except where ADIF lists
-codes for the DXCC entity), `USACA_COUNTIES`, the 2-or-4 rule of
-`VUCC_GRIDS`, CQ/ITU zones against DXCC, CONT against DXCC.
+Tests assert the codes, not the wording.
 
 ## Cross-checks with other tools
 
@@ -375,20 +151,11 @@ the first syntax error, the validator reports every QSO.
 
 ## Compliance panel and build provenance
 
-Under the validation bar, a collapsible `<details id="compliance">`
-("About ADIF compliance & validation", `js/compliance.js`, built with
-`el()`, links via `../shared/js/sources.js`) tells the user:
-- what the in-browser check covers (spec version `ADIF_SPEC_VERSION`,
-  syntax / data types / enumerations / cross-field checks), what
-  error/warning/info mean, and that edits are re-checked as exported;
-- how the editor itself is verified: the official test QSOs pass without
-  issues, the strict independent reader (`tests/adif-spec.mjs`), the
-  cross-checks against adifmt and adif-checker (with the pinned versions),
-  and the known differences (*Cross-checks with other tools* on GitHub);
-- where this build comes from: its commit, the checks GitHub ran on that
-  commit (`/commit/<sha>/checks`), the workflow run that built it (or
-  "local build"), and the CI workflow page. Links to test files point at
-  the build's commit, so they show the tests this build was checked with.
+The panel "About ADIF compliance & validation" (`<details id="compliance">`,
+`js/compliance.js`, built with `el()`, links via `../shared/js/sources.js`);
+what it says is in [`adif-validation`](../../openspec/specs/adif-validation/spec.md). Links to test files point at the
+build's commit, so they show the tests this build was checked with. The
+checks link is `/commit/<sha>/checks`.
 
 The facts come from `build-info.js`, generated (git-ignored) by
 `scripts/build_adif.py` next to `adif-editor.html` and inlined into it:
@@ -559,17 +326,12 @@ with a pause at every step; the validator snapshot and the official-QSO and
 cross-check tests are unchanged). `chunkedRun()` runs a generator in slices
 of about 10 ms and hands the thread back between them with a
 `MessageChannel` (not `requestIdleCallback`, which Safari 15.4 lacks and
-which only schedules, it cannot interrupt). While a file loads, the page
-shows a labelled progress bar (reading: QSOs read; checking: n of m QSOs; in
-percent) and a Cancel button that has the focus (Escape cancels too); a
-status region announces every 10 %. `loadLogFiles()` reads, decodes, parses
+which only schedules, it cannot interrupt). `loadLogFiles()` reads, decodes, parses
 and checks the files one after the other and only **returns** what it got;
 the editor applies it (columns, records, validation view, table) in one step
 after the last file, so a cancel, or an unexpected error, leaves the loaded
-log, its filters and its warnings as they were. A file over a limit or
-unreadable is left out with a message while the others load. Edits made
-while a file loads stay (the new records are appended afterwards); a second
-import is refused until the first is done.
+log, its filters and its warnings as they were. What the page shows while it
+loads and when it refuses files: [`adif-import`](../../openspec/specs/adif-import/spec.md).
 
 **Chunked re-check after an edit.** The debounced re-check (serialize +
 validate) runs in the same slices. A newer edit cancels a running check and
@@ -604,20 +366,9 @@ a whole one (about 25 % fewer cells), the median frame at 4x CPU went from
 times fewer cells) would cut more, but changes the table's structure for
 keyboard navigation, screen readers and tests, and is not needed any more.
 
-**Resource limits** (`ADIF_LIMITS` in `js/load.js`). A file over one of them is
-refused before the memory is spent, with a message that names the file and the
-limit and says the log is unchanged:
-
-| limit | value | checked |
-| --- | ---: | --- |
-| one file | 50 MB | before reading (`File.size`) |
-| QSOs in the log (all files together) | 500 000 | while parsing, at the QSO that crosses it (a final QSO without `<EOR>` too, also when the log is already at the ceiling) |
-| field values in the log (QSOs times fields) | 5 000 000 | while parsing |
-| one field value | 100 000 characters (decoded: a byte-counted `ä` is one) | at its tag, before the value is cut out |
-| fields in one QSO | 5 000 | while parsing |
-| different field names (table columns) | 1 000, counting those the log has | while parsing |
-| validation issues kept per file | 100 000 | the validator counts all; half the budget for structure issues, the rest for per-field ones; scanner findings beyond that budget are only counted while scanning |
-| parser warnings kept per file | 200 | the rest is counted and one line says how many; the warnings box shows at most 50 per file and says how many more there are |
+**Resource limits** (`ADIF_LIMITS` in `js/load.js`): the values and the rules
+are in [`adif-import`](../../openspec/specs/adif-import/spec.md). Structure issues may use half of the budget of kept
+issues, per-field issues the rest.
 
 They follow from what a load takes (node, one parse + check in a fresh
 process): about 20 MB of peak memory per MB of file, 244 MB for 50 000 QSOs
@@ -630,14 +381,6 @@ limits bound; the table only ever builds its window.
 
 Details of how the limits count:
 
-- The field-value limit counts what is in the log now (recounted at each
-  load, deleted rows free it).
-- The value limit counts the value as it is cut, not a declared length past
-  the end of the file, in characters of the decoded value. A file whose
-  lengths count UTF-8 bytes is read by its bytes; the limit and its message
-  still count the decoded characters.
-- A value over the limit refuses the file instead of cutting the value,
-  because silently dropping data from a log is worse than refusing the file.
 - The check of how a non-ASCII file's lengths count reads it both ways
   without building records or values (it needs only the limits and the count
   of unclean ends). The value limit is left to the real parse.
@@ -650,30 +393,8 @@ Details of how the limits count:
 - `maxWarnings` (like the other limits) is enforced only where `limits` are
   passed to `parseADIFSteps()`; the plain `parseADIF()` without them keeps
   every warning.
-- Adding a file re-checks the log as it is now whenever an edit has made the
-  loaded files' results obsolete, also when that edit's check had already
-  finished.
-- The messages are in English, like the rest of the editor.
 
-**Web Worker assessment: not used.** A worker would take the ~0.4 s (50 000
-QSOs, 1x) of checking off the main thread entirely, but chunking already keeps
-every task of a load and a re-check short (see the numbers below), and a
-worker would cost more than it gains here: (1) the single-file
-`adif-editor.html` has to run from `file://`, where module workers do not
-load, so the worker would have to be a second bundle (`scripts/single_file.py`
-makes one script per entry) embedded as text and started from a Blob URL,
-while the served build would use a module worker or the same Blob: two
-start-up paths to test in five engines; (2) the Content-Security-Policy in
-`deploy/nginx.conf.example` and `htaccess.example` would need `worker-src blob:`
-for the Blob (and `tests/deploy-headers.test.mjs` with it); (3) parsed
-records must be structured-cloned back to the page (16 MB of heap at 50 000
-QSOs: a main-thread cost of the order of the parse itself, and twice the
-memory for a while), so only the check could move, which is where the time is
-but also where the generator already gives the same responsiveness; (4)
-cancel and "the newest edit wins" would need messages instead of a flag. If
-the check grows (ADX in #24, more rules), a worker for `validateAdifSteps()`
-with the text transferred and a lean result back is the next step; the
-generator split keeps that small.
+**No Web Worker:** the reasons are in the [design](../../openspec/specs/adif-import/design.md) of `adif-import`.
 
 **Measured** 2026-10-11 on the same machine and with the same configurations
 as the baselines above (`just bench-ui --tool adif`, 3 runs, median; before =
@@ -725,11 +446,8 @@ them), which is what the limits are for.
 ## ADIF version compliance
 
 The tool targets and declares **ADIF 3.1.8** (https://www.adif.org/318/ADIF_318.htm)
-— this must be kept in sync if a newer ADIF version is adopted:
-- Exported `.adi` files emit `<ADIF_VER:5>3.1.8` in the header.
-- Each loaded file's own declared `ADIF_VER` (if present in its header) is
-  parsed and surfaced per-file in the UI, purely informational — the tool
-  doesn't refuse or reinterpret files declaring a different/no version.
+— this must be kept in sync if a newer ADIF version is adopted (rules for
+the declared version: [`adif-import`](../../openspec/specs/adif-import/spec.md), [`adif-export`](../../openspec/specs/adif-export/spec.md)):
 - The field picker and column-header inline help are backed by ADIF 3.1.8's
   own machine-readable field export (`adif.org.uk/318/resources` →
   `exports/csv/fields.csv`), transformed offline into an embedded JS data
@@ -739,9 +457,7 @@ The tool targets and declares **ADIF 3.1.8** (https://www.adif.org/318/ADIF_318.
 
 ## Languages
 
-The editor speaks German and English (#108 C3), switched with DE/EN in the
-header; it starts in the saved choice (`oe1ebg-adif-lang`), else in the
-browser's language. Both texts sit where a text is built:
+[`adif-editor`](../../openspec/specs/adif-editor/spec.md), "German and English". Both texts sit where a text is built:
 `tx('ADIF valid', 'ADIF gültig')` from `../shared/js/i18n.js`; static HTML
 has `data-de`, `data-de-title`, `data-de-aria-label`, `data-de-placeholder`,
 and the help has one block per language (`data-lang-only`). That covers the
@@ -753,67 +469,28 @@ same in both languages. Numbers use the language's separators (6,202 /
 the English texts; `tests/i18n.test.mjs` and `tests/e2e/adif-i18n.spec.mjs`
 check German.
 
-Stays English on purpose: the ADIF specification's own text (field
-descriptions in the column tooltips, DXCC entity names), and what is
-written into exported files (an export does not change with the
-interface language). A change of language rebuilds every text on the
-page; messages of a check already made keep their language until the
-next check (after an edit, or when a file is loaded again), since the
-loaded files' text is not kept to check them again.
-
 ## Column order
 
-The table shows the core fields of a QSO first (`js/columns.js`:
-CALL, QSO_DATE, TIME_ON, TIME_OFF, BAND, FREQ, MODE, SUBMODE, RST_SENT,
-RST_RCVD, NAME, QTH, GRIDSQUARE, as far as the log has them), then the other
-fields in the order of the file. Otherwise a log such as the official test
-QSOs would start with REMOTE_STATION_LAT, QSO_TRANSCRIPT and MY_AMP, with
-CALL and the date far to the right (#108 B4). The toolbar's "core fields
-first / file order" switch shows the file's order instead; the choice is
-kept on this device (`oe1ebg-adif-column-order`). **Exports always write
-the file's order** (fields in order of first appearance, added fields last),
-whatever the table shows, so an export does not change with the view.
+[`adif-editor`](../../openspec/specs/adif-editor/spec.md), "Core fields first"; the order is in `js/columns.js`.
 
 ## Exports
 
-Besides `.adi` and `.adx`, the toolbar offers:
-- **`.csv`** — every current column/row, RFC4180-quoted, for spreadsheet use;
-  spreadsheet-safe: a value or field name starting with `=`, `+`, `-`, `@`
-  or a control character gets a leading `'` (plain numbers like `-10`
-  don't; `../shared/js/csv.js`, policy in `../shared/README.md`), and the
-  warnings box says how many. The `.adi` export keeps the values exact.
-- **SOTA V2 CSV** (activator/chaser mode toggle) — the format SOTA's own
-  database importer expects (`V2,<call>,<summit>,<date>,<time>,<band>,<mode>,
-  <call>,<summit>,<comment>`), verified against sotadata.org.uk's own docs.
-  SOTA's importer has no quoting: commas become `;` and line breaks (and
-  other control characters) a blank, so one QSO is one line; the warnings
-  box says how many values that changed. No leading `'` (not for a
-  spreadsheet).
-  Note SOTA's database also accepts standard ADIF directly via `MY_SOTA_REF`/
-  `SOTA_REF`/`COMMENT` — the CSV export exists as an alternative for people
-  who prefer it, not because ADIF import doesn't work.
+[`adif-export`](../../openspec/specs/adif-export/spec.md). The guard against spreadsheet formulas is
+`../shared/js/csv.js`, its policy in `../shared/README.md`.
 
-A "tools" panel (a Bootstrap collapse) adds a bulk **comment template**: a `{FIELDNAME}` placeholder
-string (e.g. `{RST_SENT} {RST_RCVD} thx`) applied to every record whose
-`COMMENT` is currently blank — it never overwrites a `COMMENT` you already
-typed by hand.
+The SOTA V2 CSV is the format SOTA's own database importer expects
+(`V2,<call>,<summit>,<date>,<time>,<band>,<mode>,<call>,<summit>,<comment>`),
+verified against sotadata.org.uk's own docs. SOTA's database also accepts
+standard ADIF directly via `MY_SOTA_REF`/`SOTA_REF`/`COMMENT` — the CSV export
+exists as an alternative for people who prefer it, not because ADIF import
+doesn't work.
+
+The comment template of the "tools" panel is in [`adif-editor`](../../openspec/specs/adif-editor/spec.md).
 
 ## Search & filter
 
-A filter bar under the toolbar narrows the **table's view** only; every
-export still writes the whole log (the bar says so while a filter is
-active, next to the "n of N QSOs shown" counter). Filters, all ANDed:
-free-text search (case-insensitive substring, any field's value or one
-field's), validation status (QSOs with errors / warnings / info, or
-issue-free), field conditions (equals, starts with, contains, is empty,
-is not empty; case-insensitive), the source file (only with more than one
-file loaded) and a `QSO_DATE` range. The range is typed as ISO dates
-(`2026-09-01`, `2026-9-1` or `20260901`, shown as `YYYY-MM-DD` once
-complete). A calendar button next to each field opens the browser's
-picker. A date that is not complete or not ISO is marked and filters
-nothing. A QSO edited while filtered stays
-visible until the filter is changed, even if it no longer matches. "row N"
-in the issue list clears the filters that hide that QSO and goes to it.
+[`adif-editor`](../../openspec/specs/adif-editor/spec.md), "Search and filters change only the view" and the next
+requirements.
 
 `js/filter.js` is pure (`computeView(records, state, ctx)` returns the
 record indices to show, or `null` for all) and tested in
@@ -901,28 +578,11 @@ licence and inlined into `adif-editor.html`.
 
 ## Log statistics
 
-The wrapping overview describes the **whole loaded log**, including incomplete
-rows: QSO count, loaded source-file count (including zero-record files), valid
-QSO_DATE range, distinct reported callsigns, and recognized bands/modes. Calls
-are trimmed and grouped without case differences; portable suffixes stay distinct.
-Dates must be real dates from 1930 onward; future dates count while validation
-reports them separately. No BAND is inferred from FREQ, or MODE from SUBMODE.
+[`adif-editor`](../../openspec/specs/adif-editor/spec.md), "Summary of the log" and the next requirements.
+Calculations run in slices, coalesced after committed changes; the details
+are only calculated while open.
 
-“Log statistics” expands count/percentage tables and completeness counts. Its
-Whole log / Shown QSOs selector uses the actual displayed view, including edited
-rows pinned until filters change. Exports still include the whole log. BAND,
-MODE and SUBMODE use canonical spec spelling without changing stored values.
-Whitespace-only values are missing; other whitespace is not silently stripped.
-Submodes retain their reported MODE context. Unrecognized submodes can be valid ADIF String values; they are separate from invalid text. DXCC uses the explicit code only,
-with bundled official labels; deleted/import-only codes remain recognized, and
-code 0 (no entity) is separate from the distinct entity count. Populated fields
-exclude wholly blank columns. Missing/invalid-present counts supplement the
-validation panel rather than adding conformance errors.
-
-All distribution percentages use the scoped row count, including missing and
-invalid buckets, and are rounded to one decimal. Calculations run in slices,
-coalesced after committed changes; expanded details are only calculated while
-open. The official 3.1.8 fixture has 6,202 QSOs, 6,008 distinct reported calls,
+The official 3.1.8 fixture has 6,202 QSOs, 6,008 distinct reported calls,
 33 bands, 49 modes, 180 populated fields, 340 DXCC entities and a QSO_DATE range
 of 1970-01-01–2026-09-05. The retained 3.1.7 fixture's separate expectations
 remain covered by `tests/adif-statistics.test.mjs`.
@@ -936,63 +596,17 @@ slices and omits details while collapsed.
 
 ## ADX import, validation and conversion (#24)
 
-The file picker and drag/drop accept ADI and ADX; content selects the format,
-including a BOM, XML declaration, comments or namespace prefixes. ADI keeps
-UTF-8/Windows-1252 recovery and declared-length diagnostics. ADX requires UTF-8;
-malformed XML, incompatible XML content, DOCTYPE/custom entities, field CDATA,
-nested field elements and wrong structure reject that file without applying any
-records. Other valid files in a batch can load; cancelling the batch applies
-nothing. Existing size/record/field/value/column limits cover both formats.
-New file-rejection codes: `ADX_ENCODING`, `ADX_XML_SYNTAX`, `ADX_STRUCTURE`,
-`ADX_PROHIBITED_XML`, `ADX_FIELD_CONTENT`. Changing an APP type within one ADX file is an `APP_FIELD_TYPE_INCONSISTENT` error (the existing ADI warning remains unchanged). Semantic/cell issue codes remain the
-shared validator's codes, with per-QSO indices. Firefox's native DOMParser emits
-an unavoidable console diagnostic for malformed XML; the corresponding browser
-test registers that specific diagnostic with an exact expected count. Other
-console/page errors, CSP violations and unstubbed requests still fail tests.
+[`adif-adx`](../../openspec/specs/adif-adx/spec.md); the decisions before an export are in [`adif-export`](../../openspec/specs/adif-export/spec.md).
 
-APP elements map to existing `APP_{PROGRAMID}_{FIELDNAME}` names and types;
-USERDEF header declarations retain their names, types, enums/ranges, and record
-references. Original APP PROGRAMID/FIELDNAME components are retained per record,
-including PROGRAMIDs containing underscores; ADI cannot retain that boundary,
-so flattening requires explicit approval. Distinct APP identities from different
-files retain their own components/types in ADX. When APP identities collapse to one ADI-style name within a source, the editor
-uses an internal qualified column for the alternatives; the ordinary ADI
-identity retains its stable name. Those qualifiers are never written to ADX:
-original attributes/types are retained per record. ADI cannot retain such a
-qualified identity, so its export requires deliberate omission or cancellation
-in favor of ADX. Namespace prefixes and processing instructions are ignored. XML
-entities/numeric references are decoded; XML's standard newline normalization
-applies on import. Export escapes XML text/attributes and uses numeric CR
-references to retain CR/LF values. Only Intl types allow Unicode; ordinary ADIF
-fields retain their ASCII rules. Custom Number ranges accept the full ADIF decimal spelling (including `.5` and `2.`), with bounds checked before and after conversion; Go cross-checks cover these boundaries. New edits are validated directly against their
-source definitions in a log containing ADX, never through lossy ASCII output.
+Firefox's native DOMParser emits an unavoidable console diagnostic for
+malformed XML; the corresponding browser test registers that specific
+diagnostic with an exact expected count. Other console/page errors, CSP
+violations and unstubbed requests still fail tests.
 
-Both export buttons cover the whole log. Preflight runs in slices and stops for
-losses or incompatible definitions before any log download. Each field/category
-shows its reason, count and examples; “Download complete affected list” provides
-all occurrences as JSON. No destructive choice is preselected. Choices cover
-ASCII/whitespace conversion, international-to-ordinary mapping (with explicit
-keep/replace destination choices), custom type conversion, nonstandard-field
-USERDEF declarations, conflicting definitions, and deliberate omission. Cancel
-to edit individual exceptions; “Export ADX instead” restarts from the original
-log so supported international values are retained. Choices apply only to an
-export copy and the final message summarizes transformations. Cancelled/failed
-exports retain dirty state and restore focus. Invalid edited logs remain
-exportable only after explicit approval of the selected output's reported
-validation errors; this does not make them conforming ADIF.
-
-Representable fields/definitions survive ADI↔ADX conversion semantically.
-Formatting, attribute order, namespace prefixes, processing instructions, ADI
-free-text headers, original provenance header values, and generated USERDEF
-numbers are not preserved byte-for-byte. ADX retains empty records and empty fields. ADI keeps zero-length fields from
-ADX, and requires an explicit decision to omit fieldless ADX records (which ADI
-readers cannot restore). The existing ADI-only empty-value handling stays intact.
-Unused USERDEF declarations survive export; explicitly removing a column removes
-its declarations from the current log. Compatible custom enum/range definitions from
-multiple sources are widened. ASCII conversion still uses the existing
-transliteration (unsupported non-BMP characters can become `??`); the decision
-preview shows the actual result. Unicode controls or unpaired surrogates that
-cannot be serialized as XML require editing before export.
+Custom Number ranges accept the full ADIF decimal spelling (including `.5`
+and `2.`), with bounds checked before and after conversion; Go cross-checks
+cover these boundaries. Characters outside the BMP become `??` in an ASCII
+conversion.
 
 Native XML parsing is one synchronous browser operation, bracketed by progress
 and cancellation checks; traversal, record validation, preflight and writing run

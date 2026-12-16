@@ -41,7 +41,7 @@ The specs say what the code does, except for conflicts 1 and 2, which the specs 
 1. **A file that starts with a header field.** For `<PROGRAMID:3>abc<ADIF_VER:5>3.1.8<EOH><CALL:3>ABC<EOR>` the table shows PROGRAMID and ADIF_VER as fields of the first QSO. The check reads them as a header (`HEADER_STARTS_WITH_TAG`). With `<ADIF_VER:…>` as the first field both read a header. The README says that both read a file in the same way. ADIF 3.1.8 IV.A.3 says that such a file has no header.
 2. **An `<EOR>` without fields.** For `<CALL:3>ABC<EOR><EOR>` the table gets an empty row. The check ignores the empty record (`EMPTY_RECORD`). The numbers of QSOs are then different, so the issues of all QSOs of the file are in the group "File", without a link and without marked cells, until the first change.
 3. The README said that the messages of the limits are in English. They are in German and English. (README passage replaced.)
-4. The README says "Escape cancels too". Esc cancels only with the focus in the progress box or on no control.
+4. The README said "Escape cancels too". Esc cancels only with the focus in the progress box or on no control. (README passage replaced.)
 5. The README says 50 MB for one file in one place and 50 MiB in another. The code has 50 MiB, and the message to the operator says "50 MB".
 6. The text over the table while a file is dragged ("drop .adi / .adx file(s)") is only in English. `AGENTS.md` wants both languages.
 

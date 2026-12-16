@@ -321,7 +321,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("an edited QSO stays shown …"); `tests/adif-
 
 ### Requirement: Dates of the filter
 
-The range of QSO_DATE SHALL take the typed forms of a date in this table, and SHALL show a complete date as `YYYY-MM-DD`. A date that is not complete or not valid SHALL be marked with `aria-invalid` and SHALL filter nothing. A QSO without a valid QSO_DATE SHALL be outside each range.
+The range of QSO_DATE SHALL take the same typed forms as a date cell, and SHALL show a complete date as `YYYY-MM-DD`. A date that is not complete or not valid SHALL be marked with `aria-invalid` and SHALL filter nothing. A QSO without a valid QSO_DATE SHALL be outside each range.
 
 Tests: `tests/adif-datetime.test.mjs` ("filter dates are …"); `tests/adif-filter.test.mjs` ("source file and QSO_DATE range"); `tests/e2e/adif.spec.mjs` ("the QSO_DATE range is typed as ISO dates").
 

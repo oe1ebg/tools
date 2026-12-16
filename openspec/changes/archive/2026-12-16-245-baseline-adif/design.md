@@ -1,6 +1,6 @@
 ## Context
 
-Issue #245 asks for a baseline of the ADIF editor: specs that say what it does today. The editor has about 45 rules worth a requirement, from the length of a field to the fold-away parts of the page. The reasons for the behaviour itself go to the `design.md` of each capability; this file has only the decisions about the specs.
+Issue #245 asks for a baseline of the ADIF editor: specs that say what it does today. The rules go from the length of a field to the fold-away parts of the page. The reasons for the behaviour itself go to the `design.md` of each capability; this file has only the decisions about the specs.
 
 ## Decisions
 
@@ -27,6 +27,10 @@ The page links the README section "Cross-checks with other tools", and the table
 ### A case that the table and the check read differently is not a requirement
 
 Two cases (conflicts 1 and 2 of the proposal) have two answers in the code. The specs name them as open. Alternative: write down both answers as a SHALL. Rejected: a later correction would then look like a change of a rule that somebody wanted.
+
+### Short requirements, tables in scenarios
+
+`just spec-validate` accepts at most 500 characters for a requirement, with its `Tests:` line. So each requirement has one rule, and the tables (codes, limits, keys, decisions) are in a scenario below it. This gives 97 requirements in five files.
 
 ## Consequences
 
