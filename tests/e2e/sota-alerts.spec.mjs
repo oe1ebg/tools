@@ -560,14 +560,15 @@ for (const [name, id, panelId] of [['bands/modes', 'btn-toggle-bandmode', 'bandm
   });
 }
 
-// No page-wide sideways scroll at 320 CSS px (WCAG 1.4.10).
+// No sideways scroll at 320 CSS px (WCAG 1.4.10): not of the page, and not
+// inside the boxes that scroll themselves (the page's width hides those).
 test('reflow: the page, its open panels and the help fit 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await stubAll(page);
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
-  const fits = async what => expect(await page.evaluate(() => document.documentElement.scrollWidth), what).toBeLessThanOrEqual(320);
-  await fits('start');
+  const fits = async sel => expect(await page.locator(sel).evaluate(e => e.scrollWidth - e.clientWidth), sel).toBeLessThanOrEqual(0);
+  await fits('html');
   await page.locator('#btn-toggle-toolbar').click();
   await expect(page.locator('#toolbar-controls')).toHaveClass(/\bshow\b/);
   await page.locator('#btn-toggle-bandmode').click();
@@ -575,8 +576,9 @@ test('reflow: the page, its open panels and the help fit 320 px', async ({ page 
   await page.locator('#btn-toggle-list').click();
   await page.locator('#summit-search').fill('test');
   await expect(page.locator('#search-panel')).toContainText('Test Two');
-  await fits('every panel open');
+  await expect(page.locator('#list-panel')).toBeVisible();
+  for (const sel of ['html', '#search-panel', '#list-panel']) await fits(sel);
   await page.locator('#btn-help').click();
   await expect(page.locator('#help-dlg')).toBeVisible();
-  await fits('help');
+  await fits('#help-dlg .modal-body');
 });

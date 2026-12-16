@@ -64,7 +64,7 @@ for (const t of TOOLS) {
 // Nothing in the header covers anything else, at any width: chips wrap
 // inside their group instead of spilling over their neighbours.
 const overlaps = page => page.evaluate(() => {
-  const items = [...document.querySelectorAll('#site-header a, #site-header button, #site-header .chip, #site-header .toggle, #site-header .clock, #site-header .title, #site-header .hdr-note')]
+  const items = [...document.querySelectorAll('#site-header a, #site-header button, #site-header .chip, #site-header .toggle, #site-header .clock, #site-header .title, #site-header .grow-text')]
     // a toggle counts as one item, not its buttons
     .filter(n => n.offsetParent && !n.parentElement.closest('.toggle'))
     .map(n => ({ id: n.id || n.className || n.textContent.trim().slice(0, 20), r: n.getBoundingClientRect() }));

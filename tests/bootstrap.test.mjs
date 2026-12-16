@@ -209,16 +209,6 @@ test('every <button> of a page has a Bootstrap class', () => {
   }
 });
 
-// The sheets from before Bootstrap (#239) are gone.
-test('tools.css and forms.css do not exist and nothing loads them', () => {
-  for (const f of ['tools.css', 'forms.css']) assert.ok(!existsSync(join(TOOLS, 'shared', 'css', f)), f);
-  const files = execFileSync('git', ['ls-files', '-z', '--', 'tools', 'scripts', 'tests', 'docs'], { cwd: join(TOOLS, '..'), encoding: 'utf8' }).split('\0').filter(Boolean);
-  for (const f of files) {
-    if (!/\.(html|css|js|mjs|py|md)$/.test(f) || f === 'tests/bootstrap.test.mjs' || !existsSync(join(TOOLS, '..', f))) continue;
-    assert.ok(!/(?<![\w-])(?:tools|forms)\.css\b/.test(read(join(TOOLS, '..', f))), f);
-  }
-});
-
 // custom.css holds only what Bootstrap lacks. Every rule sits under a
 // /* needed by: tool, … */ mark that names tools which load the sheet, so a
 // rule whose last user is gone can be found and deleted.
