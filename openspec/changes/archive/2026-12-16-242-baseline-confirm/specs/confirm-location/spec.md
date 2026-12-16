@@ -40,7 +40,7 @@ Tests: `tests/confirm-export.test.mjs` ("location field: resolved location in CS
 
 ### Requirement: PLZ of the line
 
-In the template with a PLZ field, a place that the tool finds from the typed text and uses by itself SHALL fill the PLZ only if the field is empty or still has a value that the tool filled. A place that the operator chooses SHALL always set the PLZ.
+In the template with a PLZ field, a place found from the typed text, or the offered place from a callsign list, SHALL fill the PLZ only if the field is empty or still has a value that the tool filled. A place chosen from the search results, or the last place of the station chosen from the list, SHALL set the PLZ if the place has one. When the tool only suggests the last place, it sets the PLZ too; this is open (see Purpose).
 
 Tests: no test.
 
