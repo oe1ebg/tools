@@ -49,6 +49,26 @@ test('the checks speak German: issue list, severities and messages', async ({ pa
   await expect(page.locator('#validation-issues [role="img"]').first()).toHaveAttribute('aria-label', /Fehler|Warnung|Hinweis/);
 });
 
+test('the questions before a row or a column is removed, and the messages after it, are German', async ({ page }) => {
+  await page.goto('tools/adif/');
+  await page.locator('#file-input').setInputFiles(SAMPLE);
+  await expect(page.locator('#stats')).toContainText('3 QSOs');
+  const dlg = page.getByRole('dialog');
+  await page.getByRole('button', { name: 'Zeile 2 löschen' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(dlg).toHaveAccessibleName('Zeile 2 löschen?');
+  await expect(dlg).toHaveAccessibleDescription('Das entfernt das QSO mit OE3XYZ aus dem Log. Das kann nicht rückgängig gemacht werden.');
+  await dlg.getByRole('button', { name: 'Löschen', exact: true }).click();
+  await expect(page.locator('#table-status')).toHaveText('Zeile 2 gelöscht, 2 QSOs im Log.');
+  await page.locator('#flt-text').fill('dl1');
+  await expect(page.locator('#flt-count')).toHaveText('1 von 2 QSOs angezeigt');
+  await page.getByRole('button', { name: 'Spalte BAND entfernen' }).click();
+  await expect(dlg).toHaveAccessibleName('Spalte BAND entfernen?');
+  await expect(dlg).toHaveAccessibleDescription('Das entfernt das Feld und seine Werte aus dem ganzen Log (2 QSOs haben einen Wert), auch aus QSOs, die der Filter ausblendet. Das kann nicht rückgängig gemacht werden.');
+  await dlg.getByRole('button', { name: 'Entfernen', exact: true }).click();
+  await expect(page.locator('#table-status')).toHaveText('Spalte BAND entfernt.');
+});
+
 test('the help is German, its section links go to the German sections', async ({ page }) => {
   await page.goto('tools/adif/');
   await page.locator('#btn-help').click();

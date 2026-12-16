@@ -417,8 +417,7 @@ let protoRow = null; // an empty row of the current columns, cloned per row
 let colEls = [];     // <col> per field, widened when a longer value is typed
 let colChars = [];   // their width in characters
 let tableEl = null;  // the <table>, its width = the sum of the columns (table-layout: fixed)
-let rownumCss = '';  // width of the row number column
-let colsPx = 0;      // sum of the fields' column widths
+let colsPx = 0;      // sum of the column widths
 // per column: its cell kind (enum-options.js, eoColumnKind): a select, a
 // select depending on the row's DXCC, text with suggestions, or null (text)
 let colKinds = [];
@@ -448,15 +447,24 @@ function displayWidth(v){
 // longer than MAX_COL_CHARS is cut (…).
 const MAX_COL_CHARS = 44;
 let charPx = 7.8, cellPadPx = 16.6;
+// the row number column: a digit (bold, as in a row with an issue), and the
+// × button with its margins (style.css, .del)
+let digitPx = 8.4, delPx = 26.6;
 
 function measureFont(){
   const probe = el('span', { class: 'char-probe', 'aria-hidden': 'true' }, '0'.repeat(50));
   dropEl.appendChild(probe);
   const w = probe.getBoundingClientRect().width / 50;
   const fs = parseFloat(getComputedStyle(probe).fontSize);
+  probe.classList.add('rownum');
+  const d = probe.getBoundingClientRect().width / 50;
   probe.remove();
   if (w > 0) charPx = w;
-  if (fs > 0) cellPadPx = 1.2 * fs + 1; // padding .6em on both sides + border
+  if (d > 0) digitPx = d;
+  if (fs > 0){
+    cellPadPx = 1.2 * fs + 1; // padding .6em on both sides + border
+    delPx = 24 + .2 * fs;     // min-width + margins .4em and -.2em
+  }
 }
 
 function colPxOf(chars){ return Math.ceil(chars * charPx + cellPadPx); }
@@ -467,7 +475,7 @@ function colWidth(chars){ return `${colPxOf(chars)}px`; }
 // for ~180 columns x 100 rendered rows was most of the cost of every
 // scroll. That needs a definite table width: the columns' sum.
 function setTableWidth(){
-  if (tableEl) tableEl.style.width = `calc(${rownumCss} + ${colsPx}px)`;
+  if (tableEl) tableEl.style.width = `${colsPx}px`;
 }
 
 function buildColgroup(){
@@ -480,11 +488,11 @@ function buildColgroup(){
   }
   colEls = [];
   colChars = [];
-  // the row number column fits the largest number (+ the delete button)
+  // the row number column fits the largest number, with one digit to spare
+  // for added rows, and the delete button
   const numCol = el('col', { class: 'rownum-col' });
-  rownumCss = `${String(records.length).length + 1}ch + 2.6em`;
-  numCol.style.width = `calc(${rownumCss})`;
-  colsPx = 0;
+  colsPx = Math.ceil((String(records.length).length + 1) * digitPx + delPx + cellPadPx);
+  numCol.style.width = `${colsPx}px`;
   const group = el('colgroup', {}, numCol);
   shown.forEach((col, ci) => {
     // wide enough for the values (up to MAX_COL_CHARS) and for the header:
@@ -682,7 +690,7 @@ function render(){
     const col = btn?.closest('th')?.dataset.col;
     if (!col) return;
     if (btn.classList.contains('sortcol')) sortByColumn(col);
-    else if (btn.classList.contains('rmcol')) removeColumn(col);
+    else if (btn.classList.contains('rmcol')) askRemoveColumn(col);
   });
   const tbody = document.createElement('tbody');
   bindBodyEvents(tbody);
@@ -755,6 +763,24 @@ function focusCell(pos, col){
   (cellSelect(td) || td).focus({ preventScroll: true });
   td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   return true;
+}
+
+// Focus the × of the row at a display position, or of the last row when
+// there are fewer (around a question and after a removal). The × and not a
+// cell: a phone keeps its keyboard closed. Without a row in the view: the
+// button that shows the hidden ones, or the one that adds a file.
+function focusRowRemove(pos){
+  const last = viewLength() - 1;
+  if (last >= 0) body.reveal(Math.min(pos, last)).querySelector('.del').focus({ preventScroll: true });
+  else document.getElementById(records.length ? 'flt-clear' : 'btn-open').focus();
+}
+
+// The same for the × of a column header; without a column: the field for a
+// new one.
+function focusColumnRemove(ci){
+  const last = shown.length - 1;
+  if (last >= 0) tableEl.tHead.rows[0].children[Math.min(ci, last) + 1].querySelector('.rmcol').focus();
+  else dropEl.querySelector('.new-field').focus();
 }
 
 /* ---------- editing (delegated on the table body) ---------- */
@@ -928,7 +954,7 @@ function bindBodyEvents(tbody){
   tbody.addEventListener('click', e => {
     const del = e.target.closest('button.del');
     const tr = del?.closest('tr');
-    if (tr?.dataset.ri) deleteRow(Number(tr.dataset.ri));
+    if (tr?.dataset.ri) askDeleteRow(Number(tr.dataset.ri));
   });
 }
 
@@ -978,6 +1004,33 @@ function deleteRow(ri){
   else refreshBody();
 }
 
+// The result of a removal, for screen readers (the focus is on the next ×).
+function announceRemoval(text){ document.getElementById('table-status').textContent = text; }
+
+// The × of a row. The focus goes to it before the question: Safari does not
+// focus a clicked button, and a cell being edited must be committed while its
+// row still has its index. The row is looked up again after the question: a
+// re-check or an import can have rendered the table anew by then.
+async function askDeleteRow(ri){
+  const rec = records[ri];
+  const pos = posOf(ri);
+  focusRowRemove(pos);
+  const currentPos = () => { const p = posOf(records.indexOf(rec)); return p < 0 ? pos : p; };
+  if (!await askConfirm({
+    title: tx(`Delete row ${ri + 1}?`, `Zeile ${ri + 1} löschen?`),
+    message: (rec.CALL ? tx(`This removes the QSO with ${rec.CALL} from the log.`, `Das entfernt das QSO mit ${rec.CALL} aus dem Log.`)
+      : tx('This removes the QSO from the log.', 'Das entfernt das QSO aus dem Log.')) +
+      tx(' This cannot be undone.', ' Das kann nicht rückgängig gemacht werden.'),
+    ok: tx('Delete', 'Löschen'),
+    back: () => focusRowRemove(currentPos()),
+  })) return;
+  const at = currentPos();
+  deleteRow(records.indexOf(rec));
+  focusRowRemove(at);
+  const n = records.length, count = `${adifFormatCount(n)} QSO${n === 1 ? '' : 's'}`;
+  announceRemoval(tx(`Row ${ri + 1} deleted, ${count} in the log.`, `Zeile ${ri + 1} gelöscht, ${count} im Log.`));
+}
+
 function addColumn(name){
   if (!name || columns.includes(name)) return;
   columns.push(name);
@@ -1000,6 +1053,26 @@ function removeColumn(name){
   invalidateAllRecords();
   replaceView(filterView());
   render();
+}
+
+// The × of a column, as askDeleteRow.
+async function askRemoveColumn(name){
+  const focusRemove = () => focusColumnRemove(colIndex.get(name));
+  focusRemove();
+  const n = records.reduce((sum, rec) => sum + (rec[name] ? 1 : 0), 0);
+  const count = adifFormatCount(n);
+  if (!await askConfirm({
+    title: tx(`Remove column ${name}?`, `Spalte ${name} entfernen?`),
+    message: tx(`This removes the field and its values from the whole log (${count} ${n === 1 ? 'QSO has' : 'QSOs have'} a value)`, `Das entfernt das Feld und seine Werte aus dem ganzen Log (${count} ${n === 1 ? 'QSO hat' : 'QSOs haben'} einen Wert)`) +
+      (view ? tx(', also from QSOs that the filter hides', ', auch aus QSOs, die der Filter ausblendet') : '') +
+      tx('. This cannot be undone.', '. Das kann nicht rückgängig gemacht werden.'),
+    ok: tx('Remove', 'Entfernen'),
+    back: focusRemove,
+  })) return;
+  const ci = colIndex.get(name);
+  removeColumn(name);
+  focusColumnRemove(ci);
+  announceRemoval(tx(`Column ${name} removed.`, `Spalte ${name} entfernt.`));
 }
 
 let sortState = { col: null, asc: true };
@@ -1265,9 +1338,15 @@ const NEW_LOG_COLUMNS = ['CALL', 'QSO_DATE', 'TIME_ON', 'BAND', 'FREQ', 'MODE', 
 
 // Asks in a modal <dialog> (not confirm(): blocked inside a sandboxed
 // iframe, where the editor may be embedded). Cancel has the focus; Esc is
-// no. Resolves true for OK; on no the focus goes back to opener, the
-// button that asked (Safari doesn't focus a clicked button).
-function askConfirm({ title, message, ok, opener }){
+// no. Resolves true for OK; on no, back() puts the focus back on the button
+// that asked: a function, because the table can have been rendered anew with
+// another button in that place (and Safari doesn't focus a clicked button).
+// OK can open right under the pointer, so the clicks that follow the one on
+// the button that asked don't confirm. The browser counts those of a mouse
+// (detail). WebKit doesn't count taps, and browsers move a tap beside a button
+// onto it: a touch that soon after the one before makes no click, wherever it is.
+const DOUBLE_TAP_MS = 500;
+function askConfirm({ title, message, ok, back }){
   const dlg = document.getElementById('confirm-dlg');
   const okBtn = document.getElementById('confirm-ok');
   const cancelBtn = document.getElementById('confirm-cancel');
@@ -1276,16 +1355,28 @@ function askConfirm({ title, message, ok, opener }){
   okBtn.textContent = ok;
   return new Promise(resolve => {
     let yes = false;
-    const onOk = () => { yes = true; dlg.close(); };
+    let lastTap = performance.now(); // of the taps that opened the question
+    const onOk = e => {
+      if (e.detail > 1){ cancelBtn.focus(); return; } // the press took the focus
+      yes = true;
+      dlg.close();
+    };
+    const onTouchEnd = e => {
+      if (e.timeStamp - lastTap >= DOUBLE_TAP_MS) return;
+      lastTap = e.timeStamp;
+      e.preventDefault(); // no click follows
+    };
     const onCancel = () => dlg.close();
     const onClose = () => {
       okBtn.removeEventListener('click', onOk);
+      document.removeEventListener('touchend', onTouchEnd);
       cancelBtn.removeEventListener('click', onCancel);
       dlg.removeEventListener('close', onClose);
-      if (!yes && opener?.isConnected) opener.focus();
+      if (!yes) back();
       resolve(yes);
     };
     okBtn.addEventListener('click', onOk);
+    document.addEventListener('touchend', onTouchEnd);
     cancelBtn.addEventListener('click', onCancel);
     dlg.addEventListener('close', onClose); // also after Esc
     dlg.showModal();
@@ -1322,6 +1413,7 @@ function resetEditor(){
   sortState = { col: null, asc: true };
   clearWarnings();
   suggest.hide();
+  announceRemoval('');
   dirty = false;
 }
 
@@ -1334,7 +1426,7 @@ async function newLog(){
     title: tx('Start a new log?', 'Neues Log beginnen?'),
     message: tx('The current log has edits that have not been exported. A new log discards them.', 'Das aktuelle Log hat Änderungen, die nicht exportiert sind. Ein neues Log verwirft sie.'),
     ok: tx('Discard and start new', 'Verwerfen und neu beginnen'),
-    opener: document.getElementById('btn-new'),
+    back: () => document.getElementById('btn-new').focus(),
   })) return;
   if (importing) return;
   resetEditor();
@@ -1356,7 +1448,7 @@ async function clearEditor(){
     message: (dirty ? tx('The log has edits that have not been exported; they will be lost. ', 'Das Log hat Änderungen, die nicht exportiert sind; sie gehen verloren. ') : '') +
       tx(`This removes all ${adifFormatCount(n)} QSO${n === 1 ? '' : 's'} from the editor. Files on your disk are not changed.`, `Das entfernt alle ${adifFormatCount(n)} QSO${n === 1 ? '' : 's'} aus dem Editor. Dateien auf dem Datenträger bleiben unverändert.`),
     ok: tx('Clear', 'Leeren'),
-    opener: document.getElementById('btn-clear'),
+    back: () => document.getElementById('btn-clear').focus(),
   })) return;
   if (importing) return;
   resetEditor();
