@@ -223,10 +223,12 @@ nicht bearbeitet wurde.
 - **Zeit:** leer = Zeitpunkt des Speicherns. Korrektur als `19:42` oder
   `2026-10-08 19:42`, in der oben gewählten Zeitzone (UTC oder lokal).
 - **QTH / Standort** (siehe [Standort](#standort)).
-- **Relais:** ist mit dem Relais aus dem Betrieb vorbelegt. Leer = die
-  Station kam direkt (ohne Relais; das leere Feld zeigt „direkt“). Für ein
-  anderes Relais dessen Rufzeichen, Ort oder Frequenz eintragen (dann orange
-  markiert); <kbd>Esc</kbd> stellt das Relais aus dem Betrieb wieder her.
+- **Relais:** ist mit dem Relais aus dem Betrieb vorbelegt, beim Bearbeiten
+  einer Zeile mit dem Relais dieser Zeile. Leer = die Station kam direkt
+  (ohne Relais; das leere Feld zeigt „direkt“). Für ein anderes Relais dessen
+  Rufzeichen, Ort oder Frequenz eintragen. Ein anderes Relais als im Betrieb
+  ist orange markiert. <kbd>Esc</kbd> stellt das Relais aus dem Betrieb wieder
+  her, beim Bearbeiten das der Zeile.
 - **Notiz:** freier Text.
 - <kbd>⇧</kbd>+<kbd>Enter</kbd> speichert, aus jedem Feld. <kbd>Esc</kbd> verwirft die Zeile, mit
   „Rückgängig“.

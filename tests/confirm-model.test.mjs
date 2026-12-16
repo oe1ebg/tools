@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bandForMHz, checkinNumbers, previousCheckins, stats, lineFrequencies, headerSnapshot, signallingText,
-  adifModeText, MODES, SIGNALLING,
+  adifModeText, MODES, SIGNALLING, lineSnapshot, sameRepeater,
 } from '../tools/confirm/js/model.js';
 import { normalizeCall, isPlausibleCall } from '../tools/shared/js/callbook.js';
 import {
@@ -175,4 +175,46 @@ test('ADIF mode text shows MODE/SUBMODE', () => {
   for (const m of MODES.filter(x => x.mode === 'DIGITALVOICE' && x.submode)) {
     assert.ok(['C4FM', 'DMR', 'DSTAR', 'FREEDV', 'M17'].includes(m.submode), m.key);
   }
+});
+
+// The repeater a line stores (#285).
+const RPT_XUU = { viaRepeater: true, repeaterCall: 'OE1XUU', repeaterFreq: '438.950', repeaterShift: '-7.6', repeaterTone: '162.2' };
+const RPT_XSA = { viaRepeater: true, repeaterCall: 'OE3XSA', repeaterFreq: '145.700', repeaterShift: '-0.6', repeaterTone: '88.5' };
+const pickOf = ({ viaRepeater, ...fields }) => ({ ...fields, colorCode: '' });
+
+test('lineSnapshot: without a pick the line keeps its repeater, whatever the Betrieb is now', () => {
+  const ofHeader = headerSnapshot(RPT_XUU);
+  const own = { ...headerSnapshot(RPT_XSA), repeaterOverride: true };
+  for (const base of [ofHeader, own]) {
+    for (const header of [RPT_XUU, RPT_XSA, { viaRepeater: false }]) {
+      assert.deepEqual(lineSnapshot(base, { viaRepeater: true, pick: null }, header), base);
+    }
+  }
+});
+
+test('lineSnapshot: a pick is stored, flagged unless it is the repeater of the Betrieb', () => {
+  const base = headerSnapshot(RPT_XUU);
+  const other = lineSnapshot(base, { viaRepeater: true, pick: pickOf(RPT_XSA) }, RPT_XUU);
+  assert.deepEqual(other, { ...base, ...pickOf(RPT_XSA), repeaterOverride: true });
+  // the Betrieb's of now, from the list or only typed: its fields, no flag
+  const typed = { repeaterCall: 'OE3XSA', repeaterFreq: '', repeaterShift: '', repeaterTone: '', colorCode: '' };
+  for (const pick of [pickOf(RPT_XSA), typed]) {
+    assert.deepEqual(lineSnapshot(base, { viaRepeater: true, pick }, RPT_XSA), { ...base, ...pickOf(RPT_XSA) });
+  }
+  // a direct Betrieb with a call left over from before has no repeater
+  assert.equal(lineSnapshot(base, { viaRepeater: true, pick: typed }, { ...RPT_XSA, viaRepeater: false }).repeaterOverride, true);
+});
+
+test('lineSnapshot: a line with its own repeater that is now direct loses it', () => {
+  const own = { ...headerSnapshot(RPT_XSA), repeaterOverride: true };
+  assert.deepEqual(lineSnapshot(own, { viaRepeater: false, pick: null }, RPT_XUU), headerSnapshot(RPT_XUU));
+});
+
+test('sameRepeater: one callsign can have repeaters on several bands', () => {
+  assert.equal(sameRepeater({ repeaterCall: 'OE3XSA', repeaterFreq: '438.350' }, RPT_XSA), false);
+  // a route without a frequency can be completed by a pick
+  assert.equal(sameRepeater({ repeaterCall: 'OE3XSA', repeaterFreq: '145.700' }, { ...RPT_XSA, repeaterFreq: '' }), false);
+  assert.equal(sameRepeater({ repeaterCall: 'OE3XSA', repeaterFreq: '145.700' }, { ...RPT_XSA, repeaterFreq: '145,7' }), true);
+  assert.equal(sameRepeater({ repeaterCall: 'OE3XSA', repeaterFreq: '' }, RPT_XSA), true);
+  assert.equal(sameRepeater({ repeaterCall: 'OE3XSA', repeaterFreq: '' }, { ...RPT_XSA, viaRepeater: false }), false);
 });

@@ -96,6 +96,39 @@ export function headerSnapshot(header) {
   return snap;
 }
 
+// The repeater callsign a route (a header, or a line's snapshot with its
+// viaRepeater) runs over: '' when direct, also with a call left over from
+// before.
+export function routeCall(route) {
+  return route?.viaRepeater ? route.repeaterCall || '' : '';
+}
+
+// Is the chosen repeater the one of this route? One callsign can have
+// repeaters on several bands, so the output counts too; a pick without it (a
+// typed callsign) means the route's.
+export function sameRepeater(pick, route) {
+  return pick.repeaterCall === routeCall(route)
+    && (!pick.repeaterFreq || parseMHz(pick.repeaterFreq) === parseMHz(route.repeaterFreq));
+}
+
+// A line's snapshot after a save. `pick` is the repeater chosen in the form;
+// null = the field was left at its default, so `base` keeps its repeater (a
+// new line: the Betrieb's snapshot; an edit: the line's own).
+export function lineSnapshot(base, { viaRepeater, pick }, header) {
+  const snap = { ...base };
+  const ofHeader = !!pick && sameRepeater(pick, header);
+  if (pick && !ofHeader) return { ...snap, ...pick, repeaterOverride: true };
+  // The Betrieb's repeater was picked, or a line with its own repeater is now
+  // direct: the repeater fields are the Betrieb's again (the signalling is
+  // also exported for direct lines).
+  if (ofHeader || (!viaRepeater && snap.repeaterOverride)) {
+    const h = headerSnapshot(header);
+    for (const k of REPEATER_KEYS) snap[k] = h[k];
+    delete snap.repeaterOverride;
+  }
+  return snap;
+}
+
 export function emptyHeader() {
   return {
     operator: '', station: '', freq: '', mode: 'FM', myGrid: '', myQth: '',
@@ -208,8 +241,8 @@ export function headerChangeMarkers(base, next, hasEntries = true) {
     });
   }
   if (!n.viaRepeater || n.repeaterCall) {
-    const effB = b.viaRepeater ? b.repeaterCall : '';
-    const effN = n.viaRepeater ? n.repeaterCall : '';
+    const effB = routeCall(b);
+    const effN = routeCall(n);
     if (effB !== effN || (!effN && n.freq && n.freq !== b.freq)) {
       const from = markerRepeaterLabel(b), to = markerRepeaterLabel(n);
       markers.push({ category: CAT_FREQ, auto: 'repeater', from, to, text: `${from} → ${to}` });

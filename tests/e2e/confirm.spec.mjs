@@ -920,3 +920,205 @@ test('an odd callsign says "Unbekanntes Rufzeichen" and nothing more; a normal o
   await page.locator('#f-call').fill('OE1ABC');
   await expect(warn).toHaveText('');
 });
+
+// The repeater of a saved line (#285): an edit starts with the line's own
+// one, whatever the Betrieb uses by now.
+const XUU = { viaRepeater: true, repeaterCall: 'OE1XUU', repeaterFreq: '438.950', repeaterShift: '-7.6', repeaterTone: '162.2' };
+const XSA = { viaRepeater: true, repeaterCall: 'OE3XSA', repeaterFreq: '145.700', repeaterShift: '-0.6', repeaterTone: '162.2' };
+const DIRECT = { viaRepeater: false };
+
+const storedLines = page => page.evaluate(() => new Promise((resolve, reject) => {
+  const open = indexedDB.open('oe1ebg-confirm');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const db = open.result;
+    const all = db.transaction('entries').objectStore('entries').getAll();
+    all.onsuccess = () => { db.close(); resolve(all.result.filter(e => e.kind !== 'comment').sort((a, b) => a.seq - b.seq)); };
+  };
+}));
+const patchStoredLine = (page, patch, snap) => page.evaluate(([p, s]) => new Promise((resolve, reject) => {
+  const open = indexedDB.open('oe1ebg-confirm');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const db = open.result;
+    const t = db.transaction('entries', 'readwrite');
+    const os = t.objectStore('entries');
+    const all = os.getAll();
+    all.onsuccess = () => { const e = all.result.find(x => x.seq === 1); os.put({ ...e, ...p, snap: { ...e.snap, ...s } }); };
+    t.oncomplete = () => { db.close(); resolve(); };
+    t.onerror = () => reject(t.error);
+  };
+}), [patch, snap]);
+
+// Load the page again (the open log comes back by itself). Not while the
+// large data files still load: Firefox reports the cut request as an error.
+async function reopen(page) {
+  await expect(page.locator('#st-location-wien')).not.toHaveText(/werden geladen/);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => globalThis.CONFIRM_READY === true)).toBe(true);
+  await expect(page.locator('#view-log')).toBeVisible();
+  await offlineSettled(page);
+}
+async function setBetrieb(page, header) {
+  const old = (await storedEvent(page)).header;
+  await patchStoredEvent(page, { header: { ...old, operator: 'OE1TST', ...header } });
+  await reopen(page);
+}
+const rptField = page => page.locator('#f-rpt-q');
+const row1 = page => page.locator('#log-body tr[data-id]', { hasText: 'OE1ABC' });
+const line1 = async page => (await storedLines(page))[0];
+async function edit1(page) {
+  await page.getByRole('button', { name: /^Bearbeiten\W+Nr\. 1 OE1ABC$/ }).click();
+  await expect(page.locator('#form-status')).toContainText('Bearbeite Nr. 1');
+}
+async function saveNote(page, note) {
+  await page.locator('#f-note').fill(note);
+  await page.locator('#btn-save').click();
+  await expect(row1(page)).toContainText(note);
+}
+// A log with line 1 (OE1ABC) over the first Betrieb, then the second one.
+async function lineOver(page, title, first, then) {
+  await openNewLog(page, title);
+  await setBetrieb(page, first);
+  await logCall(page, 'OE1ABC');
+  if (then) await setBetrieb(page, then);
+}
+
+test('repeater of an edited line: a note edit keeps it, the Betrieb is direct now (#285)', async ({ page }) => {
+  await lineOver(page, 'E2E Relais 1', XUU, DIRECT);
+  await expect(rptField(page)).toHaveValue('');
+  await edit1(page);
+  await expect(rptField(page)).toHaveValue('OE1XUU');
+  const before = await line1(page);
+  await saveNote(page, 'nur die Notiz');
+  await expect(row1(page)).toContainText('OE1XUU');
+  const after = await line1(page);
+  expect(after.viaRepeater).toBe(true);
+  expect(after.snap).toEqual(before.snap);
+  // the next line starts from the Betrieb again
+  await expect(rptField(page)).toHaveValue('');
+  await expect(rptField(page)).not.toHaveClass(/override/);
+  await logCall(page, 'OE3XYZ');
+  expect((await storedLines(page))[1].viaRepeater).toBe(false);
+});
+
+test('repeater of an edited line: it survives a reload and Esc with Rückgängig (#285)', async ({ page }) => {
+  await lineOver(page, 'E2E Relais 2', XUU, DIRECT);
+  await edit1(page);
+  await page.locator('#f-note').fill('halb getippt');
+  await page.waitForTimeout(500); // the draft is written after 300 ms
+  await reopen(page);
+  await expect(page.locator('#f-note')).toHaveValue('halb getippt');
+  await expect(rptField(page)).toHaveValue('OE1XUU');
+  await page.locator('#f-note').press('Escape');
+  await expect(rptField(page)).toHaveValue('');
+  await page.locator('#log-status').getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(rptField(page)).toHaveValue('OE1XUU');
+  await saveNote(page, 'fertig');
+  const after = await line1(page);
+  expect([after.viaRepeater, after.snap.repeaterCall, after.snap.repeaterOverride]).toEqual([true, 'OE1XUU', undefined]);
+});
+
+test('repeater of an edited line: the Betrieb has another one; picking that one stores it (#285)', async ({ page }) => {
+  await lineOver(page, 'E2E Relais 3', XUU, XSA);
+  await expect(rptField(page)).toHaveValue('OE3XSA');
+  await edit1(page);
+  await expect(rptField(page)).toHaveValue('OE1XUU');
+  await expect(rptField(page)).toHaveClass(/override/);
+  await saveNote(page, 'unverändert');
+  expect((await line1(page)).snap).toMatchObject({ repeaterCall: 'OE1XUU', repeaterFreq: '438.950' });
+  await expect(rptField(page)).toHaveValue('OE3XSA');
+
+  await edit1(page);
+  await rptField(page).fill('OE3XSA');
+  // saved at once, before the list has answered: the typed call counts
+  await page.keyboard.press('Shift+Enter');
+  await expect(row1(page)).toContainText('OE3XSA');
+  let s = (await line1(page)).snap;
+  expect(s).toMatchObject({ repeaterCall: 'OE3XSA', repeaterFreq: '145.700', repeaterShift: '-0.6' });
+  expect(s.repeaterOverride).toBeUndefined();
+
+  // typed and taken from the list's answer: the Betrieb's, so not marked
+  await patchStoredLine(page, {}, XUU);
+  await reopen(page);
+  await edit1(page);
+  await rptField(page).fill('OE3XSA');
+  await expect(rptField(page)).not.toHaveClass(/override/);
+  await saveNote(page, 'getippt');
+  expect((await line1(page)).snap).toMatchObject({ repeaterCall: 'OE3XSA', repeaterFreq: '145.700' });
+
+  // the same callsign on another band is another repeater
+  await edit1(page);
+  await rptField(page).fill('OE3XSA 70cm');
+  await page.locator('#f-rpt-sug .ac-item', { hasText: '438.350' }).click();
+  await expect(rptField(page)).toHaveClass(/override/);
+  await saveNote(page, '70 cm');
+  s = (await line1(page)).snap;
+  expect(s).toMatchObject({ repeaterCall: 'OE3XSA', repeaterFreq: '438.350', repeaterOverride: true });
+  // ... and typing the callsign again keeps the one of the line
+  await edit1(page);
+  await rptField(page).fill('OE3XS');
+  await rptField(page).fill('OE3XSA');
+  await expect(page.locator('#f-rpt-sug .ac-item').first()).toBeVisible();
+  await saveNote(page, 'noch 70 cm');
+  expect((await line1(page)).snap).toEqual(s);
+});
+
+test('repeater of an edited line: a change in the Betrieb panel during the edit leaves it (#285)', async ({ page }) => {
+  await lineOver(page, 'E2E Relais 4', XUU);
+  await edit1(page);
+  await expect(rptField(page)).not.toHaveClass(/override/);
+  await page.locator('#hdr-panel > summary').click();
+  await page.locator('#log-header label', { hasText: 'direkt (Simplex)' }).click();
+  await expect.poll(async () => (await storedEvent(page)).header.viaRepeater).toBe(false);
+  await expect(rptField(page)).toHaveValue('OE1XUU');
+  await expect(rptField(page)).toHaveClass(/override/);
+  await saveNote(page, 'nach dem Wechsel');
+  const after = await line1(page);
+  expect([after.viaRepeater, after.snap.repeaterCall]).toEqual([true, 'OE1XUU']);
+  await expect(rptField(page)).toHaveValue('');
+});
+
+test('repeater of an edited line: direct stays direct, an emptied field makes it direct (#285)', async ({ page }) => {
+  await lineOver(page, 'E2E Relais 5', { ...XUU, viaRepeater: false }, XUU);
+  await edit1(page);
+  await expect(rptField(page)).toHaveValue('');
+  await saveNote(page, 'bleibt direkt');
+  expect((await line1(page)).viaRepeater).toBe(false);
+  await expect(row1(page)).toContainText('direkt');
+
+  await edit1(page);
+  await rptField(page).fill('OE1XUU');
+  await saveNote(page, 'über Relais');
+  expect(await line1(page)).toMatchObject({ viaRepeater: true, snap: { repeaterCall: 'OE1XUU', repeaterFreq: '438.950' } });
+
+  await edit1(page);
+  await rptField(page).fill('');
+  await page.keyboard.press('Shift+Enter');
+  await expect(row1(page)).toContainText('direkt');
+  expect((await line1(page)).viaRepeater).toBe(false);
+});
+
+test('Esc in the repeater field puts back what it started with (#285)', async ({ page }) => {
+  await lineOver(page, 'E2E Relais 6', XUU, XSA);
+  const rpt = rptField(page);
+  await edit1(page);
+  await rpt.fill('OE9ZZZ'); // no such repeater: no list is open
+  await page.waitForTimeout(300);
+  await rpt.press('Escape');
+  await expect(rpt).toHaveValue('OE1XUU');
+  await expect(page.locator('#form-status')).toContainText('Bearbeite Nr. 1');
+});
+
+test('repeater of an edited line: one without a callsign stays (#285)', async ({ page }) => {
+  await lineOver(page, 'E2E Relais 7', XUU);
+  const none = { repeaterCall: '', repeaterFreq: '', repeaterShift: '', repeaterTone: '', colorCode: '' };
+  await patchStoredLine(page, { viaRepeater: true }, none);
+  await setBetrieb(page, DIRECT);
+  await edit1(page);
+  await expect(rptField(page)).toHaveValue('');
+  await expect(rptField(page)).toHaveAttribute('placeholder', 'Relais');
+  await saveNote(page, 'ohne Rufzeichen');
+  expect(await line1(page)).toMatchObject({ viaRepeater: true, snap: none });
+  await expect(rptField(page)).toHaveAttribute('placeholder', 'direkt');
+});
