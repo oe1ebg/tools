@@ -1,6 +1,8 @@
 # AGENTS.md — Notfunk-Meldebuch
 
 Apply the root `AGENTS.md` and read `tools/notfunk/README.md` before editing.
+What the tool does is in `openspec/specs/notfunk-*/spec.md`, with the reasons
+in the `design.md` beside each one; this file has the rules for the code.
 Paths below are relative to the repository root. The message format is
 provisional until the Notfunkreferat Wien confirms it; preserve the draft
 banner and draft labels wherever the tool is listed.
@@ -28,7 +30,7 @@ banner and draft labels wherever the tool is listed.
   Older drafts without a base require review before applying them.
 - Soft-delete messages and retain revisions and the full message text,
   including inner whitespace and line breaks, under the model's existing
-  normalization contract (README, ÖVSV Notfunk-Konzept § 6.7). Notfunk number and
+  normalization contract (`notfunk-form`, "The Inhalt stays verbatim"). Notfunk number and
   Meldesammelstelle reference are separate fields.
 
 ## Backup and status contracts
@@ -71,10 +73,7 @@ banner and draft labels wherever the tool is listed.
   the shared `pdf.js`, not browser print: the filled and the empty form by
   ONE drawing function in `tools/notfunk/js/paperpdf.js`, the book by
   `tools/notfunk/js/bookpdf.js`. Preserve E-31 field order and shared form
-  labels. White, thin lines, no filled areas except the chosen circles.
-  Text never leaves its cell (wrap, or shorten with "…" and repeat in full
-  on a continuation page); a long Inhalt continues on further pages, a long
-  book row splits across pages, nothing is truncated.
+  labels. Layout and long texts: `openspec/specs/notfunk-print/spec.md`.
 
 ## Verification
 

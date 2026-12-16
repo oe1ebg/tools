@@ -16,18 +16,25 @@ the site's nav** until the message
 format is confirmed with the Notfunkreferat Wien and the Krisenstab side.
 See [Open questions](#open-questions).
 
-## Requirements (from #31)
+## Specification
 
-- 100% offline, like the confirmation log: everything built at build time,
-  a cache-first PWA with user-triggered updates, a single-file `file://`
-  version, data in IndexedDB that is never hard-deleted, with edit history.
-- Message numbers: gapless and monotonic per operation and station, never
-  reused (not after deletes, edits or restores), and unambiguous with
-  several stations or devices.
-- A message format that works with a Krisenstab in Vienna (SKKM).
-- Reuse the shared offline data and code (`tools/shared/`): location lookup
-  (Vienna addresses, Austrian PLZ/Bezirke, Maidenhead), callsign list,
-  repeater list, map, storage.
+What the tool does is in the specs; the reasons are in the `design.md`
+beside each one. This README has the research, the stored formats, the code
+layout and the open questions. When they disagree, the spec is right. The
+requirements of #31 are in these specs too.
+
+| Spec | Subject |
+| --- | --- |
+| [`notfunk-operations`](../../openspec/specs/notfunk-operations/spec.md), [design](../../openspec/specs/notfunk-operations/design.md) | operations: header, station code, archive and trash, exercise mark |
+| [`notfunk-form`](../../openspec/specs/notfunk-form/spec.md), [design](../../openspec/specs/notfunk-form/design.md) | the form of a message and its times, **provisional**: fields, checks, keyboard |
+| [`notfunk-messages`](../../openspec/specs/notfunk-messages/spec.md), [design](../../openspec/specs/notfunk-messages/design.md) | status, reply, forwarding, edit, delete, conflicts of two tabs, drafts |
+| [`notfunk-numbering`](../../openspec/specs/notfunk-numbering/spec.md), [design](../../openspec/specs/notfunk-numbering/design.md) | the numbers of the messages |
+| [`notfunk-book`](../../openspec/specs/notfunk-book/spec.md), [design](../../openspec/specs/notfunk-book/design.md) | the list, filters, summary, map, Geschäftsbuch as CSV |
+| [`notfunk-print`](../../openspec/specs/notfunk-print/spec.md), [design](../../openspec/specs/notfunk-print/design.md) | the PDFs: filled form, empty form, book |
+| [`notfunk-backup`](../../openspec/specs/notfunk-backup/spec.md), [design](../../openspec/specs/notfunk-backup/design.md) | backup and restore, limits, parts |
+| [`notfunk-panels`](../../openspec/specs/notfunk-panels/spec.md), [`location-search-panel`](../../openspec/specs/location-search-panel/spec.md) | the panels "+ Neuer Einsatz", "Drucken / PDF…" and "📍 Standort" |
+
+Offline use is a rule for all tools: root `AGENTS.md`, "Invariants".
 
 ## Research: what the message format is based on
 
@@ -122,100 +129,81 @@ name, and a distribution list ("Verteiler").
 
 ## Design decisions (provisional until confirmed)
 
-| Topic | Decision | Why |
-| --- | --- | --- |
-| Record layout | One record per message with the SKKM Meldeaufnahmeformular fields: direction, number, time, channel, from/to, subject, verbatim text, operator, remarks. Notfunk extras: the radio station (Funkstelle) apart from the sender/addressee, frequency/relay, station and place of origin, filing time (relayed traffic), read-back, location of the event (Ort), Bezug (answer, correction, addition or forwarding to a number), distribution, the Meldesammelstelle's reference. | SKKM 4.10.1, E-31, ÖVSV § 6.7, ARENA |
-| Numbering | `<station prefix>-<running number>` (e.g. `W1-007`), gapless per operation and prefix, never reused. Each device or station gets its own prefix, so logs from several devices merge without collisions. The staff's own number ("Referenz Meldesammelstelle / Geschäftsbuch-Nr.", `staffRef`) is a separate field, filled in once it is reported back, only to match the two lists; it is never called "Nr." or "GZ" in the tool. | #31; E-31 keeps GZ and ETB numbers separate too |
-| Number safety | Taken only when saving, in the **same storage transaction** as the message and the counter (`shared/js/storage.js` `atomic()`). A failed save consumes nothing, and two tabs can't take the same number (on the localStorage fallback through its cross-tab write lock, which needs Web Locks; storage contract in `../shared/README.md`). The next number is max(counter, highest stored) + 1, so even a lost counter write never reuses one. A restore never lowers a counter. | `js/numbering.js`, tested |
-| Time | Stored as ISO 8601 UTC. Typed, shown, printed and exported **only in Austrian local time** (`Europe/Vienna` via Intl, whatever the device's zone) as `YYYY-MM-DD hh:mm` (ISO 8601 date, 24-hour time; never the browser's locale, so no US month/day order and no AM/PM), no zone name and no UTC, anywhere (form, book, printouts; #153). Every time is an absolute instant (ISO 8601 UTC in `ts`, `stichzeit`, `origin.filed`, status `at`/`recorded`, attempts, `created`, `updated`), so nothing depends on the display. The hour that repeats when the clocks go back (last Sunday of October, 02:00–02:59) is resolved when a time is typed, without asking (`readDateTime()` in `js/form.js`; **to be confirmed by the maintainer**): if the reference time (now, or the saved time of the message) is itself in that hour, the typed time is the occurrence nearest to it; otherwise the first occurrence (summer time). An edit that leaves date and time as they are keeps the stored instant. In March the hour 02:00–02:59 does not exist: the field says so and asks for 03:00 or later (or 01:59 or earlier). In the CSV every time cell is an absolute ISO 8601 value with the offset (`2026-10-05T14:07:00+02:00`), because wall-clock text is ambiguous in the repeated hour: "Zeitstempel (ISO 8601)", "Uhrzeit" (time of day with offset, `14:07:00+02:00`; "Datum" stays `YYYY-MM-DD`), "Übergeben / übertragen um", "Übernommen / Empfang bestätigt durch" (name, then the time) and "Erfasst". Columns and their order are unchanged. Drafts from before (a `zone` field) still restore; the field is dropped. A DTG isn't used: no Austrian civil source uses it. The message time is "Empfangen am" / "Gesendet am": a date and a time field (text in a fixed format, `YYYY-MM-DD` and `HH:MM`; `20261008`, `1405` and `14.05` are read too and shown formatted on leaving the field; native date/time inputs were dropped because they show the browser's locale, e.g. MM/DD/YYYY and AM/PM; instead `js/picker.js` adds a calendar (week from Monday) and a time grid (hours 00–23, minutes in steps of 5) with "Heute"/"Jetzt", same in every browser, opening on now when the field is empty; their buttons are no Tab stops), showing now and running with the clock (class `live`, grey) until the first keystroke of a new message, then kept (so midnight and paper entries stay right), correctable; a click into a date/time field opens its picker; the handover "Zeitpunkt" fields run with the clock the same way; Stichzeit, Aufgabezeit and the handover times are times of day only, read as the latest such time at most 5 min after the message (or now), so after midnight the day before (`readClock()`); the time it was saved (`created`, "Erfasst am") is kept apart. | E-31; ARENA uses UTC |
-| Urgency ("Dringlichkeit") | Provisional: Routine / Dringend / Notfall (IARU/ARENA precedences; keys `routine`/`priority`/`emergency`). No "Stab herhören!" box: it was in earlier drafts (`alarm`, `alarmDone` with the announcement) and dropped as too much; such fields in old records are kept but not shown. | No Austrian staff scheme exists; open question |
-| Message type | Meldung / Auftrag / Frage / Anforderung / Lagemeldung | LFV Salzburg (Meldung/Befehl/Frage), SKKM special forms |
-| Status | In the words of the direction. Eingang: erfasst → übergeben (to whom, when) → übernommen (by whom, when). Ausgang: zur Übertragung → übertragen (to which station, when, read back) → Empfang bestätigt (by whom, when); failed attempts / queries are logged without changing the status. Each step once, the handover never goes back; "beantwortet" comes from saving a reply and doesn't block recording the handover later. None of the steps means that an order in the text was carried out. Stored keys unchanged (`forwarded`, `acknowledged`), so older data reads as übergeben/übertragen and übernommen/Empfang bestätigt. | #31, handover note of Oct 2026 |
-| Edits, deletes | Edits keep the previous version as a revision. Deletes are soft, and a deleted message keeps its number. | #31, ÖVSV § 6.7 (complete records) |
-| Exports | **Geschäftsbuch CSV** (E-31 columns + Notfunk fields; `;` with BOM for Excel de-AT; the last column "Übung", `ja` / `nein`, appended after "Anmerkungen" so the earlier columns keep their places), JSON backup/restore. Planned: KMZ for messages with a location (#27). | E-31 forms |
-| Print / PDF | Every printout is a **PDF written by the app** without a library (`js/paperpdf.js` for the forms, `js/bookpdf.js` for the book, on the shared `shared/js/pdf.js`; Helvetica, WinAnsi), opened in a new tab (downloaded where the tab is blocked), printed from the PDF viewer. Not the browser's print engine: every engine scales, breaks and pads differently (WebKit prints 1 CSS px as 0.8 pt), a PDF prints the same at its own size everywhere, with no header/footer or scaling settings to get right. Three printouts: the **Meldeaufnahmeformular** of one message (A4 portrait, `meldebuch-<prefix>-<date>_<number>.pdf`, "Fassung n" to match the edit history), the **message book** for a time range (A4 landscape, `_Meldebuch.pdf`) and an **empty form** ("Vordruck", below). The form and the Vordruck come from ONE drawing function fed by `formSheet()` / `blankFormSheet()` in `print.js`. A long text is set in the largest of 12 / 11 / 10.5 / 10 pt that fits the Inhalt area; beyond that (about 1,500 characters) the form page ends with "Fortsetzung auf Seite 2" and continuation pages follow, each with Notfunk-Nr., Betreff and "Fortsetzung, Seite n von N". Text never leaves its cell: single-line values shrink, then are shortened with "…" and given in full on the last page. The book has the screen's columns (Nr. · Zeit with reference and Bezug, Gegenstelle with the direction as a drawn arrow, Betreff · Inhalt with the FULL text wrapped, Status with time and operator), header, column heads and "Seite n von N" on every page; a row that does not fit the rest of a page is split and continues with its number (`bookSheet()` supplies the rows). | E-31 forms; works offline and on iOS (also from `file://`); print engines differ |
-| Empty form (Vordruck) | The same PDF writer and drawing function with nothing filled in ("Leeres Formular (PDF)" on the Einsatz list and in the book's print panel; `meldebuch-<prefix>-<date>_Vordruck.pdf`). Same fields and words as the filled form (`blankFormSheet()` in `print.js` gives the options, headings and footer), black thin lines on white; writing lines at least 10 mm apart, tick squares of 4.4–5.6 mm, each choice option a box of its own with the word (to cross or circle by hand, as the siren grades on Confirm's Leerformular); only the Einsatz's name and the print date are filled in, not the rest of its header (often printed before the Einsatz). | Confirm's Leerformular (same writer); print engines differ |
-| Paper form design | White, thin lines, no filled areas (nothing depends on printed backgrounds; saves toner, works in black and white, also from the dark theme). On top: title, **↓ EINGANG \| ↑ AUSGANG** (the chosen one with a thick frame and ✕, the other pale; the chosen option of each choice is a filled circle), a big box for the Notfunk-Nr.; then one dashed row **"Nur von der Meldesammelstelle auszufüllen"** (Referenz / Geschäftsbuch-Nr., Federführend, Mitwirkend, Zur Kenntnis; only the reference is filled in); under the head every field of the Einsatz header, labelled (`einsatzFields()`; not on the empty form, printed before an Einsatz); Empfangen/Gesendet am (Datum and Uhrzeit side by side, Erfasst) | Dringlichkeit, then Übermittlung and Meldungsart each on a line of its own (every choice a circle and its word, no frames; nothing wraps); Von/An (with the Funkstelle), Betreff/Ort/Bezug (Betreff the left half, aligned with Von); the verbatim text takes the rest of the page; then Aufgenommen von, Anmerkungen, and the handover (Eingang) or transmission (Ausgang). A **circle** = choose one, a **square** = an extra mark. The book PDF marks Notfall (red label, row tinted) and Dringend (amber label) as on screen and frames those rows thick / medium, so they show on black-and-white printers too; its "Zeitraum" is always from–to with date and time ("(gesamter Einsatz)" without chosen bounds). | common paper-form conventions; reviewed as a mockup (Oct 2026) |
+| Topic | Reasons |
+| --- | --- |
+| Record layout, time, urgency, message type | [notfunk-form](../../openspec/specs/notfunk-form/design.md) |
+| Numbering, number safety | [notfunk-numbering](../../openspec/specs/notfunk-numbering/design.md) |
+| Status, edits and deletes, drafts | [notfunk-messages](../../openspec/specs/notfunk-messages/design.md) |
+| Geschäftsbuch CSV, book rows, map | [notfunk-book](../../openspec/specs/notfunk-book/design.md) |
+| Print / PDF, empty form, paper form design | [notfunk-print](../../openspec/specs/notfunk-print/design.md) |
+| JSON backup, resource limits | [notfunk-backup](../../openspec/specs/notfunk-backup/design.md) |
+| Exercises (#186), own post | [notfunk-operations](../../openspec/specs/notfunk-operations/design.md) |
 
-## Using it
+Planned: KMZ for messages with a location (#27).
 
-- **Einsätze:** an operation has a name, a **station code** (the number
-  prefix, e.g. `W1`; one per device or station), the own station's
-  callsign ("Stationsrufzeichen", `call`, e.g. a club station; kept with
-  every message as `stationCall`, like the operator), where the station
-  is ("Standort der Station (Adresse)", `station`), the operator, the **own post** ("Für
-  Stelle", `home`, e.g. "Stab": recipient of
-  incoming and sender of outgoing messages unless typed otherwise), and a
-  default frequency/relay.
-- **Übung** (#186): an operation can be flagged as an exercise
-  (`exercise: true`; checkbox "Übung" in "+ Neuer Einsatz" and in the
-  Einsatz panel, changeable at any time, for the whole operation). An
-  operation without the field (older data and backups) reads as not
-  flagged; no schema change or migration, the backup format stays version 1
-  (an older app restores a newer backup and ignores the field; a damaged,
-  non-boolean value rejects the file like a damaged station code). While
-  set: "ÜBUNG" in the page header (a chip at a fixed place left of the
-  status chips; also "Übung" in the Einsatz summary), and under the Inhalt
-  the reminder "ÜBUNG: Vor und nach dem Spruch: „ACHTUNG ÜBUNG“" (words,
-  not colour alone; part of the Inhalt's `aria-describedby` only while
-  shown, no live region). The stored text stays verbatim: nothing is added
-  to the Inhalt. The message PDF, the book PDF and a Vordruck printed for a
-  flagged operation carry "ÜBUNG" framed in the head of every page (left
-  of the number box, the title line shortened before it; after the
-  heading of the book) and in the footer; the CSV has "ja" in "Übung".
-  Restoring into an operation that is already on the device keeps its
-  header, the flag included (as for name, station and the other fields);
-  into a new one the backup's flag comes along. The draft banner's "Für
-  Übungen gedacht" stays.
-- **Einsatz panel** above the form (like the confirmation log's Header):
-  name, station, operator (shift change), own post, frequency and relay
-  can change at any time and apply to new messages; stored messages keep
-  what they were saved with. An untouched form follows new defaults. The
-  station code can only change while the operation has no message.
-  Esc in a field puts back the value it had when it got the focus
-  (`revertOnEscape()` in `shared/js/dom.js`; an open suggestion list takes
-  Esc first). "Rückgängig" puts the panel's fields back to what they were
-  when the panel was opened or the book loaded (`takeOpUndo()`), as one
-  `updateOp`; the station code stays once messages exist; a form that
+## Stored data and how it works
+
+What the operator sees is in the specs. This section has the stored fields
+and the functions behind them.
+
+### Operations
+
+Rules: [`notfunk-operations`](../../openspec/specs/notfunk-operations/spec.md).
+
+- Fields: the station code (the number prefix), `call` ("Stationsrufzeichen",
+  kept with every message as `stationCall`), `station` ("Standort der
+  Station", text), the operator, `home` ("Für Stelle"), frequency and relay,
+  `exercise: true` for an exercise. No schema change or migration came with
+  `exercise`, and the backup format stays version 1; a non-boolean value
+  rejects the file like a damaged station code.
+- Esc in a field of the panel: `revertOnEscape()` in `shared/js/dom.js`.
+  "Rückgängig": `takeOpUndo()`, written as one `updateOp`; a form that
   followed the defaults follows back (`applyOpPatch()`, shared with the
   fields). Another tab's change does not move that baseline.
-- **Entry form:** keyboard only, like the confirmation log: Tab/Enter next
-  field (Enter in the text is a new line), digits pick an option,
-  Shift+Enter or Ctrl/⌘+Enter saves. Required fields (`*`: time, Von, An,
-  Betreff, Inhalt) block saving with the error at the field; warnings
-  (no Funkstelle, time in the future or more than an hour back; each also
-  marked at its field, `fieldWarnings`) ask once,
-  saving again saves anyway; the read-back box is optional and never
-  asked for. Esc closes suggestions
-  first, then asks "Eingabe verwerfen?" for a filled form (Esc again =
-  keep); "Rückgängig" after discarding. The next number is shown
-  ("→ W1-008") but taken only on saving. Von/An are free text (no
-  callsign search); Funkstelle/Ursprungsstation complete from the
-  stations heard in this operation and the callsign lists, Relais from the ÖVSV list, Ort and Ursprungsort
-  from the offline location lookup (which never changes the text). An Ort
-  the lookup doesn't resolve is stored as text (`locationText`; `''` when
-  `location` holds the resolved snapshot, whose `input`/`label` keep the
-  text). Messages saved before this kept no text for an unresolved Ort.
-  The Bezug is a combobox (shared `popover()`) listing this operation's
-  messages, newest first, the edited one left out (`refChoices()` in
-  `js/form.js`): typing filters as the book's search does (`matchesQuery()`
-  in `js/model.js`), the typed number (`w1-3`, or `3`) first, at most 50;
-  picking sets `replyTo` as "Antwort erfassen" does, typed text is kept as
-  `refNumber` (no stored-format change).
-  **"Karte"** (in the filter bar, so the map opens right there, above the
-  list; the form stays on top) shows the messages of the book's current list
-  (filter, search) at their Ort on the shared offline map
-  (`../shared/js/basemap.js`, `js/mapview.js`; which messages and where:
-  `js/mapdata.js`, node-tested): one pin per place, coloured by the most
-  pressing priority, a card with links to the messages; the own station
-  ("Standort der Station") as the star. A stored Ort is used as stored; one
-  kept only as text is looked up and shown only on a confident match (an
-  exact name or alias of a named place counts, see below).
-  "📍 Standort" in the header opens the same offline location search as
-  in Confirm (`initLocationPanel()`, shared `locationui.js`; the panel's
-  settings are the shared location prefs, so they apply in both tools).
-  Frequencies take a comma or a point and are shown as `145,500`. The
-  half-typed message is kept as a draft ("✓ Entwurf gesichert").
+
+### Times
+
+Rules: [`notfunk-form`](../../openspec/specs/notfunk-form/spec.md).
+
+- Every time is an absolute instant (ISO 8601 UTC in `ts`, `stichzeit`,
+  `origin.filed`, status `at`/`recorded`, attempts, `created`, `updated`), so
+  nothing depends on the display. `created` is the time of the save.
+- `readDateTime()` in `js/form.js` reads a typed date and time and resolves
+  the hour that repeats in October (**to be confirmed by the maintainer**);
+  `readClock()` reads a time of day.
+- `js/picker.js` has the calendar and the time grid. A field that runs with
+  the clock has the class `live` (grey).
+- Drafts from before #153 (a `zone` field) still restore; the field is dropped.
+
+### Messages
+
+Rules: [`notfunk-form`](../../openspec/specs/notfunk-form/spec.md), [`notfunk-messages`](../../openspec/specs/notfunk-messages/spec.md), [`notfunk-numbering`](../../openspec/specs/notfunk-numbering/spec.md).
+
+- Keys of the priority: `routine`/`priority`/`emergency`. Old records can
+  have `alarm` and `alarmDone` ("Stab herhören!"); they are kept but not shown.
+- Keys of the status steps: `forwarded` (übergeben / übertragen) and
+  `acknowledged` (übernommen / Empfang bestätigt), the same for both
+  directions, so older data can be read.
+- `staffRef` is the reference of the Meldesammelstelle.
+- An Ort that the lookup doesn't resolve is stored as text (`locationText`;
+  `''` when `location` holds the resolved snapshot, whose `input`/`label`
+  keep the text). Messages saved before this kept no text for an unresolved
+  Ort.
+- The Bezug is a combobox (shared `popover()`) with the choices of
+  `refChoices()` in `js/form.js`; typing filters with `matchesQuery()` in
+  `js/model.js`, as the book's search does. Picking sets `replyTo` as
+  "Antwort erfassen" does; typed text is kept as `refNumber`. A forwarding has
+  `refKind: 'weiterleitung'`.
+- Warnings at the fields: `fieldWarnings`.
+- The next number is max(counter, highest stored) + 1, taken in the storage
+  transaction of the message (`shared/js/storage.js` `atomic()`; on the
+  localStorage fallback through its cross-tab write lock, which needs Web
+  Locks; storage contract in `../shared/README.md`).
+- The wording of saved, draft and backup follows the same contract as the
+  confirmation log (`../confirm/README.md`, Persistence).
+
+### Places and callsigns
+
 - **Named places** (issue #181): Lichtinseln, K-Vorsorgestandorte,
   Verbindungsstationen … by name and aliases. The real lists are private, so
   nothing is bundled: the user imports a CSV into the shared place store
@@ -236,99 +224,97 @@ name, and a distribution list ("Verteiler").
   which says the lists are shared by all tools). They feed the completion
   of Funkstelle/Ursprungsstation and of the operator fields and the info
   lines under them; a value from a list other than the Austrian one is
-  named ("(aus „X“)"). The own post ("Für Stelle", e.g. "Stab") still gets
-  no guesses from the lists. The lists are read again when the window is
+  named ("(aus „X“)"). The lists are read again when the window is
   looked at again.
-- **Saved / draft / backup wording.** Same contract as the confirmation log
-  (`../confirm/README.md`, Persistence). Notices in the banner, as of the
-  storage/recovery work: "NICHT GESPEICHERT – … wurde inzwischen geändert"
-  (compare-and-set conflict: nothing written, current version loaded, the
-  input stays); "ENTWURF NICHT GESICHERT" (another tab holds another draft:
-  keep mine / load the other); "ENTWURF PRÜFEN" (an edit draft of an older
-  version: apply to the current version / discard, nothing is saved before
-  the choice); "ENTWURF" (the edited message no longer exists: the draft
-  would become a new message). A backup is read from the stored data, not the
-  tab's memory (only when the storage is unreadable the tab's state is used,
-  and the status says so); "Download der Sicherung (JSON) gestartet" means a
-  download was started. A restore skips unusable records and lists them. Numbers are
-  never reused; in the localStorage fallback without Web Locks (plain
-  `http://`) two tabs can take the same number, a documented limitation. The
-  manual describes all of this, with screenshots of the notices and of the
-  update banner (`just screenshots`).
-- **Help:** "? Hilfe", F1, or ? outside text fields opens a dialog with the
-  keys, the flow, who is who, places, times, confirmations, numbers and
-  urgency; Esc closes it and the focus goes back to the field. The
-  manual with screenshots is `docs/notfunk-anleitung/` (start page
-  `index.de.md` and sub pages in `tutorial/`, `manual/`, `reference/`, named `name.de.md`; `/tools/notfunk-anleitung/`,
-  linked from the header and the help; screenshots from `just screenshots`,
-  annotated pictures by `tests/e2e/annotate.mjs`, the paper form's by
-  `scripts/make_vordruck_annotated.mjs`, committed in `docs/static/`).
-- **Book:** newest first, filters (offen, Eingang, Ausgang, Notfall +
-  Dringend, search incl. the reference), the next status step as a button,
-  an "Ausdruck" button per row; the column names stay in view below the page
-  header (`.sticky-head`, `trackSiteHeaderHeight()`; the wrapper clips, so
-  from 641 to 1199 px, where the table (about 1060 px at its narrowest) does not fit, it scrolls sideways
-  again and the names scroll with it; below 641 px the rows are cards); the
-  Zeit cell has the full "2026-10-05 14:07" as title (Vienna time, no zone
-  name, whatever the browser's zone) and shows its date when it is not the newest
-  message's day (also the status time); the message in the form has
-  `row-editing` (framed, ✎; `markEditing()` follows `state.editing` on the
-  cached rows); on phones the sticky Save row (`.over-suggestions`) stays above
-  an open suggestion list; a summary says how many emergencies are
-  open, how many aren't confirmed, and whether the numbers are gapless. The
-  header shows the backup state ("Sicherung gestartet 14:40 · 3 Meldungen
-  ungesichert" or "… · nichts ungesichert", neutral, never "ok"-green; a
-  click starts a backup download).
-- **Book rows** (Variante D of a mockup, Oct 2026): Nr. with time, reference
-  and "↪ Bezug"; the Gegenstelle only (↓/↑ and its name; the own side, the
-  most common one in the book, only where a message differs); the type as a
-  label, the priority when not routine, Betreff and two lines of text; the
-  status pill (fixed width) with time and operator; the next step above
-  Ausdruck. The step button opens a small dialog (`openStepDialog()`, the same
-  inputs as the Ablauf's step form, `stepInputs()`): to whom / by whom with
-  the names used in the Einsatz as suggestions, the time, and at an incoming
-  takeover the Meldesammelstelle's reference.
-- **One message:** the status line (type, direction, time), the Bezug under
-  the subject, Von → An as on the paper form, the verbatim text, small
-  blocks (Übermittlung, Ort, Stichzeit, Ursprung, Anmerkungen), the flow (Ablauf) with a small
-  form for the next step (to whom / by whom, when), failed attempts, the
-  Meldesammelstelle's reference (an edit with a revision), replies ("Antwort erfassen" swaps Von/An
-  and sets the Bezug; saving it marks the original "beantwortet"), forwarding
-  of an incoming message ("Weiterleiten", Verbindungsstation: a new outgoing
-  message with the same Von, Betreff, verbatim Inhalt and Ursprung, Bezug
-  "Weiterleitung von" (`refKind: 'weiterleitung'`); saving it records the
-  original's handover step "übergeben an <An>" with the new number and the
-  channel in its note, in the same transaction as the number; nothing when a
-  handover is recorded already), earlier versions, print, delete (soft; the
-  number stays taken) and restore.
+- "📍 Standort" in the header opens the same offline location search as
+  in Confirm (`initLocationPanel()`, shared `locationui.js`; the panel's
+  settings are the shared location prefs, so they apply in both tools).
+
+### Book, map and view of a message
+
+Rules: [`notfunk-book`](../../openspec/specs/notfunk-book/spec.md), [`notfunk-messages`](../../openspec/specs/notfunk-messages/spec.md).
+
+- The column names stay in view below the page header (`.sticky-head`,
+  `trackSiteHeaderHeight()`). The wrapper clips, so from 641 to 1199 px,
+  where the table (about 1060 px at its narrowest) does not fit, it scrolls
+  sideways and the names scroll with it. Below 641 px the rows are cards.
+- The message in the form has `row-editing`; `markEditing()` follows
+  `state.editing` on the cached rows. On phones the Save row is
+  `.over-suggestions`.
+- The step button opens `openStepDialog()`, with the same inputs as the
+  step form in the view of the message (`stepInputs()`).
+- Map: the shared offline map (`../shared/js/basemap.js`) in
+  `js/mapview.js`; which messages and where: `js/mapdata.js`, node-tested.
+
+### Printouts
+
+Rules: [`notfunk-print`](../../openspec/specs/notfunk-print/spec.md).
+
+- The PDFs are written with the shared `shared/js/pdf.js` (Helvetica,
+  WinAnsi): `js/paperpdf.js` for the forms, `js/bookpdf.js` for the book.
+  The filled form and the Vordruck come from ONE drawing function fed by
+  `formSheet()` / `blankFormSheet()` in `print.js`; `bookSheet()` supplies the
+  rows of the book, `einsatzFields()` the fields under the head.
+- About 1,500 characters of Inhalt fit the first page at 10 pt. Tick squares
+  of the Vordruck are 4.4–5.6 mm.
+
+### Help and manual
+
+"? Hilfe", F1, or ? outside text fields opens a dialog with the keys, the
+flow, who is who, places, times, confirmations, numbers and urgency. The
+manual with screenshots is `docs/notfunk-anleitung/` (start page
+`index.de.md` and sub pages in `tutorial/`, `manual/`, `reference/`, named
+`name.de.md`; `/tools/notfunk-anleitung/`, linked from the header and the
+help; screenshots from `just screenshots`, annotated pictures by
+`tests/e2e/annotate.mjs`, the paper form's by
+`scripts/make_vordruck_annotated.mjs`, committed in `docs/static/`).
 
 ## Resource limits (issue #15)
 
-A backup import is refused as a whole, with a German message and nothing
-written: a file over 50 MB (`BACKUP_MAX_BYTES`, ~10x an operation of 5000
-messages with revisions; checked from the file size before it is read), more
-than 200000 messages and revisions together (`BACKUP_MAX_RECORDS`), a message
-(there is no limit on texts in a file: a backup the tool wrote, revisions
-included, must import again). `MESSAGE_TEXT_MAX` (50000 characters of Inhalt)
-stops a message being saved in the form ("Inhalt ist zu
-lang ..."); a radio message is a few hundred characters, the limit only stops
-pasted files. It applies to the text typed now: an existing (restored or
-imported) longer Inhalt stays editable as long as the Inhalt itself is not
-changed (`validateMessage(f, { keepText })`, `formToFields(..., { keepText })`).
-Imports stay atomic (`applyBackup`).
+Rules: [`notfunk-backup`](../../openspec/specs/notfunk-backup/spec.md); the contract shared with Confirm: root `AGENTS.md`,
+"Confirm/Notfunk backup parts". Test: `tests/backup-parts.test.mjs`.
 
-A backup the tool exports should be restorable, so an export beyond
-these limits (e.g. 1100 messages of 50000 characters = 56 MB) is written in
-**parts** (`toBackupTexts()`, `tools/shared/js/backup-parts.js`): each part
-below 40 MB / 80000 records, named `..._teil-N-von-M.json`, a valid backup file
-with an extra `part: { set, n, of }`, operation and counters in every part,
-messages first and then the revisions. The import (`<input multiple>`) takes
-the parts together: `groupParts()` checks the set is complete (a missing,
-doubled or lone part writes nothing), `combineBackupParts()` puts them
-together (counters: the highest), then the usual `checkBackup()` and ONE
-atomic `applyBackup()`; ids, revisions and counters as exported. The limits
-apply per file; a backup within them is one file as before. Limits: the set is bounded too (12 parts, 480 MB, 1000000 records in total; the per-part limits are chosen so that every split the export makes is within the set limits: 12 x 80000 <= 1000000, 12 x 40 MB = 480 MB; the import refuses a larger set with a German message and nothing written, and the EXPORT refuses it before anything is downloaded, "zu groß für eine einzige Sicherung", pointing to the individual operation's Geschäftsbuch CSV; never a partial set); a string longer than 1 Mi characters (a note, comment or Inhalt, also inside a revision) is cut out of its record for a split export and written as numbered chunks (`chunks: [{ kind, rid, path, n, of, data }]` at the top of the parts, `chunkRecord()` / `applyChunks()` in backup-parts.js) that `combineBackupParts()` puts back before the normal validation and atomic write, so a single huge text no longer has to fit one file (chunks count against the 12 parts / 480 MB / 1000000 records; a missing, doubled, inconsistent, orphaned or tampered chunk - wrong kind, a path with __proto__/constructor, a target that is not the empty placeholder - refuses the whole set with a German message "nichts importiert"); what still cannot be split - a record that stays beyond the per-file limit with no single string over 1 Mi characters (e.g. very many large fields) - is refused before anything is downloaded; an older app version may import a lone part as a partial backup and ignores `chunks` (long texts then stay empty), and a part may hold only chunks (no records); parts import only into the same tool; a blocked automatic multi-download is reported as "N files started, check that all arrived" and no export / backup time is recorded for parts. Test:
-`tests/backup-parts.test.mjs`.
+- One file: `BACKUP_MAX_BYTES` (50 MiB, ~10x an operation of 5000 messages
+  with revisions; checked from the file size before it is read) and
+  `BACKUP_MAX_RECORDS` (200000 messages and revisions together).
+- `MESSAGE_TEXT_MAX` (50000 characters of Inhalt) applies to the text typed
+  now: `validateMessage(f, { keepText })`, `formToFields(..., { keepText })`.
+- Imports are atomic (`applyBackup`).
+
+**Parts.** A backup beyond the limits of one file (e.g. 1100 messages of
+50000 characters = 56 MB) is written by `toBackupTexts()`
+(`tools/shared/js/backup-parts.js`):
+
+- Each part is below 40 MB / 80000 records, named `..._teil-N-von-M.json`,
+  a valid backup file with an extra `part: { set, n, of }`, operation and
+  counters in every part, messages first and then the revisions.
+- The set is bounded too: 12 parts, 480 MB (MB is MiB here), 1000000 records in total. The
+  per-part limits are chosen so that every split the export makes is within
+  the set limits (12 x 80000 <= 1000000, 12 x 40 MB = 480 MB). An export
+  beyond them is refused ("zu groß für eine einzige Sicherung") and points to
+  the Geschäftsbuch CSV.
+- The import (`<input multiple>`): `groupParts()` checks the set is complete,
+  `combineBackupParts()` puts it together (counters: the highest), then the
+  usual `checkBackup()` and ONE atomic `applyBackup()`; ids, revisions and
+  counters as exported.
+
+**Chunks.** A string longer than 1 Mi characters (a note, comment or Inhalt,
+also inside a revision) is cut out of its record for a split export and
+written as numbered chunks (`chunks: [{ kind, rid, path, n, of, data }]` at
+the top of the parts; `chunkRecord()` / `applyChunks()` in backup-parts.js).
+`combineBackupParts()` puts them back before the normal validation and
+atomic write.
+
+- Chunks count against the 12 parts / 480 MB / 1000000 records. A part may
+  hold only chunks (no records).
+- A missing, doubled, inconsistent, orphaned or tampered chunk (wrong kind, a
+  path with `__proto__`/`constructor`, a target that is not the empty
+  placeholder) refuses the whole set.
+- A record that stays beyond the per-file limit with no single string over
+  1 Mi characters (e.g. very many large fields) cannot be split; the export
+  is refused before anything is downloaded.
+- An older app version may import a lone part as a partial backup and ignores
+  `chunks` (long texts then stay empty). Parts import only into the same tool.
 
 ## App identity
 
