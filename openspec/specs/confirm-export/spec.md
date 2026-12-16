@@ -144,7 +144,7 @@ Tests: `tests/confirm-adif-spec.test.mjs` ("header values that are no callsign/l
 
 If lines have no frequency, or values that log programs refuse, the tool SHALL say which ones before the download and SHALL offer "Trotzdem exportieren" (export anyway) and "Betrieb bearbeiten" (edit the operation data).
 
-Tests: `tests/confirm-adif-spec.test.mjs` ("adifIssues lists what logbook programs would reject"). The message: no test.
+Tests: `tests/confirm-adif-spec.test.mjs` ("adifIssues lists what logbook programs would reject"); `tests/e2e/confirm.spec.mjs` ("ADIF export names a line …", "logs a check-in and exports CSV and ADIF"). "Betrieb bearbeiten": no test.
 
 #### Scenario: No frequency
 

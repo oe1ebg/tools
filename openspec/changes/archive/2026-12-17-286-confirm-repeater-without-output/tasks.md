@@ -6,7 +6,7 @@
 ## 2. Tests
 
 - [x] 2.1 `tests/confirm-model.test.mjs` ("line frequencies: …")
-- [x] 2.2 "Repeater that the list does not have" (`tests/confirm-export.test.mjs`, "repeater without an output: …"; `tests/confirm-adif-spec.test.mjs`, "every template exports spec-conformant ADIF")
+- [x] 2.2 "Repeater that the list does not have" (`tests/confirm-export.test.mjs`, "repeater without an output: …")
 - [x] 2.3 "Warning names the line" (`tests/confirm-adif-spec.test.mjs`, "adifIssues lists …"; `tests/e2e/confirm.spec.mjs`, "ADIF export names a line …")
 
 ## 3. Checks
