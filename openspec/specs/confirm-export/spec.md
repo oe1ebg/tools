@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The files and the text that leave Confirm: CSV for spreadsheets, ADIF 3.1.7 for log programs, KML for maps, and a summary for a report. Other people and programs work with them, so they have all check-ins, say where a value comes from, and do not look more exact than the data is.
+The files and the text that leave Confirm: CSV for spreadsheets, ADIF 3.1.7 for log programs, KML for maps, and a summary for a report. Other people and programs work with them, so CSV and ADIF have all check-ins, and each export says where a value comes from and does not look more exact than the data is.
 
 Scope: Confirm. The menu is in [confirm-menus](../confirm-menus/spec.md), comments in exports are in [confirm-comments](../confirm-comments/spec.md), the JSON backup is in [confirm-persistence](../confirm-persistence/spec.md), paper in [confirm-print](../confirm-print/spec.md).
 
@@ -10,9 +10,9 @@ Open, not a rule of this spec (conflicts 2 and 20 of the change `242-baseline-co
 
 ## Requirements
 
-### Requirement: An export has all check-ins
+### Requirement: CSV, ADIF and summary cover all check-ins
 
-Each export SHALL have all check-ins of the log that are not deleted, with the changes that are not written yet. A row SHALL have the operator, station, frequency, mode and repeater of the time when the line was logged. Files SHALL have names with the UTC date of creation of the log and its title. The menu is in the spec `confirm-menus`.
+CSV and ADIF SHALL have all check-ins that are not deleted, and the summary SHALL count them. Each export SHALL have the changes that are not written yet. A row SHALL have the operator, station, frequency, mode and repeater of the time when the line was logged. Files SHALL have names with the UTC date of creation of the log and its title. The menu is in the spec `confirm-menus`.
 
 Tests: `tests/confirm-export.test.mjs` ("CSV has BOM, header, check-in numbers, per-line snapshots, escaping").
 
@@ -153,7 +153,7 @@ Tests: `tests/confirm-adif-spec.test.mjs` ("adifIssues lists what logbook progra
 
 ### Requirement: No ADIF without check-ins
 
-A log without a check-in SHALL NOT give an ADIF file, because log programs report a file with only a header as an error. The tool SHALL say it and SHALL offer the CSV with comments.
+A log without a check-in SHALL NOT give an ADIF file, because log programs report a file with only a header as an error. The tool SHALL say it. If the log has comments, it SHALL offer the CSV with comments.
 
 Tests: no test.
 

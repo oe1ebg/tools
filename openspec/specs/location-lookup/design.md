@@ -16,7 +16,7 @@ They run when the index is built, so there is no second version in Python that m
 
 ### An estimate has a limit for its level
 
-A corner, a place of a kind near an area, or all words in a longer name can have a high score and be wrong. They are "wahrscheinlich" at most, so the default setting does not use them without the operator. A street name such as "Bahnhofstraße" exists in many municipalities; a caller can mean the one at home.
+A corner, a place of a kind near an area, or all words in a longer name can have a high score and be wrong. They are "wahrscheinlich" at most, so the default setting does not use them without the operator. The nearest house number and an area found by its name have no such limit (conflicts 25 and 26 of the change `242-baseline-confirm`). A street name such as "Bahnhofstraße" exists in many municipalities; a caller can mean the one at home.
 
 ### The zone of a short UTMREF comes from the own position
 

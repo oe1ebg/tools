@@ -95,7 +95,7 @@ Tests: `tests/location-search.test.mjs` ("weak fuzzy matches are never auto-sele
 | --- | --- |
 | "exakt" (exact) | the name fits and a house number, a PLZ, a district or a locator confirms it; or an exact point |
 | "hoch" (high) | the name fits and no other place has it |
-| "wahrscheinlich" (likely) | good match with an open point, or an area instead of a point |
+| "wahrscheinlich" (likely) | good match with an open point, or only a PLZ, the number of a district or a locator |
 | "mehrdeutig" (ambiguous) | two good matches more than 500 m apart |
 | "unsicher" (uncertain) | weak match or an estimate |
 
@@ -112,7 +112,7 @@ Tests: `tests/location-search.test.mjs` ("autoSelect levels: unknown level never
 
 ### Requirement: An estimate does not look exact
 
-A result that the search had to estimate SHALL have a limit for its level, as in the scenario. So a guess does not go into a log without a look of the operator, if the setting is "hoch".
+A result that the search had to estimate SHALL have a limit for its level, as in the scenario.
 
 Tests: `tests/location-freetext.test.mjs` ("street corners: …", "a family name lists its members, none auto-selected", "generic street names …"); `tests/location-names.test.mjs` ("former and colloquial names: …").
 
@@ -125,7 +125,7 @@ Tests: `tests/location-freetext.test.mjs` ("street corners: …", "a family name
 | --- | --- |
 | former, colloquial, short or other name | "hoch" |
 | name with another word for its kind ("Spital Floridsdorf") | "hoch" |
-| PLZ, district or locator alone, or UTMREF with 6 digits or less | "wahrscheinlich" |
+| PLZ, number of a district or locator alone, or UTMREF with 6 digits or less | "wahrscheinlich" |
 | street corner up to 150 m, "zwischen A und B" | "wahrscheinlich" |
 | kind of place near an area, or all words inside a longer name | "wahrscheinlich" |
 | street name that many municipalities have, without PLZ, district or locator | "wahrscheinlich" |

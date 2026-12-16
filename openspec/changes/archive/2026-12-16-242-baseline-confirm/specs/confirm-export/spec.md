@@ -1,8 +1,8 @@
 ## ADDED Requirements
 
-### Requirement: An export has all check-ins
+### Requirement: CSV, ADIF and summary cover all check-ins
 
-Each export SHALL have all check-ins of the log that are not deleted, with the changes that are not written yet. A row SHALL have the operator, station, frequency, mode and repeater of the time when the line was logged. Files SHALL have names with the UTC date of creation of the log and its title. The menu is in the spec `confirm-menus`.
+CSV and ADIF SHALL have all check-ins that are not deleted, and the summary SHALL count them. Each export SHALL have the changes that are not written yet. A row SHALL have the operator, station, frequency, mode and repeater of the time when the line was logged. Files SHALL have names with the UTC date of creation of the log and its title. The menu is in the spec `confirm-menus`.
 
 Tests: `tests/confirm-export.test.mjs` ("CSV has BOM, header, check-in numbers, per-line snapshots, escaping").
 
@@ -143,7 +143,7 @@ Tests: `tests/confirm-adif-spec.test.mjs` ("adifIssues lists what logbook progra
 
 ### Requirement: No ADIF without check-ins
 
-A log without a check-in SHALL NOT give an ADIF file, because log programs report a file with only a header as an error. The tool SHALL say it and SHALL offer the CSV with comments.
+A log without a check-in SHALL NOT give an ADIF file, because log programs report a file with only a header as an error. The tool SHALL say it. If the log has comments, it SHALL offer the CSV with comments.
 
 Tests: no test.
 

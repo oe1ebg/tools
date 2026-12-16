@@ -164,24 +164,26 @@ layout of the form are in [`confirm-entry`](../../openspec/specs/confirm-entry/s
   branch in `openIdb()` and never drop stores.
 - **Backups** are in `js/backup.js` (pure and node-tested): `validateBackup()`
   first, then `planBackupImport()` writes in ONE storage transaction.
-- **Resource limits (issue #15).** An import is refused as a whole, before
-  anything is read into the page or written, with a German message: a file
-  over 50 MB (`BACKUP_MAX_BYTES`, ~10x a 5000-line log with all versions),
-  more than 200000 lines and versions together (`BACKUP_MAX_RECORDS`).
-  Texts of a line (note, comment) have no limit of their own, so a backup
-  the tool itself writes should be restorable: an export beyond these
-  limits is written in **parts** (`backupTexts()`, `tools/shared/js/backup-parts.js`;
-  each part below 40 MB / 80000 records, named `..._teil-N-von-M.json`, a
-  valid backup file with an extra `part: { set, n, of }`; the log's own record
-  is repeated in every part, lines and versions are divided in order). The
-  import (`<input multiple>`) takes the parts together: `groupParts()` checks
-  the set is complete (a missing, doubled or lone part writes nothing),
-  `combineBackupParts()` puts the items of the same log together, and the
-  result goes through the usual `validateBackup(..., { combined: true })` and
-  ONE atomic `planBackupImport()` write, ids, revisions and counters as
-  exported. The limits apply per file; a backup within them is one file as
-  before. The import transaction stays atomic as before. Limits: the set is bounded too (12 parts, 480 MB, 1000000 records in total; the per-part limits are chosen so that every split the export makes is within the set limits: 12 x 80000 <= 1000000, 12 x 40 MB = 480 MB; the import refuses a larger set with a German message and nothing written, and the EXPORT refuses it before anything is downloaded, "zu groß für eine einzige Sicherung", pointing to the individual logs; never a partial set); a string longer than 1 Mi characters (a note, comment or Inhalt, also inside a revision) is cut out of its record for a split export and written as numbered chunks (`chunks: [{ kind, rid, path, n, of, data }]` at the top of the parts, `chunkRecord()` / `applyChunks()` in backup-parts.js) that `combineBackupParts()` puts back before the normal validation and atomic write, so a single huge text no longer has to fit one file (chunks count against the 12 parts / 480 MB / 1000000 records; a missing, doubled, inconsistent, orphaned or tampered chunk - wrong kind, a path with __proto__/constructor, a target that is not the empty placeholder - refuses the whole set with a German message "nichts importiert"); what still cannot be split - a record that stays beyond the per-file limit with no single string over 1 Mi characters (e.g. very many large fields) - is refused before anything is downloaded; an older app version may import a lone part as a partial backup and ignores `chunks` (long texts then stay empty), and a part may hold only chunks (no records); parts import only into the same tool; a blocked automatic multi-download is reported as "N files started, check that all arrived" and no export / backup time is recorded for parts. Test:
-  `tests/backup-parts.test.mjs`.
+- **Resource limits (issue #15).** What is refused and when a backup has
+  parts: spec [`confirm-persistence`](../../openspec/specs/confirm-persistence/spec.md), "Limits of a restore" and
+  "A large backup has parts". The limits of a file are `BACKUP_MAX_BYTES` and
+  `BACKUP_MAX_RECORDS`. `backupTexts()` (`tools/shared/js/backup-parts.js`)
+  writes the parts, each below 40 MB and 80000 records and named
+  `..._teil-N-von-M.json`. A part is a valid backup file with an extra
+  `part: { set, n, of }`; the record of the log is repeated in every part,
+  lines and versions are divided in order. The import (`<input multiple>`)
+  calls `groupParts()`, `combineBackupParts()`,
+  `validateBackup(..., { combined: true })` and one `planBackupImport()`
+  write.
+- **Long texts in parts.** A string longer than 1 Mi characters (a note or a
+  comment, also in a revision) is cut out of its record and written as
+  numbered chunks at the top of the parts,
+  `chunks: [{ kind, rid, path, n, of, data }]` (`chunkRecord()` /
+  `applyChunks()`); `combineBackupParts()` puts them back before the
+  validation. A part may hold only chunks. An older version of the app
+  ignores `chunks`, so long texts stay empty there. The contract for the
+  set and the chunks is in the root `AGENTS.md`, "Confirm/Notfunk backup
+  parts". Test: `tests/backup-parts.test.mjs`.
 
 ## Operator comments and log markers (issue #32)
 

@@ -180,13 +180,13 @@ Tests: `tests/confirm-export.test.mjs` ("per-line repeater override: snapshot va
 
 ### Requirement: Discard with undo
 
-Esc or "Verwerfen" (discard) SHALL clear all that was typed for the line, and "Rückgängig" (undo) SHALL bring it back (WCAG 2.2 SC 3.3.4). While a saved line is edited, it SHALL end the edit and keep the line. In the repeater field Esc SHALL first put back the repeater of the Betrieb if the text is different from it.
+Esc or "Verwerfen" (discard) SHALL clear all that was typed for the line, and "Rückgängig" (undo) SHALL bring it back (WCAG 2.2 SC 3.3.4). While a saved line is edited, it SHALL end the edit and keep the line. In the repeater field Esc SHALL put back the repeater of the Betrieb if the field has another one.
 
 Tests: no test.
 
 #### Scenario: Esc by mistake
 
-- **WHEN** the operator typed a callsign and a note, presses Esc and then "Rückgängig"
+- **WHEN** the operator typed a callsign and a note, presses Esc in the note and then "Rückgängig"
 - **THEN** the form has the callsign and the note again
 
 ### Requirement: Edit a saved line
@@ -215,7 +215,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("editing a line and deleting one …"); `te
 
 The log SHALL show the lines with the newest first: number, time, callsign with the count of check-ins, the fields of the template, repeater, note. The header SHALL show the number of stations and of check-ins. While the operator types a callsign, the lines of that station SHALL be marked.
 
-Tests: `tests/e2e/confirm.spec.mjs` ("typing marks the rows of the call without rebuilding the table, a save adds one row"). The order: no test.
+Tests: `tests/e2e/confirm.spec.mjs` ("typing marks the rows of the call without rebuilding the table, a save adds one row").
 
 #### Scenario: Station in the log
 

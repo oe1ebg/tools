@@ -6,7 +6,7 @@ The search for a place from what an operator hears: an address, a landmark, a po
 
 Scope: Confirm and Notfunk, which share the search, its data and its settings. This spec says what a query gives. What Confirm does with the answer is in [confirm-location](../confirm-location/spec.md); the panel is in [location-search-panel](../location-search-panel/spec.md). The scores and the sources of the data are in `tools/confirm/README.md`, "Location lookup".
 
-Open, not a rule of this spec (conflicts 12 and 13 of the change `242-baseline-confirm`): a PLZ outside Vienna together with a street that is not known gives the area of the PLZ only if no place around Vienna has a similar name ("2340 Hauptstraße" does not); and an estimated place ("zwischen A und B", a coarse UTMREF) is used automatically when the setting is "wahrscheinlich" (likely). The reasons for the design are in `design.md` of this capability.
+Open, not a rule of this spec (conflicts 12, 13, 25 and 26 of the change `242-baseline-confirm`): a PLZ outside Vienna together with a street that is not known gives the area of the PLZ only if no place around Vienna has a similar name ("2340 Hauptstraße" does not); an estimated place ("zwischen A und B", a coarse UTMREF) is used automatically when the setting is "wahrscheinlich" (likely); a Bezirk or a Gemeinde found by its name can be "hoch" (high), or "exakt" (exact) with a PLZ or a locator that fits, although the point is only the middle of an area; and the nearest house number can be "hoch" when the number does not exist. The last two are used automatically at the default setting. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -105,7 +105,7 @@ Tests: `tests/location-search.test.mjs` ("weak fuzzy matches are never auto-sele
 | --- | --- |
 | "exakt" (exact) | the name fits and a house number, a PLZ, a district or a locator confirms it; or an exact point |
 | "hoch" (high) | the name fits and no other place has it |
-| "wahrscheinlich" (likely) | good match with an open point, or an area instead of a point |
+| "wahrscheinlich" (likely) | good match with an open point, or only a PLZ, the number of a district or a locator |
 | "mehrdeutig" (ambiguous) | two good matches more than 500 m apart |
 | "unsicher" (uncertain) | weak match or an estimate |
 
@@ -122,7 +122,7 @@ Tests: `tests/location-search.test.mjs` ("autoSelect levels: unknown level never
 
 ### Requirement: An estimate does not look exact
 
-A result that the search had to estimate SHALL have a limit for its level, as in the scenario. So a guess does not go into a log without a look of the operator, if the setting is "hoch".
+A result that the search had to estimate SHALL have a limit for its level, as in the scenario.
 
 Tests: `tests/location-freetext.test.mjs` ("street corners: …", "a family name lists its members, none auto-selected", "generic street names …"); `tests/location-names.test.mjs` ("former and colloquial names: …").
 
@@ -135,7 +135,7 @@ Tests: `tests/location-freetext.test.mjs` ("street corners: …", "a family name
 | --- | --- |
 | former, colloquial, short or other name | "hoch" |
 | name with another word for its kind ("Spital Floridsdorf") | "hoch" |
-| PLZ, district or locator alone, or UTMREF with 6 digits or less | "wahrscheinlich" |
+| PLZ, number of a district or locator alone, or UTMREF with 6 digits or less | "wahrscheinlich" |
 | street corner up to 150 m, "zwischen A und B" | "wahrscheinlich" |
 | kind of place near an area, or all words inside a longer name | "wahrscheinlich" |
 | street name that many municipalities have, without PLZ, district or locator | "wahrscheinlich" |

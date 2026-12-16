@@ -39,17 +39,19 @@ Out of scope: corrections of the conflicts below; the shared rules for storage, 
 
 ## Conflicts (not fixed here)
 
-The specs say what the code does. In these places a document, a rule or another part of the code says something else. Conflicts 1, 2, 12, 13 and 20 are probably faults of the code. The specs name them as open and do not make them a rule. Each one needs its own issue or a decision of the owner. "README passage replaced" means: this change puts a link to the spec in place of the wrong passage, so nothing is left to do in the README. "Tried" means that the case was run, "read" means that it was only read in the code.
+The specs say what the code does. In these places a document, a rule or another part of the code says something else. Conflicts 1, 2, 12, 13, 20 and 25 to 28 are probably faults of the code. The specs name them as open and do not make them a rule. Each one needs its own issue or a decision of the owner. Conflicts 25 to 28 were found in the review; they stand below with their capability. "README passage replaced" means: this change puts a link to the spec in place of the wrong passage, so nothing is left to do in the README. "Tried" means that the case was run, "read" means that it was only read in the code.
 
 ### confirm-entry
 
-1. **The edit of an old line changes its repeater.** The repeater field of the form starts with the repeater of the Betrieb of now, not with the one of the line. A line over OE1XUU, opened after the Betrieb changed to direct, has an empty field. After a save of only a new note the line is stored as direct, so the log and the exports are wrong. The README says "the line's own repeater is shown". Tried in the browser.
+1. **The edit of an old line changes its repeater.** The repeater field of the form starts with the repeater of the Betrieb of now, not with the one of the line. A line over OE1XUU, opened after the Betrieb changed to *direct*, has an empty field. After a save of only a new note the line is stored as direct, so the log and the exports are wrong. After a change to *another repeater* the form shows the new one, but the save keeps OE1XUU: only the display is wrong. The README says "the line's own repeater is shown". Tried in the browser.
 2. **Wrong frequency for an unknown repeater.** A repeater callsign that the list does not have is stored without output and shift. The export then uses the *direct* frequency of the Betrieb as the frequency of the repeater (for example 145.5 MHz), or none. The README and a comment in `js/linerepeater.js` say that the frequencies come from the header. Tried with `toCSV()` and `toADIF()`.
 3. The README says that an empty repeater field means the repeater of the Betrieb. It means direct; the page, the help and the manual say so too. README passage replaced. Tried.
 4. The README says that the time is the first column of the log. On the screen and on paper the number is first; in the CSV the time is first. README passage replaced.
-5. The README says that each line that differs from the header has a frame. A line over the repeater of an *earlier* Betrieb has no frame. README passage replaced. Read.
+5. The README says that each line that differs from the header has a frame. A line over the repeater of an *earlier* Betrieb has no frame, on the screen and on paper. README passage replaced. Tried.
 6. The manual says that the RST is "erhalten / gegeben" and that the AT-Alert is "✓ erhalten". The log shows "gegeben / erhalten" and "✓ ok". It also says that Enter in the callsign field takes a suggestion that completes the text, and that suggestions come from this log and earlier ones. Enter never takes one there, and the suggestions come from the callsign lists.
 7. The button says "Europe/Vienna (MESZ)" in summer. The README and the manual say "(UTC+2)". The summary still uses "UTC+2", so the tool itself has two forms. README passage replaced.
+
+27. **Esc in the repeater field of a line.** While the field has the repeater of the Betrieb, Esc does nothing, however often the operator presses it, so it does not discard the line. When the field is empty (direct), one Esc discards the whole line. The README and the help say that Esc discards. Tried in the browser.
 
 ### confirm-logs
 
@@ -67,10 +69,15 @@ The specs say what the code does. In these places a document, a rule or another 
 13. The README says that "zwischen A und B" and a coarse UTMREF are never used automatically. With the setting "wahrscheinlich" (likely) they are. The default "hoch" (high) does not use them. Tried.
 14. The README says "No map"; there is one. README passage replaced. The list of copy buttons and the list of zooms were not complete.
 
+25. **An area found by its name is used automatically.** A PLZ, the number of a district or a locator alone is "wahrscheinlich" (likely) at most, because it is only an area. An area found by its name has no such limit: "Bezirk Liezen" is "hoch" (high) and "2340 Mödling" is "exakt" (exact), so the default setting uses the middle of the area: "✓ Bezirk Liezen, Stmk. · JN77bm (+11) (automatisch, hoch)". Tried.
+26. **A house number that does not exist is used automatically.** "Quellenstraße 9999" gives "✓ Quellenstraße 219, 1100 · JN88ee (automatisch, hoch)". The note "Nr. 9999 nicht gefunden – nächste Nr. 219" is in the result, but not in this confirmation and not in the line of the log. The typed text stays. Tried.
+
 ### confirm-location
 
 15. The README says that the log has a column "Quelle" for the origin. The origin is a word in the small line under the place. README passage replaced.
 16. A PLZ with less than 4 characters gets no hint when the operator leaves the field. Tried.
+
+28. **The last place overwrites a typed PLZ.** The operator types the PLZ 1180, then a callsign with an earlier place in 1100, and leaves the callsign field. The suggestion sets the PLZ to 1100. A place found from typed text leaves a typed PLZ as it is. Tried in the browser.
 
 ### confirm-persistence
 
@@ -91,4 +98,4 @@ The specs say what the code does. In these places a document, a rule or another 
 
 ### Requirements without a test
 
-The largest gaps, as the `Tests:` lines say: archive, bin and restore of a log; the Betrieb with its keys and its undo; the repeater field of a line; discard and undo; the second tab; the automatic copies; the message of a failed save; the location field with the PLZ and the last place; the pins and cards of the map; the reminder to export.
+The largest gaps, as the `Tests:` lines say: archive, bin and restore of a log; the Betrieb with its keys and its undo; the repeater field of a line; discard and undo; the second tab; the automatic copies; the message of a failed save; the location field with the last place and how it fills the PLZ; the pins and cards of the map; the reminder to export.

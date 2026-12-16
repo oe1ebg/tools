@@ -54,13 +54,13 @@ Tests: `tests/confirm-logpdf.test.mjs` ("a long note is wrapped and complete, an
 
 ### Requirement: Clear in black and white
 
-The paper SHALL NOT show information by colour only (WCAG 2.2 SC 1.4.1). A comment SHALL have a bar and its category in capital letters. A repeater that is not the one of the Betrieb SHALL have a dashed frame and the word "abweichend" (different). A siren grade SHALL be a digit.
+The paper SHALL NOT use colour only (WCAG 2.2 SC 1.4.1). A comment SHALL have a bar and its category in capital letters. The repeater of a line SHALL have a dashed frame and the word "abweichend" (different) if the line has its own repeater, or came in direct while the Betrieb uses a repeater, or the opposite. A siren grade SHALL be a digit.
 
 Tests: `tests/confirm-logpdf.test.mjs` ("a comment is a full-width row …", "a Relais that differs from the Betrieb is framed and said in words").
 
 #### Scenario: Other repeater
 
-- **WHEN** one line came over OE3XYZ and the Betrieb has OE1XUU
+- **WHEN** the Betrieb has OE1XUU and the operator chose OE3XYZ for one line
 - **THEN** that line has OE3XYZ in a dashed frame with "abweichend"
 
 ### Requirement: Empty form for paper

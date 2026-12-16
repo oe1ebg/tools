@@ -6,7 +6,7 @@ The place of a check-in. The operator types what the station says, and the tool 
 
 Scope: the location fields of Confirm ("QTH", "Standort"). What a query gives is in [location-lookup](../location-lookup/spec.md). The place field of Notfunk has its own spec (issue #243).
 
-Open, not a rule of this spec (conflict 20 of the change `242-baseline-confirm`): the days in "zuletzt …" and "früheres Log …" are not in the ISO format. The reasons for the design are in `design.md` of this capability.
+Open, not a rule of this spec (conflicts 20 and 28 of the change `242-baseline-confirm`): the days in "zuletzt …" and "früheres Log …" are not in the ISO format; and the last place of a station, when the tool suggests it, overwrites a PLZ that the operator typed. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -50,20 +50,20 @@ Tests: `tests/confirm-export.test.mjs` ("location field: resolved location in CS
 
 ### Requirement: PLZ of the line
 
-In the template with a PLZ field, a place that the tool uses by itself SHALL fill the PLZ only if the field is empty or still has a value that the tool filled. A place that the operator chooses SHALL always set the PLZ.
+In the template with a PLZ field, a place that the tool finds from the typed text and uses by itself SHALL fill the PLZ only if the field is empty or still has a value that the tool filled. A place that the operator chooses SHALL always set the PLZ.
 
 Tests: no test.
 
 #### Scenario: PLZ typed by the operator
 
-- **WHEN** the operator typed the PLZ 1180 and then the tool uses a place in 1100 by itself
+- **WHEN** the operator typed the PLZ 1180 and then the tool uses a place in 1100 from the typed text by itself
 - **THEN** the field still has 1180
 
 ### Requirement: Check of the PLZ
 
 When the PLZ has 4 characters or more, the tool SHALL check it and SHALL show a hint in text beside it. A shorter one gets no hint. A hint SHALL NOT stop the save (WCAG 2.2 SC 3.3.1).
 
-Tests: no test.
+Tests: `tests/e2e/confirm.spec.mjs` ("the entry form does not move while its info lines appear") for the unknown PLZ. The other hints: no test.
 
 #### Scenario: Hints
 
@@ -72,7 +72,7 @@ Tests: no test.
 
 ### Requirement: The last place of a station is suggested
 
-The tool SHALL remember the last place of each callsign over all logs on the device. When the operator leaves the callsign field, it SHALL put this place into an empty location field, with the mark "↺ vorgeschlagen" (suggested). Typed text SHALL replace it. The tool SHALL NOT overwrite typed text and SHALL NOT suggest while a saved line is edited.
+The tool SHALL remember the last place of each callsign over all logs. When the operator leaves the callsign field, it SHALL put this place into an empty location field, with the mark "↺ vorgeschlagen" (suggested). Typed text SHALL replace it. It SHALL NOT overwrite text in the location field and SHALL NOT come while a saved line is edited.
 
 Tests: `tests/confirm-locfield.test.mjs` ("location origin: taking over an earlier location clears the old typed text"). The suggestion: no test.
 

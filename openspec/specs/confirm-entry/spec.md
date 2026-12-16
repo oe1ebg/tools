@@ -6,7 +6,7 @@ How the operator enters, corrects and reads the lines of a log. This happens dur
 
 Scope: Confirm. The location field is in [confirm-location](../confirm-location/spec.md), comments are in [confirm-comments](../confirm-comments/spec.md), drafts and storage in [confirm-persistence](../confirm-persistence/spec.md), the cards on a phone in [confirm-log-cards](../confirm-log-cards/spec.md), the format of times in [date-time-format](../date-time-format/spec.md).
 
-Open, not a rule of this spec (conflicts 1, 2 and 20 of the change `242-baseline-confirm`): when an old line is edited after the repeater of the Betrieb changed, the form shows the repeater of the Betrieb of now, and a save stores it; a repeater that the list does not have gets the direct frequency of the Betrieb in the exports; the date of the callsign list is not in the ISO format. The reasons for the design are in `design.md` of this capability.
+Open, not a rule of this spec (conflicts 1, 2, 20 and 27 of the change `242-baseline-confirm`): when an old line is edited after the repeater of the Betrieb changed, the form shows the repeater of the Betrieb of now, and if the Betrieb is direct now, a save stores the line as direct; in the repeater field, Esc does nothing while the field has the repeater of the Betrieb, and discards the whole line when the field is empty; a repeater that the list does not have gets the direct frequency of the Betrieb in the exports; the date of the callsign list is not in the ISO format. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -190,13 +190,13 @@ Tests: `tests/confirm-export.test.mjs` ("per-line repeater override: snapshot va
 
 ### Requirement: Discard with undo
 
-Esc or "Verwerfen" (discard) SHALL clear all that was typed for the line, and "Rückgängig" (undo) SHALL bring it back (WCAG 2.2 SC 3.3.4). While a saved line is edited, it SHALL end the edit and keep the line. In the repeater field Esc SHALL first put back the repeater of the Betrieb if the text is different from it.
+Esc or "Verwerfen" (discard) SHALL clear all that was typed for the line, and "Rückgängig" (undo) SHALL bring it back (WCAG 2.2 SC 3.3.4). While a saved line is edited, it SHALL end the edit and keep the line. In the repeater field Esc SHALL put back the repeater of the Betrieb if the field has another one.
 
 Tests: no test.
 
 #### Scenario: Esc by mistake
 
-- **WHEN** the operator typed a callsign and a note, presses Esc and then "Rückgängig"
+- **WHEN** the operator typed a callsign and a note, presses Esc in the note and then "Rückgängig"
 - **THEN** the form has the callsign and the note again
 
 ### Requirement: Edit a saved line
@@ -225,7 +225,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("editing a line and deleting one …"); `te
 
 The log SHALL show the lines with the newest first: number, time, callsign with the count of check-ins, the fields of the template, repeater, note. The header SHALL show the number of stations and of check-ins. While the operator types a callsign, the lines of that station SHALL be marked.
 
-Tests: `tests/e2e/confirm.spec.mjs` ("typing marks the rows of the call without rebuilding the table, a save adds one row"). The order: no test.
+Tests: `tests/e2e/confirm.spec.mjs` ("typing marks the rows of the call without rebuilding the table, a save adds one row").
 
 #### Scenario: Station in the log
 

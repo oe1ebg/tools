@@ -188,8 +188,8 @@ Tests: no test.
 
 #### Scenario: Wrong field
 
-- **WHEN** the station is OE1XA and the operator types OE3 over it and presses Esc
-- **THEN** the field has OE1XA again
+- **WHEN** the station is OE1XA and the operator types OE3 over it, so that a list of suggestions opens, and presses Esc two times
+- **THEN** the first Esc closes the list and the second one gives OE1XA again
 
 ### Requirement: Undo in the Betrieb
 
