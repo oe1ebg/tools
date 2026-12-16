@@ -7,6 +7,7 @@ In the ADIF editor "×" removes a QSO or a whole column at once. There is no que
 - **Visible change:** "×" of a row and of a column asks first, by mouse and by keyboard, in the dialog that "new" and "clear…" use already.
 - After a no the log is as before and the focus is on the "×".
 - After a yes the focus is on the "×" that is now at that place, and a status message says what was removed.
+- **Visible change:** the column with the row numbers is some pixels wider. With some fonts it was too narrow on a phone: the browser drew "…" in place of the "×" of a row, and a tap did not reach it.
 
 Fixes #281.
 
@@ -23,7 +24,7 @@ None.
 ## Impact
 
 - Tools: ADIF editor (the page, `adif-editor.html`, also in an `<iframe>`).
-- Files: `tools/adif/index.html`, `tools/adif/js/app.js`.
+- Files: `tools/adif/index.html`, `tools/adif/js/app.js`, `tools/adif/style.css`.
 - No change to the parser, the validator, the exports, stored choices or the CSP.
 
-Out of scope: an undo for rows, columns or cells (decision of the owner, 2026-12-16); the "×" of a row that is cut off in wide logs (#272); other actions that change many QSOs.
+Out of scope: an undo for rows, columns or cells (decision of the owner, 2026-12-16); the tests that #272 asks for (the "×" of a row in wide logs with one, two and three digits); other actions that change many QSOs.

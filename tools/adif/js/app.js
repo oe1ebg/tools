@@ -417,8 +417,7 @@ let protoRow = null; // an empty row of the current columns, cloned per row
 let colEls = [];     // <col> per field, widened when a longer value is typed
 let colChars = [];   // their width in characters
 let tableEl = null;  // the <table>, its width = the sum of the columns (table-layout: fixed)
-let rownumCss = '';  // width of the row number column
-let colsPx = 0;      // sum of the fields' column widths
+let colsPx = 0;      // sum of the column widths
 // per column: its cell kind (enum-options.js, eoColumnKind): a select, a
 // select depending on the row's DXCC, text with suggestions, or null (text)
 let colKinds = [];
@@ -448,15 +447,24 @@ function displayWidth(v){
 // longer than MAX_COL_CHARS is cut (…).
 const MAX_COL_CHARS = 44;
 let charPx = 7.8, cellPadPx = 16.6;
+// the row number column: a digit (bold, as in a row with an issue), and the
+// × button with its margins (style.css, .del)
+let digitPx = 8.4, delPx = 26.6;
 
 function measureFont(){
   const probe = el('span', { class: 'char-probe', 'aria-hidden': 'true' }, '0'.repeat(50));
   dropEl.appendChild(probe);
   const w = probe.getBoundingClientRect().width / 50;
   const fs = parseFloat(getComputedStyle(probe).fontSize);
+  probe.classList.add('rownum');
+  const d = probe.getBoundingClientRect().width / 50;
   probe.remove();
   if (w > 0) charPx = w;
-  if (fs > 0) cellPadPx = 1.2 * fs + 1; // padding .6em on both sides + border
+  if (d > 0) digitPx = d;
+  if (fs > 0){
+    cellPadPx = 1.2 * fs + 1; // padding .6em on both sides + border
+    delPx = 24 + .2 * fs;     // min-width + margins .4em and -.2em
+  }
 }
 
 function colPxOf(chars){ return Math.ceil(chars * charPx + cellPadPx); }
@@ -467,7 +475,7 @@ function colWidth(chars){ return `${colPxOf(chars)}px`; }
 // for ~180 columns x 100 rendered rows was most of the cost of every
 // scroll. That needs a definite table width: the columns' sum.
 function setTableWidth(){
-  if (tableEl) tableEl.style.width = `calc(${rownumCss} + ${colsPx}px)`;
+  if (tableEl) tableEl.style.width = `${colsPx}px`;
 }
 
 function buildColgroup(){
@@ -480,11 +488,11 @@ function buildColgroup(){
   }
   colEls = [];
   colChars = [];
-  // the row number column fits the largest number (+ the delete button)
+  // the row number column fits the largest number, with one digit to spare
+  // for added rows, and the delete button
   const numCol = el('col', { class: 'rownum-col' });
-  rownumCss = `${String(records.length).length + 1}ch + 2.6em`;
-  numCol.style.width = `calc(${rownumCss})`;
-  colsPx = 0;
+  colsPx = Math.ceil((String(records.length).length + 1) * digitPx + delPx + cellPadPx);
+  numCol.style.width = `${colsPx}px`;
   const group = el('colgroup', {}, numCol);
   shown.forEach((col, ci) => {
     // wide enough for the values (up to MAX_COL_CHARS) and for the header:

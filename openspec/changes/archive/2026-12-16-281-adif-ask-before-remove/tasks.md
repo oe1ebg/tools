@@ -3,6 +3,7 @@
 - [x] 1.1 The question before a row or a column is removed, the focus before and after it, the status message (`js/app.js`, `index.html`)
 - [x] 1.2 `askConfirm()` puts the focus back with a function, for all its questions
 - [x] 1.3 A long callsign or field name wraps in the dialog
+- [x] 1.4 The column with the row numbers is as wide as its measured number and the "×" (`measureFont()`, `buildColgroup()`)
 
 ## 2. Tests
 

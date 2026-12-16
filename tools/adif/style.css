@@ -72,6 +72,7 @@ html{ height:100%; }
   pointer-events:none;
 }
 .char-probe{ position:absolute; visibility:hidden; white-space:pre; font-family:var(--font-mono); }
+.char-probe.rownum{ font-family:var(--font-ui); font-weight:600; } /* the number of a row with an issue */
 
 /* The body is virtualized (js/table.js): every row has the same height, so
    a value stays on one line (cut with …) until its cell is edited. The
@@ -108,7 +109,7 @@ html{ height:100%; }
 .log-table .sortcol{ min-width:24px; min-height:24px; color:var(--accent-text); }
 .log-table :is(.rmcol, .del){ display:inline-flex; flex:none; align-items:center; justify-content:center; min-width:24px; min-height:24px; color:var(--text-dim); font-weight:400; }
 .log-table :is(.rmcol, .del):hover{ color:var(--err); }
-.log-table .del{ margin:-.35em -.2em -.35em .4em; }
+.log-table .del{ margin:-.35em -.2em -.35em .4em; } /* its width counts in js/app.js, measureFont */
 
 /* Enumeration cells (js/cell-editors.js): a select without a frame that
    fills the cell, as high as a text cell; not .form-select, which has a
