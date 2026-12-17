@@ -1,0 +1,65 @@
+# sota-map: decisions
+
+## Context
+
+The map is the main view. Operators use it on the desktop with a mouse and on a phone. Many markers can be near each other, and the map below has many colours.
+
+## Decisions
+
+### Four solid colours for the markers
+
+A glow and an outline in addition to the colour were tried two times. Nobody saw them. Now each kind has its own solid colour, and the rare kinds are larger. The order is reference, pinned, own, other: there is one reference, but there can be many pins and own alerts, so the rare state wins.
+
+The colours are from a checked palette, not chosen by eye. A check with simulated colour vision deficiencies compared all pairs, because each two markers can be side by side:
+
+| Kind | Colour | Light theme | Dark theme | CSS |
+| --- | --- | --- | --- | --- |
+| other | blue | `#2a78d6` | `#3987e5` | `--pin-default` |
+| own | green | `#008300` | `#008300` | `--own` |
+| reference | yellow | `#eda100` | `#c98500` | `--route` |
+| pinned | magenta | `#e87ba4` | `#d55181` | `--candidate` |
+
+- The first pair, violet and blue, failed in the dark theme (ΔE 1.9 with protanopia and 9.8 with normal vision; the limits are 6 and 15).
+- Violet, aqua, orange and red each fail against blue, green or yellow in at least one theme. So this set is the only one of the palette with eight colours that passes.
+- Yellow is the reference, because it is easier to see than magenta, and there is only one.
+- Two warnings stay. Yellow and magenta have little contrast to a flat light ground; the white outline of the marker helps. Green and yellow are near each other for some operators in the dark theme; the size of the reference and the popup help.
+- `--pin-default` is not `--accent`: a change of the markers must not change the buttons.
+
+### The popup opens with the pointer, a click keeps it
+
+To compare many summits, a click for each one is too slow. The popup waits 0.2 s before it closes, so that the pointer can go into it. It does not move the map, because the map would jump while the pointer only passes over markers at the edge. A click says that the operator wants to read, so the popup stays.
+
+### The line has a white edge
+
+One line in the colour of the reference disappears in the browns and greens of OpenTopoMap. A wider white line below it makes it visible on each layer.
+
+### OpenTopoMap first, basemap.at for Austria
+
+OpenTopoMap has contour lines and paths, which say more about a summit than a map of streets, and needs no key. basemap.at is the official map of Austria. It is free, needs no key and permits requests from other pages, but has only Austria. So it is a choice and not the default, and the tool does not ask it for tiles outside of Austria.
+
+Alternative: MapTiler, which sotl.as uses. Rejected: the tiles are vector tiles, which Leaflet cannot draw, so it needs another map library. It also needs a key in the public page, with a quota to look after. Consider it again if the two maps are not sufficient.
+
+### "All summits" from the bundled list, with limits
+
+A wide view has tens of thousands of summits, too many for the browser from any source. So the dots start at zoom level 9 and stop at 800, and a note says what to do. In both cases nothing would look like an error.
+
+The dots have the colours that sotl.as uses for the points, because SOTA operators know them.
+
+### The last view wins
+
+A fit to the alerts and the own location are for a visitor about whom the tool knows nothing. They must not replace a view that the operator chose. A shared link asks for a certain view, so it wins.
+
+After the start the map moves only when the set of alerts or the dates change. Before, each action framed the map again, also a new pin or a filter, and the operator lost the place.
+
+### The location only after a click
+
+Browsers advise against a question that nobody asked for, and Safari remembers a fast "no". So only the button asks. At the start the tool uses the location only if it is allowed already, and it does not wait for it.
+
+### A link to sotl.as, not a copy of it
+
+sotl.as has more data on summits. The button opens the same area there. The address `/map/coordinates/{lat},{lon}/{zoom}` is from its source code.
+
+## Consequences
+
+- There is no grouping of near markers. With tens to some hundreds of summits this works; with many more it must be looked at again.
+- A change of the palette needs the check of all pairs again.

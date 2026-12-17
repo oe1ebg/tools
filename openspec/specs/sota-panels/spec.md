@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The panels of the SOTA Alerts map that open in place: the filters on a phone, the bands and modes, and the list beside the map. A chaser or activator looks at the map and opens a panel only when necessary, so a panel does not move the focus and tells its state to assistive technology. Scope: SOTA Alerts.
+The panels of the SOTA Alerts map that open in place: the filters on a phone, the bands and modes, and the list beside the map. A chaser or activator looks at the map and opens a panel only when necessary, so a panel does not move the focus and tells its state to assistive technology. Scope: SOTA Alerts. What the panels contain is in [sota-alerts](../sota-alerts/spec.md) (dates, bands and modes, the list) and [sota-summits](../sota-summits/spec.md) (search, pins), the map in [sota-map](../sota-map/spec.md), the requests in [sota-requests](../sota-requests/spec.md).
 
 ## Requirements
 
