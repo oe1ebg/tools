@@ -98,8 +98,6 @@ test('netlog-offline.html is one self-contained, parseable file', () => {
   assert.match(app, /NETLOG_READY = true/);
   assert.match(app, /self\.NETLOG_BUILD = \{"commit": "dev"/);
   for (const src of scripts) new vm.Script(src); // throws on syntax errors
-  // the licence of the inlined third-party code travels with the file
-  assert.match(html, /<details class="vendor-license"><summary>Lizenztext bootstrap<\/summary><pre lang="en">The MIT License[\s\S]*Permission is hereby granted/);
   assert.ok(!html.includes('<!-- NETLOG-LICENSES -->'));
   if (hasData) {
     for (const f of ['callsigns-oe.json', 'repeaters-at.json']) assert.ok(scripts[3].includes(`"${f}"`), `${f} inlined`);

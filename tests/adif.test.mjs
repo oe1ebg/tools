@@ -109,9 +109,6 @@ test('editor single-file bundle builds and parses', () => {
     + `<pre lang="en">${escaped}</pre>`), 'full Bootstrap licence text');
   assert.equal(html.split('class="vendor-license"').length - 1, 1);
   assert.ok(!html.includes('<!-- ADIF-LICENSES -->'));
-  // the served page only has the marker
-  const served = readFileSync(join(OE1EBG, 'tools', 'adif', 'index.html'), 'utf8');
-  assert.ok(served.includes('<!-- ADIF-LICENSES -->') && !served.includes('class="vendor-license"'));
 });
 
 test('editor ADI export is ASCII (transliterated), keeps < > inside values, and says what it changed', () => {

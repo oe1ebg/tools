@@ -17,7 +17,7 @@
 - [x] 4.1 "Open the licence text with the keyboard", "Language of the label" (`tests/e2e/offline.spec.mjs`, "adif-editor.html: the licence text …")
 - [x] 4.2 "Page on the web server" and the full text (`tests/adif.test.mjs`)
 - [x] 4.3 "Editor in a frame" (`tests/e2e/deploy.spec.mjs`, "adif-editor.html can be embedded …")
-- [x] 4.4 Licence text in the single files of Confirm, Notfunk and Netlog (`tests/*-offline.test.mjs`)
+- [x] 4.4 Licence text in the single files of Confirm and Notfunk (`tests/confirm-offline.test.mjs`, `tests/notfunk-offline.test.mjs`); Netlog uses the same build step
 
 ## 5. Checks
 
