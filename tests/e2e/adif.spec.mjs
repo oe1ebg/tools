@@ -1294,6 +1294,18 @@ for (const n of [9, 60, 600]) {
   });
 }
 
+test('the row number and its × are not cut when added rows need one more digit', { tag: '@adif' }, async ({ page }) => {
+  await page.goto('tools/adif/');
+  await page.locator('#file-input').setInputFiles(adiFile('wide.adi', Array(9).fill(WIDE_QSO)));
+  await expect(rowX(page, 9)).toBeVisible();
+  // drawn with 9 rows, the column has room for two digits
+  await page.getByRole('button', { name: '+ row', exact: true }).evaluate(b => { for (let n = 10; n <= 100; n++) b.click(); });
+  await expect(rowX(page, 100)).toBeVisible();
+  expect(await page.locator('#drop').evaluate(d => d.scrollWidth > d.clientWidth)).toBe(true);
+  const cut = await page.locator('td.rownum', { has: rowX(page, 100) }).evaluate(td => td.scrollWidth - td.clientWidth);
+  expect(cut).toBeLessThanOrEqual(0);
+});
+
 // openspec/specs/adif-panels: one test per scenario.
 async function openTools(page) {
   await page.goto('tools/adif/');
