@@ -96,6 +96,9 @@ The specs say what the code does. Where the code is probably wrong, the Purpose 
 37. The README of SOTA Alerts said that a change of language rebuilds the page and that only warnings keep their language. Results of a search that are on the screen, and the text with their number, also stay in the old language. (run; passage replaced)
 38. **Open:** the credits of basemap.at start with "Grundkarte:" also on the English page (`sota-map`). (run)
 39. **Open:** for an HTTP error of Overpass other than 406, 429, 503 and 504 the text has only the number, for example "OSM search failed (HTTP 500).", and no advice (SC 3.3.3, `sota-requests`). (run)
+40. The README of SOTA Alerts says, in "Leaflet vendoring", that the layers control of Leaflet is not used and that its CSS classes are on nothing on the page. The map has this control: the operator selects the layer with it, and it shows the bundled `images/layers.png`. The README also says that the marker images of Leaflet are not in the repository. They are in `tools/shared/vendor/leaflet/images/`, but this page does not use them. (run; the passage in the README stays)
+41. The README of SOTA Alerts says "no framework" and "no external code beyond Leaflet". The page also uses Bootstrap 5.3, its CSS and its JS, as the part "Files" of the same README says. (read; the passages in the README stay)
+42. Smaller facts in the README of SOTA Alerts are out of date: it names two endpoints of the SOTA API, but the tool uses three, and Overpass; the fields of the alerts do not include `activatorName`, which search results and the rows of pins show; Notfunk also uses the Leaflet files. (read; the passages in the README stay)
 
 ### Requirements without a test
 
