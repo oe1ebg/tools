@@ -167,7 +167,8 @@ Rules: [`notfunk-operations`](../../openspec/specs/notfunk-operations/spec.md).
 - `adoptOp()` in `js/app.js` is the only place that replaces the open
   operation: after a change here, on the broadcast `ops`, and in a save.
   The untouched defaults of a new message follow (`followHeader()` in
-  `js/form.js`).
+  `js/form.js`), and the draft is stored again. `writeDraft()` takes a draft
+  with the same input from another tab as the same one, not as a conflict.
 - The panel stores what differs from `state.opShown`, the text that
   `renderOpPanel()` last put in. "Rückgängig" has the value before and after
   for each field that this tab stored (`state.opUndo`); a field that has

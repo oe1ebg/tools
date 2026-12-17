@@ -146,9 +146,14 @@ export function patchOperation(store, opId, patch, now) {
 // The draft of an operation (the half-typed message). seen: the `updated`
 // of the draft this tab last read or wrote (undefined: there was none). A
 // draft that is not that one any more was written by another tab: nothing is
-// overwritten (ConflictError, e.current = the other draft).
+// overwritten (ConflictError, e.current = the other draft). One with the same
+// input is no other draft: it stays as it is, and the caller gets its token
+// (two tabs that show one draft store it again when the header changes).
 export function writeDraft(store, opId, draft, seen) {
-  return store.atomic(['drafts'], async ({ getUnchanged, put }) => {
+  const input = d => JSON.stringify([d.form, d.editingId, d.base]);
+  return store.atomic(['drafts'], async ({ get, getUnchanged, put }) => {
+    const same = await get('drafts', opId);
+    if (same && input(same) === input(draft)) return same.updated ?? null;
     const cur = await getUnchanged('drafts', opId, seen);
     const updated = bumpUpdated(cur?.updated, draft.saved);
     put('drafts', { ...draft, eventId: opId, updated });

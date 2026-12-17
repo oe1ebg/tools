@@ -435,6 +435,18 @@ test('drafts: a second tab does not silently overwrite the first one\'s draft', 
   assert.equal(await store.get('drafts', 'op1'), undefined);
 });
 
+test('drafts: the same input from a second tab is the same draft, whatever its token', async () => {
+  const d = (text, saved, extra = {}) => ({ form: { text }, editingId: null, base: null, saved, ...extra });
+  const a1 = await writeDraft(store, 'op1', d('A', T0), undefined);
+  assert.equal(await writeDraft(store, 'op1', d('A', T1), undefined), a1, 'the token of the stored draft');
+  assert.equal((await store.get('drafts', 'op1')).updated, a1, 'not written again');
+  // the same text as an edit of a message is another draft
+  await assert.rejects(writeDraft(store, 'op1', d('A', T1, { editingId: 'm1', base: { id: 'm1' } }), undefined), ConflictError);
+  // whoever types next goes on, the other tab has a conflict then
+  await writeDraft(store, 'op1', d('A weiter', T1), a1);
+  await assert.rejects(writeDraft(store, 'op1', d('A anders', T1), a1), ConflictError);
+});
+
 test('drafts: one written before drafts carried `updated` is matched by null', async () => {
   await store.tx([{ store: 'drafts', put: { eventId: 'op1', form: { text: 'alt' }, editingId: null, saved: T0 } }]);
   await assert.rejects(writeDraft(store, 'op1', { form: {}, saved: T1 }, undefined), ConflictError);

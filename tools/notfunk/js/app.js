@@ -267,7 +267,10 @@ async function adoptOp(next, replaces) {
     const form = readForm();
     const follow = Object.entries(followHeader(form, prev, next));
     for (const [k, val] of follow) $(`#m-${k}`).value = val;
-    if (follow.length) state.rptSearch?.refresh();
+    if (follow.length) {
+      state.rptSearch?.refresh();
+      scheduleDraft(); // a reload must not bring the old defaults back
+    }
     // still the same entry: a retry of its save must not number it again
     if (state.saveKey?.sig === JSON.stringify(form)) state.saveKey.sig = JSON.stringify(readForm());
   }
@@ -892,6 +895,11 @@ function onFormChange(ev) {
   if (ev?.target?.id === 'm-text') growText();
   if (!$('#warn-bar').hidden) { $('#warn-bar').hidden = true; state.warned = ''; }
   renderFormState();
+  scheduleDraft();
+}
+
+// The form changed: its draft is stored shortly after the last change.
+function scheduleDraft() {
   clearTimeout(state.draftTimer);
   state.draftTimer = setTimeout(flushDraft, 600);
 }
@@ -1080,11 +1088,14 @@ async function restoreDraft() {
   setText($('#draft-status'), d ? `✓ Entwurf gesichert ${viennaTime(d.saved)}` : '');
 }
 
-function resetForm(keep = true) {
+function resetForm() {
   const prev = readForm();
-  const next = emptyForm(state.op);
-  // Direction, channel and frequency usually stay the same for the next message.
-  if (keep) Object.assign(next, setDirection(next, prev.direction, state.op), { channel: prev.channel, freq: prev.freq, via: prev.via });
+  const next = setDirection(emptyForm(state.op), prev.direction, state.op);
+  // Direction, channel and frequency usually stay the same for the next
+  // message. The frequency of an edited message is that of its own time: after
+  // an edit the header's applies.
+  next.channel = prev.channel;
+  if (!state.editing) Object.assign(next, { freq: prev.freq, via: prev.via });
   setEditing(null);
   state.saveKey = null;
   writeForm(next);

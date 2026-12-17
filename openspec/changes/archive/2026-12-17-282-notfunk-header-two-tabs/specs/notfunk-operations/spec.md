@@ -4,7 +4,7 @@
 
 When the header changes, the frequency, the relay and the own post in the form of a new message SHALL follow, if they still have the old default. This SHALL also hold for a change that another tab made. Values that the operator typed SHALL stay. A stored message that is open for an edit SHALL NOT change.
 
-Tests: `tests/notfunk-form.test.mjs` ("the header changed: …"); `tests/e2e/notfunk.spec.mjs` ("two tabs: typed text in the message form …", "two tabs: Rückgängig …").
+Tests: `tests/notfunk-form.test.mjs` ("the header changed: …"); `tests/e2e/notfunk.spec.mjs` ("two tabs: typed text …", "two tabs: defaults …").
 
 #### Scenario: New frequency with a message half typed
 
@@ -20,6 +20,11 @@ Tests: `tests/notfunk-form.test.mjs` ("the header changed: …"); `tests/e2e/not
 
 - **WHEN** a stored message with the frequency `145,500` is open for an edit in tab A, tab B changes the frequency of the operation, and the operator saves the edit
 - **THEN** the form did not change, and the message still has `145.500`
+
+#### Scenario: Reload after the form followed
+
+- **WHEN** a message is half typed, its untouched frequency followed the header to `438,950`, and the operator reloads the page a second later
+- **THEN** the form has the typed text and `438,950`
 
 ### Requirement: The station code stays once it is used
 

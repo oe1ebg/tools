@@ -833,8 +833,9 @@ test('two tabs: a field being typed in the panel stays, a field only focused fol
   expect(await storedOp(a)).toMatchObject({ home: 'ELS', operator: 'OE5ABC' });
   // the same field in both: the later change
   await changeHeader(b, { operator: 'OE3XYZ' });
+  await expect(a.locator('#op-sum')).toContainText('Op OE3XYZ');
   await changeHeader(a, { operator: 'OE5ABC' });
-  // Esc: no change of the operator is left, so the field follows too
+  // Esc leaves nothing typed, so "Für Stelle" follows too
   await a.locator('#e-home').fill('Leit');
   await changeHeader(b, { home: 'Stab' });
   await expect(a.locator('#op-sum')).toContainText('für Stab');
@@ -847,23 +848,70 @@ test('two tabs: a field being typed in the panel stays, a field only focused fol
 test('two tabs: typed text in the message form and a stored message open for an edit stay', async ({ page, context }) => {
   const { a, b } = await twoTabs(page, context);
   await addMessage(a, 'Lichtinsel 1', 'alt');
-  await a.locator('#m-freq').fill('433,500');
-  await a.locator('#m-text').fill('halb getippt');
-  await changeHeader(b, { freq: '438,950', home: 'ELS' });
-  await expect(a.locator('#m-to')).toHaveValue('ELS');
-  await expect(a.locator('#m-freq')).toHaveValue('433,500');
-  await expect(a.locator('#m-text')).toHaveValue('halb getippt');
-  // the edit of a stored message
+  // the edit of a stored message that still has the values of the header
   await a.locator('#book-body a', { hasText: 'W1-001' }).click();
   await a.getByRole('button', { name: 'Bearbeiten' }).click();
-  await expect(a.locator('#m-freq')).toHaveValue('145,500');
-  await changeHeader(b, { freq: '430,025', home: 'Stab' });
+  await expect(a.locator('#m-subject')).toHaveValue('alt');
+  await changeHeader(b, { freq: '430,025', home: 'ELS' });
   await expect(a.locator('#op-sum')).toContainText('430,025 MHz');
+  await expect(a.locator('#op-sum')).toContainText('für ELS');
   await expect(a.locator('#m-freq')).toHaveValue('145,500');
+  await expect(a.locator('#m-to')).toHaveValue('Stab');
   await a.locator('#m-subject').fill('neu');
   await a.locator('#btn-save').click();
   await expect(a.locator('#book-body')).toContainText('neu');
-  expect((await storedOp(a)).msgs).toEqual(['W1-001 OE1EBG 145.500']);
+  // the next message has the header of now, not the values of the edited one
+  await expect(a.locator('#m-to')).toHaveValue('ELS');
+  await expect(a.locator('#m-freq')).toHaveValue('430,025');
+  await addMessage(a, 'Lichtinsel 2', 'danach');
+  expect((await storedOp(a)).msgs).toEqual(['W1-001 OE1EBG 145.500', 'W1-002 OE1EBG 430.025']);
+  // typed text of a new message
+  await a.locator('#m-freq').fill('433,500');
+  await a.locator('#m-text').fill('halb getippt');
+  await changeHeader(b, { freq: '438,950', home: 'Stab' });
+  await expect(a.locator('#m-to')).toHaveValue('Stab');
+  await expect(a.locator('#m-freq')).toHaveValue('433,500');
+  await expect(a.locator('#m-text')).toHaveValue('halb getippt');
+});
+
+test('after an edit, also a discarded one, the form has the frequency and the relay of the Einsatz', async ({ page }) => {
+  await openNewOp(page, 'E2E nach Bearbeiten', 'n2');
+  await addMessage(page, 'Lichtinsel 1', 'direkt');
+  await page.locator('#op-panel > summary').click();
+  await changeHeader(page, { freq: '438,950' });
+  await page.locator('#book-body a', { hasText: 'N2-001' }).click();
+  await page.getByRole('button', { name: 'Bearbeiten' }).click();
+  await expect(page.locator('#m-freq')).toHaveValue('');
+  await page.locator('#m-via').fill('OE1XUU');
+  await page.locator('#m-subject').press('Escape');
+  await page.locator('#btn-discard-yes').click();
+  await expect(page.locator('#form-title')).toHaveText('Neue Meldung');
+  await expect(page.locator('#m-freq')).toHaveValue('438,950');
+  await expect(page.locator('#m-via')).toHaveValue('');
+});
+
+test('two tabs: defaults that followed the header survive a reload, without a draft conflict', async ({ page, context }) => {
+  const { a, b } = await twoTabs(page, context);
+  await a.locator('#m-text').fill('halb getippt');
+  await expect(a.locator('#draft-status')).toContainText('Entwurf gesichert');
+  await b.reload(); // both tabs have the draft now, and store it again
+  await expect(b.locator('#m-text')).toHaveValue('halb getippt');
+  await changeHeader(b, { freq: '438,950' });
+  await expect(a.locator('#m-freq')).toHaveValue('438,950');
+  await a.waitForTimeout(1000); // (longer than the 0.6 s of both drafts)
+  for (const p of [a, b]) await expect(p.locator('#banner')).toBeHidden();
+  await a.reload();
+  await expect(a.locator('#m-text')).toHaveValue('halb getippt');
+  await expect(a.locator('#m-freq')).toHaveValue('438,950');
+  // once more, then typing on: it is still one draft
+  await changeHeader(b, { freq: '430,025' });
+  await expect(a.locator('#m-freq')).toHaveValue('430,025');
+  await a.waitForTimeout(1000);
+  await a.locator('#m-text').fill('halb getippt, weiter');
+  await a.waitForTimeout(1000);
+  for (const p of [a, b]) await expect(p.locator('#banner')).toBeHidden();
+  await a.reload();
+  await expect(a.locator('#m-text')).toHaveValue('halb getippt, weiter');
 });
 
 // The empty form (Vordruck) to print a stack of: a one-page PDF opened in a
