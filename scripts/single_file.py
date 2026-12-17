@@ -88,12 +88,36 @@ def inline_vendor(block: str, base: Path) -> str:
     return VENDOR_REF_RE.sub(sub, block)
 
 
-def vendor_licenses(block: str, base: Path) -> str:
+def marker_block_re(prefix: str, kind: str) -> re.Pattern[str]:
+    """The block of a tool's index.html between its <!-- <P>-<KIND>-BEGIN/END --> markers."""
+    return re.compile(rf"<!-- {prefix}-{kind}-BEGIN -->(.*?)<!-- {prefix}-{kind}-END -->", re.S)
+
+
+def vendor_licenses(block: str, base: Path, summary: str = "<summary>Lizenztext {name}</summary>") -> str:
     """The LICENSE files next to the third-party files in an HTML block, as
     <details> elements: the bundle redistributes that code, so its licence
-    text has to travel with the file (the online link doesn't work offline)."""
+    text has to travel with the file (the online link doesn't work offline).
+    summary is the template of the <summary> element (str.format); the
+    licence texts are in English, whatever the language of the page."""
     files = list(dict.fromkeys((base / ref).resolve().parent / "LICENSE" for ref in vendor_refs(block)))
     return "".join(
-        f'<details class="vendor-license"><summary>Lizenztext {html.escape(p.parent.name)}</summary>'
-        f"<pre>{html.escape(p.read_text(encoding='utf-8'))}</pre></details>\n"
+        f'<details class="vendor-license">{summary.format(name=html.escape(p.parent.name))}'
+        f'<pre lang="en">{html.escape(p.read_text(encoding="utf-8"))}</pre></details>\n'
         for p in files if p.exists())
+
+
+def inline_vendor_block(page: str, prefix: str, base: Path, **license_options: str) -> str:
+    """The page with its <P>-VENDOR block inlined and the licence texts of
+    that code at its <!-- <P>-LICENSES --> marker (license_options: see
+    vendor_licenses). One step, so a build cannot inline the code and
+    forget its licence text."""
+    blocks = list(marker_block_re(prefix, "VENDOR").finditer(page))
+    if len(blocks) != 1:
+        raise SystemExit(f"{base.name}/index.html: needs exactly one {prefix}-VENDOR block, has {len(blocks)}")
+    marker = f"<!-- {prefix}-LICENSES -->"
+    if page.count(marker) != 1:
+        raise SystemExit(f"{base.name}/index.html: needs exactly one {marker}, has {page.count(marker)}")
+    vendor = blocks[0]
+    licenses = vendor_licenses(vendor.group(1), base, **license_options)
+    page = page[:vendor.start()] + inline_vendor(vendor.group(1), base) + page[vendor.end():]
+    return page.replace(marker, licenses)

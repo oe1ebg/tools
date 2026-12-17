@@ -100,6 +100,15 @@ test('editor single-file bundle builds and parses', () => {
   assert.match(ctx.self.ADIF_BUILD.adifmt, /^v\d+\.\d+\.\d+$/, 'adifmt version from tests/tools/go.mod');
   assert.match(ctx.self.ADIF_BUILD.adifChecker, /^v\S+-[0-9a-f]{12}$/, 'adif-checker pseudo-version from tests/tools/go.mod');
   for (const s of scripts) new vm.Script(s);
+  // the whole licence of the inlined Bootstrap travels with the file (#274),
+  // once, for both languages of the page
+  const escaped = readFileSync(join(OE1EBG, 'tools', 'shared', 'vendor', 'bootstrap', 'LICENSE'), 'utf8')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+  assert.match(escaped, /^The MIT License[\s\S]*Permission is hereby granted/);
+  assert.ok(html.includes('<summary class="py-1" data-de="Lizenztext bootstrap">Licence text bootstrap</summary>'
+    + `<pre lang="en">${escaped}</pre>`), 'full Bootstrap licence text');
+  assert.equal(html.split('class="vendor-license"').length - 1, 1);
+  assert.ok(!html.includes('<!-- ADIF-LICENSES -->'));
 });
 
 test('editor ADI export is ASCII (transliterated), keeps < > inside values, and says what it changed', () => {

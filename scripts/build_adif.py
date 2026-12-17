@@ -5,13 +5,14 @@ import re
 from pathlib import Path
 
 from offline_tool import BUILD_INFO_NAME, build_info_js, build_run, git_commit, git_commit_full, release_tag
-from single_file import bundle_modules, inline_vendor, script_safe
+from single_file import bundle_modules, inline_vendor_block, script_safe
 
 # Build step for the ADIF editor (oe1ebg/tools/adif/). Writes two
 # git-ignored files, before scripts/build_site.py copies them into the bundle:
 #
 # 1. adif-editor.html: the whole editor in ONE file (js/ modules and the
-#    tools/shared/ modules they import, inlined by scripts/single_file.py),
+#    tools/shared/ modules they import, theme, styles and Bootstrap with its
+#    licence text, inlined by scripts/single_file.py),
 #    so it can be saved and opened via file://, where module scripts don't
 #    load. The published adif/ page itself loads the ES modules.
 #
@@ -30,8 +31,6 @@ ADIF_DIR = OE1EBG_DIR / "tools" / "adif"
 GO_MOD = OE1EBG_DIR / "tests" / "tools" / "go.mod"
 BUNDLE_NAME = "adif-editor.html"
 SCRIPT_BLOCK_RE = re.compile(r"<!-- ADIF-SCRIPT-BEGIN -->.*?<!-- ADIF-SCRIPT-END -->", re.S)
-# theme script and stylesheets (tools/shared/ + the tool's style.css), inlined
-VENDOR_BLOCK_RE = re.compile(r"<!-- ADIF-VENDOR-BEGIN -->(.*?)<!-- ADIF-VENDOR-END -->", re.S)
 # The cross-check tools (tests/adif-crosscheck.test.mjs) and their keys in build-info.js.
 CROSSCHECK_MODULES = {"adifmt": "github.com/flwyd/adif-multitool", "adifChecker": "github.com/k0swe/adif-checker"}
 
@@ -54,10 +53,9 @@ def build_bundle(info_js: str = "") -> str:
     html, n = SCRIPT_BLOCK_RE.subn(lambda _m: f"<script>\n{js}</script>", html)
     if n != 1:
         raise SystemExit("index.html: ADIF-SCRIPT markers not found")
-    html, n = VENDOR_BLOCK_RE.subn(lambda m: inline_vendor(m.group(1), ADIF_DIR), html)
-    if n != 1:
-        raise SystemExit("index.html: ADIF-VENDOR markers not found")
-    return html
+    # The licence label in both languages (data-de: tools/shared/js/i18n.js).
+    return inline_vendor_block(html, "ADIF", ADIF_DIR,
+                               summary='<summary class="py-1" data-de="Lizenztext {name}">Licence text {name}</summary>')
 
 
 def main() -> None:
