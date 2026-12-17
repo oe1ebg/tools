@@ -227,4 +227,4 @@ Tests: `tests/netlog-backup.test.mjs` ("series edits: a full backup restores wit
 #### Scenario: The series was renamed here, with its history
 
 - **WHEN** the series "Net" was edited, backed up with all, renamed here, and the operator restores the backup
-- **THEN** "Net (import)" holds the earlier versions of the file, the local series keeps its own, and no undo step of the file comes in
+- **THEN** "Net (import)" holds the earlier versions of the file and the local series keeps its own

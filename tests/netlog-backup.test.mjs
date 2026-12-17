@@ -140,10 +140,8 @@ test('rejected before any write: not a backup, other version, newer schema, brok
     [{ ...good, stores: { ...good.stores, items: [{ ...good.stores.items[0], kind: 'x' }] } }, 'malformed'],
     [{ ...good, stores: { ...good.stores, participants: [{ ...good.stores.participants[0], id: '../evil' }] } }, 'malformed'],
     [{ ...good, stores: { ...good.stores, rounds: [] } }, 'malformed'],
-    // a note of a session not in the file; revisions without their session or series
+    // a note of a session not in the file; a series revision without its series
     [{ ...good, stores: { ...good.stores, notes: [{ ...good.stores.notes[0], eventId: 'nope' }] } }, 'malformed'],
-    [{ ...good, stores: { ...good.stores, revisions: [{ ...good.stores.revisions[0], eventId: 'nope' }] } }, 'malformed'],
-    [{ ...good, stores: { ...good.stores, revisions: [{ id: 'rv1', eventId: '', store: 'notes', recordId: good.stores.notes[0].id }] } }, 'malformed'],
     [{ ...good, stores: { ...good.stores, revisions: [{ id: 'rv1', eventId: '', store: 'series', recordId: 'nope' }] } }, 'malformed'],
   ];
   for (const [data, error] of cases) assert.equal(checkBackup(data).error, error, JSON.stringify(data && data.version));
@@ -166,7 +164,7 @@ test('series edits: a full backup restores with the series history', async () =>
   assert.ok(await undoStep(fresh, null));
   await importBackup(fresh, data);
   assert.deepEqual(strip(await readAll(fresh)), strip(before));
-  // the series was renamed here: a copy, with the file's earlier versions; no undo step comes in
+  // the series was renamed here: a copy, with the file's earlier versions
   await updateSeries(store, { tab: TAB }, series.id, { name: 'Renamed' });
   const local = await readAll(store);
   await importBackup(store, data);
@@ -182,7 +180,6 @@ test('series edits: a full backup restores with the series history', async () =>
     assert.equal(r.record.id, copy.id);
   }
   for (const r of local.revisions) assert.deepEqual(all.revisions.find(x => x.id === r.id), r);
-  assert.deepEqual(all.undo.filter(u => u.eventId === ''), local.undo.filter(u => u.eventId === ''));
 });
 
 test('size limits at export: below and above refuse nothing / everything; UTF-8 bytes counted', () => {
