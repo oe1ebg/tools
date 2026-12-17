@@ -81,7 +81,7 @@ Read the specs of the area (`openspec/specs/`, see above), the applicable nested
 | --- | --- |
 | Confirm | `tools/confirm/AGENTS.md`, `tools/confirm/README.md` |
 | Notfunk | `tools/notfunk/AGENTS.md`, `tools/notfunk/README.md`; its form format remains provisional |
-| Netlog | `tools/netlog/AGENTS.md`, `tools/netlog/README.md`; issue #68 is the specification |
+| Netlog | specs `netlog-*`, `tools/netlog/AGENTS.md`, `tools/netlog/README.md` |
 | ADIF editor, parser, validator, exports | `tools/adif/README.md`, relevant sections of `tools/shared/README.md`; ADIF cross-check rule below |
 | Wavelog import page, callsign store | `tools/wavelog-import/AGENTS.md`, `tools/wavelog-import/README.md`, specs `wavelog-import` and `callsign-store`, `tools/shared/README.md` ("Callsign store") |
 | SOTA API, map, summit lookup | `tools/sota-alerts/AGENTS.md`, `tools/sota-alerts/README.md`; read the API inventory and static-first lookup rules before extending network usage |

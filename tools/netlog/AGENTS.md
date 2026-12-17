@@ -1,9 +1,10 @@
 # AGENTS.md — Netlog
 
 Apply the root `AGENTS.md` and read `tools/netlog/README.md` before editing.
-Issue #68 is the specification and the list of MVP release gates; the
-mockup attached to it is a guide, not a contract. Paths are relative to the
-repository root.
+What the tool does is in `openspec/specs/netlog-*/spec.md`, with the reasons
+in the `design.md` beside each one; this file has the rules for the code.
+The mockup attached to issue #68 is a guide, not a contract. Paths are
+relative to the repository root.
 
 ## Persistence
 
@@ -47,7 +48,8 @@ repository root.
   place, never rebuilt while focused; keep focus, caret and scroll through
   autosaves and re-renders.
 - Single-key commands only in navigation mode (`js/keys.js`); no new
-  global character shortcuts beyond issue #68's table, no Option/Alt
+  global character shortcuts beyond the table in
+  [`netlog-keyboard`](../../openspec/specs/netlog-keyboard/spec.md), no Option/Alt
   character combinations, no required function keys. Every command also
   reachable with Tab and buttons.
 - Follow [`accessible-ui`](../../openspec/specs/accessible-ui/spec.md) and
@@ -63,8 +65,8 @@ repository root.
   any write, `importBackup()` in one transaction, nothing stored is ever
   overwritten (clashes import a copy with every reference remapped; extend
   `REFS` in backup.js for every new reference field). Keep the export
-  refusal beyond the limits before any download and the README's "Backup"
-  section in step. A started download is not proof of a kept backup.
+  refusal beyond the limits before any download and
+  [`netlog-backup`](../../openspec/specs/netlog-backup/spec.md) in step. A started download is not proof of a kept backup.
 - Permanent erasure is explicit, explained in its confirmation and also
   removes revisions, drafts and undo steps that could hold copies.
 

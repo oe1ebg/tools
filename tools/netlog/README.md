@@ -6,10 +6,31 @@ it is their turn; the net control station (NCS) keeps check-ins, speaking
 order, rounds and handovers straight. Offline-first after the first load,
 keyboard-first, single user, German and English.
 
-The specification and acceptance criteria are issue
-[#68](https://github.com/oe1ebg/tools/issues/68); a UI mockup is attached
-there (a guide, not a contract). The MVP is delivered in four stacked pull
-requests:
+What Netlog does is in the `netlog-*` specs, with the reasons in the
+`design.md` beside each one. Issue [#68](https://github.com/oe1ebg/tools/issues/68)
+was the first specification; the UI mockup attached there is a guide, not a
+contract. Each requirement names the tests that cover it.
+
+| Spec | What |
+| --- | --- |
+| [`netlog-sessions`](../../openspec/specs/netlog-sessions/spec.md), [design](../../openspec/specs/netlog-sessions/design.md) | sessions and series, series cards, the radio facts of a net |
+| [`netlog-stations`](../../openspec/specs/netlog-stations/spec.md), [design](../../openspec/specs/netlog-stations/design.md) | check-in, partial callsigns, profiles, station history, removal and erasure, look-up links |
+| [`netlog-roster`](../../openspec/specs/netlog-roster/spec.md), [design](../../openspec/specs/netlog-roster/design.md) | the participant list, status and presence, the order, the selected station, my own station, Net Control's list, closing the net |
+| [`netlog-rounds`](../../openspec/specs/netlog-rounds/spec.md), [design](../../openspec/specs/netlog-rounds/design.md) | speaking order, running the round, rounds, turns, net control and handovers |
+| [`netlog-notes`](../../openspec/specs/netlog-notes/spec.md), [design](../../openspec/specs/netlog-notes/design.md) | Live Notes, the composer, drafts, @CALLSIGN mentions, responses and tasks, Continuous Log, moving notes, Back |
+| [`netlog-my-turn`](../../openspec/specs/netlog-my-turn/spec.md), [design](../../openspec/specs/netlog-my-turn/design.md) | My Turn: the queue, the round notes, the review cycle |
+| [`netlog-search`](../../openspec/specs/netlog-search/spec.md), [design](../../openspec/specs/netlog-search/design.md) | the offline search |
+| [`netlog-keyboard`](../../openspec/specs/netlog-keyboard/spec.md), [design](../../openspec/specs/netlog-keyboard/design.md) | keys, modes, editing commands, focus model |
+| [`netlog-app`](../../openspec/specs/netlog-app/spec.md), [design](../../openspec/specs/netlog-app/design.md) | languages, terms, the time display, the parts of the page, the header, narrow screens |
+| [`netlog-saving`](../../openspec/specs/netlog-saving/spec.md), [design](../../openspec/specs/netlog-saving/design.md) | IndexedDB, transactions, the save chip, failed writes, one writing tab, undo and redo |
+| [`netlog-backup`](../../openspec/specs/netlog-backup/spec.md), [design](../../openspec/specs/netlog-backup/design.md) | JSON backup and restore, limits, the backup chip |
+| [`netlog-export`](../../openspec/specs/netlog-export/spec.md), [design](../../openspec/specs/netlog-export/design.md) | CSV, ADIF, the PDFs and the printed report of a session |
+| [`netlog-statistics`](../../openspec/specs/netlog-statistics/spec.md), [design](../../openspec/specs/netlog-statistics/design.md) | the statistics of a series and their exports |
+| [`netlog-panels`](../../openspec/specs/netlog-panels/spec.md) | the forms for a new session and series, the status panel |
+
+Rules that are the same for all tools: [`offline-bundle`](../../openspec/specs/offline-bundle/spec.md), [`local-storage-recovery`](../../openspec/specs/local-storage-recovery/spec.md), [`csv-export`](../../openspec/specs/csv-export/spec.md), [`callsign-store`](../../openspec/specs/callsign-store/spec.md), [`wavelog-import`](../../openspec/specs/wavelog-import/spec.md), [`print-colours`](../../openspec/specs/print-colours/spec.md), [`date-time-format`](../../openspec/specs/date-time-format/spec.md), [`accessible-ui`](../../openspec/specs/accessible-ui/spec.md), [`network-policy`](../../openspec/specs/network-policy/spec.md).
+
+The MVP of #68 was delivered in four stacked pull requests:
 
 1. **Foundation**: the app shell, both languages and the help, storage
    with versioned schema, one writing tab per session, sessions and
@@ -327,11 +348,11 @@ offers the export, as on any other page without IndexedDB.
   Ctrl+Y outside text fields; inside a field the browser's own text undo
   applies): every change of the session, including note edits and moves,
   merges, round and status changes, flags and completions. The buttons name
-  the step. See "Undo" below for its limits.
+  the step. Its limits: [`netlog-saving`](../../openspec/specs/netlog-saving/spec.md).
 - **Backup and restore** (Sessions & series, "Backup and data"): "Export
   everything (JSON)", or "Export" next to one session. "Import a
   backup…" checks the whole file first and imports it in one go (details in
-  "Backup" below). A started download is not proof the file was kept:
+  [`netlog-backup`](../../openspec/specs/netlog-backup/spec.md)). A started download is not proof the file was kept:
   check it arrived.
 - **Net Control** lists the stations like the participant list (call, name,
   [NCS] / [me] boxes, status select, Return for skipped ones, me / NCS
@@ -451,129 +472,11 @@ offers the export, as on any other page without IndexedDB.
 
 ## Statistics
 
-The **"Statistik" / "Statistics"** button on a series card (Sessions &
-series; `aria-expanded`, the card keeps focus) opens the statistics of that
-series below the card. They are calculated when the card is opened, from
-the records on this device (never at startup), and again when the data
-changes while it is open; nothing is sent anywhere. Series only: ad-hoc
-sessions have no series card, so no statistics. A date-range filter, a
-manual merge of stations and a statistics view across series are not part
-of it. The data model is unchanged (no schema change, no new store or
-field; `NETLOG_SCHEMA.version` stays 1): the numbers are always derived,
-never stored, and live records only (soft-deleted sessions, participants,
-rounds, contributions, notes and events are ignored).
-
-- **Per session** (`sessionStatistics()` in `js/stats.js`):
-  - *Attended*: a participant with a resolved callsign who has a presence
-    interval, a check-in event or a status event. Someone merely on the
-    roster does not count.
-  - *Time present*: the sum of the presence intervals. An interval still
-    open runs to the end of the session. An interval whose start or end
-    is unknown cannot be measured: it is not in the sum and counted as
-    left out. Someone who attended but has no interval at all has an
-    unknown time present.
-  - *Check-in offset*: the first check-in (else the start of the first
-    interval) minus the session start. Unknown when the session start is
-    unknown (a session joined late) or when the result would be negative.
-  - *Session length*: start to end. The end is the session's end, else the
-    time of the last "net closed" event, else unknown.
-  - *Rounds*: a round lasts until the next round starts; the last one until
-    the session end. Each round also counts its turns (contributions) and
-    notes.
-  - *Net control (NCS)*: a station that held net control at any time (or is
-    the session's current NCS); *NCS time* is the sum of its runs. The
-    **rotation** lists the runs in time order with period (the page's
-    time mode and zone) and duration, also for stations with an
-    incomplete callsign. The runs are the ones of the roster PDF
-    (`js/ncsruns.js`): before the first handover the holder is the station
-    it was taken from; handovers are clamped to the session; a handover
-    without a time is ignored.
-  - *Turns* and *notes*: live contributions and notes of the station;
-    *totals* per session.
-  - *Speaking time* is an **estimate and an upper bound**, not a
-    measurement: a turn counts from its own time until the next turn in the
-    same round starts, the last turn of a round until the next round
-    starts. Pauses between turns are therefore included. A turn counts
-    only when both times are exact; the others (also the last turn of the
-    last round, which has no bounding time, and any turn bounded by an
-    estimated time) are left out and counted. No turns: 0, still marked
-    as an estimate. Turns without any measurable time: unknown.
-  - Participants whose callsign is incomplete (`?`, `*`, empty) are not
-    counted as stations; they are counted as *excluded* (the page and the
-    PDF say how many, the CSV does not contain them).
-- **Per series** (`seriesStatistics()`): the sessions oldest first (date,
-  number, creation time), and per station over all sessions:
-  - *Identity across sessions.* Participants are joined greedily in
-    chronological order into one station when they share a station profile
-    or the same base callsign (`OE/DL0QXA/P` and `DL0QXA` are one).
-    They are never joined when one is marked "not the same" (`notSame`)
-    against the other, or when both took part in the same session (a
-    callsign reused by two people). Unresolved callsigns are never joined
-    and never counted as stations. The displayed callsign is the one of
-    the latest attended session, the name the latest given.
-  - *Leaderboard* ("Stammgäste" / "Regulars"): rank, station, sessions
-    attended as "n/total (percent)", time present (sum), speaking time
-    (sum, estimate), times net control, last seen (ISO date of the latest
-    attended session). Order: sessions attended (more first), then time
-    present (longer first, unknown last), then callsign.
-  - *Attendance matrix*: stations by sessions; a cell shows "✓" with the
-    time present when the station attended, "–" when not, "NCS" when it
-    held net control in that session.
-  - *Sessions table*: date, number and name, start to end (time mode and
-    zone) and length, the rounds with their durations, stations present,
-    net control.
-- **Quality of every duration** (`exact | estimated | unknown`): nothing is
-  invented. *exact* is built from exact times only; "≈" marks *estimated*
-  (built from an estimated time, or the speaking time, which is always one);
-  "≥" ("at least") marks a sum in which items could not be measured (the
-  number follows as "(+n ohne Zeit)" / "(+n without time)"): the true
-  value is that or more. An unknown value is "–" and never 0; its left-out
-  count, where there is one, is shown. Hours are not limited, minutes
-  are floored.
-- **Screen**: summary line (sessions counted, stations, sessions without
-  known times, excluded participants), the estimate note, then the blocks
-  above. Tables sit in scrolling regions of their own that take focus, so the
-  page itself does not scroll sideways at 320 px. A series without sessions
-  says so; one without stations with a callsign says that.
-- **Exports** (group "Exportieren" / "Export" in the panel with the buttons
-  "Statistik (PDF)" and "Statistik (CSV)" / "Statistics (PDF)" and
-  "Statistics (CSV)"; disabled with the reason beside them for a series
-  without sessions or while it is calculating). Each is one download of what is on screen, named
-  `<date UTC>_<series>_statistik.pdf|csv` (`statistics` in English). An
-  export is not a backup: it is no restore source, and no backup time is
-  recorded.
-  - *PDF*, A4: one date stamp top right of every page ("Erstellt" /
-    "Generated", ISO date, 24 h time, UTC), the series name, the estimate
-    note, the summary (also the sessions without a known start or end and
-    the number of presence intervals and turns left out), then the
-    leaderboard, the attendance matrix (in blocks of sessions that fit
-    the width), the sessions and the net control rotation. Tables continue
-    on further pages with their head repeated. The marks are ASCII ("~",
-    ">=", "+") because the PDF font is WinAnsi. Callsigns and names only,
-    no notes.
-  - *CSV*: ';' separated, quoted cells, BOM, CR LF, spreadsheet-safe like
-    the other Netlog CSVs, titles and the words yes/no and
-    exact/estimated/unknown in the interface language. One row per
-    station and session (sessions oldest first, stations in roster
-    order), also for a station that did not attend (`attended` = no);
-    stations with an incomplete callsign are not in it. 21 columns in
-    this order: series; session date (ISO); session number; session
-    start (UTC, ISO 8601 with Z); callsign; name; attended; time present
-    (hh:mm:ss); time present quality; presence intervals without time;
-    check-in (UTC, ISO 8601 with Z); check-in offset to the session start
-    (hh:mm:ss); its quality; net control (yes/no); net control time
-    (hh:mm:ss); its quality; turns; notes; speaking time ESTIMATE, an
-    upper bound (hh:mm:ss); its quality; turns without time. Durations
-    are hh:mm:ss. **An unknown value is an empty cell, never 0**; the
-    quality cell says `unknown` then. A "without time" column is
-    empty only when the value is unknown and nothing was left out; else it
-    holds the count (0 or more).
-- **Help.** The help dialog (`?`) has a short section "Statistik einer
-  Serie" / "Statistics of a series" (`help.stats*` in both language files)
-  that says the same in brief.
-- **Bundle.** The modules are plain ES modules in `tools/netlog/js/`: they
-  are in `precache.js` (offline after the install) and in
-  `netlog-offline.html`. The panel makes no network request.
+The statistics of a series, their definitions, the marks of quality, the
+screen and the PDF and CSV exports: [`netlog-statistics`](../../openspec/specs/netlog-statistics/spec.md). The numbers
+are always derived and never stored, so the data model has no field for
+them (`NETLOG_SCHEMA.version` stays 1). The modules are in `precache.js`
+and `netlog-offline.html` like every other module.
 
 Code: `js/stats.js` (pure numbers; the definitions are in its header),
 `js/statsmodel.js` (texts and rows), `js/statsview.js` (the panel),
@@ -585,58 +488,20 @@ Code: `js/stats.js` (pure numbers; the definitions are in its header),
 
 ## Keyboard
 
-Navigation mode (focus outside text fields) takes single keys without
-modifiers; they never fire while typing, during an IME composition or with
-Ctrl/⌘/Alt. Tab, Shift+Tab and the buttons can do everything as well. The
-mode is shown in the header ("Navigation" / "Editing").
-
-| Key | Action |
-| --- | --- |
-| `j` / `k`, ↓ / ↑ | next / previous station; in the notes and in My Turn: next / previous item (past the last one: the first again) |
-| `Enter` | open the focused station, edit the focused note, open the source of a My Turn item |
-| `i` | into the note field of the selected station (vim "insert") |
-| `n` | new note for the selected station (opens it and enters the field) |
-| `a` / `p` / `l` | selected station: active / pause / monitoring (`p`, `l` again = active) |
-| `r` | flag / unflag the focused note for an on-air response |
-| `m` | My Turn |
-| `.` / `,` | one station forward / back in the list (skipping stations that are paused, monitoring or out); `.` on the station on air hands over (like the ▶ button) |
-| Ctrl/⌘+`Enter` | hand over to the next station (the Next button), also on My Turn: end the turn and hand over |
-| `x` | My Turn: complete / reopen the focused item |
-| `b` | back to where you came from |
-| `/` | search |
-| `?` | help |
-| `Esc` | close a popup first; in a field: leave editing, the text stays |
-
-Outside text fields Ctrl/⌘+Z undoes and Ctrl/⌘+Shift+Z (Ctrl+Y) redoes
-(the header buttons do the same). While typing: Enter saves a note or reply
-and goes on, Shift+Enter is a line break, Ctrl/⌘+Enter saves and moves on,
-Ctrl/⌘+Shift+Enter saves a question; in a saved note Ctrl+Shift+Enter
-(configurable) flags it. Editing-mode commands are configurable in the
-help dialog (`js/keys.js`, pref `oe1ebg-netlog-keys`); a binding needs Ctrl
-or ⌘, and Option/Alt combinations (they type characters on macOS), function
-keys and the browser's own Ctrl/⌘ shortcuts are refused.
-
-Row focus model: each roster row is one button, the station's navigation
-surface (click or Enter opens it, `aria-current` marks the selected one,
-only it is in the Tab order); `j`/`k` move between rows (and select, while
-a pointer selects on its click). A note row, a My Turn item and a summary
-note are `li` rows with `tabindex="-1"` that `j`/`k` focus; their text
-fields, checkboxes and buttons act on their own and never navigate.
+Navigation and editing mode, the keys, the editing commands that can be
+changed and the focus model: [`netlog-keyboard`](../../openspec/specs/netlog-keyboard/spec.md). Code: `js/keys.js`
+(`NAV_KEYS` is the key table that the help shows, `EDIT_COMMANDS` the
+commands that can be changed); the bindings are stored in the pref
+`oe1ebg-netlog-keys`.
 
 ## Languages
 
-German and English, everything in `js/lang-de.js` / `js/lang-en.js` (same
-keys, `tests/netlog-i18n.test.mjs`). First use: German when the browser's
-first language is German, otherwise English; the header switch changes it
-at once (pref `oe1ebg-netlog-lang`) and keeps all input, focus and data. The
-shared update/offline texts follow (`initOffline({ strings })`,
-`setOfflineText()` in `../shared/js/offline.js`). Users' text (notes,
-callsigns, names) is never translated. Shortcuts are the same in both.
-Dates are ISO `YYYY-MM-DD`, times 24-hour `HH:MM` in UTC, labelled.
-
-Terms: Live Notes / Live-Notizen, My Turn / Ich bin dran, Open Responses /
-Offene Antworten, Round Notes / Rundennotizen, Net Control / Rundenleitung,
-session / Sitzung (one net on one day), series / Serie, round / Runde.
+Languages, the switch, the terms and the time display:
+[`netlog-app`](../../openspec/specs/netlog-app/spec.md). All text is in `js/lang-de.js` / `js/lang-en.js` with the
+same keys (`tests/netlog-i18n.test.mjs`); the choice is the pref
+`oe1ebg-netlog-lang`. The shared update/offline texts follow through
+`initOffline({ strings })` and `setOfflineText()` in
+`../shared/js/offline.js`.
 
 ## Data model
 
@@ -682,62 +547,31 @@ deleted ones included). It is the chronological tie-breaker and never
 changes with an edit. Changing a display order never touches it, the
 timestamps or round assignments.
 
-**Round summary** (`roundSummary()`): stations in the order of their first
-contribution in the round (a station without one at its first note's
-position), each once; notes by their contribution's position, then `seq`.
+**Round summary** (`roundSummary()`, `turnSummary()` in `js/model.js`):
+the order of stations and notes is in [`netlog-my-turn`](../../openspec/specs/netlog-my-turn/spec.md).
 
 Schema changes bump `NETLOG_SCHEMA.version` and extend `upgrade()`; older
 stores and migration branches stay (data-preserving migrations).
 
 ## Storage, saving and recovery
 
-- **IndexedDB only.** Without it (private mode, blocked storage) Netlog runs
-  on an in-memory store (`js/memstore.js`), says in the banner and the save
-  chip that nothing is stored, and the update banner names what an update
-  would lose. There is no localStorage fallback: without Web Locks it could
-  not keep two writing tabs apart.
-- **Every change is one transaction** (`js/ops.js`, `runOp()` over
-  `store.atomic()`): read, change, revisions of the replaced versions and
-  the undo step commit together or not at all. A failed write (quota, a
-  blocked or closed database) changes nothing; the input stays where it was
-  typed and the banner says so (quota: what to do).
-- **The save chip** (`js/status.js`): "saving…", "saved HH:MM:SS UTC" only
-  after the commit, "NOT SAVED" after a failure, "draft kept" / "DRAFT NOT
-  KEPT" for unfinished text, "read-only", "NOT STORED (memory only)". A
-  change is announced to screen readers only where it matters, not on every
-  autosave.
-- **Before leaving or updating**, pending input is committed
-  (`app.flush()`: station details typed but not yet saved are kept per
-  station until they are). The update hook resolves `true` only when
-  nothing typed is at risk; otherwise the shared update banner holds the
-  update back ([`offline-bundle`](../../openspec/specs/offline-bundle/spec.md); the hook: `../shared/README.md`,
-  "Save hook"). Flushes also run on
-  `visibilitychange` (hidden) and `pagehide`, not only on unload.
-- **One writing tab per session.** With Web Locks the tab that opens a
-  session holds `oe1ebg-netlog-session-<id>`; others are read-only until
-  "Edit here" (steal). Without Web Locks a BroadcastChannel claim
-  (`oe1ebg-netlog`) does the same between tabs that can hear each other.
-  In both cases the writing tab stores its id in the lease record
-  (`meta`, `lease:<session id>`), and every
-  write of the session checks it in the same transaction: a tab that
-  missed the handover gets a `LeaseError` and turns read-only instead of
-  overwriting (`js/lock.js`).
-- **Undo** (`undo()` in `js/ops.js`): each step stores the before-images of
-  the records it changed and their new `updated` stamps. Undo restores them
-  only when every one is still as the step left it, otherwise it refuses
-  and changes nothing; redo works the same way back. Restoring writes new
-  versions (with revisions), so the undone state stays in the history; a
-  record the step created is soft-deleted. A new change ends the redo
-  history. The history is stored per session (at most 200 steps,
-  `UNDO_MAX`), so it survives reloads; series edits have their own
-  history. Drafts, the lease and the creation of a session are not undo
-  steps. Boundaries: the history belongs to the session (series edits to
-  the series list), survives reloads and is shared by whichever tab writes
-  the session; a step that touched a record changed since (in another
-  way) is refused with a message; text being typed is not a step until it
-  is saved (the field's own undo applies until then); a later permanent
-  erasure of a station clears the session's history, the erasure of a
-  session or of everything removes it.
+Rules: [`netlog-saving`](../../openspec/specs/netlog-saving/spec.md) (IndexedDB only, one transaction per change,
+the save chip, failed writes, flush and the update hook, one writing tab per
+session, undo and redo), with the shared
+[`local-storage-recovery`](../../openspec/specs/local-storage-recovery/spec.md) and [`offline-bundle`](../../openspec/specs/offline-bundle/spec.md). Code:
+
+- `js/ops.js`: `runOp()` over `store.atomic()` for every write, with the
+  revisions and the undo step; `undo()` / `redo()` (at most `UNDO_MAX`
+  steps per session); the lease check in the same transaction
+  (`LeaseError`).
+- `js/memstore.js`: the in-memory store when there is no IndexedDB.
+- `js/status.js`: the state of the save chip; `app.act()` →
+  `saveState.track()`.
+- `app.flush()` and the update hook `beforeReload` (`../shared/README.md`,
+  "Save hook"); flushes also run on `visibilitychange` and `pagehide`.
+- `js/lock.js`: the Web Lock `oe1ebg-netlog-session-<id>`, else a
+  BroadcastChannel claim (`oe1ebg-netlog`); the lease record
+  `lease:<session id>` in `meta`.
 
 ## Backup
 
@@ -751,36 +585,13 @@ stores and migration branches stay (data-preserving migrations).
   revisions, undo, drafts } }
 ```
 
-- Everything, one series with all its sessions, or one session; a series
-  or session backup carries its series and the profiles its stations
-  link to. Deleted (soft-deleted) records are included; the leases (`meta`)
-  are not. Read in one transaction: the committed state.
-- **Limits**: 50 MB (UTF-8 bytes of the JSON) and 200,000 records. Beyond
-  them the export is refused before any download, with the advice to export
-  single sessions; an import beyond them is refused before parsing (size)
-  or before writing (records). Within them a backup restores in one
-  transaction in every supported browser.
-- **Checked before any write**: format and version, a schema not newer
-  than this Netlog's, known stores, ids (one per store, plain characters),
-  every session-owned record belonging to a session of the file, every
-  reference (series, rounds, participants, profiles, contributions, notes)
-  pointing inside the file. Anything else rejects the whole file with a
-  message and no change.
-- **Applied in one transaction, nothing stored is ever overwritten**: a
-  session not stored yet is imported as it is; the same session in the
-  same state is skipped (records missing here are added); a session whose
-  id exists with any difference is imported as a **copy** ("(import)") with
-  new ids for it and everything it owns, every internal reference remapped
-  (notes, items, contributions, events, revisions, drafts, the current
-  round, the NCS); its undo history is not copied (it describes the old
-  ids' states). Series and profiles: new imported, identical skipped,
-  different ones copied with a new id (the imported sessions point to the
-  copy). The report says how many sessions, copies, series, profiles.
-- Confirm and Notfunk backups are other formats and are refused.
+Rules: [`netlog-backup`](../../openspec/specs/netlog-backup/spec.md) (what a backup holds, limits, the checks
+before any write, copies on a clash, the backup chip). `REFS` in
+`js/backup.js` lists every reference field that a copy remaps.
 
 ## App identity
 
-`manifest.webmanifest`: `start_url` and `scope` `./`, no `id` (the identity
+Rules: [`offline-bundle`](../../openspec/specs/offline-bundle/spec.md). `manifest.webmanifest`: `start_url` and `scope` `./`, no `id` (the identity
 is the start URL, distinct per tool and deployment prefix,
 `tests/e2e/pwa-identity.spec.mjs`). Service worker `sw.js` on the shared
 `../shared/js/sw-core.js`, caches `tools-netlog-<version>`; `precache.js`
@@ -856,7 +667,7 @@ shared `callbook.js` `baseCall()` on purpose; the names must stay apart.
   keyboard-only check-in and roster, the read-only second tab, the note
   editor (Enter, Shift+Enter, empty and IME Enter, order through
   corrections, switches, collapse and reload), drafts, My Turn (queue
-  contents and order, summary rounds, the first round, an empty round,
+  contents and order, summary rounds, the first round,
   source navigation and Back, completion through a reload, End Turn), net
   control handovers with time correction and undo/redo, presence and
   reorders that keep the speaking history, the Continuous Log with a bulk
@@ -881,26 +692,9 @@ shared `callbook.js` `baseCall()` on purpose; the names must stay apart.
   (reload, notes, search, My Turn, net control, backup); removal, restore
   and erasure of a station; lookup links only for resolved callsigns.
 
-### Acceptance gates (issue #68) and where they are checked
-
-| Gate | Checks |
-| --- | --- |
-| Ad-hoc session mid-round, partial identity resolved later, series assigned later | e2e "ad-hoc session mid-net…", "a partial callsign resolved…", ops tests |
-| Keyboard only: roster, status, NCS, notes, flags, My Turn, completion, back to editing; typing never runs commands | e2e "keyboard only…", "notes: Enter saves…", "net control: keyboard handover…", "My Turn: Enter opens the source…" |
-| Notes adjacent and stable through autosave, switches, collapse, reload, correction; IME Enter | e2e "notes: Enter saves…" |
-| Round 4 queue: round 1 response, points; no tasks, no other sessions; the summary leaves the queue as it is | e2e "My Turn: round 1 response above…", model tests |
-| Summary: current and previous round together (changed after the MVP at the user's request: no switching), grouped by station, round tags, no duplicated replies, no previous in the first | same e2e test, `turnSummary()` / `roundSummary()` tests |
-| Station navigation from every view and Back | e2e My Turn, Continuous Log, search tests |
-| Complete/undo/reopen consistent; the cycle survives reloads; End Turn | e2e "My Turn: … x completes, End Turn clears", ops tests |
-| Late check-in, pause, checkout, reentry, handover keep history; no rounds from reorders | e2e "presence…", "net control…" |
-| Single/bulk move and round correction keep timestamps, ids, links; undo | e2e "Continuous Log…", ops tests |
-| Offline search across history and collapsed rounds; Enter focuses the match; Back restores | e2e "search: …" |
-| Reload recovery, failed writes, second tab, upgrade failures | e2e drafts, "a failed save…", "a second tab…", "a database of a newer version…" |
-| JSON round trip, collision copies, invalid/oversized imports, export limits | `tests/netlog-backup.test.mjs`, e2e "backup: …" |
-| Offline after install; not "ready" when incomplete; pending saves block updates | e2e "offline after the install…", `offline-update.spec.mjs` (netlog) |
-| Both languages, identical shortcuts, ISO dates/times; narrow layouts | `tests/netlog-i18n.test.mjs`, e2e language test, every test in the phone projects |
-| No console/page/CSP errors or foreign requests; other tools unaffected | the shared e2e fixture in every test; the full suite for all tools | Also in the
-  shared specs: `offline-update.spec.mjs` (a failed save holds the update
-  back), `pwa-identity.spec.mjs`, `header.spec.mjs`, `deploy.spec.mjs`.
 - All examples and fixtures use synthetic callsigns (`OE0QX…`) and
   fictitious names.
+
+The tests that cover each rule are named in the `Tests:` line of its
+requirement in the specs above; they replace the table of the release gates
+of issue #68.
