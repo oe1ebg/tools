@@ -6,8 +6,6 @@ An operator sees name and place of a station from its callsign, without a networ
 
 Scope: the lists, their dialog "Rufzeichenlisten" and the lookup in Confirm, Notfunk and Netlog. What a tool does with the answer is in its specs, for example [confirm-entry](../confirm-entry/spec.md) and [notfunk-form](../notfunk-form/spec.md). What the list from Wavelog has is in [wavelog-import](../wavelog-import/spec.md). The code is in `tools/shared/README.md`, "Callsign store". The reasons for the design are in `design.md` of this capability.
 
-Open, not a rule of this spec (conflict 1 of the change `241-baseline-shared`): after an undo of a replacement, a second replacement with a shorter file leaves the last entries of the undone file in the list.
-
 ## Requirements
 
 ### Requirement: The lists are for all tools
@@ -122,14 +120,19 @@ Tests: `tests/callsign-import.test.mjs` ("limits: too large and too many rows ar
 
 ### Requirement: A replacement can be undone
 
-"Ersetzen…" ("Replace…") SHALL put a new file in place of the entries of a list and SHALL keep the version before. "Rückgängig" ("Undo") SHALL change between the two. A version that is older than these two is erased. The list from Wavelog has no "Ersetzen…".
+"Ersetzen…" ("Replace…") SHALL put a new file in place of the entries of a list and keep the version before. Then only the new entries SHALL be active (#301). "Rückgängig" ("Undo") SHALL change between the two versions. Older versions are erased. The list from Wavelog has no "Ersetzen…".
 
-Tests: `tests/callsign-store.test.mjs` ("re-import replaces a source, keeps the …"); `tests/e2e/netlog.spec.mjs` ("callsign lists: shared dialog; import, merge …").
+Tests: `tests/callsign-store.test.mjs` ("re-import …", "a replacement after an undo …"); `tests/generations.test.mjs`; `tests/e2e/netlog.spec.mjs` ("callsign lists: shared dialog …").
 
 #### Scenario: Wrong file as replacement
 
 - **WHEN** the operator replaces a list with a wrong file and presses "Rückgängig"
 - **THEN** the list has its entries from before
+
+#### Scenario: A replacement after an undo
+
+- **WHEN** the operator replaces a list, presses "Rückgängig", and replaces it again with a shorter file
+- **THEN** the list has only the entries of the last file, and the dialog shows their number
 
 ### Requirement: Delete, restore and erase a list
 
