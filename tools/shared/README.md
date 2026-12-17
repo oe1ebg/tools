@@ -512,8 +512,10 @@ service workers are missing on plain `http://` and `file://`.
   after `bootstrap.min.css` (confirm, notfunk, netlog, adif, sota-alerts). No
   inline `<style>`, no `style=""`, no `on…=""` attributes. Colours only from
   the tokens: one light set, one `[data-theme="dark"]` override (theme.js
-  always sets the attribute). The single-file bundles inline these files
-  through the tool's `…-VENDOR` block.
+  always sets the attribute). The dark set, and any dark colour set of a
+  tool, stands in `@media screen`: a page always prints in the light colours,
+  and print styles set no token values. The single-file bundles inline these
+  files through the tool's `…-VENDOR` block.
   **Bootstrap first.** Bootstrap 5.3 is the UI framework of all tools.
   Layout (grid, flex and spacing utilities), components (buttons, button
   groups, forms, tables, navs, dropdowns, modals, offcanvas, alerts,

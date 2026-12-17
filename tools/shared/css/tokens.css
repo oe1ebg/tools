@@ -5,8 +5,8 @@
    tools' own (custom.css).
 
    The shared theme.js always sets <html data-theme="light|dark"> (also for
-   "auto"), so there is one light set here and one dark override. A page
-   without JS stays light. */
+   "auto"), so there is one light set here and one dark override for the
+   screen. A page without JS stays light. */
 
 :root{
   color-scheme: light;
@@ -38,26 +38,29 @@
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
 }
-:root[data-theme="dark"]{
-  color-scheme: dark;
-  --bg: hsla(225,15%,5%,1);
-  --bg-raised: hsla(225,20%,10%,1);
-  --line: hsla(225,15%,90%,.14);
-  --line-strong: hsla(225,15%,90%,.38);
-  --text: hsla(225,15%,90%,.82);
-  /* muted text: >= 4.5:1 on --bg and --bg-raised */
-  --text-dim: hsla(225,15%,90%,.57);
-  --accent: #4560f0;
-  --accent-text: #9aa8f5;
-  --accent-dim: #9aa8f5;
-  --accent-soft: #4560f02e;
-  --ok: #7bc47f;
-  --ok-soft: #7bc47f24;
-  --warn: #e0b35c;
-  --warn-soft: #e0b35c1f;
-  --err: #e0776b;
-  --err-soft: #e0776b24;
-  --header-bg: rgba(12,13,15,.72);
+/* paper is white: a print always takes the light set above */
+@media screen{
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg: hsla(225,15%,5%,1);
+    --bg-raised: hsla(225,20%,10%,1);
+    --line: hsla(225,15%,90%,.14);
+    --line-strong: hsla(225,15%,90%,.38);
+    --text: hsla(225,15%,90%,.82);
+    /* muted text: >= 4.5:1 on --bg and --bg-raised */
+    --text-dim: hsla(225,15%,90%,.57);
+    --accent: #4560f0;
+    --accent-text: #9aa8f5;
+    --accent-dim: #9aa8f5;
+    --accent-soft: #4560f02e;
+    --ok: #7bc47f;
+    --ok-soft: #7bc47f24;
+    --warn: #e0b35c;
+    --warn-soft: #e0b35c1f;
+    --err: #e0776b;
+    --err-soft: #e0776b24;
+    --header-bg: rgba(12,13,15,.72);
+  }
 }
 
 /* (the manuals load no Bootstrap) */
