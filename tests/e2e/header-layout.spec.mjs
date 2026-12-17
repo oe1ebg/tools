@@ -2,6 +2,7 @@
 // and the help ("? Hilfe" / "? Help") last, at the right of the first
 // line; on a phone the help stays on the first line too. ? outside text
 // fields opens the help dialog, Esc closes it and the focus goes back.
+// And the theme: Bootstrap's mode follows it, a print is always light (#268).
 import { test, expect } from './fixtures.mjs';
 
 const TOOLS = [
@@ -27,7 +28,7 @@ async function open(page, t) {
 }
 
 for (const t of TOOLS) {
-  test(`${t.path}: back link first, help last and on the first line; ? opens the help, Esc closes it`, async ({ page }) => {
+  test(`${t.path}: back link first, help last and on the first line; ? opens the help, Esc closes it; prints in the light colours`, async ({ page }) => {
     await open(page, t);
     const header = page.locator('#site-header');
     const focusable = header.locator('a[href], button:not([hidden])');
@@ -46,11 +47,23 @@ for (const t of TOOLS) {
     // theme.js sets Bootstrap's colour mode with data-theme ("auto" follows
     // the system), so Bootstrap's dark component rules follow the theme
     const html = page.locator('html');
+    // one property of each colour set; empty where the tool has no such set
+    const colours = () => html.evaluate(n => {
+      const s = getComputedStyle(n);
+      return ['color-scheme', '--text-dim', '--line', '--own-text', '--rr-active'].map(p => s.getPropertyValue(p));
+    });
+    const screen = {}, print = {};
     for (const mode of ['dark', 'light']) {
       await page.emulateMedia({ colorScheme: mode });
       await expect(html).toHaveAttribute('data-theme', mode);
       await expect(html).toHaveAttribute('data-bs-theme', mode);
+      screen[mode] = await colours();
+      await page.emulateMedia({ media: 'print' });
+      print[mode] = await colours();
+      await page.emulateMedia({ media: 'screen' });
     }
+    expect(screen.dark).not.toEqual(screen.light);
+    expect(print).toEqual({ dark: screen.light, light: screen.light });
 
     await page.locator('#home-link').focus();
     await page.keyboard.press('?');

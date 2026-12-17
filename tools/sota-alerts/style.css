@@ -24,14 +24,17 @@
   --route: #eda100;
   --route-soft: rgba(237,161,0,.18);
 }
-:root[data-theme="dark"]{
-  --own-text: #6fcf73;
-  --own-soft: rgba(111,207,115,.12);
-  --leaflet-layers-icon-filter: invert(1) hue-rotate(180deg);
-  --pin-default: #3987e5;
-  --candidate: #d55181;
-  --route: #c98500;
-  --route-soft: rgba(201,133,0,.18);
+/* (screen only, as the dark set of tokens.css) */
+@media screen{
+  :root[data-theme="dark"]{
+    --own-text: #6fcf73;
+    --own-soft: rgba(111,207,115,.12);
+    --leaflet-layers-icon-filter: invert(1) hue-rotate(180deg);
+    --pin-default: #3987e5;
+    --candidate: #d55181;
+    --route: #c98500;
+    --route-soft: rgba(201,133,0,.18);
+  }
 }
 
 /* the page is as high as the window and the map takes the rest: .h-100 of

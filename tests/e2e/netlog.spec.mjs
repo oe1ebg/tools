@@ -1557,6 +1557,57 @@ test('export: stations and notes as CSV, check-ins as ADIF (what is left out lis
   await expect(page.locator('#print-report')).toBeHidden();
 });
 
+test('report: prints the same readable colours from the dark and the light theme, the screen keeps its theme (#268)', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await open(page, { lang: 'en' });
+  await startSession(page);
+  await checkIn(page, 'OE0QXN', 'Nora');
+  await page.locator('#roster button.person', { hasText: 'OE0QXN' }).click();
+  await page.locator('#station-rounds .composer-text').fill('asks about the antenna');
+  await page.locator('#station-rounds .composer-text').press('Enter');
+  await expect(page.locator('#st-save')).toContainText('saved');
+  await page.locator('#tab-control').click();
+  await page.evaluate(() => { window.print = () => {}; });
+  const html = page.locator('html');
+  const theme = () => html.evaluate(n => [n.dataset.theme, getComputedStyle(n).colorScheme, getComputedStyle(n).getPropertyValue('--text-dim')]);
+  // the computed colours of one printout; every selector must be in it
+  const printed = async selectors => {
+    await page.locator('#btn-export-print').click();
+    await expect(page.locator('#print-report')).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    const colours = await page.locator('#print-report').evaluate((report, sels) => Object.fromEntries(sels.map(sel => {
+      const s = getComputedStyle(report.querySelector(sel));
+      return [sel, { text: s.color, line: s.borderBottomColor }];
+    })), selectors);
+    await page.emulateMedia({ media: 'screen' });
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(page.locator('#print-report')).toBeHidden();
+    return colours;
+  };
+  // WCAG contrast of rgb()/rgba() on white paper
+  const onWhite = colour => {
+    const [r, g, b, a = 1] = colour.match(/[\d.]+/g).map(Number);
+    const [lr, lg, lb] = [r, g, b].map(v => (v * a + 255 * (1 - a)) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 1.05 / (0.2126 * lr + 0.7152 * lg + 0.0722 * lb + 0.05);
+  };
+  const runs = {};
+  for (const mode of ['dark', 'light']) {
+    await page.emulateMedia({ colorScheme: mode });
+    await expect(html).toHaveAttribute('data-theme', mode);
+    const before = await theme();
+    await page.locator('#export-report-notes').uncheck();
+    const without = await printed(['h1', '.rp-meta', 'th', 'td', '.hint']);
+    await page.locator('#export-report-notes').check();
+    const withNotes = await printed(['h1', '.rp-meta', 'th', 'td', '.rp-time', '.rp-round']);
+    expect(await theme()).toEqual(before);
+    runs[mode] = { without, withNotes };
+    for (const [sel, { text }] of [...Object.entries(without), ...Object.entries(withNotes)]) {
+      expect(onWhite(text), `${mode}: ${sel} ${text}`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+  expect(runs.dark).toEqual(runs.light);
+});
+
 test('free-form: no net control needed, nothing predicted; selecting only opens; "." records the selected speaker', async ({ page }) => {
   await open(page, { lang: 'en' });
   await page.locator('#btn-new-session').click();
