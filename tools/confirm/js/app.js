@@ -2251,19 +2251,24 @@ function download(text, name, type) {
    back to the button), on a click outside and when the focus leaves, and
    moves through the entries with ↑/↓. */
 
-// "Exportieren" stays open while the CSV options change (auto-close
-// "outside", index.html); choosing an export closes it.
-function closeExportMenu() {
-  bootstrap.Dropdown.getOrCreateInstance($('#btn-export-menu')).hide();
-}
-
 function initExportMenu() {
   // the empty form from the overview: one entry per template
   fill($('#paper-list'), TEMPLATES.map(t => el('button', { type: 'button', class: 'dropdown-item', onclick: () => printPaper(t) }, t.label)));
-  // Opened by a click, Enter or Space, the first entry has the focus, as
-  // with ↓ (Bootstrap moves it only on ↓)
   for (const menu of ['#export-menu', '#paper-menu']) {
+    const btn = $(menu).querySelector('[data-bs-toggle="dropdown"]');
+    // Opened by a click, Enter or Space, the first entry has the focus, as
+    // with ↓ (Bootstrap moves it only on ↓)
     $(menu).addEventListener('shown.bs.dropdown', () => $(menu).querySelector('.dropdown-item').focus());
+    // Choosing an entry closes the menu ("Exportieren" has auto-close
+    // "outside" for the CSV options, index.html) and puts the focus on its
+    // button, because the entry is hidden from then on. It captures, so it
+    // runs before the entry's action: a dialog that the action opens gives
+    // the focus back to the button (#260, SC 2.4.3).
+    $(menu).addEventListener('click', ev => {
+      if (!ev.target.closest('.dropdown-item')) return;
+      bootstrap.Dropdown.getOrCreateInstance(btn).hide();
+      btn.focus();
+    }, true);
   }
   // Bootstrap takes ↑/↓ from a <select> in a menu (it lets only input and
   // textarea keep them): the CSV separator keeps its own keys. Bootstrap
@@ -2564,10 +2569,7 @@ function wire() {
     clearTimeout(state.headerTimer);
     state.headerTimer = setTimeout(flushHeader, 400);
   });
-  document.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => {
-    closeExportMenu();
-    doExport(b.dataset.export);
-  }));
+  document.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => doExport(b.dataset.export)));
   initExportMenu();
   // help: "? Hilfe" in the header or ? outside text fields
   initHelpDialog();
