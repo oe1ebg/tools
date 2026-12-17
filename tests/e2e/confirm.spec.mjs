@@ -181,9 +181,10 @@ test('Exportieren menu: keyboard, Esc returns the focus, CSV options keep it ope
 
 // "Zusammenfassung" opens the summary text in the shared dialog frame
 // (<dialog class="modal">, as the help): the text is there, the copy
-// button reports in the dialog, Esc closes it. The text has the first
-// focus, also when a short window makes the dialog body scroll.
-test('Zusammenfassung: the summary dialog shows the text, copies it and closes with Esc', async ({ page }) => {
+// button reports in the dialog, Esc and "Schließen" close it and the focus
+// is on "Exportieren" again (#260). The text has the first focus, also when
+// a short window makes the dialog body scroll.
+test('Zusammenfassung: the summary dialog shows the text, copies it, closes with Esc and Schließen and returns the focus', async ({ page }) => {
   await openNewLog(page, 'E2E Zusammenfassung');
   await logCall(page, 'OE1ABC');
   await page.setViewportSize({ width: 640, height: 450 });
@@ -198,6 +199,14 @@ test('Zusammenfassung: the summary dialog shows the text, copies it and closes w
   await page.keyboard.press('Escape');
   await expect(dlg).toBeHidden();
   await expect(page.locator('#view-log')).toBeVisible();
+  await expect(page.locator('#btn-export-menu')).toBeFocused();
+
+  await page.locator('#btn-export-menu').click();
+  await page.locator('#export-list [data-export="summary"]').click();
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole('button', { name: 'Schließen' }).click();
+  await expect(dlg).toBeHidden();
+  await expect(page.locator('#btn-export-menu')).toBeFocused();
 });
 
 // "+ Neues Log" opens in place (a collapse, not a dialog): the title gets
@@ -595,6 +604,7 @@ test('the fields an AT-Alert answer shows go under it, without scrolling sideway
 
 // The empty form to print in advance (Leerformular): a one-page PDF in the
 // log's columns, opened in a new tab; also from the overview, per template.
+// After the choice, the focus is on the button of the menu (#260).
 // Its content: tests/confirm-paperpdf.test.mjs.
 test('the empty form (Leerformular) opens a one-page PDF', async ({ page }) => {
   await openNewLog(page, 'E2E Papier');
@@ -613,6 +623,7 @@ test('the empty form (Leerformular) opens a one-page PDF', async ({ page }) => {
   });
   await page.locator('#btn-export-menu').click();
   await page.getByRole('button', { name: 'Leerformular (PDF)' }).click();
+  await expect(page.locator('#btn-export-menu')).toBeFocused();
   let doc = await pdf();
   expect(doc.type).toBe('application/pdf');
   expect(doc.text.startsWith('%PDF-1.4')).toBe(true);
@@ -625,6 +636,8 @@ test('the empty form (Leerformular) opens a one-page PDF', async ({ page }) => {
   await page.getByRole('button', { name: '← Logs' }).click();
   await page.getByRole('button', { name: /^Leerformular/ }).click();
   await page.getByRole('button', { name: 'Zivilschutz-Probealarm' }).click();
+  await expect(page.locator('#paper-list')).toBeHidden();
+  await expect(page.locator('#btn-paper-menu')).toBeFocused();
   doc = await pdf();
   expect(await page.evaluate(() => window.__opened.length)).toBe(2);
   expect(doc.text).toContain('/Count 1');
