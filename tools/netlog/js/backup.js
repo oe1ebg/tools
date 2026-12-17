@@ -24,6 +24,11 @@ export const BACKUP_MAX_BYTES = 50 * 1024 * 1024;
 export const BACKUP_MAX_RECORDS = 200000;
 const ID_RE = /^[A-Za-z0-9_.:|-]{1,200}$/;
 
+// Series edits have no session: their undo steps and the revisions of the
+// series carry eventId '' (ops.js writer().put, pushUndo). Every other
+// session-owned record belongs to a session.
+export const isSeriesHistory = (store, r) => r.eventId === '' && (store === 'undo' || (store === 'revisions' && r.store === 'series'));
+
 export function utf8Bytes(text) {
   let n = 0;
   for (let i = 0; i < text.length; i++) {
@@ -62,7 +67,8 @@ export function toBackup(all, { sessionId = null, seriesId = null, now = new Dat
     stores.profiles = (all.profiles || []).filter(p => profileIds.has(p.id));
   } else {
     for (const s of BACKUP_STORES) stores[s] = [...(all[s] || [])];
-    // series edits have their own undo history (eventId '')
+    // series edits have their own history, undo steps and revisions
+    // (isSeriesHistory)
   }
   return { format: BACKUP_FORMAT, version: BACKUP_VERSION, schema: NETLOG_SCHEMA.version, exported: now, scope: sessionId ? 'session' : 'all', ...(sessionId ? { sessionId } : {}), stores };
 }
@@ -102,12 +108,16 @@ export function checkBackup(data) {
       ids[s].add(r.id);
     }
   }
-  // every session-owned record belongs to a session of the file, and its
-  // references point inside the file
+  // every session-owned record belongs to a session of the file (series
+  // history: a revision to a series of the file), and its references
+  // point inside the file
   const has = (s, id) => id == null || ids[s].has(id);
   for (const s of SESSION_STORES) {
     for (const r of data.stores[s] || []) {
-      if (s === 'undo' && r.eventId === '') continue; // series history
+      if (isSeriesHistory(s, r)) {
+        if (s === 'revisions' && !(typeof r.recordId === 'string' && ids.series.has(r.recordId))) return bad('malformed', `${s}: ${r.id} without its series`);
+        continue;
+      }
       if (!has('sessions', r.eventId) || r.eventId == null) return bad('malformed', `${s}: ${r.id} without its session`);
     }
   }
@@ -187,7 +197,11 @@ export function remapRecord(store, rec, map) {
 //     named "(import)"; its undo history is not copied (it refers to the
 //     old ids' states), revisions and drafts are;
 //   - series and profiles: new -> imported; identical -> skipped; different
-//     -> a copy with a new id, the imported sessions refer to the copy.
+//     -> a copy with a new id, the imported sessions refer to the copy;
+//   - series history (eventId '', isSeriesHistory): the revisions come
+//     with their series (missing ones added; for a copy, copied onto the
+//     copy with new ids); the undo steps only when the series came over
+//     unchanged.
 // Nothing stored is ever overwritten.
 export function planImport(data, existing, newId, copySuffix = ' (import)') {
   const map = Object.fromEntries(BACKUP_STORES.map(s => [s, new Map()]));
@@ -236,8 +250,19 @@ export function planImport(data, existing, newId, copySuffix = ' (import)') {
       report.records++;
     }
   }
-  // series edits' own history: only when the series came over unchanged
-  for (const u of (st.undo || []).filter(r => r.eventId === '')) {
+  // series edits' revisions: with their series, onto the copy for a copy
+  for (const r of (st.revisions || []).filter(r => isSeriesHistory('revisions', r))) {
+    if (map.series.has(r.recordId)) {
+      map.revisions.set(r.id, newId());
+      puts.push({ store: 'revisions', value: remapRecord('revisions', r, map) });
+      report.records++;
+    } else if (!existing.revisions.has(r.id)) {
+      puts.push({ store: 'revisions', value: r });
+      report.records++;
+    }
+  }
+  // series edits' undo steps: only when the series came over unchanged
+  for (const u of (st.undo || []).filter(r => isSeriesHistory('undo', r))) {
     if (!existing.undo.has(u.id) && !(u.before || []).some(b => map[b.store] && map[b.store].has(b.id))) puts.push({ store: 'undo', value: u });
   }
   return { puts, report };
