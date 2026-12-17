@@ -21,6 +21,7 @@
 
 import { openToolStorage } from './storage.js';
 import { PLACES_MAX_TOTAL } from './places.js';
+import { generationFirst, generationReplace, generationErase, generationSwap } from './generations.js';
 
 export const PLACES_STORES = {
   lists: { keyPath: 'id' },
@@ -89,13 +90,11 @@ export async function importPlacesList(store, { name, fileName = '', rows, repla
     if (replaceId) {
       const cur = lists.find(l => l.id === replaceId);
       if (!cur || cur.deleted) throw new Error('Liste nicht gefunden');
-      // keep the current version for "Rückgängig"; any other is erased
-      // (after an undo the newer one is the other: a new number for this)
-      for (const p of await api.getByEvent('places', replaceId)) if (p.gen !== cur.gen) api.del('places', p.id);
-      const gen = Math.max(cur.gen, cur.prevGen ?? 0) + 1;
-      row = { ...cur, name: name || cur.name, fileName, gen, prevGen: cur.gen, count: rows.length, importedAt: stamp, updated: stamp };
+      // keep the current version for "Rückgängig"; the rule: generations.js
+      for (const p of await api.getByEvent('places', replaceId)) if (generationErase(cur, p)) api.del('places', p.id);
+      row = { ...cur, name: name || cur.name, fileName, ...generationReplace(cur), count: rows.length, importedAt: stamp, updated: stamp };
     } else {
-      row = { id: placesNewId(), name, fileName, gen: 1, prevGen: null, count: rows.length, importedAt: stamp, updated: stamp, deleted: false };
+      row = { id: placesNewId(), name, fileName, ...generationFirst(), count: rows.length, importedAt: stamp, updated: stamp, deleted: false };
     }
     rows.forEach((r, i) => api.put('places', {
       id: `${row.id}:${row.gen}:${i}`, eventId: row.id, list: row.id, gen: row.gen,
@@ -110,9 +109,10 @@ export async function importPlacesList(store, { name, fileName = '', rows, repla
 export async function swapPlacesGeneration(store, id) {
   return store.atomic(['lists', 'places'], async api => {
     const cur = await api.get('lists', id);
-    if (!cur || cur.prevGen == null) return null;
-    const count = (await api.getByEvent('places', id)).filter(p => p.gen === cur.prevGen).length;
-    const next = { ...cur, gen: cur.prevGen, prevGen: cur.gen, count, updated: placesNow() };
+    const v = cur && generationSwap(cur);
+    if (!v) return null;
+    const count = (await api.getByEvent('places', id)).filter(p => p.gen === v.gen).length;
+    const next = { ...cur, ...v, count, updated: placesNow() };
     api.put('lists', next);
     return next;
   });

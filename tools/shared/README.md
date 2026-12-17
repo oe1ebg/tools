@@ -22,6 +22,7 @@ browser loads.
 | `js/repeaters.js` | Austrian repeater search (callsign, site, frequency, locator, nearest) | confirm, notfunk |
 | `js/data.js` | `loadDataFile(name)`: `data/` files (fetched, or inlined in single-file bundles) | confirm, notfunk |
 | `js/storage.js` | IndexedDB storage with localStorage fallback; each tool passes its schema; `atomic()` read-modify-write in one transaction, compare-and-set; contract below | confirm, notfunk, netlog |
+| `js/generations.js` | the version rule of replaceable lists: first version, next version and what a replacement erases, undo swap (pure; #301) | callsign and place lists (confirm, notfunk, netlog, wavelog-import) |
 | `js/storageui.js` | the storage notices in their own box after the page banner: blocked open, connection taken over, moving fallback records into IndexedDB (UI) | confirm, notfunk, netlog |
 | `js/backup-parts.js` | JSON backups in parts, rules and limits in [`backup-parts`](../../openspec/specs/backup-parts/spec.md) (`splitToFit`, `chunkRecord`/`applyChunks` for texts beyond the file limit, `groupParts`, part file names; issue #15) | confirm, notfunk |
 | `js/rowcache.js` | keyed row reuse for big tables (`syncRows`): a re-render creates only rows whose signature changed (confirm log, notfunk book; issue #15) | confirm, notfunk |
@@ -230,7 +231,7 @@ reasons in its [design](../../openspec/specs/callsign-store/design.md). The code
   is one imported list; its records keep `source`, `gen` and `base` (the
   callsign without prefix/suffix, `baseCall`). The bundled Austrian list
   (`callsigns-oe.json`) is the source `CALLSIGN_BUILTIN_ID` of kind `builtin`.
-  Undo and redo swap `gen` and `prevGen`. The store keeps the ranks 1..n;
+  Replace, undo and redo follow `generations.js` (`gen`, `prevGen`). The store keeps the ranks 1..n;
   `callsignSourceOrder()` breaks a tie by id.
 - **Merged view** (`callsign-merge.js`, `buildCallsignDirectory()`):
   `lookup(call)`, `search(text)` and `callsigns()` are synchronous on an
@@ -274,7 +275,7 @@ code:
 
 - **Store** (`places-store.js`): IndexedDB `oe1ebg-places` (v1: `lists`,
   `places` by list, `meta`), shared by every tool on the origin; one
-  generation per import, like the callsign store.
+  generation per import, the same rule as the callsign store (`generations.js`).
 - **CSV** (`places.js`, `placesParseCsv()`, `placesToCsv()`): also accepts
   `name, type, address, lat/latitude, lon/lng/longitude, alias` as column
   names; quoted cells as RFC 4180. The limits are `PLACES_MAX_*`.

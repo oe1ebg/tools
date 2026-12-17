@@ -89,6 +89,44 @@ test('re-import replaces a source, keeps the generation before for undo, erases 
   assert.deepEqual((await s.getAll('records')).map(r => r.gen).sort(), [2, 2, 3]);   // gen 1 erased
 });
 
+test('a replacement after an undo has only the new file\'s entries; undo restores the version before (#301)', async () => {
+  const s = await fresh();
+  const calls = ['OE0QXA', 'OE0QXB', 'OE0QXC', 'OE0QXE', 'OE0QXF'];
+  const file = (tag, n) => calls.slice(0, n).map((c, i) => row(c, { name: `${tag}-${i}` }));
+  // The list's entries as the lookup sees them, and the count the dialog shows.
+  async function active(id) {
+    const d = await dir(s);
+    const names = calls.flatMap(c => (d.lookup(c)?.entries || []).filter(e => e.sourceId === id).map(e => e.name));
+    return { names, count: (await s.get('sources', id)).count };
+  }
+  const expect = (tag, n) => ({ names: file(tag, n).map(r => r.name), count: n });
+
+  // The steps of #301: import 5, replace with the same list, undo, replace with 2.
+  const src = await importCallsignSource(s, { kind: 'csv', name: 'L', rows: file('N5', 5) });
+  await importCallsignSource(s, { kind: 'csv', name: 'L', rows: file('M5', 5), replaceId: src.id });
+  await swapCallsignGeneration(s, src.id);
+  const two = await importCallsignSource(s, { kind: 'csv', name: 'L', rows: file('N2', 2), replaceId: src.id });
+  assert.equal(two.count, 2);
+  assert.deepEqual(await active(src.id), expect('N2', 2));
+  assert.equal((await dir(s)).lookup('OE0QXC'), null);
+  const gens = new Set((await s.getAll('records')).filter(r => r.source === src.id).map(r => r.gen));
+  assert.deepEqual([...gens].sort(), [two.gen, two.prevGen].sort());
+  await swapCallsignGeneration(s, src.id);              // undo: the 5 entries as before
+  assert.deepEqual(await active(src.id), expect('N5', 5));
+
+  // Further rounds of replace, undo and replace.
+  let before = expect('N5', 5);
+  for (const [i, n] of [3, 1, 4, 2].entries()) {
+    await importCallsignSource(s, { kind: 'csv', name: 'L', rows: file(`R${i}`, n), replaceId: src.id });
+    assert.deepEqual(await active(src.id), expect(`R${i}`, n));
+    await swapCallsignGeneration(s, src.id);
+    assert.deepEqual(await active(src.id), before);
+    await importCallsignSource(s, { kind: 'csv', name: 'L', rows: file(`S${i}`, n), replaceId: src.id });
+    assert.deepEqual(await active(src.id), expect(`S${i}`, n));
+    before = expect(`S${i}`, n);
+  }
+});
+
 test('a failing import writes nothing', async () => {
   const s = await fresh();
   s.failWrites = (store, v) => (store === 'sources' && v.kind === 'csv' ? new Error('disk full') : null);

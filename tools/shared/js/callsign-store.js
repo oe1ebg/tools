@@ -23,6 +23,7 @@
 
 import { openToolStorage } from './storage.js';
 import { CALLSIGN_BUILTIN_ID, callsignSourceOrder } from './callsign-merge.js';
+import { generationFirst, generationReplace, generationErase, generationSwap } from './generations.js';
 
 export const CALLSIGN_STORES = {
   sources: { keyPath: 'id' },
@@ -73,7 +74,7 @@ export async function ensureBuiltinSource(store, name) {
   return store.atomic(['sources'], async api => {
     const cur = await api.get('sources', CALLSIGN_BUILTIN_ID);
     if (cur) return cur;
-    const row = { id: CALLSIGN_BUILTIN_ID, kind: 'builtin', name, fileName: '', enabled: true, rank: CALLSIGN_BUILTIN_RANK, gen: 1, prevGen: null, count: 0, importedAt: null, updated: callsignNow(), deleted: false };
+    const row = { id: CALLSIGN_BUILTIN_ID, kind: 'builtin', name, fileName: '', enabled: true, rank: CALLSIGN_BUILTIN_RANK, ...generationFirst(), count: 0, importedAt: null, updated: callsignNow(), deleted: false };
     api.put('sources', row);
     return row;
   });
@@ -108,20 +109,21 @@ export async function importCallsignSource(store, { kind, name, fileName = '', r
     if (replaceId) {
       const src = await api.get('sources', replaceId);
       if (!src || src.deleted) throw new Error('Quelle nicht gefunden');
-      const gen = src.gen + 1;
+      const v = generationReplace(src);
       for (const r of await api.getByEvent('records', replaceId)) {
-        if (r.gen < src.gen) api.del('records', r.id);
+        if (generationErase(src, r)) api.del('records', r.id);
       }
-      for (const r of callsignRecordRows(replaceId, gen, rows)) api.put('records', r);
-      const next = { ...src, name: name || src.name, fileName, gen, prevGen: src.gen, count: rows.length, importedAt: stamp, updated: stamp };
+      for (const r of callsignRecordRows(replaceId, v.gen, rows)) api.put('records', r);
+      const next = { ...src, name: name || src.name, fileName, ...v, count: rows.length, importedAt: stamp, updated: stamp };
       api.put('sources', next);
       return next;
     }
     const sources = await api.getAll('sources');
     const id = fixedId || callsignNewId();
-    for (const r of callsignRecordRows(id, 1, rows)) api.put('records', r);
+    const v = generationFirst();
+    for (const r of callsignRecordRows(id, v.gen, rows)) api.put('records', r);
     const rank = callsignPlaceNew(sources, x => api.put('sources', x), stamp);
-    const row = { id, kind, name, fileName, enabled: true, rank, gen: 1, prevGen: null, count: rows.length, importedAt: stamp, updated: stamp, deleted: false };
+    const row = { id, kind, name, fileName, enabled: true, rank, ...v, count: rows.length, importedAt: stamp, updated: stamp, deleted: false };
     api.put('sources', row);
     return row;
   });
@@ -132,9 +134,10 @@ export async function importCallsignSource(store, { kind, name, fileName = '', r
 export async function swapCallsignGeneration(store, id) {
   return store.atomic(['sources', 'records'], async api => {
     const src = await api.get('sources', id);
-    if (!src || src.prevGen == null) return null;
-    const recs = (await api.getByEvent('records', id)).filter(r => r.gen === src.prevGen);
-    const next = { ...src, gen: src.prevGen, prevGen: src.gen, count: recs.length, updated: callsignNow() };
+    const v = src && generationSwap(src);
+    if (!v) return null;
+    const recs = (await api.getByEvent('records', id)).filter(r => r.gen === v.gen);
+    const next = { ...src, ...v, count: recs.length, updated: callsignNow() };
     api.put('sources', next);
     return next;
   });

@@ -18,6 +18,8 @@ Each entry keeps its list, so a list can be switched off, replaced or deleted wi
 
 A replacement keeps the version before for an undo. Older versions are erased, because the operator can import the file again.
 
+A new version after an undo gets a new number, so it never mixes with the version that was undone (#301). The rule has one owner for callsign and place lists, `tools/shared/js/generations.js`.
+
 ### No backup of the lists
 
 The backups of the tools do not have the lists, and the dialog says so. A separate backup for all tools can come later, but never a copy in the backup of each tool. QSOs from Wavelog (#82) are never in a backup.
