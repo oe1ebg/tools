@@ -11,8 +11,10 @@
 // `updated`: a message changed meanwhile in another tab is not overwritten
 // but reported (onConflict()). Edits keep the replaced version as a
 // revision; deletes are soft and keep the number; the half-typed message is
-// kept as a draft (never overwriting another tab's). Nothing here talks to
-// the network.
+// kept as a draft (never overwriting another tab's). The header of the
+// operation can change in another tab too: a change here writes only its own
+// fields, a new message is saved only with the header as stored, and
+// adoptOp() takes a newer one over. Nothing here talks to the network.
 
 import { openNotfunkStorage } from './db.js';
 import { requestPersistence, ConflictError } from '../../shared/js/storage.js';
@@ -46,7 +48,7 @@ import { toGeschaeftsbuchCSV, toBackupTexts, checkBackup, combineBackupParts, BA
 import { groupParts, partFileName, partsTooLarge } from '../../shared/js/backup-parts.js';
 import { saveNewMessage, updateMessage, changedFields, editBaseOf, editTarget, draftEditState, applyBackup, patchOperation, writeDraft, clearDraft } from './ops.js';
 import {
-  emptyForm, setDirection, formToFields, formIsBlank, messageToForm, replyForm, forwardForm, nextStep, statusSteps, bookSummary, partyText,
+  emptyForm, setDirection, followHeader, formToFields, formIsBlank, messageToForm, replyForm, forwardForm, nextStep, statusSteps, bookSummary, partyText,
   readDateTime, readClock, readBound, normDate, normTime, dateText, clockText, upgradeForm, normalizeRef, refChoices,
 } from './form.js';
 import { blankFormPdf, formPdf } from './paperpdf.js';
@@ -78,6 +80,8 @@ const state = {
   places: createPlacesService({ onChange: () => onPlaces() }),
   locField: null,
   origLocField: null,
+  opShown: {},       // per field of the Einsatz panel: what renderOpPanel() last put in (what the operator changed is the difference)
+  opUndo: {},        // per field this tab stored since the panel was opened: { before, after } ("Rückgängig")
   stationFields: {}, // 'n' / 'e': the location field of "Standort der Station"
   rptSearch: null,
   showErrors: false, // field errors are shown after the first save attempt
@@ -224,16 +228,54 @@ async function renderOps() {
   }));
 }
 
+// Stores a patch of an operation (patchOperation(): its fields, or a function
+// of the operation as stored); another tab's change to other fields stays.
+// Resolves to the operation as stored now, null when it could not be stored.
 async function updateOp(op, patch) {
+  let next = null;
   try {
-    // the patch goes onto the operation as stored now (another tab's change to other fields stays)
-    const next = await patchOperation(state.store, op.id, patch, nowIso());
-    if (state.op?.id === op.id) state.op = next;
-    broadcast({ type: 'ops' });
+    next = await patchOperation(state.store, op.id, patch, nowIso());
   } catch (e) {
     showSaveError(e);
   }
+  if (next) {
+    broadcast({ type: 'ops' });
+    await adoptOp(next);
+  }
   renderOps();
+  return next;
+}
+
+// The only place that replaces the open operation: next is a newer version
+// of it as stored, changed here or in another tab. The header, the panel and
+// the untouched defaults of a new message follow; text being typed and a
+// stored message open for an edit stay. An older version (a read that comes
+// late) is ignored, unless it is known to have replaced the one shown here:
+// replaces = the `updated` a ConflictError expected.
+async function adoptOp(next, replaces) {
+  const isNewer = () => state.op?.id === next.id && (state.op.updated === replaces || !(next.updated <= state.op.updated));
+  if (!isNewer()) return;
+  let counter = state.counter;
+  if (next.prefix !== state.op.prefix) {
+    counter = await state.store.get('counters', counterKey(next.id, next.prefix));
+    if (!isNewer()) return;
+  }
+  const prev = state.op;
+  state.op = next;
+  state.counter = counter;
+  if (!state.editing) {
+    const form = readForm();
+    const follow = Object.entries(followHeader(form, prev, next));
+    for (const [k, val] of follow) $(`#m-${k}`).value = val;
+    if (follow.length) {
+      state.rptSearch?.refresh();
+      scheduleDraft(); // a reload must not bring the old defaults back
+    }
+    // still the same entry: a retry of its save must not number it again
+    if (state.saveKey?.sig === JSON.stringify(form)) state.saveKey.sig = JSON.stringify(readForm());
+  }
+  renderOpPanel();
+  renderFormState();
 }
 
 // "+ Neuer Einsatz" and the print range are Bootstrap collapses (panels.js).
@@ -289,19 +331,36 @@ async function createOp() {
 // with). The station code is the number prefix: it can only change while
 // the operation has no message, so no number is ever ambiguous.
 const OP_FIELDS = { name: '#e-name', prefix: '#e-prefix', call: '#e-call', station: '#e-station', operator: '#e-operator', home: '#e-home', freq: '#e-freq', via: '#e-via' };
+const OP_LABELS = { name: 'Name', prefix: 'Stationskürzel', call: 'Stationsrufzeichen', station: 'Standort der Station (Adresse)', operator: 'Operator', home: 'Für Stelle', freq: 'Frequenz', via: 'Relais', exercise: 'Übung' };
 const OP_PANEL_KEY = 'oe1ebg-notfunk-op-open';
+
+// A field of the operation as a value to compare: "Übung" a boolean (missing
+// = false), the others text (missing = ''); as the panel shows it; and what is
+// stored for a text typed in the panel.
+const opValue = (op, k) => (k === 'exercise' ? !!op.exercise : op[k] || '');
+const opText = (op, k) => (k === 'freq' ? fmtFreq(op.freq || '') : op[k] || '');
+const OP_NORMALIZE = { prefix: normalizePrefix, call: normalizeCall, operator: normalizeCall, freq: normFreq, via: normalizeCall };
+const readOpText = (k, text) => (OP_NORMALIZE[k] ? OP_NORMALIZE[k](text.trim()) : text.trim());
 
 function renderOpPanel() {
   const op = state.op;
-  for (const [k, sel] of Object.entries(OP_FIELDS)) if (document.activeElement !== $(sel)) $(sel).value = k === 'freq' ? fmtFreq(op[k] || '') : op[k] || '';
-  $('#e-exercise').checked = !!op.exercise;
+  for (const [k, sel] of Object.entries(OP_FIELDS)) {
+    const input = $(sel);
+    // Text being typed stays. A field saved while it has the focus (a pick
+    // from a list, Enter) holds what is stored now, so no change is left in it.
+    if (document.activeElement !== input) input.value = opText(op, k);
+    else if (readOpText(k, input.value) !== opValue(op, k)) continue;
+    state.opShown[k] = input.value;
+  }
+  $('#e-exercise').checked = state.opShown.exercise = !!op.exercise;
   renderExercise();
   syncStationField('e');
   $('#e-prefix').readOnly = state.msgs.length > 0;
   renderPartyInfo('#e-operator', '#e-operator-info');
   renderPartyInfo('#e-call', '#e-call-info');
   state.opRpt?.refresh();
-  $('#book-title').textContent = op.name;
+  setText($('#book-title'), op.name);
+  document.title = `${op.name} – Notfunk-Meldebuch`;
   setText($('#op-sum'), [
     op.exercise && 'Übung',
     op.prefix,
@@ -329,90 +388,78 @@ function renderExercise() {
   $('#m-text').setAttribute('aria-describedby', on ? 'm-text-5w m-exercise m-text-err' : 'm-text-5w m-text-err');
 }
 
-// "Rückgängig" in the Einsatz panel: the panel's fields as they were when
-// the panel was opened (or the book loaded with it open). Taken from the
-// operation as this tab has it; another tab's later change to the operation
-// does not move the baseline (undo then puts these fields back over it, as
-// any edit here would). The Stationskürzel is not part of it once messages
-// use it.
+// "Rückgängig" in the Einsatz panel: the changes of the header stored here
+// since the panel was opened (or the book loaded with it open). Each field
+// has the value that its first change here replaced, so what another tab
+// changed is not undone: neither other fields nor a later change of the same
+// one. The Stationskürzel is not part of it once messages use it.
 function takeOpUndo() {
-  state.opUndo = state.op ? { ...Object.fromEntries(Object.keys(OP_FIELDS).map(k => [k, state.op[k] || ''])), exercise: !!state.op.exercise } : null;
+  state.opUndo = {};
 }
 
-function opUndoPatch() {
-  const u = state.opUndo, op = state.op;
-  if (!u || !op) return {};
-  const patch = {};
-  for (const [k, val] of Object.entries(u)) {
-    if (k === 'prefix' && state.msgs.length) continue;
-    if (!sameOpValue(op, k, val)) patch[k] = val;
-  }
-  return patch;
+function opUndoPatch(op) {
+  return Object.fromEntries(Object.entries(state.opUndo)
+    .filter(([k, u]) => opValue(op, k) === u.after && u.before !== u.after && !(k === 'prefix' && state.msgs.length))
+    .map(([k, u]) => [k, u.before]));
 }
 
 function updateOpUndo() {
-  $('#btn-op-undo').disabled = !Object.keys(opUndoPatch()).length;
+  $('#btn-op-undo').disabled = !state.op || !Object.keys(opUndoPatch(state.op)).length;
 }
 
 async function undoOp() {
-  const patch = opUndoPatch();
-  if (!Object.keys(patch).length) return;
-  await applyOpPatch({ ...patch });
-  bookStatus('Einsatz wie beim Öffnen.');
+  const stored = await storeHeader(opUndoPatch);
+  if (!stored) return;
+  takeOpUndo();
+  updateOpUndo();
+  if (Object.keys(stored).length) bookStatus(`Einsatz zurückgesetzt: ${opLabels(stored)}`);
 }
 
-// A field of the operation equals a value of the panel ("Übung" a boolean,
-// a missing one false; the others text, a missing one '').
-function sameOpValue(op, k, val) {
-  return k === 'exercise' ? !!op.exercise === val : (op[k] || '') === val;
-}
-
+// What the operator changed in the panel since renderOpPanel() filled it:
+// only that is stored, the other fields may have changed in another tab.
 async function saveOpPanel() {
-  const op = state.op;
-  const v = sel => $(sel).value.trim();
-  const status = $('#op-status');
-  const patch = {
-    name: v('#e-name') || op.name, call: normalizeCall(v('#e-call')), station: v('#e-station'), operator: normalizeCall(v('#e-operator')),
-    home: v('#e-home'), freq: normFreq(v('#e-freq')), via: normalizeCall(v('#e-via')), exercise: $('#e-exercise').checked,
-  };
-  const prefix = normalizePrefix(v('#e-prefix'));
-  if (prefix !== op.prefix) {
-    if (state.msgs.length) {
-      status.textContent = 'Das Stationskürzel ist schon in Meldungsnummern verwendet und bleibt.';
-    } else if (!PREFIX_RE.test(prefix)) {
-      status.textContent = 'Stationskürzel: 1–6 Buchstaben oder Ziffern, z. B. W1.';
-    } else {
-      patch.prefix = prefix;
-      status.textContent = '';
-    }
-  } else {
-    status.textContent = '';
+  const fields = { exercise: $('#e-exercise').checked }, shown = { exercise: state.opShown.exercise };
+  for (const [k, sel] of Object.entries(OP_FIELDS)) {
+    fields[k] = readOpText(k, $(sel).value);
+    shown[k] = readOpText(k, state.opShown[k]);
   }
-  if (Object.entries(patch).every(([k, val]) => sameOpValue(op, k, val))) { renderOpPanel(); return; }
-  await applyOpPatch(patch);
-  bookStatus(`Einsatz geändert: ${Object.keys(patch).filter(k => !sameOpValue(op, k, patch[k])).map(k => OP_LABELS[k]).join(', ')}`);
+  const changes = changedFields(fields, shown);
+  $('#op-status').textContent = '';
+  if (!changes.name) delete changes.name;
+  if ('prefix' in changes && !PREFIX_RE.test(changes.prefix)) {
+    $('#op-status').textContent = 'Stationskürzel: 1–6 Buchstaben oder Ziffern, z. B. W1.';
+    delete changes.prefix;
+  }
+  if (!Object.keys(changes).length) { renderOpPanel(); return; }
+  const undo = state.opUndo;
+  const stored = await storeHeader(() => changes);
+  if (!stored) return; // (the error is shown, the text stays)
+  for (const [k, { before, after }] of Object.entries(stored)) undo[k] = { before: undo[k]?.after === before ? undo[k].before : before, after };
+  updateOpUndo();
+  if (Object.keys(stored).length) bookStatus(`Einsatz geändert: ${opLabels(stored)}`);
 }
 
-// Store a patch of the operation; an untouched message form follows the new
-// defaults (frequency, relay, own post). Used by the panel's fields and its
-// "Rückgängig".
-async function applyOpPatch(patch) {
-  const op = state.op;
-  const f = readForm();
-  const follow = {};
-  if (normFreq(f.freq) === normFreq(op.freq || '')) follow.freq = patch.freq;
-  if (f.via === (op.via || '')) follow.via = patch.via;
-  if (f.to === (op.home || '') && f.direction === 'in') follow.to = patch.home;
-  if (f.from === (op.home || '') && f.direction === 'out') follow.from = patch.home;
-  for (const k of Object.keys(follow)) if (follow[k] === undefined) delete follow[k];
-  await updateOp(op, patch);
-  if (patch.prefix) state.counter = await state.store.get('counters', counterKey(op.id, patch.prefix));
-  if (Object.keys(follow).length && !state.editing) writeForm({ ...readForm(), ...follow });
-  renderOpPanel();
-  renderFormState();
-}
+const opLabels = stored => Object.keys(stored).map(k => OP_LABELS[k]).join(', ');
 
-const OP_LABELS = { name: 'Name', prefix: 'Stationskürzel', call: 'Stationsrufzeichen', station: 'Standort der Station (Adresse)', operator: 'Operator', home: 'Für Stelle', freq: 'Frequenz', via: 'Relais', exercise: 'Übung' };
+// Stores fields of the header: change(cur) gives them for the operation as
+// stored. Resolves to what was stored, { field: { before, after } }, null when
+// the save failed. A new Stationskürzel is not stored if a message uses the
+// old one (perhaps one of another tab, so the messages are read again).
+async function storeHeader(change) {
+  let before, patch;
+  const next = await updateOp(state.op, cur => {
+    before = cur;
+    patch = change(cur);
+    return patch;
+  });
+  if (!next) return null;
+  if ('prefix' in patch && next.prefix !== patch.prefix) {
+    delete patch.prefix;
+    $('#op-status').textContent = 'Das Stationskürzel ist schon in Meldungsnummern verwendet und bleibt.';
+    await reloadMsgs();
+  }
+  return Object.fromEntries(Object.keys(patch).map(k => [k, { before: opValue(before, k), after: patch[k] }]));
+}
 
 // Completion on the operator and relay fields of an operation (the
 // "+ Neuer Einsatz" form and the Einsatz panel), as in the confirmation
@@ -498,9 +545,15 @@ function initOpPanel() {
   const form = $('#op-form');
   form.addEventListener('change', saveOpPanel);
   // Esc in a field: back to the value it had when it got the focus (open
-  // suggestion lists take Esc first). The reverted field equals the stored
-  // value again, so the change/blur after it saves nothing.
+  // suggestion lists take Esc first). The reverted field has no change of the
+  // operator any more, so the change/blur after it saves nothing.
   revertOnEscape(form, { onRevert: () => renderOpPanel() });
+  // A field that another tab changed while it had the focus here: if nothing
+  // was typed in it, it shows the new value when it is left.
+  form.addEventListener('focusout', ev => {
+    const k = Object.keys(OP_FIELDS).find(f => OP_FIELDS[f] === `#${ev.target.id}`);
+    if (k && state.op && ev.target.value === state.opShown[k] && ev.target.value !== opText(state.op, k)) renderOpPanel();
+  });
   form.addEventListener('keydown', ev => {
     if (ev.key !== 'Enter' || isComposing(ev) || ev.target.tagName !== 'INPUT') return;
     ev.preventDefault();
@@ -612,9 +665,7 @@ async function loadOp() {
   state.msgs = msgs;
   state.revisions = revisions;
   state.counter = counter;
-  $('#book-title').textContent = state.op.name;
   renderOpPanel();
-  document.title = `${state.op.name} – Notfunk-Meldebuch`;
 }
 
 async function leaveOp() {
@@ -844,6 +895,11 @@ function onFormChange(ev) {
   if (ev?.target?.id === 'm-text') growText();
   if (!$('#warn-bar').hidden) { $('#warn-bar').hidden = true; state.warned = ''; }
   renderFormState();
+  scheduleDraft();
+}
+
+// The form changed: its draft is stored shortly after the last change.
+function scheduleDraft() {
   clearTimeout(state.draftTimer);
   state.draftTimer = setTimeout(flushDraft, 600);
 }
@@ -1032,11 +1088,14 @@ async function restoreDraft() {
   setText($('#draft-status'), d ? `✓ Entwurf gesichert ${viennaTime(d.saved)}` : '');
 }
 
-function resetForm(keep = true) {
+function resetForm() {
   const prev = readForm();
-  const next = emptyForm(state.op);
-  // Direction, channel and frequency usually stay the same for the next message.
-  if (keep) Object.assign(next, setDirection(next, prev.direction, state.op), { channel: prev.channel, freq: prev.freq, via: prev.via });
+  const next = setDirection(emptyForm(state.op), prev.direction, state.op);
+  // Direction, channel and frequency usually stay the same for the next
+  // message. The frequency of an edited message is that of its own time: after
+  // an edit the header's applies.
+  next.channel = prev.channel;
+  if (!state.editing) Object.assign(next, { freq: prev.freq, via: prev.via });
   setEditing(null);
   state.saveKey = null;
   writeForm(next);
@@ -1108,6 +1167,12 @@ async function saveMessageNow(anyway) {
       saved = await saveNewMessage(state.store, { op, fields, messageId: state.saveKey.id, meta: { operator, stationCall: op.call || '', now } });
     }
   } catch (e) {
+    if (e instanceof ConflictError && e.store === 'operations' && e.current) {
+      // another tab changed the header: take it over and save again with it
+      await adoptOp(e.current, e.expected);
+      if (state.op?.id === op.id) await saveMessageNow(anyway); // (left meanwhile: the draft keeps the entry)
+      return;
+    }
     if (e instanceof ConflictError) {
       // changed meanwhile: the edit continues on the current version, the input stays
       // (the field values the user opened stay the baseline of "what did I change"; the token moves on)
@@ -2089,6 +2154,7 @@ function initChannel() {
   state.channel.onmessage = ev => {
     const d = ev.data || {};
     if (d.type === 'ops' && !$('#view-ops').hidden) renderOps();
+    else if (d.type === 'ops' && state.op) state.store.get('operations', state.op.id).then(op => op && adoptOp(op));
     if (d.type === 'msgs' && d.opId === state.op?.id) reloadMsgs();
   };
 }

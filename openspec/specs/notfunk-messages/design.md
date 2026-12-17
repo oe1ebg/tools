@@ -44,7 +44,7 @@ Each change is written only on the version that the tab has read (`updated`). Al
 
 ### A draft is not a message
 
-It has no number and is not in the book, because a half sentence is no traffic. Two tabs with two drafts for one operation must ask, because the tool cannot know which one is right. An edit draft from an old version does not say on which version it was based, so the operator checks it first.
+It has no number and is not in the book, because a half sentence is no traffic. Two tabs with two drafts for one operation must ask, because the tool cannot know which one is right. The same input in both tabs is one draft: both store it again when the header changes, and there is nothing to choose. An edit draft from an old version does not say on which version it was based, so the operator checks it first.
 
 ### An update waits
 

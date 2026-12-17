@@ -9,7 +9,7 @@
 // (`op.home`, e.g. "Stab") is the default recipient of incoming and the
 // default sender of outgoing messages.
 
-import { STATUS_FLOW, statusLabel, currentStatus, nextHandover, messageFields, validateMessage, liveMessages, matchesQuery, normFreq, ZONE } from './model.js';
+import { STATUS_FLOW, statusLabel, currentStatus, nextHandover, messageFields, validateMessage, liveMessages, matchesQuery, normFreq, fmtFreq, ZONE } from './model.js';
 import { numberGaps, parseNumber, formatNumber } from './numbering.js';
 import { normalizeCall, isPlausibleCall } from '../../shared/js/callbook.js';
 import { wallClock, wallToInstants, closestTo } from '../../shared/js/time.js';
@@ -38,6 +38,17 @@ export function setDirection(form, direction, op) {
   if (direction === 'out' && form.to === home && !form.from) return { ...next, from: home, to: '' };
   if (direction === 'in' && form.from === home && !form.to) return { ...next, to: home, from: '' };
   return next;
+}
+
+// The header of the operation changed from prev to next: the fields of a new
+// message that follow it, as the form shows them ({} = none). A field follows
+// while it still has the default of prev; anything else was typed and stays,
+// also a half-typed "145,5" that reads as the default 145,500.
+export function followHeader(form, prev, next) {
+  const own = form.direction === 'out' ? 'from' : 'to';
+  const defaults = op => ({ freq: fmtFreq(op.freq || ''), via: op.via || '', [own]: op.home || '' });
+  const old = defaults(prev);
+  return Object.fromEntries(Object.entries(defaults(next)).filter(([k, v]) => form[k] === old[k] && v !== old[k]));
 }
 
 // "Stab S4 / OE1ABC" -> { name: 'Stab S4', call: 'OE1ABC' }; "oe1abc" ->

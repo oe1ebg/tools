@@ -46,16 +46,17 @@ export function nextSeq(counter, records, prefix) {
 
 // Saves a new numbered record in one transaction: build({ prefix, seq,
 // number }) returns the record (it must carry eventId = opId, prefix, seq).
-// Resolves to the saved record. stores: [recordStore, 'counters'].
+// Resolves to the saved record. stores (optional): stores that after() needs
+// in the transaction besides recordStore and 'counters'.
 // id (optional): the id the record gets. A record with that id in this
 // operation is returned as it is instead of a second one being numbered, so
 // a retry after a save whose outcome was lost can't number an entry twice.
 // after(api, rec) (optional) runs in the same transaction with the
 // get/getAll/getByEvent/getUnchanged/put it is handed, for what must be
 // stored together with the record (a reply marks the message it answers).
-export function saveNumbered(store, { opId, prefix, recordStore, id }, build, after) {
+export function saveNumbered(store, { opId, prefix, recordStore, id, stores = [] }, build, after) {
   if (!PREFIX_RE.test(prefix)) return Promise.reject(new Error(`Ungültiges Stationskürzel: ${prefix}`));
-  return store.atomic([recordStore, 'counters'], async api => {
+  return store.atomic([recordStore, 'counters', ...stores], async api => {
     const { get, getByEvent, put } = api;
     if (id) {
       const prior = await get(recordStore, id);

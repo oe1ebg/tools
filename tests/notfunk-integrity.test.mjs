@@ -37,6 +37,8 @@ const fields = (extra = {}) => messageFields({
 });
 const META = { operator: 'OE1EBG', stationCall: 'OE1XKS', now: T0 };
 let n = 0;
+// a new message needs its operation as stored; the restore tests start without one
+const putOp = (op = OP) => store.tx([{ store: 'operations', put: op }]);
 const create = (op = OP, extra = {}) => saveNewMessage(store, { op, fields: fields(extra), messageId: `m${++n}`, meta: META });
 
 // ---------------------------------------------------------------- backups
@@ -200,7 +202,7 @@ test('Übung flag: older backups restore unflagged, the flag survives backup and
 });
 
 test('applyBackup concurrently with a save: no number twice, counter at the highest', async () => {
-  await store.tx([{ store: 'operations', put: OP }]);
+  await putOp();
   const incoming = parse(backupOf([mk(1), mk(2), mk(3)]));
   const results = await Promise.all([applyBackup(store, incoming), create(), create(), create()]);
   assert.ok(results.length);
@@ -213,6 +215,7 @@ test('applyBackup concurrently with a save: no number twice, counter at the high
 // ---------------------------------------------------------------- compare-and-set
 
 test('two tabs: a stale edit does not undo a handover, and nothing is written', async () => {
+  await putOp();
   const a = await create();
   const staleInTabA = a; // tab A starts editing
   const handed = await updateMessage(store, a, cur => ({ next: setStatus(cur, 'forwarded', { operator: 'OE1EBG', now: T1, to: 'Meldesammelstelle' }) }));
@@ -227,6 +230,7 @@ test('two tabs: a stale edit does not undo a handover, and nothing is written', 
 });
 
 test('after a conflict only the fields the user changed are applied to the current version', async () => {
+  await putOp();
   const a = await create();
   const opened = messageFields(a); // tab A opened this version
   // tab B changes the remarks
@@ -244,6 +248,7 @@ test('after a conflict only the fields the user changed are applied to the curre
 });
 
 test('an edit stores the record it actually replaced as the revision', async () => {
+  await putOp();
   const a = await create();
   const handed = await updateMessage(store, a, cur => ({ next: setStatus(cur, 'forwarded', { operator: 'X', now: T1 }) }));
   const edited = await updateMessage(store, handed, cur => editMessage(cur, { subject: 'neu' }, { revisionId: 'rev1', operator: 'X', now: '2026-10-05T13:00:00.000Z' }));
@@ -253,6 +258,7 @@ test('an edit stores the record it actually replaced as the revision', async () 
 });
 
 test('status, attempt, delete and restore are all compare-and-set', async () => {
+  await putOp();
   const a = await create();
   await updateMessage(store, a, cur => ({ next: setStatus(cur, 'forwarded', { operator: 'X', now: T1 }) }));
   for (const change of [
@@ -267,6 +273,7 @@ test('status, attempt, delete and restore are all compare-and-set', async () => 
 });
 
 test('a record without `updated` (older data) can be changed once, then it has one', async () => {
+  await putOp();
   const a = await create();
   const { updated: _u, ...old } = a;
   await store.tx([{ store: 'messages', put: old }]);
@@ -282,9 +289,48 @@ test('patchOperation keeps the other fields another tab changed', async () => {
   assert.deepEqual([op.name, op.backupAt], ['Umbenannt', T1]);
 });
 
+test('patchOperation: the patch can be made from the stored operation; every write has a later token', async () => {
+  await putOp({ ...OP, operator: 'OE3XYZ', updated: T1 });
+  const next = await patchOperation(store, 'op1', cur => ({ home: `für ${cur.operator}` }), T0); // a clock set back
+  assert.deepEqual([next.home, next.operator], ['für OE3XYZ', 'OE3XYZ']);
+  assert.ok(next.updated > T1);
+  const again = await patchOperation(store, 'op1', { home: 'Stab' }, next.updated); // the same clock
+  assert.ok(again.updated > next.updated);
+  assert.deepEqual(await store.get('operations', 'op1'), again);
+});
+
+test('patchOperation: the station code changes only while no message is stored, the other fields do', async () => {
+  await putOp();
+  const op = await patchOperation(store, 'op1', { prefix: 'W2' }, T1);
+  assert.equal(op.prefix, 'W2');
+  const m = await create(op);
+  assert.equal(m.number, 'W2-001');
+  const locked = await patchOperation(store, 'op1', { prefix: 'W3', operator: 'OE3XYZ' }, T1);
+  assert.deepEqual([locked.prefix, locked.operator], ['W2', 'OE3XYZ']);
+  // a deleted message counts
+  await updateMessage(store, m, cur => ({ next: softDelete(cur, { operator: 'X', now: T1 }) }));
+  assert.equal((await patchOperation(store, 'op1', { prefix: 'W3' }, T1)).prefix, 'W2');
+});
+
 // ---------------------------------------------------------------- the save
 
+test('a new message is saved only with the header as stored: else a conflict, no message and no number', async () => {
+  await putOp();
+  const stored = await patchOperation(store, 'op1', { prefix: 'W2', operator: 'OE3XYZ' }, T1); // another tab
+  const err = await create().catch(e => e);
+  assert.ok(err instanceof ConflictError);
+  assert.deepEqual([err.store, err.expected, err.current], ['operations', OP.updated, stored]);
+  assert.deepEqual(await store.getByEvent('messages', 'op1'), []);
+  assert.deepEqual(await store.getByEvent('counters', 'op1'), []);
+  const saved = await create(err.current);
+  assert.equal(saved.number, 'W2-001');
+  // a retry of a committed message gets it, also after one more change of the header
+  await patchOperation(store, 'op1', { freq: '438.950' }, T1);
+  assert.deepEqual(await saveNewMessage(store, { op: stored, fields: fields(), messageId: saved.id, meta: META }), saved);
+});
+
 test('a reply and the "answered" status of its original are one transaction', async () => {
+  await putOp();
   const orig = await create();
   const faulty = {
     ...store,
@@ -303,6 +349,7 @@ test('a reply and the "answered" status of its original are one transaction', as
 });
 
 test('a forwarding and the handover of its original are one transaction, on the stored version', async () => {
+  await putOp();
   const orig = await create();
   // another tab records something on the original meanwhile (a reply): kept
   await saveNewMessage(store, { op: OP, fields: fields({ direction: 'out', from: { name: 'Stab' }, to: { name: 'Lichtinsel 3' }, replyTo: orig.id, refKind: 'antwort' }), messageId: 'r1', meta: META });
@@ -338,6 +385,7 @@ test('a forwarding and the handover of its original are one transaction, on the 
 });
 
 test('a retry after a partial success returns the committed message, not a new number', async () => {
+  await putOp();
   const first = await saveNewMessage(store, { op: OP, fields: fields(), messageId: 'draft-1', meta: META });
   // the later step (station completion) fails; the message is committed and the book shows it
   const stationsFail = { ...store, tx: ops => (ops.some(o => o.store === 'stations') ? Promise.reject(new Error('stations')) : store.tx(ops)) };
@@ -353,7 +401,10 @@ test('a retry after a partial success returns the committed message, not a new n
 });
 
 test('an id of another operation is never answered with its record', async () => {
-  await create({ ...OP, id: 'op9', prefix: 'X1' });
+  const other = { ...OP, id: 'op9', prefix: 'X1' };
+  await putOp();
+  await putOp(other);
+  await create(other);
   const id = (await store.getByEvent('messages', 'op9'))[0].id;
   await assert.rejects(saveNewMessage(store, { op: OP, fields: fields(), messageId: id, meta: META }), /anderen Einsatz/);
 });
@@ -384,6 +435,18 @@ test('drafts: a second tab does not silently overwrite the first one\'s draft', 
   assert.equal(await store.get('drafts', 'op1'), undefined);
 });
 
+test('drafts: the same input from a second tab is the same draft, whatever its token', async () => {
+  const d = (text, saved, extra = {}) => ({ form: { text }, editingId: null, base: null, saved, ...extra });
+  const a1 = await writeDraft(store, 'op1', d('A', T0), undefined);
+  assert.equal(await writeDraft(store, 'op1', d('A', T1), undefined), a1, 'the token of the stored draft');
+  assert.equal((await store.get('drafts', 'op1')).updated, a1, 'not written again');
+  // the same text as an edit of a message is another draft
+  await assert.rejects(writeDraft(store, 'op1', d('A', T1, { editingId: 'm1', base: { id: 'm1' } }), undefined), ConflictError);
+  // whoever types next goes on, the other tab has a conflict then
+  await writeDraft(store, 'op1', d('A weiter', T1), a1);
+  await assert.rejects(writeDraft(store, 'op1', d('A anders', T1), a1), ConflictError);
+});
+
 test('drafts: one written before drafts carried `updated` is matched by null', async () => {
   await store.tx([{ store: 'drafts', put: { eventId: 'op1', form: { text: 'alt' }, editingId: null, saved: T0 } }]);
   await assert.rejects(writeDraft(store, 'op1', { form: {}, saved: T1 }, undefined), ConflictError);
@@ -411,6 +474,7 @@ test('mergeBackup: a newer version with a missing, foreign or dropped reply targ
 });
 
 test('every write of a record changes its token, also with an identical clock', async () => {
+  await putOp();
   const a = await create(); // updated = T0
   // two edits from the same version in the same millisecond: the second is stale
   const mk2 = subject => cur => editMessage(cur, { subject }, { revisionId: `r-${subject}`, operator: 'X', now: a.updated });
@@ -437,6 +501,7 @@ test('drafts: tokens differ for writes in the same millisecond', async () => {
 });
 
 test('an edit draft keeps the version it was opened on: a change made meanwhile is a conflict, not reverted', async () => {
+  await putOp();
   const a = await create(OP, { text: 'old text' });
   // tab A opens the edit and changes the subject; its draft carries the base
   const base = editBaseOf(a);
@@ -469,6 +534,7 @@ test('an edit draft keeps the version it was opened on: a change made meanwhile 
 });
 
 test('draftEditState: a draft without a base is never trusted, whatever the timestamps say', async () => {
+  await putOp();
   const a = await create();
   const draft = (saved, extra = {}) => ({ eventId: 'op1', form: {}, editingId: a.id, saved, ...extra });
   // opened 12:00, changed by another tab 12:01, the stale form autosaved 12:02: the message is OLDER than the draft
