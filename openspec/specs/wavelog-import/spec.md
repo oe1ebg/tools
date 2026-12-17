@@ -4,7 +4,7 @@
 
 To bring the QSOs of one Wavelog logbook into this browser, so that Netlog can offer name, QTH, grid and "already worked" without a network. The operator starts each request. Nothing in Wavelog changes.
 
-Scope: the page `tools/wavelog-import/`, which needs a network. The callsign store with its schema and the dialog of the lists are in `tools/shared/README.md`, "Callsign store"; the fields of the Wavelog API are in `tools/wavelog-import/README.md`. The reasons for the design are in `design.md` of this capability.
+Scope: the page `tools/wavelog-import/`, which needs a network. The callsign lists and their dialog are in [callsign-store](../callsign-store/spec.md); the fields of the Wavelog API are in `tools/wavelog-import/README.md`. The reasons for the design are in `design.md` of this capability.
 
 Open, not a rule of this spec (conflicts 30 to 32 of the change `246-baseline-sota-wavelog`): "Cancel" or the time limit, while an answer arrives, gives the message of a wrong answer; "Cancel" during a wait after HTTP 429 works only after the wait; "Import" does not check the token again, so after a complete import it sends a request without a token.
 

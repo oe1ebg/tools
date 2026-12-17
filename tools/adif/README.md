@@ -476,7 +476,7 @@ check German.
 ## Exports
 
 [`adif-export`](../../openspec/specs/adif-export/spec.md). The guard against spreadsheet formulas is
-`../shared/js/csv.js`, its policy in `../shared/README.md`.
+`../shared/js/csv.js`, its rules are in [`csv-export`](../../openspec/specs/csv-export/spec.md).
 
 The SOTA V2 CSV is the format SOTA's own database importer expects
 (`V2,<call>,<summit>,<date>,<time>,<band>,<mode>,<call>,<summit>,<comment>`),

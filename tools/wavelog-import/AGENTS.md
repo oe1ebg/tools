@@ -3,7 +3,8 @@
 Apply the root `AGENTS.md`. What the page does is in the spec
 [`wavelog-import`](../../openspec/specs/wavelog-import/spec.md), the reasons in its
 [design](../../openspec/specs/wavelog-import/design.md). Read `tools/wavelog-import/README.md`
-for the API and, for the store, `tools/shared/README.md` ("Callsign store").
+for the API and, for the store, [`callsign-store`](../../openspec/specs/callsign-store/spec.md)
+and `tools/shared/README.md` ("Callsign store").
 Paths are relative to the repository root. This is an online-only page.
 
 ## API call inventory

@@ -1,8 +1,7 @@
 # Wavelog import
 
 Brings the QSOs of one [Wavelog](https://www.wavelog.org/) logbook onto this
-device, into the shared callsign store (`tools/shared/README.md`, "Callsign
-store"), so that Netlog can offer name, QTH, grid and "already worked"
+device, into the shared callsign store ([`callsign-store`](../../openspec/specs/callsign-store/spec.md)), so that Netlog can offer name, QTH, grid and "already worked"
 offline. **Online only.** Confirm, Notfunk and Netlog stay offline. Nothing is
 written to Wavelog.
 

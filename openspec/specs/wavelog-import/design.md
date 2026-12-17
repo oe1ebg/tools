@@ -30,7 +30,7 @@ QSOs that were deleted in Wavelog stay, because the page cannot know this from a
 
 ### The summary is an ordinary list
 
-For each callsign there is one entry in the shared callsign store, beside the other lists. So order, on/off and erase work as for every list, and the tools need no second way to look up. The store is described in `tools/shared/README.md`, "Callsign store".
+For each callsign there is one entry in the shared callsign store, beside the other lists. So order, on/off and erase work as for every list, and the tools need no second way to look up. The rules for the lists are in [callsign-store](../callsign-store/spec.md).
 
 ### Not in a backup
 

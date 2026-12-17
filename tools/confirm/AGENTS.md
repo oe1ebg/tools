@@ -10,14 +10,16 @@ README has the data, the build and the stored formats.
 
 - `tools/confirm/js/db.js` owns the schema and migrations. Bump `DB_VERSION`
   for a schema change and extend its `upgrade()` callback; preserve older
-  stores and migration branches. Shared storage behaviour is documented in
-  `tools/shared/README.md`, “Storage contract”.
+  stores and migration branches. Shared storage rules:
+  [`local-storage-recovery`](../../openspec/specs/local-storage-recovery/spec.md); API: `tools/shared/README.md`,
+  “Storage contract”.
 - Saved, draft, copies, tabs, backup and restore: spec
   [`confirm-persistence`](../../openspec/specs/confirm-persistence/spec.md). Await the storage
   transaction before reporting success and preserve transaction boundaries.
   Backup code: `tools/confirm/js/backup.js`.
 - `backupTexts()` and `groupParts()` / `combineBackupParts()` must preserve
-  the root backup-parts contract before `planBackupImport()` applies the set.
+  the shared contract ([`backup-parts`](../../openspec/specs/backup-parts/spec.md))
+  before `planBackupImport()` applies the set.
 - Edits, deletes, and restores must advance `updated` with `laterIso()`,
   including when the clock stalls or moves backwards; row reuse relies on it.
 - Keep the words for saved, draft and backup in the UI, the help and

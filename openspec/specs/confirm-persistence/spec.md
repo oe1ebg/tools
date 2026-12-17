@@ -4,7 +4,7 @@
 
 No work is ever lost. The operators use Confirm in an emergency exercise or a disaster, on one device and without a server, so the tool keeps the input through a reload, a failure, an update or a wrong key press, and gives them files that they can restore.
 
-Scope: Confirm. The rules that are the same for all tools (the storage layer, offline use, updates) are in `tools/shared/README.md`, "Storage contract", until issue #241 makes specs of them. The format of the files is in `tools/confirm/README.md`, "Persistence". The reasons for the design are in `design.md` of this capability.
+Scope: Confirm. The rules that are the same for all tools are in [local-storage-recovery](../local-storage-recovery/spec.md), [offline-bundle](../offline-bundle/spec.md) and [backup-parts](../backup-parts/spec.md). The format of the files is in `tools/confirm/README.md`, "Persistence". The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -152,9 +152,9 @@ Tests: `tests/resource-limits.test.mjs` ("confirm: too many records refuse the w
 
 ### Requirement: A large backup has parts
 
-A backup above the limits SHALL be written as up to 12 files with "teil-N-von-M" (part N of M) in the name. A restore SHALL need all parts together, and SHALL write nothing if a part is missing, is there two times, or belongs to another backup. A backup that does not fit into 12 parts SHALL be refused before any download.
+A backup above the limits of one file SHALL be written as several files with "teil-N-von-M" (part N of M) in the name. A restore SHALL need all parts together, and SHALL write nothing if a part is missing, is there two times, or belongs to another backup. A backup above the limits of a set SHALL be refused before any download. Limits: [backup-parts](../backup-parts/spec.md).
 
-Tests: `tests/backup-parts.test.mjs`; `tests/e2e/confirm.spec.mjs` ("a split export is imported …", "a split export beyond the set limits …").
+Tests: `tests/backup-parts.test.mjs`; `tests/e2e/confirm.spec.mjs` ("a split export is …", "a split export beyond …").
 
 #### Scenario: One part only
 

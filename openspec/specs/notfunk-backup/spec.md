@@ -4,7 +4,7 @@
 
 Backup and restore of an operation of the Notfunk-Meldebuch as JSON files. The data is only in this browser, so a backup is the way to keep it, to move it to another device, and to bring the logs of several stations together. A restore must never take away something that is stored.
 
-Scope: Notfunk, also as the single file `notfunk-offline.html`. The limits and the format of backups in parts are a contract that Confirm and Notfunk share: `AGENTS.md`, "Confirm/Notfunk backup parts", and `tools/notfunk/README.md`. Numbers after a restore are in [notfunk-numbering](../notfunk-numbering/spec.md). The reasons for the design are in `design.md` of this capability.
+Scope: Notfunk, also as the single file `notfunk-offline.html`. The rules for backups in parts are the same in Confirm and Notfunk: [backup-parts](../backup-parts/spec.md); the format of the file is in `tools/notfunk/README.md`. Numbers after a restore are in [notfunk-numbering](../notfunk-numbering/spec.md). The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -143,7 +143,7 @@ Tests: `tests/resource-limits.test.mjs` ("notfunk: too many records are refused,
 
 ### Requirement: A large backup is written in parts
 
-A backup that one file cannot hold SHALL be written as several files, `…_teil-1-von-3.json` and so on. The page SHALL say how many downloads started and ask to check that all arrived. It SHALL record no backup time. A backup beyond the limits of a set SHALL be refused before the first download. (Issue #15; limits: `AGENTS.md`, "Confirm/Notfunk backup parts".)
+A backup that one file cannot hold SHALL be written as several files, `…_teil-1-von-3.json` and so on. The page SHALL say how many downloads started and ask to check that all arrived. It SHALL record no backup time. A backup beyond the limits of a set SHALL be refused before the first download. (Issue #15; limits: [backup-parts](../backup-parts/spec.md).)
 
 Tests: `tests/backup-parts.test.mjs`; `tests/e2e/notfunk.spec.mjs` ("a backup beyond the import limit …").
 

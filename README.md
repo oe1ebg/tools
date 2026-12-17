@@ -188,15 +188,10 @@ opened with internet, it loads IBM Plex Sans.
 
 ### Stable identifiers
 
-These names are kept across releases and deployments so that saved
-logbooks and settings survive updates. Do not rename them:
-
-- the `oe1ebg-*` IndexedDB databases, localStorage keys and
-  BroadcastChannel names (Netlog: database `oe1ebg-netlog`, prefs
-  `oe1ebg-netlog-*`, channel `oe1ebg-netlog`, Web Locks
-  `oe1ebg-netlog-session-<id>`; `tools/netlog/README.md`);
-- the `OE1EBG_DATA` and `OE1EBG_SW` globals;
-- the `APP_OE1EBG_*` ADIF fields in exports.
+The names of databases, settings, channels, backup formats and ADIF fields
+never change, so that saved logbooks and settings survive updates. The list:
+[`local-storage-recovery`](openspec/specs/local-storage-recovery/spec.md),
+"Names that never change".
 
 Data is stored per origin (scheme + host + port), so moving a deployment to
 another host starts with empty logbooks. Use the tools' JSON backup to move
