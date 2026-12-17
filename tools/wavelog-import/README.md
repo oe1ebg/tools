@@ -3,9 +3,14 @@
 Brings the QSOs of one [Wavelog](https://www.wavelog.org/) logbook onto this
 device, into the shared callsign store (`tools/shared/README.md`, "Callsign
 store"), so that Netlog can offer name, QTH, grid and "already worked"
-offline. **Online only**: the one tool, besides the SOTA Alerts Map, that
-makes requests, and only when you start an import. Confirm, Notfunk and
-Netlog stay offline. Nothing is written to Wavelog.
+offline. **Online only.** Confirm, Notfunk and Netlog stay offline. Nothing is
+written to Wavelog.
+
+What the page does, with every request, its limits, the token, the stored data
+and the errors, is in the spec
+[`wavelog-import`](../../openspec/specs/wavelog-import/spec.md); the reasons are in its
+[design](../../openspec/specs/wavelog-import/design.md). When this README disagrees, the spec is
+right.
 
 ## Using it
 
@@ -14,11 +19,8 @@ Netlog stay offline. Nothing is written to Wavelog.
    Required scopes: **`logbook:read`** (list the logbooks and their station
    locations) and **`qso:read`** (read the QSOs). Nothing else is used. A
    ready-made token preset works if it includes both; the Wavelog docs do not
-   name presets, so this is not verified for any particular one. The page
-   refuses a token that does not start with `wl2_` before sending anything,
-   names missing scopes after "Load logbooks" (read from `GET api/v2/token`,
-   best effort) and points out write/delete scopes the import does not need.
-   Safest is a token with just the two scopes and an expiry date.
+   name presets, so this is not verified for any particular one. Safest is a
+   token with just the two scopes and an expiry date.
 2. Open the page, enter the address of your instance (https; http only for
    localhost, no user name or password) and the token, "Load logbooks".
 3. Choose a logbook, "Import". A cancelled or failed import keeps what was
@@ -29,9 +31,7 @@ Netlog stay offline. Nothing is written to Wavelog.
    tools on this device; tools that are already open pick them up when the
    page is reloaded.
 
-The token lives in its input field only: it is not written to IndexedDB,
-localStorage or any backup, and is cleared after a successful import. The
-address is remembered (the key Netlog uses for its Wavelog link).
+The token is not stored and the address is: [`wavelog-import`](../../openspec/specs/wavelog-import/spec.md).
 
 ## What is stored
 
@@ -39,30 +39,27 @@ In `oe1ebg-callsigns` (schema version 2, added the `qsos` store; version 1
 data is kept):
 
 - `qsos`: one record per QSO (`wavelog:<instance>:<logbook>:<Wavelog id>`):
-  callsign, ISO date and time (UTC), band, mode (submode first), name, QTH,
-  grid. Re-importing upserts by the Wavelog id. QSOs deleted in Wavelog are
-  not removed here; erasing the list removes them all.
-- a summary per callsign as an ordinary source (kind `wavelog`): name, QTH
-  and grid of the most recent QSO that has them, and a note "N QSO, date of
-  the last". This is what the merged lookup reads.
+  callsign, ISO date and time (UTC), band, mode, name, QTH, grid.
+- a summary per callsign as an ordinary source (kind `wavelog`). This is what
+  the merged lookup reads.
 
-Network imports are **not part of any backup**. A net check-in is not a QSO
-and nothing is sent back.
+What a new import replaces, how the summary is made, and backups:
+[`wavelog-import`](../../openspec/specs/wavelog-import/spec.md).
 
 ## API (Wavelog v2, `js/wavelog.js`)
 
-| Request | When | Safeguards |
-| --- | --- | --- |
-| `GET api/v2/logbook` (`logbook:read`) | "Load logbooks" | 30 s deadline |
-| `GET api/v2/token` | right after, best effort | scopes shown as a warning only |
-| `GET api/v2/qso?station_id=…&page=n&per_page=1000&format=json` (`qso:read`) | "Import", page after page until `has_more` is false | 30 s deadline per page; at most 2000 pages; cancel button; `429` waits `Retry-After` (at most 60 s, three times) |
+| Request | Scope |
+| --- | --- |
+| `GET api/v2/logbook` | `logbook:read` |
+| `GET api/v2/token` | — |
+| `GET api/v2/qso?station_id=…&page=n&per_page=1000&format=json` | `qso:read` |
 
-`Authorization: Bearer <token>`, no cookies (`credentials: omit`), no
-referrer. The API sends `Access-Control-Allow-Origin: *`. The QSO list is
-newest first; the whole logbook is fetched each time (`since_id` would allow
-an incremental import, not used yet). Fields used: `id`, `call`, `qso_date`,
-`band`, `mode`, `submode`, `name`, `qth`, `gridsquare`; the docs do not
-promise `qth`, so check against your instance.
+When they are sent and their limits:
+[`wavelog-import`](../../openspec/specs/wavelog-import/spec.md).
+`Authorization: Bearer <token>`. The API sends
+`Access-Control-Allow-Origin: *`. The QSO list is newest first. Fields used:
+`id`, `call`, `qso_date`, `band`, `mode`, `submode`, `name`, `qth`,
+`gridsquare`; the docs do not promise `qth`, so check against your instance.
 
 ## Look
 

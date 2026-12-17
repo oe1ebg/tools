@@ -1,62 +1,45 @@
 # AGENTS.md — SOTA Alerts Map
 
-Apply the root `AGENTS.md` and read `tools/sota-alerts/README.md`, including
-its API Terms-of-Service decision, before extending API usage. Paths below
-are relative to the repository root. This is the online-only tool.
-
-## Request policy
-
-SOTA's volunteer-run API has no SLA. Evaluate changes by their live request
-cost; prefer static/build-time/cached sources for summit metadata. Preserve
-user-triggered refresh, no polling, and bounded fallback. Keep this
-inventory synchronized with changes to endpoints, triggers, or safeguards.
+Apply the root `AGENTS.md`. What the tool does is in the specs
+[`sota-requests`](../../openspec/specs/sota-requests/spec.md),
+[`sota-alerts`](../../openspec/specs/sota-alerts/spec.md),
+[`sota-summits`](../../openspec/specs/sota-summits/spec.md),
+[`sota-map`](../../openspec/specs/sota-map/spec.md) and
+[`sota-panels`](../../openspec/specs/sota-panels/spec.md). Before extending API usage, read the
+[decision on SOTA's API terms](../../openspec/specs/sota-requests/design.md#continue-to-use-the-sota-api-with-its-terms-known).
+APIs, data files, Leaflet and the code layout are in
+`tools/sota-alerts/README.md`. Paths below are relative to the repository
+root. This is the online-only tool for live SOTA data.
 
 ## API call inventory
 
-| Request | Entry point/trigger | Safeguards to preserve |
-| --- | --- | --- |
-| `GET api2.sota.org.uk/api/alerts` | `fetchAlerts()`: page load or refresh click | Live, uncached; 20 s deadline; no overlapping refresh; failure retains last-known alerts marked stale |
-| `GET api2.sota.org.uk/api/summits/{assoc}/{code}` | `fetchSummit()` only through `resolveSummits()` | Cache → static → live; 6-way pool; 15 s deadline; shared-link and unavailable-static budgets below |
-| `GET api2.sota.org.uk/api/summits/search/{term}` | `searchSummits()` via `doSummitSearch()`: ≥3 characters, 350 ms debounce, button/Enter | Case-insensitive session cache; 15 s deadline; abort superseded searches and discard stale results |
-| `GET data/summit-lookup.json` (bundled) | `loadSummitLookup()` when resolution needs it | Memoized/in-flight guard; 30 s stall timeout; remember failures; one new attempt allowed per alerts-refresh click |
-| `GET data/summits.json` (bundled) | `loadAllSummits()` when all-summits overlay is enabled | Lazy, memoized/in-flight guard; 30 s stall timeout |
-| `POST overpass-api.de/api/interpreter` | `searchOsmSummitsInView()` via explicit find-in-view click | Viewport span ≤4°; one in flight; no automatic retry; 35 s timeout; ≥30 s cooldown on 429 respecting exposed `Retry-After`; form-encoded data, no credentials, origin-only Referer |
-| Map tiles: OpenTopoMap, OpenStreetMap, basemap.at | Leaflet layers in `tools/sota-alerts/js/map.js` | Requests follow the selected layer/viewport; preserve attribution and the host restrictions in both deployment examples |
+Every request, its trigger and its limits:
+[`sota-requests`](../../openspec/specs/sota-requests/spec.md). **A new or changed request,
+trigger or limit needs a change of that spec**, in the same PR. SOTA's
+volunteer-run API has no SLA: evaluate a change by its live request cost and
+prefer static, build-time or stored sources.
 
-Data/API fetches are centralized in `tools/sota-alerts/js/api.js`; Leaflet
-makes tile requests from `map.js`. SOTA calls and bundled JSON use shared
-helpers in `tools/sota-alerts/js/request.js`; Overpass has its own timeout
-and cooldown.
-Keep body reading inside deadlines. Bundled datasets have stall timeouts,
-not total deadlines, so slow links can finish. Do not replace the manual
-signal composition with APIs outside the root browser floor.
+In the code:
+
+- Requests only in `tools/sota-alerts/js/api.js`; Leaflet makes the tile
+  requests from `map.js`. A new host needs both deployment examples.
+- SOTA calls and bundled JSON use the shared helpers in `request.js`;
+  Overpass has its own timeout and cooldown in `api.js`. Keep body reading
+  inside the deadlines. Do not replace the manual signal composition with
+  APIs outside the root browser floor.
 
 ## Static-first summit coordinate resolution
 
-`createSummitResolver()` in `tools/sota-alerts/js/lookup.js` resolves each
-summit in this order:
+The order of the sources, the forced refresh, the limits without the bundled
+list and for shared links: [`sota-requests`](../../openspec/specs/sota-requests/spec.md).
 
-1. `localStorage` cache, subject to `SUMMIT_CACHE_TTL_MS` (30 days).
-2. The bundled `data/summit-lookup.json` map.
-3. Live per-summit API through `FETCH_POOL_SIZE` (6) workers.
-
-Preserve explicit `force=true` refresh: skip both cache and static data to
-request authoritative metadata, still through the worker pool. Ordinary
-cache misses must not bypass static lookup. Failed/unlocated summits stay
-unresolved rather than receiving guessed coordinates.
-
-Shared links use this same resolver, never an independent fetch loop.
-`parseShareSearch()` validates references, deduplicates, and caps pins at
-`MAX_SHARED_PINS` (50). Resolve the reference first and pass
-`maxLive: MAX_SHARED_LIVE_LOOKUPS` (10). When the static lookup fails,
-`FALLBACK_LIVE_BUDGET` (20) caps live fallback across the session, shared
-with other non-forced resolver calls. Preserve warnings and `overBudget`
-reporting. `lazyRetryOnDemand()` remembers lookup failures until explicit
-refresh allows another attempt; do not reload on every use.
-
-`createLatest()` guards the summit-search panel. New searches, cache hits,
-area searches, and input shorter than three characters must supersede old
-work; late responses must not replace the newer panel state.
+In the code: `createSummitResolver()` in `tools/sota-alerts/js/lookup.js`
+finds the positions for alerts and shared links. A pin from a search, a popup
+or "find in view" keeps the position it came with and does not go through it:
+do not add a lookup for pins. Never call `fetchSummit()` directly, also not for
+shared links (`maxLive`). `lazyRetryOnDemand()` remembers a failed load of the
+list. `createLatest()` guards the search panel: every function that fills it
+must supersede the work before.
 
 ## Data and rendering
 
