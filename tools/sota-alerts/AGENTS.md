@@ -33,8 +33,10 @@ In the code:
 The order of the sources, the forced refresh, the limits without the bundled
 list and for shared links: [`sota-requests`](../../openspec/specs/sota-requests/spec.md).
 
-In the code: `createSummitResolver()` in `tools/sota-alerts/js/lookup.js` is
-the only way to a position. Never call `fetchSummit()` directly, also not for
+In the code: `createSummitResolver()` in `tools/sota-alerts/js/lookup.js`
+finds the positions for alerts and shared links. A pin from a search, a popup
+or "find in view" keeps the position it came with and does not go through it:
+do not add a lookup for pins. Never call `fetchSummit()` directly, also not for
 shared links (`maxLive`). `lazyRetryOnDemand()` remembers a failed load of the
 list. `createLatest()` guards the search panel: every function that fills it
 must supersede the work before.

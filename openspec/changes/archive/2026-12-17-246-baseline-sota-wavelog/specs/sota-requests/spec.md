@@ -72,7 +72,7 @@ Tests: `tests/sota-alerts.test.mjs` ("createExclusive: no overlapping runs, rele
 
 ### Requirement: Where a summit position comes from
 
-The position of a summit SHALL come from the first source that has it: this browser, if stored less than 30 days ago; the bundled list; the SOTA API.
+The position of a summit with an alert, or of a new pin from a shared link, SHALL come from the first source that has it: this browser, if stored less than 30 days ago; the bundled list; the SOTA API. For other pins see "Position of a pin".
 
 Tests: `tests/sota-alerts.test.mjs` ("summit lookup: cache, then the static lookup, the live API only for the rest", "summit lookup: no static load and no save when the cache has everything").
 
@@ -90,6 +90,22 @@ Tests: `tests/sota-alerts.test.mjs` ("summit lookup: cache, then the static look
 
 - **WHEN** all summits have a stored position that is less than 30 days old
 - **THEN** the tool does not load the bundled list
+
+### Requirement: Position of a pin
+
+A pin SHALL keep the position of the result or marker it was made from, without a limit of age and without a request. For "find in view" this is the position in OpenStreetMap. The map SHALL use the position of a pin only if the loaded alerts give none.
+
+Tests: no test.
+
+#### Scenario: Pin from the area search
+
+- **WHEN** OE/NO-001 has no alert, is at 47.767, 15.806 in the bundled list and at 47.79, 15.75 in OpenStreetMap, and the operator pins it from the results of "find in view"
+- **THEN** its marker is at 47.79, 15.75, also after "refresh alerts", and the tool sends no request for this summit
+
+#### Scenario: Alert for a pinned summit
+
+- **WHEN** the feed has an alert for this summit at the next visit
+- **THEN** its marker is at 47.767, 15.806, and the pin keeps 47.79, 15.75
 
 ### Requirement: Limits for single summits
 
@@ -266,7 +282,7 @@ Tests: `tests/sota-alerts-api.test.mjs` ("Overpass sends form data, no credentia
 
 ### Requirement: Errors of the area search
 
-When an area search fails, the results SHALL say why and what the operator can do (WCAG 2.2 SC 3.3.1, 3.3.3).
+When an area search fails for a reason in the table below, the results SHALL say why and what the operator can do (WCAG 2.2 SC 3.3.1, 3.3.3).
 
 Tests: `tests/sota-alerts-api.test.mjs` ("Overpass handles network/CORS failures, refusals and invalid responses without retrying").
 

@@ -13,9 +13,9 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch 
 
 ### Requirement: Credits of the map
 
-The map SHALL always show the credits of the selected layer and of SOTA, in the language of the page.
+The map SHALL always show the credits of the selected layer and of SOTA. The credits of SOTA and of the two layers with data from OpenStreetMap SHALL be in the language of the page.
 
-Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch changes texts, layer names and lists, and is remembered"; OpenTopoMap and OpenStreetMap).
+Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch changes texts, layer names and lists, and is remembered"; OpenTopoMap and OpenStreetMap). basemap.at: no test.
 
 #### Scenario: OpenTopoMap
 

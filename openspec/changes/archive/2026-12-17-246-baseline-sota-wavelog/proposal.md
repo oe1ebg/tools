@@ -91,6 +91,12 @@ The specs say what the code does. Where the code is probably wrong, the Purpose 
 
 36. The README of SOTA Alerts describes another repository in the parts that stay: paths with `oe1ebg/`, a Dockerfile with a cache, `just preview`, `fetch-notebooks`. Comments in `api.js`, `summits.js` and `scripts/fetch_summits.py` have the same paths. (read)
 
+### Found in the review
+
+37. The README of SOTA Alerts said that a change of language rebuilds the page and that only warnings keep their language. Results of a search that are on the screen, and the text with their number, also stay in the old language. (run; passage replaced)
+38. **Open:** the credits of basemap.at start with "Grundkarte:" also on the English page (`sota-map`). (run)
+39. **Open:** for an HTTP error of Overpass other than 406, 429, 503 and 504 the text has only the number, for example "OSM search failed (HTTP 500).", and no advice (SC 3.3.3, `sota-requests`). (run)
+
 ### Requirements without a test
 
 The line `Tests:` of each requirement says what has no test. The largest gaps: when the map moves and what it keeps, the location, the limits of "all summits", the size limit of the area search, more than 30 results, a full storage, the clipboard, an import that fails or is cancelled.

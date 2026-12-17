@@ -71,4 +71,4 @@ Overpass wants a referrer from browser clients ([operator guidance](https://gith
 
 - A new request, or a higher limit, changes the spec and is visible in a review.
 - The tool works only with a network.
-- Positions are as old as the last build, until the operator presses "refresh summit data".
+- Positions of summits with an alert are as old as the last build, until the operator presses "refresh summit data". A pin keeps its position, so a pin from "find in view" has the one of OpenStreetMap, which can be different from the one of SOTA.

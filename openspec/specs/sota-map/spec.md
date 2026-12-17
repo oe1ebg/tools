@@ -6,7 +6,7 @@ The map with the summits that have an alert and the pinned ones. The operator se
 
 Scope: SOTA Alerts. The requests for tiles and data are in [sota-requests](../sota-requests/spec.md), the filters in [sota-alerts](../sota-alerts/spec.md), pins, reference and shared links in [sota-summits](../sota-summits/spec.md). The reasons for the design are in `design.md` of this capability.
 
-Open, not a rule of this spec (conflicts 25, 26 and 28 of the change `246-baseline-sota-wavelog`): "all summits" also leaves out a summit of the feed whose alert is filtered out, and a summit whose pin was removed, so they have neither a marker nor a dot; after "locate me" the kept view has the exact location as its centre; the popup of a dot closes itself when the map moves to show it whole.
+Open, not a rule of this spec (conflicts 25, 26, 28 and 38 of the change `246-baseline-sota-wavelog`): "all summits" also leaves out a summit of the feed whose alert is filtered out, and a summit whose pin was removed, so they have neither a marker nor a dot; after "locate me" the kept view has the exact location as its centre; the popup of a dot closes itself when the map moves to show it whole; the credits of basemap.at start with the German word "Grundkarte:" also on the English page.
 
 ## Requirements
 
@@ -23,9 +23,9 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch 
 
 ### Requirement: Credits of the map
 
-The map SHALL always show the credits of the selected layer and of SOTA, in the language of the page.
+The map SHALL always show the credits of the selected layer and of SOTA. The credits of SOTA and of the two layers with data from OpenStreetMap SHALL be in the language of the page.
 
-Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch changes texts, layer names and lists, and is remembered"; OpenTopoMap and OpenStreetMap).
+Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch changes texts, layer names and lists, and is remembered"; OpenTopoMap and OpenStreetMap). basemap.at: no test.
 
 #### Scenario: OpenTopoMap
 

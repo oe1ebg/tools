@@ -49,6 +49,7 @@ Tests: `tests/wavelog-import.test.mjs` ("wavelogBase: https, localhost http, …
 | `http://localhost:8080` | `http://localhost:8080/` |
 | `http://wl.example.org` | none: "That is no usable address…" / "Das ist keine brauchbare Adresse…" |
 | `https://user:pw@wl.example.org` | none, the same error |
+| nothing | none: the browser shows its own message for a required field |
 
 ### Requirement: The address is kept
 
@@ -63,14 +64,24 @@ Tests: `tests/e2e/wavelog-import.spec.mjs` ("the address is saved on this page �
 
 ### Requirement: Only a v2 token
 
-"Load logbooks" SHALL send nothing if the token field is empty or the token does not start with `wl2_`. The error next to the field SHALL say where the operator gets a v2 token (WCAG 2.2 SC 3.3.3).
+"Load logbooks" SHALL send nothing if the token field is empty or the token does not start with `wl2_`. For a token without `wl2_` the error next to the field SHALL say where the operator gets a v2 token (WCAG 2.2 SC 3.3.3).
 
-Tests: `tests/e2e/wavelog-import.spec.mjs` ("the token must be a v2 token (wl2_…): refused before any request; extra scopes are pointed out"). The empty field: no test.
+Tests: `tests/e2e/wavelog-import.spec.mjs` ("the token must be a v2 token (wl2_…): refused before any request; extra scopes are pointed out"). The empty field, and one with only blanks: no test.
 
 #### Scenario: Old key
 
 - **WHEN** the operator enters a v1 key and presses "Load logbooks"
 - **THEN** nothing is sent, and the error is "That is not an API v2 token: v2 tokens start with wl2_…" / "Das ist kein API-v2-Token: v2-Token beginnen mit wl2_…"
+
+#### Scenario: No token
+
+- **WHEN** the token field is empty and the operator presses "Load logbooks"
+- **THEN** nothing is sent, and the browser shows its own message for a required field, in its own language; the page adds no text
+
+#### Scenario: Only blanks
+
+- **WHEN** the token field has only blanks
+- **THEN** nothing is sent, and the error is "Enter the API v2 token." / "Das API-v2-Token eintragen."
 
 ### Requirement: The token is not stored
 

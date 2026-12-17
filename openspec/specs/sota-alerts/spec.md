@@ -184,7 +184,7 @@ Tests: `tests/sota-alerts.test.mjs` ("band/mode facets from free-text frequencie
 
 ### Requirement: Bands and modes offered
 
-The panel "bands/modes" / "Bänder/Modes" SHALL offer the bands and modes of the alerts in the date range, not a fixed list. A selected band or mode SHALL NOT remove other choices from the panel. The amateur bands SHALL be in the order of their frequency, before "other".
+The panel "bands/modes" / "Bänder/Modes" SHALL offer the bands and modes of the alerts in the date range, not a fixed list. A selected band or mode SHALL NOT remove other choices from the panel. The amateur bands from 2200m to 13cm SHALL be in the order of their frequency, then HF, VHF, UHF and "other". Any other band, such as 3cm, SHALL be after "other".
 
 Tests: `tests/sota-alerts.test.mjs` ("band/mode filter: empty sets show all, otherwise both must match"). The panel: no test.
 
@@ -192,6 +192,11 @@ Tests: `tests/sota-alerts.test.mjs` ("band/mode filter: empty sets show all, oth
 
 - **WHEN** the alerts are on 40m and 2m and the operator selects 40m
 - **THEN** 2m is still in the panel
+
+#### Scenario: Band above 13cm
+
+- **WHEN** the alerts have `3cm ssb`, `tba`, `40m` and `145-fm`
+- **THEN** the panel has the bands 40m, 2m, "other", 3cm in this order
 
 ### Requirement: Filter by band and mode
 
@@ -293,9 +298,9 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("a failed refresh keeps the last-known 
 
 ### Requirement: German and English
 
-The tool SHALL start in the kept language, otherwise in German for a German browser and in English for all others. DE/EN SHALL change the page, the map controls and the lists, and SHALL keep the filters and pins. Texts from SOTA SHALL NOT change. (Issue #108.)
+The tool SHALL start in the kept language, otherwise in German for a German browser and in English for all others. DE/EN SHALL change the page, the map controls and the lists of alerts and pins, and SHALL keep the filters and pins. Texts from SOTA SHALL NOT change. (Issue #108.)
 
-Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch changes texts, layer names and lists, and is remembered", "the popup and the help in German").
+Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch changes texts, layer names and lists, and is remembered", "the popup and the help in German"). Warnings and search results: no test.
 
 #### Scenario: Switch to English
 
@@ -306,6 +311,11 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch 
 
 - **WHEN** a warning about a failed refresh is on the screen and the operator changes the language
 - **THEN** this warning stays in the old language; warnings about the range and positions change
+
+#### Scenario: Search results on the screen
+
+- **WHEN** results of a search are on the screen and the operator changes the language
+- **THEN** the results, their buttons and the text with their number stay in the old language until the next search
 
 ### Requirement: What stays in this browser
 
