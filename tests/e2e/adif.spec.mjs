@@ -1261,6 +1261,51 @@ test('a value of 30 characters is not cut by its column', { tag: '@adif' }, asyn
   }
 });
 
+// The row number column is as wide as the bold number of a row with an issue
+// and the × (app.js, buildColgroup). Where it is too narrow, the browser
+// draws "…" for the ×, and the box of the button can still be inside the
+// cell: so the overflow is checked too (issue #272).
+for (const n of [9, 60, 600]) {
+  test(`the row number and its × are not cut in a wide log of ${n} QSOs`, { tag: '@adif' }, async ({ page }) => {
+    await page.goto('tools/adif/');
+    // wider than the window, so no column is stretched; every second date is wrong
+    const wide = Object.fromEntries(['COMMENT', 'NOTES', 'NAME', 'QTH', 'ADDRESS', 'RIG', 'MY_RIG'].map(c => [c, 'W'.repeat(30)]));
+    await page.locator('#file-input').setInputFiles(adiFile('wide.adi', Array.from({ length: n }, (_, i) =>
+      ({ CALL: 'OE1ABC', QSO_DATE: i % 2 ? '20261399' : '20260102', TIME_ON: '1200', BAND: '40m', MODE: 'SSB', ...wide }))));
+    const drop = page.locator('#drop');
+    await expect(drop.locator('td.rownum.row-error').first()).toBeVisible();
+    expect(await drop.evaluate(d => d.scrollWidth > d.clientWidth)).toBe(true);
+    // the end of the log has the widest numbers
+    await drop.evaluate(d => { d.scrollTop = d.scrollHeight; });
+    await expect(rowX(page, n)).toBeVisible();
+    const rows = await drop.locator('td.rownum').evaluateAll(tds => tds.map(td => {
+      const c = td.getBoundingClientRect();
+      const x = td.querySelector('.del').getBoundingClientRect();
+      return {
+        row: td.textContent,
+        flagged: td.classList.contains('row-error'),
+        cut: td.scrollWidth > td.clientWidth,
+        inside: x.left >= c.left && x.right <= c.right,
+        target: x.width >= 24 && x.height >= 24,
+      };
+    }));
+    expect(new Set(rows.map(r => r.flagged))).toEqual(new Set([true, false]));
+    expect(rows.filter(r => r.cut || !r.inside || !r.target)).toEqual([]);
+  });
+}
+
+test('the row number and its × are not cut when added rows need one more digit', { tag: '@adif' }, async ({ page }) => {
+  await page.goto('tools/adif/');
+  await page.locator('#file-input').setInputFiles(adiFile('wide.adi', Array(9).fill(WIDE_QSO)));
+  await expect(rowX(page, 9)).toBeVisible();
+  // drawn with 9 rows, the column has room for two digits
+  await page.getByRole('button', { name: '+ row', exact: true }).evaluate(b => { for (let n = 10; n <= 100; n++) b.click(); });
+  await expect(rowX(page, 100)).toBeVisible();
+  expect(await page.locator('#drop').evaluate(d => d.scrollWidth > d.clientWidth)).toBe(true);
+  const cut = await page.locator('td.rownum', { has: rowX(page, 100) }).evaluate(td => td.scrollWidth - td.clientWidth);
+  expect(cut).toBeLessThanOrEqual(0);
+});
+
 // openspec/specs/adif-panels: one test per scenario.
 async function openTools(page) {
   await page.goto('tools/adif/');

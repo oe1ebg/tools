@@ -418,6 +418,7 @@ let colEls = [];     // <col> per field, widened when a longer value is typed
 let colChars = [];   // their width in characters
 let tableEl = null;  // the <table>, its width = the sum of the columns (table-layout: fixed)
 let colsPx = 0;      // sum of the column widths
+let rownumColEl = null, rownumDigits = 0; // <col> of the row numbers and the digits it fits
 // per column: its cell kind (enum-options.js, eoColumnKind): a select, a
 // select depending on the row's DXCC, text with suggestions, or null (text)
 let colKinds = [];
@@ -469,6 +470,7 @@ function measureFont(){
 
 function colPxOf(chars){ return Math.ceil(chars * charPx + cellPadPx); }
 function colWidth(chars){ return `${colPxOf(chars)}px`; }
+function rownumPxOf(digits){ return Math.ceil(digits * digitPx + delPx + cellPadPx); }
 
 // The table is laid out with fixed column widths (table-layout: fixed, see
 // style.css): the browser needs no measuring of the cells' contents, which
@@ -490,10 +492,11 @@ function buildColgroup(){
   colChars = [];
   // the row number column fits the largest number, with one digit to spare
   // for added rows, and the delete button
-  const numCol = el('col', { class: 'rownum-col' });
-  colsPx = Math.ceil((String(records.length).length + 1) * digitPx + delPx + cellPadPx);
-  numCol.style.width = `${colsPx}px`;
-  const group = el('colgroup', {}, numCol);
+  rownumColEl = el('col', { class: 'rownum-col' });
+  rownumDigits = String(records.length).length + 1;
+  colsPx = rownumPxOf(rownumDigits);
+  rownumColEl.style.width = `${colsPx}px`;
+  const group = el('colgroup', {}, rownumColEl);
   shown.forEach((col, ci) => {
     // wide enough for the values (up to MAX_COL_CHARS) and for the header:
     // the name (a proportional bold font) and the sort/remove buttons;
@@ -519,6 +522,17 @@ function widenColumn(col, value){
     colsPx += colPxOf(chars) - colPxOf(colChars[ci]);
     colChars[ci] = chars;
     colEls[ci].style.width = colWidth(chars);
+    setTableWidth();
+  }
+}
+
+// The same for the row numbers, when added rows use up the spare digit.
+function widenRownumColumn(){
+  const digits = String(records.length).length;
+  if (digits > rownumDigits){
+    colsPx += rownumPxOf(digits) - rownumPxOf(rownumDigits);
+    rownumDigits = digits;
+    rownumColEl.style.width = `${rownumPxOf(digits)}px`;
     setTableWidth();
   }
 }
@@ -985,6 +999,7 @@ function addRow(){
   if (view) replaceView([...view, records.length - 1]);
   markDirty();
   updateStats();
+  widenRownumColumn();
   refreshBody();
   focusCell(viewLength() - 1);
 }
