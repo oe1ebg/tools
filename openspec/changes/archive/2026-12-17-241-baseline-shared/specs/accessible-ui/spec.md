@@ -133,14 +133,19 @@ Tests: in `tests/e2e/`: `netlog.spec.mjs`, `adif.spec.mjs`, `sota-alerts.spec.mj
 
 ### Requirement: Size of touch targets
 
-On a touch screen, the buttons of Confirm, Notfunk, Netlog and the Wavelog import SHALL be at least 44 px high. In the ADIF editor this applies to "open", "export" and dialogs, in SOTA Alerts to the buttons below the header. Switches in the header and buttons that look like links SHALL be at least 24 px high (WCAG 2.2 SC 2.5.8), except a link in the text under a field.
+On a touch screen, the buttons of Confirm, Notfunk, Netlog and the Wavelog import SHALL be at least 44 px high. In the ADIF editor this applies to "open", "export" and dialogs, in SOTA Alerts to the buttons below the header. Switches in the header, buttons that look like links, the update bar, and the chip and @-mentions of Netlog SHALL have at least 24 px (WCAG 2.2 SC 2.5.8), but not a link under a field.
 
-Tests: `tests/e2e/header-layout.spec.mjs` (""Standort" in the header is a 44 px touch target"). Other sizes: no test.
+Tests: `tests/e2e/header-layout.spec.mjs` (""Standort" in the header …"). Others: no test.
 
 #### Scenario: Glove on a phone
 
 - **WHEN** the operator uses Notfunk on a phone
 - **THEN** "Speichern" ("save") and the buttons of each message are at least 44 px high
+
+#### Scenario: Smaller buttons
+
+- **WHEN** the update bar is open on a phone, or a note in Netlog has an @-mention
+- **THEN** "Jetzt verwenden" ("Use it now") and "Später" ("Later") are about 35 px high, and the @-mention about 25 px
 
 ### Requirement: Typing on a phone
 

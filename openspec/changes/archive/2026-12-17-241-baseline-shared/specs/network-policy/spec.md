@@ -2,14 +2,19 @@
 
 ### Requirement: Which pages may ask other servers
 
-Only SOTA Alerts and the Wavelog import SHALL send requests to another server. The requests are in [sota-requests](../sota-requests/spec.md) and [wavelog-import](../wavelog-import/spec.md). The other tools, the overview and the manuals SHALL NOT send one.
+Only SOTA Alerts and the Wavelog import SHALL send requests to another server. See [sota-requests](../sota-requests/spec.md) and [wavelog-import](../wavelog-import/spec.md). The other tools, the overview and the manuals SHALL NOT send one. The HTML slides are an exception.
 
-Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts …", "the Wavelog …"); `tests/netlog-offline.test.mjs` ("the lookup links …"); `tests/confirm-offline.test.mjs` ("no external URLs …"). Browser tests: `tests/e2e/fixtures.mjs`.
+Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts …", "the Wavelog …"); `tests/netlog-offline.test.mjs` ("the lookup links …"); `tests/confirm-offline.test.mjs` ("no external URLs …"); `tests/e2e/fixtures.mjs`.
 
 #### Scenario: Work with a log
 
 - **WHEN** the operator uses each function of Confirm, Notfunk, Netlog or the ADIF editor
 - **THEN** the browser sends no request to another server
+
+#### Scenario: The HTML slides
+
+- **WHEN** somebody opens the slides `downloads/notfunk-einfuehrung/notfunk-einfuehrung.html`, which name a font of Google Fonts
+- **THEN** the policy of the examples in `deploy/` blocks the request and the slides show a font of the device; without these headers, or as a saved file, the browser asks `fonts.googleapis.com`
 
 #### Scenario: A change needs a new request
 

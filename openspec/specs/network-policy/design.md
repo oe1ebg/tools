@@ -8,7 +8,7 @@ Logs have names, callsigns and places of persons. An operator must be able to re
 
 ### The policy is a second lock
 
-The code sends no request, and the Content Security Policy of the examples would stop one. So a mistake in the code cannot send data to a host that nobody named.
+The code sends no request, and the Content Security Policy of the examples would stop one. So a mistake in the code cannot send data to a host that nobody named. It also stops the one request that a page of the bundle still makes, for the font of the HTML slides (issue #161).
 
 ### One policy for each place
 

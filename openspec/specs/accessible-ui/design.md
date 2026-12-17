@@ -20,7 +20,7 @@ Below 640 px the rows look like cards. In WebKit a row with another `display` va
 
 ### Not all controls have 44 px
 
-The switches in the header and the links in a text have 24 px, because a higher header covers the page on a phone. In the ADIF editor the table needs the room, so only the frequent actions have 44 px.
+The switches in the header and the links in a text have 24 px, because a higher header covers the page on a phone. In the ADIF editor the table needs the room, so only the frequent actions have 44 px. An @-mention in Netlog is part of the text of a note, so it has about the height of a line (code). The buttons of the update bar have about 35 px; no document gives a reason, see conflict 25 of the change `241-baseline-shared`.
 
 ### A fixed place for the help
 

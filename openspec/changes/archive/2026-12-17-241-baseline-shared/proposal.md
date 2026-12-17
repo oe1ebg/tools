@@ -89,6 +89,11 @@ The specs say what the code does. Where the code is probably wrong, the Purpose 
 22. The issue names ADIF 3.1.7 and so does `AGENTS.md`; the code uses 3.1.8. This is conflict 7 of `245-baseline-adif`. (read)
 23. `tools/shared/README.md` has old paths (`oe1ebg/scripts/`, `oe1ebg/tests/`), and the column "Used by" of its table is not complete: `csv.js` is also used by Netlog and the place lists. (read)
 
+### Found in the review of the pull request
+
+24. **Open: the HTML slides ask Google Fonts.** `notfunk-einfuehrung.html`, staged to `downloads/notfunk-einfuehrung/` and linked from the manual of Notfunk, loads IBM Plex Sans from `fonts.googleapis.com`. `AGENTS.md` says "no CDN and no external fonts" and permits requests only for SOTA Alerts and the Wavelog import. The policy of the examples in `deploy/` blocks the request; without these headers, or as a saved file, the browser sends it. The root `README.md`, "Embedding in a site", says it correctly. This is issue #161. (run in Chromium)
+25. **Open: small buttons on a touch screen.** `tools/shared/README.md`, "Readable in a hurry", says that every button is at least 44 px high. "Jetzt verwenden" and "Später" in the update bar are 35 px high, because `.update-bar button` in `custom.css` has its own minimum. In Netlog an @-mention is 25 px high and the status chip in the header 24 px. All are above the 24 px of SC 2.5.8. (run in Chromium with a touch screen)
+
 ### Requirements without a test
 
 The line `Tests:` of each requirement says what has no test. The largest gaps: the texts of Confirm and Notfunk without IndexedDB; the banner for a page that did not load; the limits of 60 s and one hour for the search for updates; the stable names as one rule; the visible focus, forced colours and touch sizes in all tools; the oldest browsers; parts of a backup of the other tool; that the lists are in no backup.

@@ -237,6 +237,10 @@ reasons in its [design](../../openspec/specs/callsign-store/design.md). The code
   in-memory index built from the store; rebuild it after a change.
 - **Imports** (`callsign-import.js`): no format specification of PoLo exists;
   the rules follow its documentation and the published Hams-of-Note file.
+  CSV: the header is optional (without it: call, name, QTH); it accepts
+  `call`, `callsign` or `rufzeichen`, `name`, and `qth`, `ort`, `location`
+  or `city` as column names, in any order and in upper or lower case;
+  an unknown column is ignored.
 - **One lookup for every tool** (`callsign-service.js`,
   `createCallsignService()`): loads the Austrian list, opens the store and
   builds the merged directory; no DOM. Tools call `entry(call)` (merged,

@@ -21,9 +21,9 @@ Tests: `tests/e2e/deploy.spec.mjs` ("runs from the server"); `tests/confirm-offl
 
 ### Requirement: No library from another server
 
-Bootstrap, Leaflet and the fonts and icons of the pages SHALL come from the bundle or from the device. No page SHALL load a library, an icon set or a web font from another server. The copy of Bootstrap SHALL be the pinned version with its licence file.
+Bootstrap, Leaflet, fonts and icons SHALL come from the bundle or the device. No page SHALL load a library, an icon set or a web font from another server, except the HTML slides (see [network-policy](../network-policy/spec.md)). The copy of Bootstrap SHALL be the pinned version with its licence file.
 
-Tests: `tests/bootstrap.test.mjs` ("pages load Bootstrap only from the vendored copy, by a relative URL", "the vendored CSS fetches nothing", "no tool source names a remote Bootstrap", "the vendored Bootstrap is the pinned 5.3.9 build").
+Tests: `tests/bootstrap.test.mjs` ("pages load Bootstrap only from …", "the vendored CSS fetches nothing", "no tool source names …", "the vendored Bootstrap is the pinned 5.3.9 build").
 
 #### Scenario: Server without internet
 
