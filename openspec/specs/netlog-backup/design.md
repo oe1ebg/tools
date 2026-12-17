@@ -26,6 +26,10 @@ All checks run before any write, and the restore is one transaction planned agai
 
 A stored session is never overwritten. The same state is skipped (records missing here are added); any difference makes the file's session a copy "(import)" with new ids and every reference remapped. #68: "On ID collisions import copies with all internal references remapped; never silently overwrite local logs." Alternative: ask the operator which side wins. Rejected: no reason given; a copy keeps both sides without a decision under time pressure. The undo history of a copy is dropped, because it describes the states of the old ids.
 
+### Series history has no session
+
+A series edit is not part of a session, so its undo steps and the revisions of the series carry an empty `eventId` (`ops.js` `writer().put()`, `pushUndo()`). The writer stays as it is: the stored format does not change, so files already written restore too (issue #303). The import knows the rule in one place, `isSeriesHistory()` in `backup.js`, which both the check and the import plan read. A series revision must name a series of the file. For a copied series, its revisions are copied with new ids like the revisions of a copied session, and its undo steps are dropped like a copy's undo history. Alternative: a sentinel session id or a store of its own for series history. Rejected: it changes the stored and the backup format, and the files that operators already have would still need the import fix.
+
 ### A started download is not proof
 
 The browser does not say whether a download arrived. So the message says to check the file, and the backup chip is never green. #68: "Download initiation is not proof a backup was retained."
@@ -41,6 +45,5 @@ They are other formats; #68 keeps them separate "unless an explicit converter is
 ## Consequences
 
 - A backup is plaintext; the page says so, and an erasure does not touch files exported before.
-- Known defect, open: after a series edit, "Alles sichern (JSON)" writes a revision with no session (`eventId` empty), and the import refuses this file as damaged. The export does not run the import checks, so it does not see this.
 - The import of a file larger than 50 MB has no test; only the export limit and the record limit have tests.
 - The chip counts notes whose `updated` time is after the download start, also deleted ones.

@@ -589,6 +589,14 @@ Rules: [`netlog-backup`](../../openspec/specs/netlog-backup/spec.md) (what a bac
 before any write, copies on a clash, the backup chip). `REFS` in
 `js/backup.js` lists every reference field that a copy remaps.
 
+A series edit has no session: its undo steps and the revisions of the
+series carry `eventId` `''` (`isSeriesHistory()` in `js/backup.js`, the one
+place that knows this rule). The check lets a series revision through only
+when it names a series of the file; every other session record needs a
+session of the file. The import brings a series' revisions with it (with a
+copy, onto the copy with new ids) and its undo steps only when the series
+came over unchanged.
+
 ## App identity
 
 Rules: [`offline-bundle`](../../openspec/specs/offline-bundle/spec.md). `manifest.webmanifest`: `start_url` and `scope` `./`, no `id` (the identity
@@ -678,7 +686,8 @@ shared `callbook.js` `baseCall()` on purpose; the names must stay apart.
 - `tests/netlog-backup.test.mjs`: lossless round trip (relationships,
   history, response state and order, the open turn, drafts), copies with
   remapped references on clashes, rejected files, size limits (below and
-  above, multi-byte text), a failing import changes nothing, erasure.
+  above, multi-byte text), a failing import changes nothing, the history of
+  series edits in a full backup, erasure.
 - `tests/netlog-stats.test.mjs`, `tests/netlog-statsmodel.test.mjs`,
   `tests/netlog-statsexport.test.mjs`, `tests/netlog-statspdf.test.mjs`:
   the statistics (definitions, identity, quality marks, CSV, PDF).

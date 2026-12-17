@@ -13,7 +13,7 @@ import {
 import {
   createSeries, createSession, addParticipant, createNote, setItemText, addPoint, moveItem, setItemDone, startTurn, setNcs,
   createRound, addContribution, toggleTask, writeDraft, importBackup, readAll, eraseSession, eraseParticipant, eraseProfile,
-  eraseAll, saveProfile, updateNote, undoStep,
+  eraseAll, saveProfile, updateNote, undoStep, updateSeries,
 } from '../tools/netlog/js/ops.js';
 
 const TAB = 'tab-1';
@@ -140,11 +140,49 @@ test('rejected before any write: not a backup, other version, newer schema, brok
     [{ ...good, stores: { ...good.stores, items: [{ ...good.stores.items[0], kind: 'x' }] } }, 'malformed'],
     [{ ...good, stores: { ...good.stores, participants: [{ ...good.stores.participants[0], id: '../evil' }] } }, 'malformed'],
     [{ ...good, stores: { ...good.stores, rounds: [] } }, 'malformed'],
+    // a note of a session not in the file; revisions without their session or series
+    [{ ...good, stores: { ...good.stores, notes: [{ ...good.stores.notes[0], eventId: 'nope' }] } }, 'malformed'],
+    [{ ...good, stores: { ...good.stores, revisions: [{ ...good.stores.revisions[0], eventId: 'nope' }] } }, 'malformed'],
+    [{ ...good, stores: { ...good.stores, revisions: [{ id: 'rv1', eventId: '', store: 'notes', recordId: good.stores.notes[0].id }] } }, 'malformed'],
+    [{ ...good, stores: { ...good.stores, revisions: [{ id: 'rv1', eventId: '', store: 'series', recordId: 'nope' }] } }, 'malformed'],
   ];
   for (const [data, error] of cases) assert.equal(checkBackup(data).error, error, JSON.stringify(data && data.version));
   // a record set over the limit
   const many = { ...good, stores: { ...good.stores, revisions: Array.from({ length: BACKUP_MAX_RECORDS + 1 }, (_, i) => ({ id: `r${i}`, eventId: good.stores.sessions[0].id, store: 'notes', recordId: 'x' })) } };
   assert.equal(checkBackup(many).error, 'tooManyRecords');
+});
+
+test('series edits: a full backup restores with the series history', async () => {
+  const { store, series } = await sample();
+  await updateSeries(store, { tab: TAB }, series.id, { name: 'Evening net 80 m', numbering: 'none' });
+  const before = await readAll(store);
+  assert.ok(before.revisions.some(r => r.eventId === '' && r.store === 'series'));
+  const data = JSON.parse(backupText(toBackup(before)).text);
+  assert.deepEqual(checkBackup(data), { ok: true });
+  // into an empty Netlog: everything, the series history too; again: nothing new
+  const fresh = memoryStore(NETLOG_STORES);
+  await importBackup(fresh, data);
+  assert.deepEqual(strip(await readAll(fresh)), strip(before));
+  assert.ok(await undoStep(fresh, null));
+  await importBackup(fresh, data);
+  assert.deepEqual(strip(await readAll(fresh)), strip(before));
+  // the series was renamed here: a copy, with the file's earlier versions; no undo step comes in
+  await updateSeries(store, { tab: TAB }, series.id, { name: 'Renamed' });
+  const local = await readAll(store);
+  await importBackup(store, data);
+  const all = await readAll(store);
+  const copy = all.series.find(x => x.name === 'Evening net 80 m (import)');
+  assert.ok(copy && copy.id !== series.id);
+  const fileRevs = data.stores.revisions.filter(r => r.eventId === '');
+  const copyRevs = all.revisions.filter(r => r.recordId === copy.id);
+  assert.equal(copyRevs.length, fileRevs.length);
+  for (const r of copyRevs) {
+    assert.ok(!fileRevs.some(f => f.id === r.id));
+    assert.equal(r.eventId, '');
+    assert.equal(r.record.id, copy.id);
+  }
+  for (const r of local.revisions) assert.deepEqual(all.revisions.find(x => x.id === r.id), r);
+  assert.deepEqual(all.undo.filter(u => u.eventId === ''), local.undo.filter(u => u.eventId === ''));
 });
 
 test('size limits at export: below and above refuse nothing / everything; UTF-8 bytes counted', () => {
