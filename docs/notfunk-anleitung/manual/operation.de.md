@@ -54,7 +54,9 @@ Formular auf „Aufnahme OE1EBG“ klicken). Gespeicherte Meldungen behalten den
 Operator, der sie aufgenommen hat.
 
 <kbd>Esc</kbd> setzt ein Feld auf den Wert zurück, den es vor dem Bearbeiten
-hatte; „Rückgängig“ stellt den Einsatz wieder her, wie er beim Öffnen des
-Feldes war.
+hatte; „Rückgängig“ nimmt die Änderungen zurück, die Sie seit dem Öffnen des
+Feldes in diesem Fenster gemacht haben. Ist der Einsatz in zwei Fenstern
+offen, bleiben die Änderungen aus dem anderen Fenster erhalten; neue Meldungen
+bekommen in beiden Fenstern die aktuellen Angaben.
 
 Weiter: [Eine Meldung aufnehmen](message.de.md)

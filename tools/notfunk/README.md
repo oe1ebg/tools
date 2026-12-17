@@ -157,9 +157,21 @@ Rules: [`notfunk-operations`](../../openspec/specs/notfunk-operations/spec.md).
   `exercise`, and the backup format stays version 1; a non-boolean value
   rejects the file like a damaged station code.
 - Esc in a field of the panel: `revertOnEscape()` in `shared/js/dom.js`.
-  "Rückgängig": `takeOpUndo()`, written as one `updateOp`; a form that
-  followed the defaults follows back (`applyOpPatch()`, shared with the
-  fields). Another tab's change does not move that baseline.
+- The header can change in another tab. `patchOperation()` in `js/ops.js`
+  writes only the fields of a patch, with a new `updated`, and decides in
+  the same transaction if the station code can still change.
+  `saveNewMessage()` is a compare-and-set on that `updated`: with an old
+  header it writes nothing, and the page takes the stored one over and saves
+  again. So it also holds without `BroadcastChannel`, where the other tab
+  can show an old header until then.
+- `adoptOp()` in `js/app.js` is the only place that replaces the open
+  operation: after a change here, on the broadcast `ops`, and in a save.
+  The untouched defaults of a new message follow (`followHeader()` in
+  `js/form.js`).
+- The panel stores what differs from `state.opShown`, the text that
+  `renderOpPanel()` last put in. "Rückgängig" has the value before and after
+  for each field that this tab stored (`state.opUndo`); a field that has
+  another value now was changed by another tab and stays.
 
 ### Times
 

@@ -4,7 +4,7 @@ process.env.TZ = 'America/New_York'; // Austrian time must not depend on the dev
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  emptyForm, setDirection, parseParty, partyText, formToFields, messageToForm, replyForm, forwardForm,
+  emptyForm, setDirection, followHeader, parseParty, partyText, formToFields, messageToForm, replyForm, forwardForm,
   nextStep, statusSteps, bookSummary, normDate, normTime, readDateTime, readClock, readBound, dateText, clockText, upgradeForm, formIsBlank, normalizeRef, refChoices,
 } from '../tools/notfunk/js/form.js';
 import { formSheet, blankFormSheet, bookSheet } from '../tools/notfunk/js/print.js';
@@ -148,6 +148,20 @@ test('blank form: operation defaults and the time do not count', () => {
   assert.equal(formIsBlank(emptyForm(OP), OP), true);
   assert.equal(formIsBlank({ ...emptyForm(OP), date: '2026-10-07', time: '14:53' }, OP), true);
   assert.equal(formIsBlank({ ...emptyForm(OP), peer: 'OE1ABC' }, OP), false);
+});
+
+test('the header changed: untouched defaults follow, typed text stays', () => {
+  const prev = { freq: '145.500', via: '', home: 'Stab' };
+  const next = { freq: '438.950', via: 'OE1XUU', home: 'ELS' };
+  const form = { ...emptyForm(prev), freq: '145,500' }; // the frequency as the field shows it
+  assert.deepEqual(followHeader(form, prev, next), { freq: '438,950', via: 'OE1XUU', to: 'ELS' });
+  assert.deepEqual(followHeader({ ...form, direction: 'out', from: 'Stab', to: '' }, prev, next), { freq: '438,950', via: 'OE1XUU', from: 'ELS' });
+  // typed: stays; half-typed "145,5" is not the default 145,500
+  assert.deepEqual(followHeader({ ...form, freq: '145,5', via: 'OE3XSA', to: 'FF Wien' }, prev, next), {});
+  assert.deepEqual(followHeader({ ...form, freq: '' }, prev, { ...prev, freq: '438.950' }), {});
+  // only what changed in the header; a default taken away goes
+  assert.deepEqual(followHeader(form, prev, { ...prev, operator: 'OE3XYZ' }), {});
+  assert.deepEqual(followHeader(form, prev, { ...prev, freq: '' }), { freq: '' });
 });
 
 test('warnings ask, they do not block: Funkstelle, time far off', () => {

@@ -1,8 +1,9 @@
 // The storage operations of the Notfunk-Meldebuch that must not lose or
 // duplicate anything: each one is a single store.atomic() (all or nothing)
-// and, where it changes a stored message, a compare-and-set on `updated`
-// (storage.js getUnchanged()): a message changed since the caller read it
-// (another tab, a handover) is not overwritten but reported as a
+// and, where it depends on what the caller has read, a compare-and-set on
+// `updated` (storage.js getUnchanged()): a message changed since then
+// (another tab, a handover) is not overwritten, and a new message is not
+// saved with a header that another tab has replaced. Both are reported as a
 // ConflictError, and nothing is written. Pure apart from the store, so the
 // node tests run them on the real storage layer.
 
@@ -57,11 +58,16 @@ export function editTarget(current, base) {
 // original as stored in that transaction, so nothing another tab changed is
 // overwritten. messageId is kept for as long as the entry is the same, so a
 // retry returns the committed message (and marks nothing twice).
+// op: the operation as the caller has it. The number, the operator and the
+// defaults of the message come from its header, so it must still be the
+// stored one: else a ConflictError (store 'operations', e.current = the
+// operation as stored), no message, and no number taken.
 // meta: { operator, stationCall, now }.
 export function saveNewMessage(store, { op, fields, messageId, meta }) {
-  return saveNumbered(store, { opId: op.id, prefix: op.prefix, recordStore: 'messages', id: messageId },
+  return saveNumbered(store, { opId: op.id, prefix: op.prefix, recordStore: 'messages', id: messageId, stores: ['operations'] },
     numbered => newMessage(fields, numbered, { id: messageId, opId: op.id, ...meta }),
-    async ({ get, put }, saved) => {
+    async ({ get, getUnchanged, put }, saved) => {
+      await getUnchanged('operations', op.id, op.updated ?? null);
       if (!saved.replyTo || (saved.refKind !== 'antwort' && saved.refKind !== 'weiterleitung')) return;
       const orig = await get('messages', saved.replyTo);
       if (!orig || orig.eventId !== op.id) return;
@@ -120,13 +126,18 @@ export function applyBackup(store, backup) {
   });
 }
 
-// An operation changed (archived, backup time): the patch is applied to the
-// operation as stored now, so another tab's change to other fields stays.
+// An operation changed (header, archive, trash, backup time): only the fields
+// of the patch are written, on the operation as stored now, so another tab's
+// change to other fields stays. patch: the fields, or a function that makes
+// them from the stored operation. The station code is the first part of every
+// number: once a message is stored (a deleted one counts) a new one is left
+// out of the patch, which the caller sees from the `prefix` it gets back.
 export function patchOperation(store, opId, patch, now) {
-  return store.atomic(['operations'], async ({ get, put }) => {
+  return store.atomic(['operations', 'messages'], async ({ get, getByEvent, put }) => {
     const cur = await get('operations', opId);
     if (!cur) throw new Error('Einsatz nicht gefunden');
-    const next = { ...cur, ...patch, updated: now };
+    const next = { ...cur, ...(typeof patch === 'function' ? patch(cur) : patch), updated: bumpUpdated(cur.updated, now) };
+    if (next.prefix !== cur.prefix && (await getByEvent('messages', opId)).length) next.prefix = cur.prefix;
     put('operations', next);
     return next;
   });
