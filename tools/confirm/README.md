@@ -153,7 +153,8 @@ layout of the form are in [`confirm-entry`](../../openspec/specs/confirm-entry/s
 - **Fallback.** Without Web Locks (plain `http://` is not a secure context)
   two tabs are not serialised; the per-event single-writer lock of the app
   relies on the same API. `offerFallbackMigration()` offers to copy fallback
-  records into IndexedDB. Details: `../shared/README.md`, "Storage contract".
+  records into IndexedDB. Rules: [`local-storage-recovery`](../../openspec/specs/local-storage-recovery/spec.md); API:
+  `../shared/README.md`, "Storage contract".
 - **Several tabs.** The Web Locks API gives one writer per event; a
   `BroadcastChannel` keeps the read-only tab's view current.
 - **Persistent storage.** `navigator.storage.persist()` is requested.
@@ -181,9 +182,8 @@ layout of the form are in [`confirm-entry`](../../openspec/specs/confirm-entry/s
   `chunks: [{ kind, rid, path, n, of, data }]` (`chunkRecord()` /
   `applyChunks()`); `combineBackupParts()` puts them back before the
   validation. A part may hold only chunks. An older version of the app
-  ignores `chunks`, so long texts stay empty there. The contract for the
-  set and the chunks is in the root `AGENTS.md`, "Confirm/Notfunk backup
-  parts". Test: `tests/backup-parts.test.mjs`.
+  ignores `chunks`, so long texts stay empty there. Rules for the set and
+  the chunks: [`backup-parts`](../../openspec/specs/backup-parts/spec.md). Test: `tests/backup-parts.test.mjs`.
 
 ## Operator comments and log markers (issue #32)
 
@@ -214,8 +214,8 @@ reasons in its [decisions](../../openspec/specs/confirm-export/design.md). The p
 the Leerformular: spec [`confirm-print`](../../openspec/specs/confirm-print/spec.md), [decisions](../../openspec/specs/confirm-print/design.md).
 
 - `js/export.js` has `toCSV()`, `toADIF()`, `toKML()`, `toSummary()` and
-  `adifIssues()`. Spreadsheet-safe cells: `../shared/js/csv.js`, policy in
-  `../shared/README.md`, "CSV exports".
+  `adifIssues()`. Spreadsheet-safe cells: `../shared/js/csv.js`, rules in
+  [`csv-export`](../../openspec/specs/csv-export/spec.md).
 - KML uses the set of the map view (`stationsForMap()` in `js/mapdata.js`)
   and the media type `application/vnd.google-earth.kml+xml`.
 - `js/logpdf.js` (`logPdf(event, entries, { mode, now, callbook, utmDigits })`)
@@ -250,8 +250,8 @@ builds `tools/shared/data/callsigns-oe.json` at build time. It is about
 - **In the tool.** What the operator sees: spec [`confirm-entry`](../../openspec/specs/confirm-entry/spec.md) (name,
   warning, suggestions) and [`confirm-location`](../../openspec/specs/confirm-location/spec.md) (place of the licence).
   The lookup is the shared callsign service
-  (`tools/shared/js/callsign-service.js`, see `tools/shared/README.md`,
-  "Callsign store"; issue #81), the dropdown `shared/js/callsearch.js`:
+  (`tools/shared/js/callsign-service.js`, rules in
+  [`callsign-store`](../../openspec/specs/callsign-store/spec.md); issue #81), the dropdown `shared/js/callsearch.js`:
   - **Short forms:** `1ABC` finds OE1ABC first, then OE<other digit>ABC;
     `ABC` finds OE<any digit>ABC, then calls whose suffix starts with ABC.
     `OE1A?` / `?ABC` patterns work too.

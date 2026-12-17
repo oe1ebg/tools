@@ -263,7 +263,7 @@ Tests: `tests/notfunk-form.test.mjs` ("empty form: …", "direction switch …")
 
 ### Requirement: Suggestions for the radio station
 
-"Funkstelle" and "Ursprungsstation" SHALL offer the stations heard in this operation first, then the callsign lists. Enter SHALL take a suggestion only if it completes the typed callsign. When the field has exactly the own post, the lists SHALL NOT offer anything. A text that no list has is accepted. (Issue #81; `tools/shared/README.md`, "Callsign store".)
+"Funkstelle" and "Ursprungsstation" SHALL offer the stations heard in this operation first, then the callsign lists. Enter SHALL take a suggestion only if it completes the typed callsign. When the field has exactly the own post, the lists SHALL NOT offer anything. A text that no list has is accepted. (Issue #81; [callsign-store](../callsign-store/spec.md).)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("callsign lists: completion names the list; …", "callsign lists: no guesses …").
 
@@ -305,7 +305,7 @@ Tests: `tests/notfunk-form.test.mjs` ("Bezug: …", "Bezug list: …"); `tests/e
 
 ### Requirement: The place is a match or the text
 
-"Ort" SHALL be looked up in the offline places and in the own place lists. With a match the message SHALL keep the place with its position and the typed text. Without a match it SHALL keep the text, and the field says so. The lookup SHALL NOT change the Inhalt. (Issue #181; `tools/shared/README.md`, "Named places".)
+"Ort" SHALL be looked up in the offline places and in the own place lists. With a match the message SHALL keep the place with its position and the typed text. Without a match it SHALL keep the text, and the field says so. The lookup SHALL NOT change the Inhalt. (Issue #181; [named-places](../named-places/spec.md).)
 
 Tests: `tests/notfunk-form.test.mjs` ("Ort: …"); `tests/e2e/notfunk.spec.mjs` ("Ort: an unresolved place …", "named places: …").
 

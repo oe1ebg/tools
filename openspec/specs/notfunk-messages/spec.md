@@ -4,7 +4,7 @@
 
 What happens to a message in the Notfunk-Meldebuch from the save to the confirmation: status, reply, forwarding, edit, delete, and what the tool does when two tabs or an old draft disagree. The log must be complete (ÖVSV Notfunk-Konzept § 6.7), so no version is lost and the page never says that something is stored when it is not.
 
-Scope: Notfunk, also as the single file `notfunk-offline.html`. The form is in [notfunk-form](../notfunk-form/spec.md), the number in [notfunk-numbering](../notfunk-numbering/spec.md), the list of messages in [notfunk-book](../notfunk-book/spec.md). The storage contract is in `tools/shared/README.md`. The reasons for the design are in `design.md` of this capability.
+Scope: Notfunk, also as the single file `notfunk-offline.html`. The form is in [notfunk-form](../notfunk-form/spec.md), the number in [notfunk-numbering](../notfunk-numbering/spec.md), the list of messages in [notfunk-book](../notfunk-book/spec.md). The rules for the storage are in [local-storage-recovery](../local-storage-recovery/spec.md). The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -257,7 +257,7 @@ Tests: `tests/notfunk-integrity.test.mjs` ("draftEditState: …"). The notice: n
 
 ### Requirement: An update waits for the draft
 
-An update of the tool SHALL NOT reload the page while the draft cannot be stored. The banner of the update SHALL offer the choices of the notice: for two drafts, and for an old edit draft that the operator changed. (The update itself: `tools/shared/README.md`.)
+An update of the tool SHALL NOT reload the page while the draft cannot be stored. The banner of the update SHALL offer the choices of the notice: for two drafts, and for an old edit draft that the operator changed. (The update itself: [offline-bundle](../offline-bundle/spec.md).)
 
 Tests: `tests/e2e/offline-update.spec.mjs` ("notfunk: a held-back older draft …", "notfunk: the held-back draft choices …", "notfunk: draft conflict, update from this tab: …").
 

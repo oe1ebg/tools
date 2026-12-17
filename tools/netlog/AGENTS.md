@@ -50,7 +50,8 @@ repository root.
   global character shortcuts beyond issue #68's table, no Option/Alt
   character combinations, no required function keys. Every command also
   reachable with Tab and buttons.
-- Follow `tools/shared/README.md`, "HTML & interop rules": `el()`/`fill()`,
+- Follow [`accessible-ui`](../../openspec/specs/accessible-ui/spec.md) and
+  `tools/shared/README.md`, "HTML & interop rules": `el()`/`fill()`,
   no `innerHTML` with data, labelled controls, `aria-pressed` /
   `aria-expanded` / `aria-current` state.
 - Synthetic callsigns (`OE0QX…`) and fictitious names in examples, tests

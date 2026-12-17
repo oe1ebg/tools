@@ -20,7 +20,7 @@ A file is checked completely before the first write, and all its logs are writte
 
 ### A backup that cannot be restored is refused before the download
 
-An export above the limits of a restore has parts. If the set is too large for a restore, the export refuses it before it downloads anything. Alternative: write what is possible. Rejected: the rule of the repository is "never omit data or produce a partial set" (root `AGENTS.md`).
+An export above the limits of a restore has parts. If the set is too large for a restore, the export refuses it before it downloads anything. Alternative: write what is possible. Rejected: the rule of the repository is "never omit data or produce a partial set" (root `AGENTS.md`; [backup-parts](../backup-parts/spec.md)).
 
 ### One tab writes
 

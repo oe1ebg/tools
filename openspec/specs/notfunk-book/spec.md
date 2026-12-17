@@ -4,7 +4,7 @@
 
 The list of the messages of an operation ("Meldebuch"): what a row says, how the operator finds a message, what is still open, the map of the messages, and the table for the staff (Geschäftsbuch CSV). During an exercise the operator looks at the list for a second between two messages, so the open work must be visible at once.
 
-Scope: Notfunk, also as the single file `notfunk-offline.html`. The status steps are in [notfunk-messages](../notfunk-messages/spec.md), the printed book in [notfunk-print](../notfunk-print/spec.md). The rules for CSV cells and the offline map are shared, see `tools/shared/README.md`. The reasons for the design are in `design.md` of this capability.
+Scope: Notfunk, also as the single file `notfunk-offline.html`. The status steps are in [notfunk-messages](../notfunk-messages/spec.md), the printed book in [notfunk-print](../notfunk-print/spec.md). The rules for CSV cells are in [csv-export](../csv-export/spec.md); the offline map is shared, see `tools/shared/README.md`. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -189,7 +189,7 @@ Tests: `tests/notfunk-model.test.mjs` ("Geschäftsbuch CSV", "Geschäftsbuch CSV
 
 ### Requirement: The CSV is safe in a spreadsheet
 
-A cell that a spreadsheet would read as a formula SHALL get a leading `'`. The page SHALL say how many cells got one. The JSON backup SHALL NOT change. (Issue #12; the rule for cells: `tools/shared/README.md`, "CSV exports".)
+A cell that a spreadsheet would read as a formula SHALL get a leading `'`. The page SHALL say how many cells got one. The JSON backup SHALL NOT change. (Issue #12; the rule for cells: [csv-export](../csv-export/spec.md).)
 
 Tests: `tests/csv-export.test.mjs` ("Geschäftsbuch CSV: …"). The text on the page: no test.
 

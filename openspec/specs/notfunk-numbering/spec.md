@@ -4,7 +4,7 @@
 
 The numbers of the messages in the Notfunk-Meldebuch, for example `W1-007`. The operator and the staff find a message by its number, on paper and on the air, so a number must mean one message for ever, also with several stations, two tabs, a failed save or a restored backup.
 
-Scope: Notfunk. The number that the Meldesammelstelle gives to a message is a separate field, see [notfunk-messages](../notfunk-messages/spec.md). The storage contract is in `tools/shared/README.md`. The reasons for the design are in `design.md` of this capability.
+Scope: Notfunk. The number that the Meldesammelstelle gives to a message is a separate field, see [notfunk-messages](../notfunk-messages/spec.md). The rules for the storage are in [local-storage-recovery](../local-storage-recovery/spec.md). The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 

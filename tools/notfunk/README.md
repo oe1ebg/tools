@@ -34,7 +34,7 @@ requirements of #31 are in these specs too.
 | [`notfunk-backup`](../../openspec/specs/notfunk-backup/spec.md), [design](../../openspec/specs/notfunk-backup/design.md) | backup and restore, limits, parts |
 | [`notfunk-panels`](../../openspec/specs/notfunk-panels/spec.md), [`location-search-panel`](../../openspec/specs/location-search-panel/spec.md) | the panels "+ Neuer Einsatz", "Drucken / PDF…" and "📍 Standort" |
 
-Offline use is a rule for all tools: root `AGENTS.md`, "Invariants".
+Rules that are the same for all tools: [`offline-bundle`](../../openspec/specs/offline-bundle/spec.md), [`local-storage-recovery`](../../openspec/specs/local-storage-recovery/spec.md), [`backup-parts`](../../openspec/specs/backup-parts/spec.md), [`csv-export`](../../openspec/specs/csv-export/spec.md), [`callsign-store`](../../openspec/specs/callsign-store/spec.md), [`named-places`](../../openspec/specs/named-places/spec.md), [`accessible-ui`](../../openspec/specs/accessible-ui/spec.md), [`network-policy`](../../openspec/specs/network-policy/spec.md).
 
 ## Research: what the message format is based on
 
@@ -211,7 +211,7 @@ Rules: [`notfunk-form`](../../openspec/specs/notfunk-form/spec.md), [`notfunk-me
 - The next number is max(counter, highest stored) + 1, taken in the storage
   transaction of the message (`shared/js/storage.js` `atomic()`; on the
   localStorage fallback through its cross-tab write lock, which needs Web
-  Locks; storage contract in `../shared/README.md`).
+  Locks; rules in [`local-storage-recovery`](../../openspec/specs/local-storage-recovery/spec.md)).
 - The wording of saved, draft and backup follows the same contract as the
   confirmation log (`../confirm/README.md`, Persistence).
 
@@ -220,7 +220,8 @@ Rules: [`notfunk-form`](../../openspec/specs/notfunk-form/spec.md), [`notfunk-me
 - **Named places** (issue #181): Lichtinseln, K-Vorsorgestandorte,
   Verbindungsstationen … by name and aliases. The real lists are private, so
   nothing is bundled: the user imports a CSV into the shared place store
-  (`tools/shared/README.md`, "Named places"), managed in the shared dialog
+  ([`named-places`](../../openspec/specs/named-places/spec.md); code: `tools/shared/README.md`,
+  "Named places"), managed in the shared dialog
   from the footer ("Ortslisten … verwalten…"). Ort, Ursprungsort and
   Standort der Station (new op form and Einsatz panel) complete them next
   to the address lookup (`createLocationField({ places })`), with the
@@ -231,8 +232,8 @@ Rules: [`notfunk-form`](../../openspec/specs/notfunk-form/spec.md), [`notfunk-me
   it like an address (the printout adds the address). The station is still
   stored as text; the map resolves it (an exact place name first).
 - **Callsign lists** (issue #81). The lookup is the shared callsign service
-  (`tools/shared/js/callsign-service.js`, see `tools/shared/README.md`,
-  "Callsign store"): the Austrian list and the user's own lists, managed in
+  (`tools/shared/js/callsign-service.js`, rules in
+  [`callsign-store`](../../openspec/specs/callsign-store/spec.md)): the Austrian list and the user's own lists, managed in
   the shared dialog opened from the footer ("Rufzeichenlisten – verwalten…",
   which says the lists are shared by all tools). They feed the completion
   of Funkstelle/Ursprungsstation and of the operator fields and the info
@@ -285,8 +286,8 @@ help; screenshots from `just screenshots`, annotated pictures by
 
 ## Resource limits (issue #15)
 
-Rules: [`notfunk-backup`](../../openspec/specs/notfunk-backup/spec.md); the contract shared with Confirm: root `AGENTS.md`,
-"Confirm/Notfunk backup parts". Test: `tests/backup-parts.test.mjs`.
+Rules: [`notfunk-backup`](../../openspec/specs/notfunk-backup/spec.md); the contract shared with Confirm:
+[`backup-parts`](../../openspec/specs/backup-parts/spec.md). Test: `tests/backup-parts.test.mjs`.
 
 - One file: `BACKUP_MAX_BYTES` (50 MiB, ~10x an operation of 5000 messages
   with revisions; checked from the file size before it is read) and
@@ -362,7 +363,7 @@ The manifest has no `id` on purpose; see `../confirm/README.md`, "App identity" 
   soft delete, status steps per direction, attempts, the announcement,
   filters, time and frequency formatting).
 - `js/export.js`: Geschäftsbuch CSV (spreadsheet-safe cells via
-  `../shared/js/csv.js`, see `../shared/README.md`, "CSV exports"; the
+  `../shared/js/csv.js`, rules in [`csv-export`](../../openspec/specs/csv-export/spec.md); the
   book's status line says how many got a leading `'`), JSON backup, restore merge (by id,
   newer `updated` wins, number clashes reported, counters never lowered).
 - From `tools/shared/` (shared with the confirmation log): `storage.js`

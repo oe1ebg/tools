@@ -30,7 +30,7 @@ A restore brings messages. The name, the exercise mark and the other fields on t
 
 The limit of 50 MiB is about ten times an operation with 5,000 messages and their Fassungen. It stops a wrong file before the browser reads it. There is no limit for the length of a text in a file, because a backup that the tool wrote must be restored again.
 
-What the tool writes must be restorable, so a larger backup is written in parts, and the parts are restored only together. A backup that does not fit in a set is refused before the first download, never written in part. The contract is shared with Confirm: root `AGENTS.md`, "Confirm/Notfunk backup parts". The format is in `tools/notfunk/README.md`, "Resource limits".
+What the tool writes must be restorable, so a larger backup is written in parts, and the parts are restored only together. A backup that does not fit in a set is refused before the first download, never written in part. The contract is shared with Confirm: [backup-parts](../backup-parts/spec.md). The format is in `tools/notfunk/README.md`, "Resource limits".
 
 ### No backup time for parts
 

@@ -201,7 +201,7 @@ Tests: `tests/notfunk-form.test.mjs` ("printouts of an Einsatz flagged …"); `t
 
 ### Requirement: Suggestions for the header
 
-The operator and the station callsign SHALL be completed from earlier operations in this browser and from the callsign lists, the relay from the ÖVSV list, and the location from the offline places. A relay that is picked SHALL also set its frequency. A value that no list has SHALL stay as typed. (Issues #81, #181; stores: `tools/shared/README.md`, "Callsign store", "Named places".)
+The operator and the station callsign SHALL be completed from earlier operations in this browser and from the callsign lists, the relay from the ÖVSV list, and the location from the offline places. A relay that is picked SHALL also set its frequency. A value that no list has SHALL stay as typed. ([callsign-store](../callsign-store/spec.md), [named-places](../named-places/spec.md).)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("Einsatz header: …", "callsign lists: …", "named places: …").
 

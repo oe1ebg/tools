@@ -47,7 +47,8 @@ banner and draft labels wherever the tool is listed.
   memory because storage cannot be read, clearly label that snapshot.
   Preserve compatibility with previously stored/exported data.
 - `toBackupTexts()` and `groupParts()` / `combineBackupParts()` must preserve
-  the root backup-parts contract before one atomic `applyBackup()`. Reconstructed
+  the shared contract ([`backup-parts`](../../openspec/specs/backup-parts/spec.md))
+  before one atomic `applyBackup()`. Reconstructed
   counters use the highest values. The Inhalt limit applies to changed text
   only (`keepText`), so restored long messages remain editable.
 - “Gespeichert” requires the commit; a draft is not a saved message and
@@ -63,8 +64,8 @@ banner and draft labels wherever the tool is listed.
   (`updated`, deletion, status steps). Preserve delegated row clicks, focus,
   keyboard order, pills, and ARIA; filtered-out rows leave the cache.
 - Use shared storage, location/completion, data, and offline modules rather
-  than copying Confirm code. Follow root offline/bundler rules and
-  `tools/shared/README.md`; Notfunk does not inherit Confirm-specific
+  than copying Confirm code. Follow [`offline-bundle`](../../openspec/specs/offline-bundle/spec.md) and
+  `tools/shared/README.md`, "Rules"; Notfunk does not inherit Confirm-specific
   counting, export, or keyboard contracts.
 - Keep German wording consistent across the form, help, print, CSV, and
   manual. Regenerate affected manual screenshots with `just screenshots`.
