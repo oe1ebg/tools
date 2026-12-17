@@ -133,9 +133,9 @@ Tests: in `tests/e2e/`: `netlog.spec.mjs`, `adif.spec.mjs`, `sota-alerts.spec.mj
 
 ### Requirement: Size of touch targets
 
-On a touch screen, buttons in Confirm, Notfunk, Netlog and the Wavelog import SHALL be at least 44 px high, in the ADIF editor "open", "export" and dialogs, in SOTA Alerts filters, lists and summit cards. For these kinds 24 px SHALL be enough (WCAG 2.2 SC 2.5.8): switches and links in the header, buttons like links, status chips, @-mentions, update bar, map controls. A link under a field has no limit.
+On a touch screen, buttons SHALL be at least 44 px high in Confirm, Notfunk, Netlog and the Wavelog import. In the ADIF editor these are "Datei(en) hinzufügen…", ".adi exportieren" and dialogs, in SOTA Alerts filters, lists and text buttons of summit cards. 24 px SHALL be enough (WCAG 2.2 SC 2.5.8) for header switches and links, link-like buttons (not under a field), status chips, @-mentions, update bar, map controls.
 
-Tests: `tests/e2e/header-layout.spec.mjs` (""Standort" in the header …"). Others: no test.
+Tests: `tests/e2e/header-layout.spec.mjs` ("is a 44 px …"). Others: no test.
 
 #### Scenario: Glove on a phone
 
@@ -145,7 +145,7 @@ Tests: `tests/e2e/header-layout.spec.mjs` (""Standort" in the header …"). Othe
 #### Scenario: Smaller buttons
 
 - **WHEN** the operator uses a tool on a phone
-- **THEN** these buttons are lower than 44 px: "Jetzt verwenden" ("Use it now") and "Später" ("Later") in the update bar and "Schließen (Esc)" ("Close (Esc)") in the help of SOTA Alerts, about 35 px; "+" and "−" of a map, 30 px; an @-mention in Netlog, about 25 px; the chip for the backup in Notfunk and Netlog, 24 px
+- **THEN** these buttons are lower than 44 px: "Jetzt verwenden" ("Use it now") and "Später" ("Later") in the update bar and "Schließen (Esc)" ("Close (Esc)") in the help of SOTA Alerts, about 35 px; in the ADIF editor "SOTA-CSV exportieren" ("export SOTA csv"), 34 px, ".adx exportieren" ("export .adx") and ".csv exportieren" ("export .csv"), 30 px; "+" and "−" of a map, 30 px; an @-mention in Netlog, about 25 px; the chip for the backup in Notfunk and Netlog, 24 px
 
 ### Requirement: Typing on a phone
 

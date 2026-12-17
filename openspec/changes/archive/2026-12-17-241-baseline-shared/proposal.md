@@ -96,6 +96,7 @@ The specs say what the code does. Where the code is probably wrong, the Purpose 
     - Status chips that are buttons, 24 px (`button.badge.chip`): the chip for the backup in Notfunk ("Noch keine Sicherung · …") and in Netlog, and the chip for the state in Netlog. An operator presses the chip for the backup to back up the log.
     - "Jetzt verwenden" and "Später" in the update bar, 35 px (`.update-bar button`).
     - "Schließen (Esc)" in the help of SOTA Alerts, 35 px: its `style.css` gives 44 px only to the named panels.
+    - In the ADIF editor ".adx exportieren" and ".csv exportieren", 30 px, and "SOTA-CSV exportieren", 34 px: its `style.css` gives 44 px only to "Datei(en) hinzufügen…", ".adi exportieren" and the buttons in dialogs.
     - An @-mention in Netlog, 25 px (`button.mention`).
     - Map controls, with the sizes of Leaflet: "+" and "−" in Confirm, Notfunk and SOTA Alerts, 30 px; in SOTA Alerts also the "×" of a summit card, 24 px, and the pins of the summits, 34 px.
 26. **Open: "löschen" for an action that cannot be undone.** The table of words has "Löschen" for what can be undone and "Endgültig löschen" for what cannot. "Alle Netlog-Daten löschen…" removes all data of Netlog for good. It asks two times, and the first question says that it cannot be undone. The English text says "Erase all Netlog data…" (SC 3.2.4). (read)
