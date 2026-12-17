@@ -145,6 +145,35 @@ test('adif-editor.html runs from file://', { tag: '@adif' }, async ({ page, requ
   expect(requests.filter(u => u !== url && !u.startsWith('blob:') && !u.startsWith('data:'))).toEqual([]);
 });
 
+// The licence of the inlined Bootstrap (#274): at the end of the help, reached
+// with the keyboard only, on the narrowest screen. WebKit skips links with
+// Tab, so the number of presses differs between the browsers.
+for (const [lang, label] of [['de', 'Lizenztext bootstrap'], ['en', 'Licence text bootstrap']]) {
+  test(`adif-editor.html: the licence text opens with the keyboard (${lang})`, { tag: '@adif' }, async ({ page, request }, testInfo) => {
+    await page.addInitScript(l => { try { localStorage.setItem('oe1ebg-adif-lang', l); } catch { /* blocked */ } }, lang);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openSavedCopy(page, request, 'tools/adif/adif-editor.html', testInfo, { offline: true });
+    const help = page.locator('#help-dlg');
+    const summary = help.locator('.vendor-license summary');
+    const text = help.locator('.vendor-license pre');
+    await page.keyboard.press('?');
+    await expect(help).toBeVisible();
+    for (let i = 0; i < 15 && !await summary.evaluate(el => el === document.activeElement); i++) await page.keyboard.press('Tab');
+    await expect(summary).toBeFocused();
+    await expect(summary).toHaveText(label);
+    expect((await summary.boundingBox()).height, 'target size (SC 2.5.8)').toBeGreaterThanOrEqual(24);
+    await expect(text).toBeHidden();
+    await page.keyboard.press('Enter');
+    await expect(text).toBeVisible();
+    await expect(text).toContainText('Permission is hereby granted');
+    for (const box of [help.locator('.modal-body'), text]) {
+      expect(await box.evaluate(el => el.scrollWidth - el.clientWidth), 'no sideways scrolling').toBeLessThanOrEqual(0);
+    }
+    await page.keyboard.press('Escape');
+    await expect(help).toBeHidden();
+  });
+}
+
 // The download link must save the bundle itself, also while the service
 // worker controls the page: Firefox sends the <a download> click as a
 // navigation, and the worker's old navigation fallback answered it with the

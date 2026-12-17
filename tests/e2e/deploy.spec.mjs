@@ -82,6 +82,12 @@ test('adif-editor.html can be embedded by a page of the same origin', { tag: '@a
   await frame.getByRole('button', { name: 'tools', exact: true }).click();
   await frame.locator('#tools-panel.show').waitFor();
   await expect(frame.locator('#tpl-input')).toBeVisible();
+  // the licence text at the end of the help (#274) opens in the frame
+  await frame.locator('#btn-help').click();
+  await frame.getByText('Licence text bootstrap').click();
+  await expect(frame.locator('.vendor-license pre')).toBeVisible();
+  await frame.locator('#help-close').click();
+  await expect(frame.locator('#help-dlg')).toBeHidden();
   // the confirmation is a <dialog> in the frame (confirm() can be blocked in
   // an embedding page's sandboxed iframe)
   await frame.locator('#btn-new').click();

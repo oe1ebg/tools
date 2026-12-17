@@ -574,7 +574,8 @@ bridging is needed.
 
 The editor's own code: do whatever you want with it. The only external code
 is Bootstrap (MIT), vendored in `../shared/vendor/bootstrap/` with its
-licence and inlined into `adif-editor.html`.
+licence and inlined into `adif-editor.html`. The licence text is in that file
+too, at the end of the help (`<!-- ADIF-LICENSES -->` in `index.html`).
 
 ## Log statistics
 

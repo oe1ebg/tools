@@ -67,7 +67,7 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   assert.ok(scripts.some(s => s.includes('Bootstrap v5.3.9 (https://getbootstrap.com/)')), 'Bootstrap JS inlined');
   assert.ok(scripts.some(s => s.includes('Leaflet 1.9.4')), 'Leaflet inlined');
   assert.ok(html.includes('.leaflet-control-layers-toggle{ background-image:none'), 'shared map CSS inlined');
-  assert.match(html, /<details class="vendor-license"><summary>Lizenztext leaflet<\/summary><pre>BSD 2-Clause License/);
+  assert.match(html, /<details class="vendor-license"><summary>Lizenztext leaflet<\/summary><pre lang="en">BSD 2-Clause License/);
   assert.ok(scripts[0].includes('OE1EBG_THEME'), 'theme script inlined, first');
   assert.ok(html.includes('.dt-pop{'), 'tool CSS inlined');
   assert.ok(html.includes('.ac-pop{'), 'shared form CSS inlined');

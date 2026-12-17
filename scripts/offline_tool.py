@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from single_file import bundle_modules, inline_vendor, module_order, script_safe, vendor_licenses, vendor_refs
+from single_file import bundle_modules, inline_vendor_block, marker_block_re, module_order, script_safe, vendor_refs
 
 # Build step shared by the offline tools (tools/confirm/, tools/notfunk/):
 # scripts/build_<tool>.py describes the tool (OfflineTool) and calls build().
@@ -52,7 +52,8 @@ from single_file import bundle_modules, inline_vendor, module_order, script_safe
 # stylesheets and vendored scripts (inlined into the bundle, precached),
 # <!-- <P>-SCRIPT-BEGIN/END --> around build-info.js and the module script
 # (replaced by the inlined data and the bundled modules), and
-# <!-- <P>-LICENSES --> (replaced by the vendored code's licence texts).
+# <!-- <P>-LICENSES --> (replaced by the vendored code's licence texts;
+# inline_vendor_block() in scripts/single_file.py does both).
 
 OE1EBG_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = OE1EBG_DIR / "tools" / "shared" / "data"
@@ -87,7 +88,7 @@ class OfflineTool:
         return {"sw.js", PRECACHE_NAME, BUILD_INFO_NAME} | ({self.bundle} if self.bundle else set())
 
     def block_re(self, kind: str) -> re.Pattern[str]:
-        return re.compile(rf"<!-- {self.prefix}-{kind}-BEGIN -->(.*?)<!-- {self.prefix}-{kind}-END -->", re.S)
+        return marker_block_re(self.prefix, kind)
 
 
 def git_commit() -> str:
@@ -161,16 +162,7 @@ def build_bundle(tool: OfflineTool, build: dict) -> str:
     html, n = tool.block_re("SCRIPT").subn(lambda _m: f"{data}<script>\n{js}</script>", html)
     if n != 1:
         raise SystemExit(f"{tool.name}/index.html: {tool.prefix}-SCRIPT markers not found")
-    vendor = tool.block_re("VENDOR").search(html)
-    if not vendor:
-        raise SystemExit(f"{tool.name}/index.html: {tool.prefix}-VENDOR markers not found")
-    licenses = vendor_licenses(vendor.group(1), tool.dir)
-    html = html[:vendor.start()] + inline_vendor(vendor.group(1), tool.dir) + html[vendor.end():]
-    # Licence texts of the inlined third-party code, in the footer.
-    marker = f"<!-- {tool.prefix}-LICENSES -->"
-    if html.count(marker) != 1:
-        raise SystemExit(f"{tool.name}/index.html: {marker} not found")
-    html = html.replace(marker, licenses)
+    html = inline_vendor_block(html, tool.prefix, tool.dir)
     # No manifest or home-screen icon (meaningless on file://); icon inlined
     # so the file is self-contained.
     html = re.sub(r'\s*<link rel="manifest"[^>]*>', "", html)

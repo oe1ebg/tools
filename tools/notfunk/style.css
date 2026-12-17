@@ -218,8 +218,6 @@ body > footer .sources dt{ color:var(--text); white-space:nowrap; }
 body > footer .sources dd{ margin:0; }
 body > footer .src-list > span:not(:empty) ~ span:not(:empty)::before{ content:" · "; }
 .source{ white-space:normal; }
-body > footer details.vendor-license{ margin-top:.4em; }
-body > footer details.vendor-license pre{ white-space:pre-wrap; }
 
 /* ---------- small screens and touch ---------- */
 /* iOS Safari zooms into focused fields with text under 16px. */

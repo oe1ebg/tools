@@ -204,6 +204,11 @@ dialog.modal{
 dialog.modal[open]{ display:block; }
 dialog.modal::backdrop{ background:transparent; }
 
+/* Licence texts in the single files (scripts/single_file.py): Bootstrap's
+   <pre> does not wrap, and its .text-wrap drops the line breaks. */
+.vendor-license{ margin-top:.4em; }
+.vendor-license pre{ white-space:pre-wrap; }
+
 /* Cards (the lists of logs and operations, panels): the raised surface and the quiet
    hairline of the tools. Not the .bg-body-* utilities: they read
    Bootstrap's literal rgb copies, not the tokens. */

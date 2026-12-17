@@ -98,12 +98,12 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   for (const src of scripts) new vm.Script(src); // throws on syntax errors
   if (hasData) assert.ok(scripts.some(s => /^\s*globalThis\.OE1EBG_DATA = \{/.test(s)), 'data inlined');
   // the licence of the inlined third-party code travels with the file
-  assert.match(html, /<details class="vendor-license"><summary>Lizenztext leaflet<\/summary><pre>BSD 2-Clause License[\s\S]*Redistribution and use/);
+  assert.match(html, /<details class="vendor-license"><summary>Lizenztext leaflet<\/summary><pre lang="en">BSD 2-Clause License[\s\S]*Redistribution and use/);
   // the vendored Bootstrap CSS (pilot, #230) and its theme layer, inlined with their licence
   assert.ok(html.includes('Bootstrap  v5.3.9'), 'Bootstrap CSS inlined');
   assert.ok(html.includes('The OE1EBG theme layer for the vendored Bootstrap'), 'bootstrap-theme.css inlined');
   assert.ok(!html.includes('bootstrap.min.css.map'), 'no source map reference');
-  assert.match(html, /<details class="vendor-license"><summary>Lizenztext bootstrap<\/summary><pre>The MIT License/);
+  assert.match(html, /<details class="vendor-license"><summary>Lizenztext bootstrap<\/summary><pre lang="en">The MIT License/);
   assert.ok(!html.includes('<!-- CONFIRM-LICENSES -->'));
   // the size stated next to the download link matches the real file
   if (hasData) {

@@ -44,6 +44,10 @@ Some logs start with fields that nobody reads, and CALL is far to the right (#10
 
 The editor keeps the settings of the view but not the log. The log belongs in the file of the operator; the browser asks before changes are lost.
 
+### The licence text of the single file is at the end of the help
+
+`adif-editor.html` is a copy of Bootstrap, so it must have the licence text (#274). The help is a dialog, so the text takes no space from the table, and it scrolls also in a low frame. Alternatives: the panel "Über ADIF-Konformität und Prüfung" / "About ADIF compliance & validation". Rejected: it hides while the operator scrolls the table, and an open text takes height from the table. A new footer. Rejected: it always takes height from the table.
+
 ## Consequences
 
 - A row has one line, and the full value is visible only in the cell with the focus and in the export.
