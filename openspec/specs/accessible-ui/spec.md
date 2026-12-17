@@ -6,7 +6,7 @@ Operators of all ages use the tools under pressure: with one hand, in sunlight, 
 
 Scope: all tools, if a requirement does not name some of them. This spec has only what the code or a test shows. It does not say that the tools conform to WCAG 2.2 AA; that is the target in the root `AGENTS.md`, "UX and accessibility". Open checks are in the issues #124 and #271. Panels are in the `*-panels` specs, dates in [date-time-format](../date-time-format/spec.md), printing in [print-colours](../print-colours/spec.md). How the markup and the CSS do this is in `tools/shared/README.md`, "HTML & interop rules". The reasons for the design are in `design.md` of this capability.
 
-Open, not a rule of this spec (conflicts 15 to 21 and 25 of the change `241-baseline-shared`): Confirm, Notfunk and the dialog of the place lists are only in German; "Endgültig löschen" has two English words; the Wavelog import has no help in its header; the marked cells of the ADIF editor show the severity only with a colour (SC 1.4.1); in the lists of Confirm, Notfunk and Netlog, the suggestion with the focus has only a light tint and no ring, and with forced colours nothing (SC 2.4.7, 1.4.11); the buttons of the update bar have less than 44 px on a touch screen.
+Open, not a rule of this spec (conflicts 15 to 21, 25 and 26 of the change `241-baseline-shared`): Confirm, Notfunk and the dialog of the place lists are only in German; "Endgültig löschen" has two English words; the Wavelog import has no help in its header; the marked cells of the ADIF editor show the severity only with a colour (SC 1.4.1); in the lists of Confirm, Notfunk and Netlog, the suggestion with the focus has only a light tint and no ring, and with forced colours nothing (SC 2.4.7, 1.4.11); on a touch screen, the update bar, the status chips, the map controls and the help of SOTA Alerts have buttons below 44 px; "Alle Netlog-Daten löschen…" says "löschen" for an action that cannot be undone (SC 3.2.4).
 
 ## Requirements
 
@@ -143,7 +143,7 @@ Tests: in `tests/e2e/`: `netlog.spec.mjs`, `adif.spec.mjs`, `sota-alerts.spec.mj
 
 ### Requirement: Size of touch targets
 
-On a touch screen, the buttons of Confirm, Notfunk, Netlog and the Wavelog import SHALL be at least 44 px high. In the ADIF editor this applies to "open", "export" and dialogs, in SOTA Alerts to the buttons below the header. Switches in the header, buttons that look like links, the update bar, and the chip and @-mentions of Netlog SHALL have at least 24 px (WCAG 2.2 SC 2.5.8), but not a link under a field.
+On a touch screen, buttons in Confirm, Notfunk, Netlog and the Wavelog import SHALL be at least 44 px high, in the ADIF editor "open", "export" and dialogs, in SOTA Alerts filters, lists and summit cards. For these kinds 24 px SHALL be enough (WCAG 2.2 SC 2.5.8): switches and links in the header, buttons like links, status chips, @-mentions, update bar, map controls. A link under a field has no limit.
 
 Tests: `tests/e2e/header-layout.spec.mjs` (""Standort" in the header …"). Others: no test.
 
@@ -154,8 +154,8 @@ Tests: `tests/e2e/header-layout.spec.mjs` (""Standort" in the header …"). Othe
 
 #### Scenario: Smaller buttons
 
-- **WHEN** the update bar is open on a phone, or a note in Netlog has an @-mention
-- **THEN** "Jetzt verwenden" ("Use it now") and "Später" ("Later") are about 35 px high, and the @-mention about 25 px
+- **WHEN** the operator uses a tool on a phone
+- **THEN** these buttons are lower than 44 px: "Jetzt verwenden" ("Use it now") and "Später" ("Later") in the update bar and "Schließen (Esc)" ("Close (Esc)") in the help of SOTA Alerts, about 35 px; "+" and "−" of a map, 30 px; an @-mention in Netlog, about 25 px; the chip for the backup in Notfunk and Netlog, 24 px
 
 ### Requirement: Typing on a phone
 

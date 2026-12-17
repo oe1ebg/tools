@@ -92,7 +92,14 @@ The specs say what the code does. Where the code is probably wrong, the Purpose 
 ### Found in the review of the pull request
 
 24. **Open: the HTML slides ask Google Fonts.** `notfunk-einfuehrung.html`, staged to `downloads/notfunk-einfuehrung/` and linked from the manual of Notfunk, loads IBM Plex Sans from `fonts.googleapis.com`. `AGENTS.md` says "no CDN and no external fonts" and permits requests only for SOTA Alerts and the Wavelog import. The policy of the examples in `deploy/` blocks the request; without these headers, or as a saved file, the browser sends it. The root `README.md`, "Embedding in a site", says it correctly. This is issue #161. (run in Chromium)
-25. **Open: small buttons on a touch screen.** `tools/shared/README.md`, "Readable in a hurry", says that every button is at least 44 px high. "Jetzt verwenden" and "Später" in the update bar are 35 px high, because `.update-bar button` in `custom.css` has its own minimum. In Netlog an @-mention is 25 px high and the status chip in the header 24 px. All are above the 24 px of SC 2.5.8. (run in Chromium with a touch screen)
+25. **Open: small buttons on a touch screen.** `tools/shared/README.md`, "Readable in a hurry", says that every button is at least 44 px high, except links in a text and the switches and links of the header. Other buttons are smaller too. All have at least the 24 px of SC 2.5.8. (run in Chromium with a touch screen)
+    - Status chips that are buttons, 24 px (`button.badge.chip`): the chip for the backup in Notfunk ("Noch keine Sicherung · …") and in Netlog, and the chip for the state in Netlog. An operator presses the chip for the backup to back up the log.
+    - "Jetzt verwenden" and "Später" in the update bar, 35 px (`.update-bar button`).
+    - "Schließen (Esc)" in the help of SOTA Alerts, 35 px: its `style.css` gives 44 px only to the named panels.
+    - An @-mention in Netlog, 25 px (`button.mention`).
+    - Map controls, with the sizes of Leaflet: "+" and "−" in Confirm, Notfunk and SOTA Alerts, 30 px; in SOTA Alerts also the "×" of a summit card, 24 px, and the pins of the summits, 34 px.
+26. **Open: "löschen" for an action that cannot be undone.** The table of words has "Löschen" for what can be undone and "Endgültig löschen" for what cannot. "Alle Netlog-Daten löschen…" removes all data of Netlog for good. It asks two times, and the first question says that it cannot be undone. The English text says "Erase all Netlog data…" (SC 3.2.4). (read)
+27. `tools/wavelog-import/README.md` ("Using it", step 4) and the hint on the page of the Wavelog import say that tools that are already open load the lists only after a reload. Confirm, Notfunk and Netlog read them again when the operator returns to the tab (`watchFocus()` in `callsign-service.js`), as `callsign-store` says. (read)
 
 ### Requirements without a test
 

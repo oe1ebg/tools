@@ -163,7 +163,7 @@ Tests: `tests/callsign-store.test.mjs` ("schema: stable name, every store create
 
 ### Requirement: A deletion can be undone
 
-"Löschen" ("delete") SHALL only mark a record of Confirm, Notfunk and Netlog, a callsign list or a place list as deleted, and the operator SHALL be able to restore it. Only "Endgültig löschen" ("erase") SHALL remove data for good, and only after a question (WCAG 2.2 SC 3.3.4). Confirm and Notfunk SHALL have no such action.
+"Löschen" ("delete") of a record in Confirm, Notfunk or Netlog, of a callsign list or of a place list SHALL only mark it as deleted, and the operator SHALL be able to restore it. "Endgültig löschen" ("erase") and "Alle Netlog-Daten löschen…" remove data for good and SHALL ask first (WCAG 2.2 SC 3.3.4). Confirm and Notfunk SHALL NOT have them.
 
 Tests: `tests/callsign-store.test.mjs` ("soft delete hides …"); `tests/places.test.mjs` ("store: stable …"). Confirm and Notfunk: see their specs.
 
