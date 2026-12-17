@@ -329,9 +329,14 @@ event fires.
 
 - **Address data.** Cached in `.cache/vienna-location/` for 30 days
   (`VIENNA_LOCATION_FORCE_REFRESH=1` forces a refresh; a failed refresh
-  falls back to the cache).
+  falls back to the cache). An answer is checked before it is cached and
+  when it is read from the cache: it needs all the features that it says it
+  matched, and the minimum of its district (`MIN_ADDRESSES` in the script).
+  A short answer counts as a failed refresh. Without a complete copy the
+  build stops and names the district and the counts.
 - **GIP names and stops** are fetched like the addresses (same server,
-  same cache and refresh rules) on every build.
+  same cache, check and refresh rules, each with its own minimum) on every
+  build.
 - **OSM landmarks are a committed snapshot** (`oe1ebg/location-pois.json`,
   one place per line; sections `places` for Vienna and `umland` for the
   surroundings, ~870 KB). Overpass is often overloaded: during development

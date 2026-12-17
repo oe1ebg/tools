@@ -46,7 +46,9 @@ from pathlib import Path
 #
 # Address downloads are cached in .cache/vienna-location/ (30 days;
 # VIENNA_LOCATION_FORCE_REFRESH=1 bypasses). A failed refresh falls back to
-# the cache. Text normalization happens at runtime in the browser
+# the cache. An answer with only a part of its features counts as a failed
+# refresh: it is not cached, and a short copy already in the cache is not
+# used (require_complete). Text normalization happens at runtime in the browser
 # (tools/shared/js/location/normalize.js) so it exists in exactly one place.
 
 WFS_URL = (
@@ -106,6 +108,16 @@ nwr.u(area.w)->.inw;
 out center tags qt;
 """
 CACHE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
+# Fewest address points per district: about 80 % of the count of 2026-10-10,
+# rounded down. Catches an answer whose own numberMatched is short too;
+# normal changes are far smaller. Lower a number only after checking that
+# the city really has fewer addresses there.
+MIN_ADDRESSES = {
+    "01": 2300, "02": 7100, "03": 5200, "04": 1700, "05": 2800, "06": 1600,
+    "07": 1600, "08": 1200, "09": 2400, "10": 20900, "11": 9700, "12": 10000,
+    "13": 12400, "14": 17300, "15": 4800, "16": 9700, "17": 8000, "18": 5800,
+    "19": 11900, "20": 3700, "21": 30600, "22": 41900, "23": 20000,
+}
 SCALE = 100_000  # coordinates stored as integer 1e-5 degrees (~1 m)
 LAT_BASE, LON_BASE = 48.0, 16.0
 
@@ -138,37 +150,61 @@ def log(msg: str) -> None:
     print(f"build_location_data: {msg}")
 
 
-def cached_fetch(name: str, fetch) -> tuple[object, float]:
-    """Return (parsed JSON, retrieval unix time) from cache or network."""
+def require_complete(answer: dict, what: str, minimum: int) -> None:
+    """Raise ValueError if a WFS answer has only a part of its features."""
+    n = len(answer.get("features") or [])
+    matched = answer.get("numberMatched")  # can be missing or "unknown"
+    if isinstance(matched, int) and n < matched:
+        raise ValueError(f"{what}: incomplete answer, {n} of {matched} features")
+    if n < minimum:
+        raise ValueError(f"{what}: incomplete answer, {n} features, expected at least {minimum}")
+
+
+def cached_fetch(name: str, url: str, what: str, minimum: int) -> tuple[dict, float]:
+    """Return (complete WFS answer, retrieval unix time) from cache or network."""
     path = CACHE_DIR / name
     force = os.environ.get("VIENNA_LOCATION_FORCE_REFRESH") == "1"
-    if path.exists() and not force and time.time() - path.stat().st_mtime < CACHE_MAX_AGE_SECONDS:
-        return json.loads(path.read_text(encoding="utf-8")), path.stat().st_mtime
+    cached = None
+    if path.exists():
+        try:
+            answer = json.loads(path.read_text(encoding="utf-8"))
+            require_complete(answer, what, minimum)
+            cached = answer, path.stat().st_mtime
+        except ValueError as e:  # short, or broken JSON
+            log(f"WARNING: cached copy of {name} not used ({e})")
+    if cached and not force and time.time() - cached[1] < CACHE_MAX_AGE_SECONDS:
+        return cached
     try:
-        data = fetch()
+        answer = http_get_json(url, check=lambda a: require_complete(a, what, minimum))
     except Exception as e:  # noqa: BLE001 — any failure: fall back to cache
-        if path.exists():
+        if cached:
             log(f"WARNING: refresh of {name} failed ({e}); using cached copy")
-            return json.loads(path.read_text(encoding="utf-8")), path.stat().st_mtime
+            return cached
         raise
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    return data, time.time()
+    path.write_text(json.dumps(answer, ensure_ascii=False), encoding="utf-8")
+    return answer, time.time()
 
 
 # Stadt Wien's WFS sometimes drops a connection (CI saw "Connection timed
-# out" on one of the ~25 requests a cold build makes): retry before giving up.
+# out" on one of the ~25 requests a cold build makes) or sends only a part of
+# the features: retry before giving up.
 HTTP_ATTEMPTS = 4
 HTTP_BACKOFF_SECONDS = (10, 30, 60)
 
 
-def http_get_json(url: str, data: bytes | None = None, timeout: int = 300, attempts: int = HTTP_ATTEMPTS):
+def http_get_json(url: str, data: bytes | None = None, timeout: int = 300, attempts: int = HTTP_ATTEMPTS, check=None):
+    """GET/POST, parsed; `check(answer)` raises ValueError for an answer to refuse."""
     req = urllib.request.Request(url, data=data, headers={"User-Agent": "oe1ebg.at build (confirm tool)"})
     for attempt in range(1, attempts + 1):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except (OSError, ValueError) as e:  # URLError/HTTPError/timeouts are OSErrors; ValueError: truncated JSON
+                answer = json.loads(resp.read().decode("utf-8"))
+            if check:
+                check(answer)
+            return answer
+        # URLError/HTTPError/timeouts are OSErrors; ValueError: truncated JSON, or refused by `check`
+        except (OSError, ValueError) as e:
             if attempt == attempts:
                 raise
             wait = HTTP_BACKOFF_SECONDS[min(attempt, len(HTTP_BACKOFF_SECONDS)) - 1]
@@ -179,13 +215,9 @@ def http_get_json(url: str, data: bytes | None = None, timeout: int = 300, attem
 def fetch_addresses() -> tuple[list[dict], float]:
     features: list[dict] = []
     oldest = time.time()
-    for d in range(1, 24):
-        bez = f"{d:02d}"
+    for bez, minimum in MIN_ADDRESSES.items():
         url = WFS_URL + "&CQL_FILTER=" + urllib.parse.quote(f"GEB_BEZIRK='{bez}'")
-        data, fetched = cached_fetch(f"addresses-{bez}.json", lambda url=url: http_get_json(url))
-        n = len(data["features"])
-        if n == 0:
-            raise RuntimeError(f"district {bez}: no addresses returned")
+        data, fetched = cached_fetch(f"addresses-{bez}.json", url, f"district {bez}", minimum)
         features += data["features"]
         oldest = min(oldest, fetched)
     return features, oldest
@@ -289,16 +321,12 @@ def dist_m(lat1, lon1, lat2, lon2) -> float:
 
 
 def fetch_gip_names() -> tuple[list[dict], float]:
-    data, fetched = cached_fetch("gip-names.json", lambda: http_get_json(GIP_NAMES_URL))
-    if len(data["features"]) < 3000:
-        raise RuntimeError(f"GIP names: only {len(data['features'])} features")
+    data, fetched = cached_fetch("gip-names.json", GIP_NAMES_URL, "GIP names", 3000)
     return data["features"], fetched
 
 
 def fetch_stops() -> tuple[list[dict], float]:
-    data, fetched = cached_fetch("stops.json", lambda: http_get_json(STOPS_URL))
-    if len(data["features"]) < 1000:
-        raise RuntimeError(f"stops: only {len(data['features'])} features")
+    data, fetched = cached_fetch("stops.json", STOPS_URL, "stops", 1000)
     return data["features"], fetched
 
 
