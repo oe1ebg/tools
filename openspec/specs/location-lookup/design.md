@@ -30,6 +30,10 @@ They need a change of the datum (MGI to WGS84). This is a feature of its own if 
 
 The links open only when the operator selects one, and they are hidden without a network. So the tool itself makes no request and works offline.
 
+### Complete data: the stated count and a minimum for each district
+
+The build refuses an answer of the server of the city with fewer entries than it states, or fewer than about 80 % of the usual count of that district. The stated count alone is not sufficient: nobody looks at the weekly build, and the server can state a count that is too small. A minimum for the total does not find a district that is half empty. A comparison with the last release needs the old data in each workflow and an override for a real change. Not found: a loss of less than about 20 % of a district when the answer states the smaller count. (Change `284-location-complete-address-data`.)
+
 ## Consequences
 
 - A change of the ranking is checked with the gold set (`tests/location-goldset.txt`): no wrong automatic result.
