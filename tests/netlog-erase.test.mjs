@@ -30,7 +30,6 @@ const { memoryStore } = await import('../tools/netlog/js/memstore.js');
 const { NETLOG_STORES } = await import('../tools/netlog/js/db.js');
 const ops = await import('../tools/netlog/js/ops.js');
 const settings = await import('../tools/netlog/js/settings.js');
-const keys = await import('../tools/netlog/js/keys.js');
 
 const TAB = 't';
 const WAVELOG = 'https://wavelog.example/';
@@ -92,14 +91,4 @@ test('settings.js is the one place that names Netlog settings; the erase list is
   const declared = new Set([...src.matchAll(/['"`](oe1ebg-netlog-[^'"`]*)['"`]/g)].map(m => m[1]));
   assert.deepEqual(declared, new Set([...settings.ERASED_PREFS, settings.WAVELOG_PREF]));
   assert.ok(!settings.ERASED_PREFS.includes(settings.WAVELOG_PREF));
-});
-
-test('keys: loading the bindings again after an erase gives the defaults (an open tab writes no old binding back)', () => {
-  ls.clear();
-  keys.registerEditCommand('eraseTest', 'Ctrl+Enter', 'keys.x');
-  assert.equal(keys.setEditBinding('eraseTest', 'Ctrl+Shift+K'), '');
-  assert.equal(keys.EDIT_COMMANDS.eraseTest.binding, 'Ctrl+Shift+K');
-  ls.clear();
-  keys.loadEditBindings();
-  assert.equal(keys.EDIT_COMMANDS.eraseTest.binding, 'Ctrl+Enter');
 });

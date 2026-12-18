@@ -15,7 +15,7 @@
 
 - [x] 3.1 "Settings and the own callsign": `tests/netlog-erase.test.mjs` ("erase all: the own callsign and every other Netlog setting go; …"), failing before the change; `tests/e2e/netlog.spec.mjs` reads localStorage after the erase
 - [x] 3.2 "A failed erase": `tests/netlog-erase.test.mjs` ("erase all: when the record erase fails, no setting is removed")
-- [x] 3.3 "Another open tab": `tests/netlog-erase.test.mjs` ("keys: loading the bindings again after an erase gives the defaults …"), failing before the change; `tests/e2e/netlog.spec.mjs` ("erase all, in German: …") with a second tab
+- [x] 3.3 "Another open tab": `tests/e2e/netlog.spec.mjs` ("erase all, in German: …") with a second tab; it fails without the reset in `loadEditBindings()`, the `erased` message or the call in `dataui.js`
 - [x] 3.4 "The two questions": `tests/e2e/netlog.spec.mjs` in English and in German
 - [x] 3.5 One place for the setting names: `tests/netlog-erase.test.mjs` ("settings.js is the one place …")
 
