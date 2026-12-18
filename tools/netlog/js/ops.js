@@ -4,11 +4,14 @@
 // resolved (the transaction committed). No DOM.
 //
 // A writing tab holds its session's lease (a `meta` record
-// `lease:<session id>` with the tab's id, claimSession()): every write of
-// that session first checks it, so a tab that lost the session to another
-// one (Web Locks steal, or a tab without Web Locks) gets a LeaseError and
-// goes read-only instead of overwriting. The lease is a record of its own,
-// so claiming it never changes the session (and never breaks an undo).
+// `lease:<session id>` with the tab's id, claimSession()): every write
+// checks the lease of the session it belongs to before it starts, and of
+// every session whose records it wrote before it commits (runOp, undo).
+// So a tab that lost the session to another one (Web Locks steal, or a
+// tab without Web Locks) gets a LeaseError and goes read-only instead of
+// overwriting, and a write from the list or the station history cannot
+// change a session that another tab edits. The lease is a record of its
+// own, so claiming it never changes the session (and never breaks an undo).
 
 import { newId, nowIso, laterIso } from '../../shared/js/time.js';
 import { NETLOG_STORES, SESSION_STORES } from './db.js';
@@ -45,10 +48,12 @@ const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
 // The writer handed to an op: reads go to the transaction, writes record
 // the before-image (once per record) for undo and a revision of the
-// replaced version.
+// replaced version, and the sessions whose records changed (their
+// leases are checked before the commit).
 function writer(api, sessionId, now) {
   const before = new Map();
   const written = new Map();
+  const sessions = new Set();
   const remember = (store, id, prev) => {
     const k = `${store}\u0000${id}`;
     if (!before.has(k)) before.set(k, { store, id, value: clone(prev ?? null) });
@@ -69,6 +74,8 @@ function writer(api, sessionId, now) {
         api.put('revisions', { id: newId(), eventId: prev.eventId || sessionId || '', store, recordId: prev.id, at: now, record: clone(prev) });
       }
       api.put(store, rec);
+      const sid = store === 'sessions' ? rec.id : NETLOG_STORES[store].byEvent ? (prev && prev.eventId) || rec.eventId : null;
+      if (sid) sessions.add(sid);
       written.set(`${store}\u0000${rec.id}`, { store, id: rec.id, updated: rec.updated });
       return rec;
     },
@@ -87,13 +94,15 @@ function writer(api, sessionId, now) {
     raw: api,
     changes: () => [...written.values()],
     before: () => [...before.values()],
+    sessions: () => [...sessions],
   };
   return w;
 }
 
 // Run `fn(w)` as one transaction. opts:
 //   sessionId   the session the op belongs to (lease check, undo history)
-//   tab         this tab's id; with sessionId the lease must be this tab's
+//   tab         this tab's id: the lease of sessionId, and of every
+//               session the op wrote to, must be this tab's or no tab's
 //   label       the undo step's name (a translation key); null: not undoable
 // Resolves to fn's result after the commit.
 export async function runOp(store, { sessionId = null, tab = null, label = null } = {}, fn) {
@@ -102,6 +111,7 @@ export async function runOp(store, { sessionId = null, tab = null, label = null 
     if (sessionId && tab) await checkLease(api, sessionId, tab);
     const w = writer(api, sessionId, now);
     const result = await fn(w);
+    if (tab) await checkWritten(api, w, tab);
     if (label && w.changes().length) await pushUndo(api, sessionId, label, w, now);
     return result;
   });
@@ -153,6 +163,7 @@ export async function undo(store, { sessionId, tab = null, redo = false }) {
       if (b.value) w.put(b.store, { ...b.value }, cur);
       else if (cur && !cur.deleted) w.put(b.store, { ...cur, deleted: now }, cur);
     }
+    if (tab) await checkWritten(api, w, tab);
     const after = w.changes();
     if (redo) api.put('undo', { ...step, undone: false, after, redoExpect: undefined, redoValues: undefined });
     else api.put('undo', { ...step, undone: true, redoExpect: after, redoValues });
@@ -189,6 +200,12 @@ export const leaseKey = sessionId => `lease:${sessionId}`;
 async function checkLease(api, sessionId, tab) {
   const l = await api.get('meta', leaseKey(sessionId));
   if (l && l.tab !== tab) throw new LeaseError(sessionId);
+}
+
+// Every session whose records the writer changed (a follow-up or a
+// station of another session, too); a throw aborts the transaction.
+async function checkWritten(api, w, tab) {
+  for (const id of w.sessions()) await checkLease(api, id, tab);
 }
 
 // Make this tab the session's writer (opening it, or "Edit here").
@@ -915,8 +932,9 @@ export function markBackup(store, sessionIds, at = nowIso()) {
 
 // A session and everything it owns, including its revisions, drafts, undo
 // history and lease. Profiles and series stay.
-export function eraseSession(store, sessionId) {
-  return store.atomic(ALL_STORES, async api => {
+export function eraseSession(store, ctx, sessionId) {
+  return runOp(store, { ...ctx, sessionId, label: null }, async w => {
+    const api = w.raw;
     for (const s of SESSION_STORES) for (const r of await api.getByEvent(s, sessionId)) api.del(s, r.id);
     api.del('sessions', sessionId);
     api.del('meta', leaseKey(sessionId));
@@ -929,9 +947,9 @@ export function eraseSession(store, sessionId) {
 // of all of these and the drafts of its editors. The session's undo
 // history is cleared (its steps may hold copies of the erased records).
 export function eraseParticipant(store, ctx, participantId) {
-  return store.atomic(ALL_STORES, async api => {
+  return runOp(store, { ...ctx, label: null }, async w => {
+    const api = w.raw;
     const sid = ctx.sessionId;
-    if (ctx.tab) await checkLease(api, sid, ctx.tab);
     const gone = new Set([participantId]);
     const notes = (await api.getByEvent('notes', sid)).filter(n => n.participantId === participantId);
     for (const n of notes) { gone.add(n.id); api.del('notes', n.id); }

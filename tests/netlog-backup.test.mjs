@@ -245,7 +245,7 @@ test('erasure: a station with its notes, revisions and drafts; the session keeps
 
 test('erasure: a session with everything it owns (also the lease); all data', async () => {
   const { store, s } = await sample();
-  await eraseSession(store, s.id);
+  await eraseSession(store, { tab: TAB }, s.id);
   const all = await readAll(store);
   for (const st of BACKUP_STORES) if (st !== 'series' && st !== 'profiles' && st !== 'undo') assert.equal(all[st].length, 0, st);
   assert.equal(await store.get('meta', `lease:${s.id}`), undefined);

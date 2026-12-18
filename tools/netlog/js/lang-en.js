@@ -80,6 +80,7 @@ export const LANG_EN = {
   'lock.otherTab': 'This session is open for editing in another tab or window. Here it is read-only, so nothing gets overwritten.',
   'lock.taken': 'Another tab took over editing this session. Here it is read-only now.',
   'lock.lostWrite': 'Not saved: another tab is editing this session. This tab is read-only now; your input stays in its field. Use "Edit here" to continue in this tab.',
+  'lock.otherSessionBusy': 'Not saved: the session that this change affects is open for editing in another tab or window. Nothing was changed.',
   'lock.readOnlyNoChange': 'Read-only: this session is being edited in another tab.',
   'lock.nowWriting': 'Editing in this tab.',
 

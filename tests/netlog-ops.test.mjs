@@ -510,3 +510,74 @@ test('status: not merged when older than 10 s or when it involves "checked out"'
   const p = await store.get('participants', a.id);
   assert.equal(p.presence.length, 2);
 });
+
+// ---------- the lease on every write of a session (issue #316) ----------
+
+import {
+  deleteSession, eraseSession, eraseParticipant, resolveFollowUp, carryForward, linkSameStation, updateSeries,
+} from '../tools/netlog/js/ops.js';
+
+// Two sessions: `earlier` (with a station, a note and an open task) and
+// `now` (the one in this tab's view). Both leases are this tab's (TAB).
+async function twoSessions() {
+  const store = memoryStore(NETLOG_STORES);
+  const series = await createSeries(store, { tab: TAB }, { name: 'Wiener Runde' });
+  const earlier = await createSession(store, { tab: TAB }, { own: 'OE0QXZ', round: 1, date: '2026-10-09' });
+  const now = await createSession(store, { tab: TAB }, { own: 'OE0QXZ', round: 1, date: '2026-10-16' });
+  const ectx = { sessionId: earlier.id, tab: TAB };
+  const nctx = { sessionId: now.id, tab: TAB };
+  const pe = await addParticipant(store, ectx, { call: 'OE0QXA' });
+  const pn = await addParticipant(store, nctx, { call: 'OE0QXA' });
+  const note = await createNote(store, ectx, { participantId: pe.id, text: 'asks about the QSL' });
+  await toggleTask(store, ectx, note.id, true);
+  const task = (await store.getByEvent('items', earlier.id)).find(i => i.kind === 'task');
+  return { store, series, earlier, now, nctx, pe, pn, task };
+}
+
+// Each write that changes records of `earlier`, from the list, the
+// station history of `now`, erasure or undo. setup runs first, with every
+// lease this tab's.
+const LEASE_ROUTES = {
+  'delete from the list': { run: (f, tab) => deleteSession(f.store, { tab }, f.earlier.id) },
+  'restore from the list': {
+    setup: f => deleteSession(f.store, { tab: TAB }, f.earlier.id),
+    run: (f, tab) => deleteSession(f.store, { tab }, f.earlier.id, true),
+  },
+  'series assignment from the list': { run: (f, tab) => assignSeries(f.store, { tab }, f.earlier.id, f.series.id) },
+  'erase a session': { run: (f, tab) => eraseSession(f.store, { tab }, f.earlier.id) },
+  'erase a station': { run: (f, tab) => eraseParticipant(f.store, { sessionId: f.earlier.id, tab }, f.pe.id) },
+  'close a follow-up of an earlier session': { run: (f, tab) => resolveFollowUp(f.store, { ...f.nctx, tab }, f.task.id, true) },
+  'carry a follow-up of an earlier session': { run: (f, tab) => carryForward(f.store, { ...f.nctx, tab }, f.task.id, 'task') },
+  '"same station" with a station of an earlier session': { run: (f, tab) => linkSameStation(f.store, { ...f.nctx, tab }, f.pn.id, f.pe.id) },
+  'undo of a carried follow-up': {
+    setup: f => carryForward(f.store, f.nctx, f.task.id, 'task'),
+    run: (f, tab) => undo(f.store, { ...f.nctx, tab }),
+  },
+};
+
+for (const [name, route] of Object.entries(LEASE_ROUTES)) {
+  test(`lease: ${name} — refused with nothing changed while another tab holds the session`, async () => {
+    const f = await twoSessions();
+    if (route.setup) await route.setup(f);
+    await claimSession(f.store, f.earlier.id, 'tab-2');
+    const before = await dump(f.store);
+    await assert.rejects(route.run(f, TAB), e => e instanceof LeaseError && e.sessionId === f.earlier.id);
+    assert.deepEqual(await dump(f.store), before);
+  });
+  test(`lease: ${name} — works with this tab's lease, and with no lease at all`, async () => {
+    for (const lease of ['own', 'none']) {
+      const f = await twoSessions();
+      if (route.setup) await route.setup(f);
+      if (lease === 'none') await f.store.tx([{ store: 'meta', del: `lease:${f.earlier.id}` }]);
+      assert.ok(await route.run(f, TAB), lease);
+    }
+  });
+}
+
+test('lease: series edits check no lease (they change no session)', async () => {
+  const f = await twoSessions();
+  await claimSession(f.store, f.earlier.id, 'tab-2');
+  await claimSession(f.store, f.now.id, 'tab-2');
+  const s = await createSeries(f.store, { tab: TAB }, { name: 'Bergrunde' });
+  assert.equal((await updateSeries(f.store, { tab: TAB }, s.id, { name: 'Bergrunde Ost' })).name, 'Bergrunde Ost');
+});

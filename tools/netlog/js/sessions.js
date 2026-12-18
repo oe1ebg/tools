@@ -173,10 +173,10 @@ export function initSessions(app) {
     if (b.dataset.act === 'delete') {
       const s = app.data.sessions.find(x => x.id === id);
       if (s && globalThis.confirm(t('session.deleteConfirm', { name: sessionLabel(s, seriesOf(app, s)) || s.date }))) {
-        await app.act(store => deleteSession(store, { tab: null }, id), { global: true });
+        await app.act(store => deleteSession(store, { tab: app.tab }, id), { global: true });
       }
     }
-    if (b.dataset.act === 'restore') await app.act(store => deleteSession(store, { tab: null }, id, true), { global: true });
+    if (b.dataset.act === 'restore') await app.act(store => deleteSession(store, { tab: app.tab }, id, true), { global: true });
     if (b.dataset.act === 'export' || b.dataset.act === 'erase') await sessionAction(app, b.dataset.act, id);
     if (b.dataset.act === 'toggle-card') {
       const sec = b.closest('section');
@@ -206,7 +206,7 @@ export function initSessions(app) {
     const sel = ev.target.closest('select[data-assign]');
     if (!sel) return;
     const id = sel.dataset.assign;
-    const r = await app.act(store => assignSeries(store, { tab: null }, id, sel.value || null), { global: true });
+    const r = await app.act(store => assignSeries(store, { tab: app.tab }, id, sel.value || null), { global: true });
     if (r) app.announce(t('session.assigned', { name: sessionLabel(r, seriesOf(app, r)) }));
   });
 }

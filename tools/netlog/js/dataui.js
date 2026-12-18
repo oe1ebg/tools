@@ -128,7 +128,7 @@ export async function sessionAction(app, act, id) {
   if (act === 'erase') {
     if (!globalThis.confirm(t('data.eraseSessionConfirm', { name: sessionLabel(s, null) || s.date }))) return;
     if (app.sessionId() === id) app.go(null);
-    const r = await app.act(store => eraseSession(store, id), { global: true });
+    const r = await app.act(store => eraseSession(store, { tab: app.tab }, id), { global: true });
     if (r) say(t('data.sessionErased'), 'ok');
   }
 }

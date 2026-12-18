@@ -148,6 +148,49 @@ test('a second tab is read-only until "Edit here"', async ({ page, context }) =>
   await other.close();
 });
 
+const sessionRow = (page, id, act) => page.locator(`#series-list button[data-act=${act}][data-id="${id}"]`);
+const deletedAt = (page, id) => page.evaluate(i => globalThis.NETLOG_APP.data.sessions.find(s => s.id === i).deleted, id);
+// the card of deleted sessions starts collapsed
+const openDeleted = page => page.locator('#series-list section[data-key=deleted] [data-act=toggle-card][aria-expanded=false]').click();
+
+test('the list cannot delete a session another tab edits; it can once that tab has left it (#316)', async ({ page, context }) => {
+  await open(page, { lang: 'en' });
+  await startSession(page);
+  const id = await page.evaluate(() => globalThis.NETLOG_APP.s.id);
+  const list = await context.newPage();
+  list.on('dialog', d => d.accept());
+  await open(list, { lang: 'en' });
+  await sessionRow(list, id, 'delete').click();
+  await expect(list.locator('#banner')).toContainText('open for editing in another tab');
+  await expect(sessionRow(list, id, 'delete')).toBeVisible();
+  expect(await list.evaluate(() => globalThis.NETLOG_APP.readOnly)).toBe(false);
+  expect(await deletedAt(list, id)).toBe(null);
+  // the editing tab goes back to the list: the session is free
+  await page.evaluate(() => globalThis.NETLOG_APP.go(null));
+  await expect(page.locator('#btn-new-session')).toBeVisible();
+  await sessionRow(list, id, 'delete').click();
+  await expect.poll(() => deletedAt(list, id)).not.toBe(null);
+  await list.close();
+});
+
+test('after a reload the list deletes and restores a session that no tab has open (its old lease is stale)', async ({ page }) => {
+  page.on('dialog', d => d.accept());
+  await open(page, { lang: 'en' });
+  await startSession(page);
+  const id = await page.evaluate(() => globalThis.NETLOG_APP.s.id);
+  // a new page load is a new tab id; the stored lease names the old one
+  await page.goto('tools/netlog/#/');
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => globalThis.NETLOG_READY === true)).toBe(true);
+  await sessionRow(page, id, 'delete').click();
+  await expect.poll(() => deletedAt(page, id)).not.toBe(null);
+  await openDeleted(page);
+  await sessionRow(page, id, 'restore').click();
+  await expect(sessionRow(page, id, 'delete')).toBeVisible();
+  expect(await deletedAt(page, id)).toBe(null);
+  await expect(page.locator('#banner')).toBeHidden();
+});
+
 // ---------- live logging and My Turn ----------
 
 const notesOf = page => page.locator('#station-rounds section.round.current li.note textarea.note-text');

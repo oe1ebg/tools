@@ -80,7 +80,7 @@ app.act = async (op, { global = false, quiet = false } = {}) => {
   }
   let result;
   try {
-    result = await saveState.track(op(app.store));
+    result = await saveState.track(runBorrowing(op));
   } catch (e) {
     handleWriteError(e, quiet);
     return undefined;
@@ -90,6 +90,19 @@ app.act = async (op, { global = false, quiet = false } = {}) => {
   return result;
 };
 
+// An op refused for the lease of a session that is not open here (the
+// list, the station history) runs again with that session borrowed
+// (lock.js): its stored lease may be from a tab that is gone. A refused
+// op changed nothing, so running it again is safe.
+async function runBorrowing(op, borrowed = []) {
+  try {
+    return await op(app.store);
+  } catch (e) {
+    if (!(e instanceof LeaseError) || e.sessionId === app.sessionId() || borrowed.includes(e.sessionId)) throw e;
+    return lock.borrow(e.sessionId, () => runBorrowing(op, [...borrowed, e.sessionId]));
+  }
+}
+
 app.writeFailed = (e, quiet) => handleWriteError(e, quiet);
 
 function handleWriteError(e, quiet) {
@@ -97,6 +110,12 @@ function handleWriteError(e, quiet) {
   // as text: every browser prints it the same ("QuotaExceededError: …")
   if (e instanceof UndoConflictError) console.warn(e);
   else console.error(`Netlog: write failed: ${(e && e.name) || 'Error'}: ${(e && e.message) || e}`);
+  if (e instanceof LeaseError && e.sessionId !== app.sessionId()) {
+    // another tab edits that session; this one stays writable
+    app.announce(t('lock.otherSessionBusy'));
+    showBanner(t('lock.otherSessionBusy'), 'warn');
+    return;
+  }
   if (e instanceof LeaseError) {
     setReadOnly(true, 'taken');
     showBanner(t('lock.lostWrite'), 'warn');

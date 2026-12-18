@@ -563,7 +563,8 @@ session, undo and redo), with the shared
 - `js/ops.js`: `runOp()` over `store.atomic()` for every write, with the
   revisions and the undo step; `undo()` / `redo()` (at most `UNDO_MAX`
   steps per session); the lease check in the same transaction
-  (`LeaseError`).
+  (`LeaseError`), of the declared session before the op and of each
+  session the op wrote to before the commit.
 - `js/memstore.js`: the in-memory store when there is no IndexedDB.
 - `js/status.js`: the state of the save chip; `app.act()` →
   `saveState.track()`.
@@ -571,7 +572,10 @@ session, undo and redo), with the shared
   "Save hook"); flushes also run on `visibilitychange` and `pagehide`.
 - `js/lock.js`: the Web Lock `oe1ebg-netlog-session-<id>`, else a
   BroadcastChannel claim (`oe1ebg-netlog`); the lease record
-  `lease:<session id>` in `meta`.
+  `lease:<session id>` in `meta`. `borrow()`: a write to a session that is
+  not open here (the list, the station history) claims it for that one
+  write when no live tab edits it; `app.act()` calls it after a
+  `LeaseError` for that session and runs the op again.
 
 ## Backup
 
