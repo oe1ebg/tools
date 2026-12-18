@@ -20,7 +20,11 @@ Each replaced version is kept, so a correction never loses the earlier text, and
 
 ### The lease is a record of its own
 
-The writing tab stores its id in `meta`, `lease:<session id>`, and each write of the session checks it in its own transaction. A tab that missed a handover (a stolen Web Lock, or tabs without Web Locks that cannot hear each other) then gets an error and turns read-only instead of overwriting (#68: "never silently overwrite another tab's changes"). The lease is not a field of the session: so claiming it never changes the session and never breaks an undo (comment in `ops.js`).
+The writing tab stores its id in `meta`, `lease:<session id>`, and each write checks it in its own transaction, for each session whose records the write changes (`runOp()` and `undo()` decide this from what the op wrote, not each op). A tab that missed a handover (a stolen Web Lock, or tabs without Web Locks that cannot hear each other) then gets an error and turns read-only instead of overwriting (#68: "never silently overwrite another tab's changes"). The lease is not a field of the session: so claiming it never changes the session and never breaks an undo (comment in `ops.js`).
+
+### A lease does not show a live tab
+
+A lease record stays after its tab closes, and each page load has a new tab id. So a write to a session that is not open in the tab (the list, the station history) first asks whether a live tab edits it (Web Lock, or the BroadcastChannel question), and claims it when none does (`lock.js` `borrow()`). The tab tries the write first and borrows only after a `LeaseError` for that session, so no call site has to know which sessions an op writes. A refusal for another session shows a banner and does not make the tab read-only. Reasons and alternatives: change `316-lease-every-write`.
 
 ### Undo by before-images and a compare token
 
@@ -52,7 +56,8 @@ Pending input is written on navigation, before a backup, an undo and an update, 
 
 - In memory mode nothing survives a reload; only the backup keeps the data.
 - Without Web Locks and without a common BroadcastChannel, a second tab is not read-only at once; it learns of the other writer only when its first write fails on the lease.
-- Changes from the list of sessions (delete, restore, series), series edits and an import do not check the lease. A tab that writes the session sees them after the broadcast; its undo refuses when a record changed since.
+- An erasure checks the lease of the erased session only. When it also empties the undo history of another session that holds a copy of the erased records, that session's lease is not checked: the erasure is an explicit privacy action, and it changes no data record of the other session, only steps that its undo would refuse anyway.
+- Series edits, an import and the backup time do not check the lease (change `316-lease-every-write`). A tab that writes the session sees them after the broadcast.
 - The save chip is itself a polite live region, so its changes are announced too. This is more than the rule "not on every autosave" allows; see conflict in the change `244-baseline-netlog`.
 - Series edits have an undo history of their own, but no control undoes them (the buttons work only in an open session).
 - There is no migration with data yet; the first schema change must add the test for it.

@@ -6,8 +6,13 @@
 // that can hear each other. Either way the writer also stores its tab id
 // in the session (ops.js claimSession), and every write checks it, so a
 // tab that missed the handover cannot overwrite: it gets a LeaseError.
+//
+// A lease stays stored after its tab is gone. A write to a session this
+// tab has not open (the list, the station history) borrows it: when no
+// live tab edits that session, the tab claims it the same way and holds
+// the lock only while that one write runs.
 
-import { claimSession } from './ops.js';
+import { claimSession, LeaseError } from './ops.js';
 
 export const CHANNEL_NAME = 'oe1ebg-netlog';
 const LOCK_PREFIX = 'oe1ebg-netlog-session-';
@@ -47,23 +52,7 @@ export function createSessionLock({ store, tab, onChange, channel }) {
         });
       });
     }
-    // no Web Locks: ask the other tabs (if they can hear us)
-    if (channel && !steal) {
-      const busy = await new Promise(resolve => {
-        const timer = setTimeout(() => { channel.removeEventListener('message', on); resolve(false); }, 300);
-        function on(ev) {
-          const d = ev.data || {};
-          if (d.type === 'held' && d.sessionId === sessionId && d.tab !== tab) {
-            clearTimeout(timer);
-            channel.removeEventListener('message', on);
-            resolve(true);
-          }
-        }
-        channel.addEventListener('message', on);
-        channel.postMessage({ type: 'claim', sessionId, tab });
-      });
-      if (busy) { onChange(true, 'other-tab'); return false; }
-    }
+    if (!steal && await askBusy(sessionId)) { onChange(true, 'other-tab'); return false; }
     if (channel && steal) channel.postMessage({ type: 'takeover', sessionId, tab });
     held = { sessionId, release: () => {} };
     try {
@@ -74,6 +63,44 @@ export function createSessionLock({ store, tab, onChange, channel }) {
       onChange(true, 'taken');
       return false;
     }
+  }
+
+  // No Web Locks: ask the other tabs (if they can hear us) whether one
+  // edits the session.
+  function askBusy(sessionId) {
+    if (!channel) return false;
+    return new Promise(resolve => {
+      const timer = setTimeout(() => { channel.removeEventListener('message', on); resolve(false); }, 300);
+      function on(ev) {
+        const d = ev.data || {};
+        if (d.type === 'held' && d.sessionId === sessionId && d.tab !== tab) {
+          clearTimeout(timer);
+          channel.removeEventListener('message', on);
+          resolve(true);
+        }
+      }
+      channel.addEventListener('message', on);
+      channel.postMessage({ type: 'claim', sessionId, tab });
+    });
+  }
+
+  // Run one write `fn` to a session this tab has not open: a LeaseError
+  // when another live tab edits it, otherwise claim it first (its stored
+  // lease may be from a tab that is gone). Read-only state is not touched.
+  async function borrow(sessionId, fn) {
+    if (held && held.sessionId === sessionId) return fn();
+    const claimed = async () => {
+      await claimSession(store, sessionId, tab);
+      return fn();
+    };
+    if (locks) {
+      return locks.request(LOCK_PREFIX + sessionId, { ifAvailable: true }, lock => {
+        if (!lock) throw new LeaseError(sessionId);
+        return claimed();
+      });
+    }
+    if (await askBusy(sessionId)) throw new LeaseError(sessionId);
+    return claimed();
   }
 
   function release() {
@@ -95,5 +122,5 @@ export function createSessionLock({ store, tab, onChange, channel }) {
     }
   }
 
-  return { acquire, release, onMessage, hasWebLocks: !!locks, holds: id => !!held && held.sessionId === id };
+  return { acquire, borrow, release, onMessage, hasWebLocks: !!locks, holds: id => !!held && held.sessionId === id };
 }

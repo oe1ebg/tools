@@ -81,6 +81,7 @@ export const LANG_DE = {
   'lock.otherTab': 'Diese Sitzung wird in einem anderen Tab oder Fenster bearbeitet. Hier nur Ansicht, damit nichts überschrieben wird.',
   'lock.taken': 'Ein anderer Tab hat die Bearbeitung dieser Sitzung übernommen. Hier jetzt nur Ansicht.',
   'lock.lostWrite': 'Nicht gespeichert: ein anderer Tab bearbeitet diese Sitzung. Dieser Tab ist jetzt nur Ansicht; die Eingabe bleibt im Feld. Mit „Hier bearbeiten“ geht es in diesem Tab weiter.',
+  'lock.otherSessionBusy': 'Nicht gespeichert: die Sitzung „{name}“ wird in einem anderen Tab oder Fenster bearbeitet. Nichts wurde geändert. Dort mit „← Sitzungen“ die Sitzung verlassen, dann hier noch einmal versuchen.',
   'lock.readOnlyNoChange': 'Nur Ansicht: diese Sitzung wird in einem anderen Tab bearbeitet.',
   'lock.nowWriting': 'Bearbeitung in diesem Tab.',
 

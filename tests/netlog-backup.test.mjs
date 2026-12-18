@@ -246,7 +246,7 @@ test('erasure: a station with its notes, revisions and drafts; the session keeps
 
 test('erasure: a session with everything it owns (also the lease); all data', async () => {
   const { store, s } = await sample();
-  await eraseSession(store, s.id);
+  await eraseSession(store, { tab: TAB }, s.id);
   const all = await readAll(store);
   for (const st of BACKUP_STORES) if (st !== 'series' && st !== 'profiles' && st !== 'undo') assert.equal(all[st].length, 0, st);
   assert.equal(await store.get('meta', `lease:${s.id}`), undefined);
@@ -345,7 +345,7 @@ test('erasure: a session leaves no copy in another session\'s undo history', asy
   const keep = st => before[st].filter(r => r.eventId !== A.s.id).map(r => r.id).sort();
   assert.ok(aIds.some(id => (JSON.stringify(before.undo.filter(u => u.eventId === B.s.id))).includes(id)));
   await deleteSession(store, { tab: TAB }, A.s.id);
-  await eraseSession(store, A.s.id);
+  await eraseSession(store, { tab: TAB }, A.s.id);
   const text = await undoText(store);
   for (const id of aIds) assert.ok(!text.includes(id), `no undo step holds ${id}`);
   for (const s of ['Antenna test pending.', 'Send the QSL card.']) assert.ok(!text.includes(s), s);
@@ -361,7 +361,7 @@ test('erasure: a session leaves no copy in another session\'s undo history', asy
 test('erasure: undo and redo in the other sessions still work afterwards', async () => {
   const { store, A, B, C, aIds } = await followUps();
   await deleteSession(store, { tab: TAB }, A.s.id);
-  await eraseSession(store, A.s.id);
+  await eraseSession(store, { tab: TAB }, A.s.id);
   assert.equal(await undo(store, B.ctx), null, 'B has nothing to undo');
   const pt = await addPoint(store, B.ctx, 'New point.');
   await undo(store, B.ctx);
