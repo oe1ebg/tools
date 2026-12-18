@@ -38,6 +38,8 @@ The steps are records of the session (`undo`, at most 200), so they survive a re
 
 A permanent erasure of a station clears the undo history of its session, because its steps can hold copies of the erased records (#68: an erasure "must explain and remove associated local revisions/drafts as well").
 
+The erasure of a session or of a station profile empties each other undo history (also the one of series edits) that has a step with a copy of the erased data (#317, conflicts 26 and 27 of change 244). For a profile, a copy is also a station that was linked to it, or a station image with the link: a redo must not restore a link to nothing. The whole history goes, never single steps: a removed step leaves stale stamps in the steps before it, and undo, which applies the latest step first, would refuse them all. Histories without a copy stay.
+
 ### Flush on lifecycle events, not only on unload
 
 Pending input is written on navigation, before a backup, an undo and an update, and on `visibilitychange` (hidden) and `pagehide`. #68: "Flush pending work on supported navigation/lifecycle paths without depending solely on unload handlers"; a mobile browser often kills a hidden page without an unload.
@@ -54,6 +56,7 @@ Pending input is written on navigation, before a backup, an undo and an update, 
 
 - In memory mode nothing survives a reload; only the backup keeps the data.
 - Without Web Locks and without a common BroadcastChannel, a second tab is not read-only at once; it learns of the other writer only when its first write fails on the lease.
+- An erasure checks the lease of the erased session only. When it also empties the undo history of another session that holds a copy of the erased records, that session's lease is not checked: the erasure is an explicit privacy action, and it changes no data record of the other session, only steps that its undo would refuse anyway.
 - Series edits, an import and the backup time do not check the lease (change `316-lease-every-write`). A tab that writes the session sees them after the broadcast.
 - The save chip is itself a polite live region, so its changes are announced too. This is more than the rule "not on every autosave" allows; see conflict in the change `244-baseline-netlog`.
 - Series edits have an undo history of their own, but no control undoes them (the buttons work only in an open session).

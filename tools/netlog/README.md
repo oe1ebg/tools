@@ -72,7 +72,9 @@ offers the export, as on any other page without IndexedDB.
   missed dates are never counted), editable. The series' defaults are
   copied into the session, so later series edits never rewrite history.
   An ad-hoc session can be put into a series later (the select next to it
-  in the list); its identity, notes and history stay.
+  in the list); its identity, notes and history stay, and it gets its
+  number by the same rule as a new session of that series (none in a
+  series with "no numbers"; `seriesSessionNumber()` in `js/model.js`).
 - **Series cards** (Sessions & series) are collapsible, the state kept per
   device (`oe1ebg-netlog-series-open`; by default the series of the open
   session and the ad-hoc sessions are open). A summary line is always
@@ -421,7 +423,13 @@ offers the export, as on any other page without IndexedDB.
   their responses and tasks, its speaking turns and events, the revisions
   and drafts of all of these; the session's undo history is cleared, as its
   steps may hold copies), a deleted session with everything it owns, a
-  station profile, or all Netlog data on the device. A backup is plaintext,
+  station profile, or all Netlog data on the device. Erasing a session or a
+  station profile also clears the undo history of every other session (and
+  of the series edits) with a step that holds a copy of it, for example a
+  follow-up carried forward from the erased session, or an earlier name of
+  the profile (`clearUndoHolding` in `js/ops.js`). The whole history goes,
+  not single steps: undo checks the stamps of the steps before a removed
+  one, so a pruned history would refuse. A backup is plaintext,
   and erasing here never touches files exported before.
 - **Callsign lists** ("Backup and data" → "Manage callsign lists…"): your
   own lists, a text file in the Ham2K PoLo format or a CSV (callsign, name,

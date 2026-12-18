@@ -61,6 +61,33 @@ test('series: number suggested, defaults copied; an ad-hoc session joins later u
   assert.deepEqual((await store.getByEvent('participants', adhoc.id)).map(x => x.id), [p.id]);
 });
 
+test('series: a session moved into a series with no numbers gets none; a number given is kept', async () => {
+  const store = memoryStore(NETLOG_STORES);
+  const none = await createSeries(store, { tab: TAB }, { name: 'Irregular net', numbering: 'none' });
+  const numbered = await createSeries(store, { tab: TAB }, { name: 'Evening net' });
+  const move = (s, seriesId, number) => assignSeries(store, { tab: TAB, sessionId: s.id }, s.id, seriesId, number);
+  const created = await createSession(store, { tab: TAB }, { seriesId: none.id });
+  assert.equal(created.number, null, 'created in the series: no number');
+  const adhoc = await createSession(store, { tab: TAB }, {});
+  assert.equal((await move(adhoc, none.id)).number, null, 'moved in: the same rule as created');
+  // the number set by a move follows the target series' rule
+  const seven = await createSession(store, { tab: TAB }, { number: 7 });
+  assert.equal((await move(seven, none.id)).number, null);
+  const given = await createSession(store, { tab: TAB }, {});
+  assert.equal((await move(given, none.id, 12)).number, 12, 'a number given in the same step is kept');
+  const blank = await createSession(store, { tab: TAB }, {});
+  assert.equal((await move(blank, none.id, '')).number, null);
+  // a session that stays in its series keeps its number (the next would be 3)
+  const first = await createSession(store, { tab: TAB }, { seriesId: numbered.id });
+  await createSession(store, { tab: TAB }, { seriesId: numbered.id });
+  assert.equal((await move(first, numbered.id)).number, 1);
+  // one undo step: back to ad hoc with the old number
+  await undo(store, { sessionId: seven.id, tab: TAB });
+  const back = await store.get('sessions', seven.id);
+  assert.equal(back.seriesId, null);
+  assert.equal(back.number, 7);
+});
+
 test('check-in with a partial callsign, corrected later: same id, history kept', async () => {
   const { store, ctx } = await fresh();
   const p = await addParticipant(store, ctx, { call: 'OE0QX?', name: '' });

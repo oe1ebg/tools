@@ -46,5 +46,5 @@ The summary of a series card counts a station by its profile, else by its comple
 
 - A session that was deleted gives its number free. If it is restored after a new session took the number, two sessions have the same number. Netlog does not prevent this.
 - After the creation, the number and the date of a session cannot be changed in the user interface. The number of a session that is moved into a series is the suggestion; the operator cannot change it there.
-- A series with "no numbers" still gives a number to a session that is moved into it (see the conflicts of the change 244).
+- A session that is moved into another series gets the number by the rule of that series, also when it had a number before: the next number, or none in a series with "no numbers" (change 315). Sessions that got a number from an earlier move into a series with "no numbers" keep it.
 - A series has no delete action.

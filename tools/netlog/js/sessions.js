@@ -9,7 +9,7 @@ import { onPanelOpen, openPanel, closePanel, panelIsOpen } from '../../shared/js
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
 import { t } from './i18n.js';
 import { keyedList, setText, rowButton, linkButton } from './keyed.js';
-import { liveOf, nextSessionNumber, sessionLabel, sessionsOf, normCall, cmp, NET_STYLES } from './model.js';
+import { liveOf, seriesSessionNumber, sessionLabel, sessionsOf, normCall, cmp, NET_STYLES } from './model.js';
 import { createSession, createSeries, updateSeries, assignSeries, deleteSession } from './ops.js';
 import { sessionAction, exportBackup, importFile } from './dataui.js';
 import { historyData } from './historyui.js';
@@ -248,7 +248,8 @@ function fillSeriesSelect(app, seriesId) {
 function suggestNumber(app) {
   const id = $('#sf-series').value;
   const series = app.data.series.find(s => s.id === id);
-  $('#sf-number').value = series && series.numbering !== 'none' ? String(nextSessionNumber(app.data.sessions, id)) : '';
+  const n = seriesSessionNumber(series, app.data.sessions);
+  $('#sf-number').value = n == null ? '' : String(n);
   $('#sf-repeater').value = series ? series.defaults.repeater || '' : '';
   $('#sf-freq').value = series ? series.defaults.freq || '' : '';
   $('#sf-mode').value = series ? series.defaults.mode || '' : '';
