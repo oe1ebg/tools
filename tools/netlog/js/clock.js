@@ -6,10 +6,10 @@
 // ISO order and 24 hours in both modes.
 
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
+import { TIME_PREF } from './settings.js';
 import { splitTime, parseTimeInput, zoneAbbr, localZoneAbbrText } from '../../shared/js/time.js';
 import { lang } from './i18n.js';
 
-export const TIME_PREF = 'oe1ebg-netlog-time';
 let shownMode = prefGet(TIME_PREF, 'utc') === 'local' ? 'local' : 'utc';
 
 export function timeMode() {

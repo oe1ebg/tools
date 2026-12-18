@@ -9,9 +9,8 @@
 // URLs (tests/netlog-offline.test.mjs).
 
 import { prefGet } from '../../shared/js/prefs.js';
+import { WAVELOG_PREF } from './settings.js';
 import { callBase, isUnresolved } from './model.js';
-
-export const WAVELOG_PREF = 'oe1ebg-netlog-wavelog';
 
 const LOOKUPS = [
   ['QRZ.com', call => `https://www.qrz.com/db/${encodeURIComponent(call)}`],

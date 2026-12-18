@@ -42,6 +42,10 @@ Issue #68 says that My Turn must "not include another session's unresolved items
 
 Removing a station, deleting a note or a session is a soft delete with restore and undo. Erasing is a separate action with a confirmation that says what goes, and it also removes the revisions, drafts and undo steps that could hold copies (issue #68: "an explicit permanent-erasure action must explain and remove associated local revisions/drafts as well"; `tools/netlog/AGENTS.md`, "Backup and erasure"). Only a removed station and a deleted session can be erased, so an erasure always follows a reversible step. Erasing a station clears the whole undo history of its session, because its steps may hold copies of the erased records; the README calls this a boundary of undo.
 
+### "Erase all" also removes the settings, not the Wavelog address
+
+"Erase all Netlog data" clears a device, for example a borrowed one after an exercise, so it also removes Netlog's settings and the own callsign (owner ruling 2026-12-18, issue #320). It keeps the Wavelog address, because the Wavelog import page reads and writes the same key. `tools/netlog/js/settings.js` is the one place that names the settings and the list that the erase removes. The settings go only after the records are erased, so a failed erase changes nothing. An open tab resets the keyboard shortcuts it holds, because it writes them as a whole; it keeps its language and time display until the next start, so the page does not change language under the operator (change `320-netlog-erase-settings`).
+
 ### A backup is plaintext
 
 Netlog does not encrypt backups, and it says so where the operator backs up and erases: deleting here cannot reach a file that was exported before (issue #68).

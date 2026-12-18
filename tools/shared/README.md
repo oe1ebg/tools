@@ -34,7 +34,7 @@ browser loads.
 | `js/stickyhead.js` | `trackSiteHeaderHeight()`: keeps `--site-header-h` (height of `#site-header`) current so sticky table heads sit below the page header; use with `.sticky-head` (see *Shared UI classes*) | confirm |
 | `js/pdf.js` | minimal PDF writer for paper forms: `pdfCanvas(page)`, `pdfDocument(page, content, title)`, `pdfOpen(bytes, filename)`, text metrics/encoding (see *Shared UI classes*) | confirm (notfunk next) |
 | `js/locmeta.js` | where a resolved location came from and how it was named (`LOC_ORIGINS`, …) | confirm, notfunk |
-| `js/prefs.js` | `prefGet`/`prefSet`: per-browser settings in localStorage, errors swallowed | confirm, notfunk, netlog |
+| `js/prefs.js` | `prefGet`/`prefSet`/`prefRemove`: per-browser settings in localStorage, errors swallowed | confirm, notfunk, netlog |
 | `js/theme.js` | light/auto/dark theme (classic script, first in every page's `<head>`) | all tools |
 | `js/callsearch.js` | callsign completion for an input (UI) | confirm, notfunk |
 | `js/repeaterui.js` | repeater completion and description (UI) | confirm, notfunk |

@@ -812,7 +812,7 @@ export const LANG_EN = {
   'data.erase': 'Danger zone',
   'data.eraseHint': 'Deleting a session, station or note is reversible (restore, undo). Erasing removes it from this device for good, with its history and drafts.',
   'data.eraseAll': 'Erase all Netlog data…',
-  'data.eraseAllConfirm': 'Erase ALL Netlog sessions, series, stations, profiles, notes, history and drafts on this device? This cannot be undone; exported backups are not affected.',
+  'data.eraseAllConfirm': 'Erase ALL Netlog sessions, series, stations, profiles, notes, history and drafts on this device, and also the Netlog settings and your own callsign? The Wavelog address stays. This cannot be undone; exported backups are not affected.',
   'data.eraseAllConfirm2': 'Really erase everything? Make sure you have a backup if you may need any of it.',
   'data.allErased': 'All Netlog data on this device was erased.',
   'data.exported': 'Download of the backup (JSON) started: {name}. The browser does not say whether the file arrived; check it before relying on it.',

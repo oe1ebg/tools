@@ -14,7 +14,7 @@ import { startNextRound, turnMark } from './speak.js';
 import { initExport, renderExport } from './exportui.js';
 import { provenanceButton, renderProvenance, openProvenance } from './historyui.js';
 import { prefSet } from '../../shared/js/prefs.js';
-import { OWN_PREF } from './sessions.js';
+import { OWN_PREF } from './settings.js';
 import { isOwn } from './roster.js';
 import { attachRepeaterField, attachCallField } from './fieldsearch.js';
 

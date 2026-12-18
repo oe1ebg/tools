@@ -7,6 +7,7 @@ import { $, el, fill } from '../../shared/js/dom.js';
 import { isoBindDateField, isoDateFromText } from '../../shared/js/isodate.js';
 import { onPanelOpen, openPanel, closePanel, panelIsOpen } from '../../shared/js/panels.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
+import { OWN_PREF, OPEN_PREF } from './settings.js';
 import { t } from './i18n.js';
 import { keyedList, setText, rowButton, linkButton } from './keyed.js';
 import { liveOf, seriesSessionNumber, sessionLabel, sessionsOf, normCall, cmp, NET_STYLES } from './model.js';
@@ -16,8 +17,6 @@ import { historyData } from './historyui.js';
 import { seriesStats } from './history.js';
 import { statsPanel, syncStats, toggleStats } from './statsview.js';
 import { attachRepeaterField, attachCallField } from './fieldsearch.js';
-
-export const OWN_PREF = 'oe1ebg-netlog-own-call';
 
 // A series' default speaking order for the select.
 const styleOf = series => (series && NET_STYLES.includes(series.defaults.style) ? series.defaults.style : 'star');
@@ -213,7 +212,6 @@ export function initSessions(app) {
 
 // Which series cards are open (per device): { <key>: true|false }; by
 // default the one with the open session and the ad-hoc sessions are open.
-const OPEN_PREF = 'oe1ebg-netlog-series-open';
 function openState() {
   try {
     const v = JSON.parse(prefGet(OPEN_PREF, '{}'));

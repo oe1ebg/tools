@@ -13,6 +13,7 @@
 import { newId, nowIso, laterIso } from '../../shared/js/time.js';
 import { NETLOG_STORES, SESSION_STORES } from './db.js';
 import { BACKUP_STORES, planImport } from './backup.js';
+import { eraseSettings } from './settings.js';
 import {
   normCall, callBase, isUnresolved, timeOf, changeStatus, nextOrder, moveInOrder,
   rosterSorted, seriesSessionNumber, seriesDefaults, live, FLAGS, NET_STYLES,
@@ -967,10 +968,14 @@ export function eraseProfile(store, profileId) {
   });
 }
 
-// Every Netlog record on this device.
-export function eraseAll(store) {
-  return store.atomic(ALL_STORES, async api => {
+// Every Netlog record on this device, then Netlog's settings except the
+// Wavelog address (settings.js); the settings only after the records are
+// gone, so a failed erase removes nothing.
+export async function eraseAll(store) {
+  await store.atomic(ALL_STORES, async api => {
     for (const s of ALL_STORES) for (const r of await api.getAll(s)) api.del(s, r[NETLOG_STORES[s].keyPath]);
     return true;
   });
+  eraseSettings();
+  return true;
 }
