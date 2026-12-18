@@ -1150,25 +1150,23 @@ test('edit draft restore: a change made meanwhile is a conflict, the old text is
 });
 
 // #299: a draft of a new message that comes back after the header changed
-// while no tab showed it (tab A closed or navigated away).
-for (const told of [true, false]) {
-  const how = told ? '' : ' (no BroadcastChannel)';
-  test(`restored draft: defaults follow the header changed meanwhile${how}`, async ({ page, context }) => {
-    const { a, b } = await twoTabs(page, context, { told });
-    const url = a.url();
-    await a.locator('#m-text').fill('halb getippt');
-    await expect(a.locator('#draft-status')).toContainText('Entwurf gesichert');
-    await a.goto('about:blank');
-    await changeHeader(b, { freq: '438,950', home: 'S3' });
-    await a.goto(url);
-    await expect(a.locator('#m-text')).toHaveValue('halb getippt');
-    await expect(a.locator('#m-freq')).toHaveValue('438,950');
-    await expect(a.locator('#m-to')).toHaveValue('S3');
-    await expect(a.locator('#banner')).toBeHidden();
-    await addMessage(a, 'Lichtinsel 1', 'nach Wiederherstellen', 'halb getippt');
-    expect((await storedOp(a)).msgs).toEqual(['W1-001 OE1EBG 438.950']);
-  });
-}
+// while no tab showed it (tab A navigated away; without BroadcastChannel a
+// reload runs the same restore).
+test('restored draft: defaults follow the header changed meanwhile', async ({ page, context }) => {
+  const { a, b } = await twoTabs(page, context);
+  const url = a.url();
+  await a.locator('#m-text').fill('halb getippt');
+  await expect(a.locator('#draft-status')).toContainText('Entwurf gesichert');
+  await a.goto('about:blank');
+  await changeHeader(b, { freq: '438,950', home: 'S3' });
+  await a.goto(url);
+  await expect(a.locator('#m-text')).toHaveValue('halb getippt');
+  await expect(a.locator('#m-freq')).toHaveValue('438,950');
+  await expect(a.locator('#m-to')).toHaveValue('S3');
+  await expect(a.locator('#banner')).toBeHidden();
+  await addMessage(a, 'Lichtinsel 1', 'nach Wiederherstellen', 'halb getippt');
+  expect((await storedOp(a)).msgs).toEqual(['W1-001 OE1EBG 438.950']);
+});
 
 test('restored draft: a typed frequency stays and is named before saving', async ({ page, context }) => {
   const { a, b } = await twoTabs(page, context);

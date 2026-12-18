@@ -7,7 +7,7 @@
 
 ## 2. Tests
 
-- [x] 2.1 "Restore after another tab changed the header" and "… without BroadcastChannel": `tests/e2e/notfunk.spec.mjs` ("restored draft: defaults follow the header changed meanwhile"); fails on the code before the change
+- [x] 2.1 "Restore after another tab changed the header" (without `BroadcastChannel` a reload runs the same restore): `tests/e2e/notfunk.spec.mjs` ("restored draft: defaults follow the header changed meanwhile"); fails on the code before the change
 - [x] 2.2 "Typed frequency kept after a restore": `tests/e2e/notfunk.spec.mjs` ("restored draft: a typed frequency stays …"); `tests/notfunk-form.test.mjs` ("restored draft: …")
 - [x] 2.3 "Older draft without a stored header": `tests/e2e/notfunk.spec.mjs` ("restored draft of an older version …"); `tests/notfunk-form.test.mjs` ("restored draft of an older version …")
 

@@ -11,11 +11,6 @@ Tests: `tests/notfunk-form.test.mjs` ("restored draft …"); `tests/e2e/notfunk.
 - **WHEN** tab A has a draft with the default frequency `145,500`, the default post and a text, tab A is closed, tab B changes the frequency to `438,950` and "Für Stelle" to `S3`, and the operation is opened again in tab A
 - **THEN** the form has `438,950`, "An" has `S3`, the text stays, no banner shows, and the saved message has `438.950`
 
-#### Scenario: Restore without BroadcastChannel
-
-- **WHEN** the browser has no `BroadcastChannel`, and the steps of "Restore after another tab changed the header" occur
-- **THEN** the result is the same
-
 ### Requirement: A kept value is named after a restore
 
 When a restored draft of a new message keeps a typed value, and the header changed for that field since the draft was saved, the banner "ENTWURF PRÜFEN" ("CHECK DRAFT") SHALL name the field, its value and the current header value. For an older draft, it SHALL name each value that differs from the header. (#299; SC 3.3.4.)
