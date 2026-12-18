@@ -1149,6 +1149,81 @@ test('edit draft restore: a change made meanwhile is a conflict, the old text is
   await expect(page.locator('#msg-detail .verbatim')).not.toContainText('old text');
 });
 
+// #299: a draft of a new message that comes back after the header changed
+// while no tab showed it (tab A closed or navigated away).
+for (const told of [true, false]) {
+  const how = told ? '' : ' (no BroadcastChannel)';
+  test(`restored draft: defaults follow the header changed meanwhile${how}`, async ({ page, context }) => {
+    const { a, b } = await twoTabs(page, context, { told });
+    const url = a.url();
+    await a.locator('#m-text').fill('halb getippt');
+    await expect(a.locator('#draft-status')).toContainText('Entwurf gesichert');
+    await a.goto('about:blank');
+    await changeHeader(b, { freq: '438,950', home: 'S3' });
+    await a.goto(url);
+    await expect(a.locator('#m-text')).toHaveValue('halb getippt');
+    await expect(a.locator('#m-freq')).toHaveValue('438,950');
+    await expect(a.locator('#m-to')).toHaveValue('S3');
+    await expect(a.locator('#banner')).toBeHidden();
+    await addMessage(a, 'Lichtinsel 1', 'nach Wiederherstellen', 'halb getippt');
+    expect((await storedOp(a)).msgs).toEqual(['W1-001 OE1EBG 438.950']);
+  });
+}
+
+test('restored draft: a typed frequency stays and is named before saving', async ({ page, context }) => {
+  const { a, b } = await twoTabs(page, context);
+  const url = a.url();
+  await a.locator('#m-freq').fill('433,500');
+  await a.locator('#m-text').fill('halb getippt');
+  await expect(a.locator('#draft-status')).toContainText('Entwurf gesichert');
+  await a.goto('about:blank');
+  await changeHeader(b, { freq: '438,950' });
+  await a.goto(url);
+  await expect(a.locator('#m-freq')).toHaveValue('433,500');
+  await expect(a.locator('#m-text')).toHaveValue('halb getippt');
+  await expect(a.locator('#banner')).toContainText('ENTWURF PRÜFEN');
+  await expect(a.locator('#banner')).toContainText('Frequenz 433,500 (Einsatz: 438,950)');
+  await expect(a.locator('#banner')).not.toContainText('Stab'); // An was not typed: not named
+  // the notice is read out (role=alert) and can be closed with the keyboard
+  await expect(a.locator('#banner')).toHaveAttribute('role', 'alert');
+  await a.locator('#banner').getByRole('button', { name: 'ausblenden' }).focus();
+  await a.keyboard.press('Enter');
+  await expect(a.locator('#banner')).toBeHidden();
+});
+
+test('restored draft of an older version (no header stored): differing values stay and are named', async ({ page }) => {
+  await openNewOp(page, 'E2E Alter Entwurf Kopf', 'h1');
+  await page.locator('#m-freq').fill('145,500');
+  await page.locator('#m-text').fill('halb getippt');
+  await expect(page.locator('#draft-status')).toContainText('Entwurf gesichert');
+  // the draft as it was written before the header was kept, and the frequency of the Einsatz changed after it
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const open = indexedDB.open('oe1ebg-notfunk');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction(['drafts', 'operations'], 'readwrite');
+      tx.objectStore('drafts').getAll().onsuccess = ev => {
+        const d = ev.target.result[0];
+        delete d.header;
+        tx.objectStore('drafts').put(d);
+      };
+      tx.objectStore('operations').getAll().onsuccess = ev => {
+        const op = ev.target.result[0];
+        op.freq = '438.950';
+        tx.objectStore('operations').put(op);
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
+  await page.reload();
+  await expect(page.locator('#m-text')).toHaveValue('halb getippt');
+  await expect(page.locator('#m-freq')).toHaveValue('145,500');
+  await expect(page.locator('#banner')).toContainText('älteren Version');
+  await expect(page.locator('#banner')).toContainText('Frequenz 145,500 (Einsatz: 438,950)');
+});
+
 test('legacy edit draft (no base), message changed in between: shown, held back until reviewed', async ({ page }) => {
   await openNewOp(page, 'E2E Alter Entwurf', 'l1');
   await addMessage(page, 'Lichtinsel 2', 'Wasser', 'old text');

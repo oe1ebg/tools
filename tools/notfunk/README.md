@@ -169,6 +169,13 @@ Rules: [`notfunk-operations`](../../openspec/specs/notfunk-operations/spec.md).
   The untouched defaults of a new message follow (`followHeader()` in
   `js/form.js`), and the draft is stored again. `writeDraft()` takes a draft
   with the same input from another tab as the same one, not as a conflict.
+- A draft keeps the header its defaults came from (`header: { freq, via,
+  home }`, `draftHeader()` in `js/app.js`; part of the draft's input in
+  `writeDraft()`). `applyDraft()` lets a restored draft of a new message
+  follow the header of now through `restoreHeader()` in `js/form.js`, which
+  uses `followHeader()`; typed values that stay although the header changed
+  for them are named in the banner. A draft without `header` (before #299)
+  follows nothing and names every value that differs.
 - The panel stores what differs from `state.opShown`, the text that
   `renderOpPanel()` last put in. "Rückgängig" has the value before and after
   for each field that this tab stored (`state.opUndo`); a field that has

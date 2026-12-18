@@ -48,7 +48,7 @@ import { toGeschaeftsbuchCSV, toBackupTexts, checkBackup, combineBackupParts, BA
 import { groupParts, partFileName, partsTooLarge } from '../../shared/js/backup-parts.js';
 import { saveNewMessage, updateMessage, changedFields, editBaseOf, editTarget, draftEditState, applyBackup, patchOperation, writeDraft, clearDraft } from './ops.js';
 import {
-  emptyForm, setDirection, followHeader, formToFields, formIsBlank, messageToForm, replyForm, forwardForm, nextStep, statusSteps, bookSummary, partyText,
+  emptyForm, setDirection, followHeader, restoreHeader, formToFields, formIsBlank, messageToForm, replyForm, forwardForm, nextStep, statusSteps, bookSummary, partyText,
   readDateTime, readClock, readBound, normDate, normTime, dateText, clockText, upgradeForm, normalizeRef, refChoices,
 } from './form.js';
 import { blankFormPdf, formPdf } from './paperpdf.js';
@@ -267,10 +267,10 @@ async function adoptOp(next, replaces) {
     const form = readForm();
     const follow = Object.entries(followHeader(form, prev, next));
     for (const [k, val] of follow) $(`#m-${k}`).value = val;
-    if (follow.length) {
-      state.rptSearch?.refresh();
-      scheduleDraft(); // a reload must not bring the old defaults back
-    }
+    if (follow.length) state.rptSearch?.refresh();
+    // the draft keeps the header its defaults are from (also when every field
+    // was typed): a reload must not bring the old defaults back
+    if (JSON.stringify(draftHeader(prev)) !== JSON.stringify(draftHeader(next))) scheduleDraft();
     // still the same entry: a retry of its save must not number it again
     if (state.saveKey?.sig === JSON.stringify(form)) state.saveKey.sig = JSON.stringify(readForm());
   }
@@ -934,6 +934,12 @@ function markEditing() {
   editingRow?.classList.add('row-editing');
 }
 
+// What a draft keeps of the header: the values its untouched defaults are
+// from (restoreHeader() in form.js follows them when the draft comes back).
+function draftHeader(op) {
+  return { freq: op.freq ?? '', via: op.via ?? '', home: op.home ?? '' };
+}
+
 let draftChain = Promise.resolve();
 function flushDraft() {
   clearTimeout(state.draftTimer);
@@ -960,7 +966,8 @@ async function flushDraftNow() {
       if (await clearDraft(state.store, opId, state.draftSeen)) state.draftSeen = undefined;
       setText($('#draft-status'), '');
     } else {
-      const draft = { form: f, editingId: state.editing?.id || null, base: state.editing ? state.editBase : null, saved: nowIso() };
+      // adoptOp() follows before it replaces state.op: the form's defaults are from state.op
+      const draft = { form: f, header: draftHeader(state.op), editingId: state.editing?.id || null, base: state.editing ? state.editBase : null, saved: nowIso() };
       try {
         state.draftSeen = await writeDraft(state.store, opId, draft, state.draftSeen);
       } catch (e) {
@@ -1033,6 +1040,26 @@ function applyDraft(d) {
   state.heldForm = state.editStale ? JSON.stringify(readForm()) : null;
   if (state.editStale) reviewDraft();
   else if (st.gone) showNotice('ENTWURF – Die Meldung, die dieser Entwurf bearbeitet, gibt es in diesem Einsatz nicht mehr. Der Entwurf steht im Formular und würde als neue Meldung gespeichert. ');
+  else if (!d?.editingId && d?.form) draftFollowsHeader(d.header);
+}
+
+// A draft of a new message: its untouched defaults follow the header of now,
+// as they would have in an open tab (adoptOp()); what the operator typed
+// stays, and where the header changed since, the operator is told.
+function draftFollowsHeader(header) {
+  const form = readForm();
+  const { follow, kept } = restoreHeader(form, header, state.op);
+  for (const [k, val] of Object.entries(follow)) $(`#m-${k}`).value = val;
+  if (Object.keys(follow).length) state.rptSearch?.refresh();
+  // stored again with the header of now: what was told once is not told again
+  if (JSON.stringify(header) !== JSON.stringify(draftHeader(state.op))) scheduleDraft();
+  if (!Object.keys(kept).length) return;
+  const label = { freq: 'Frequenz', via: 'Relais', to: 'An', from: 'Von' };
+  const list = Object.entries(kept).map(([k, now]) => `${label[k]} ${form[k]} (Einsatz: ${now || 'leer'})`).join(', ');
+  state.noticeKey = null;
+  showNotice(header
+    ? `ENTWURF PRÜFEN – Seit dieser Entwurf gesichert wurde, wurde der Einsatz geändert. Diese Angaben haben Sie selbst eingetragen; sie bleiben: ${list}. Bitte vor dem Speichern prüfen. `
+    : `ENTWURF PRÜFEN – Dieser Entwurf stammt aus einer älteren Version; diese Angaben weichen vom Einsatz ab und bleiben: ${list}. Bitte vor dem Speichern prüfen. `);
 }
 
 const FIELD_LABELS = {

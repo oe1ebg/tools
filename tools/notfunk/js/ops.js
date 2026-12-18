@@ -150,7 +150,8 @@ export function patchOperation(store, opId, patch, now) {
 // input is no other draft: it stays as it is, and the caller gets its token
 // (two tabs that show one draft store it again when the header changes).
 export function writeDraft(store, opId, draft, seen) {
-  const input = d => JSON.stringify([d.form, d.editingId, d.base]);
+  // the header too: a draft whose header is out of date is written again
+  const input = d => JSON.stringify([d.form, d.header, d.editingId, d.base]);
   return store.atomic(['drafts'], async ({ get, getUnchanged, put }) => {
     const same = await get('drafts', opId);
     if (same && input(same) === input(draft)) return same.updated ?? null;
