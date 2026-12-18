@@ -181,7 +181,7 @@ test('the built pages (overview, manuals) need no other inline script', { skip: 
 
 // The exported slides (downloads/notfunk-einfuehrung/, an HTML deck with
 // inline script and style) get the inline policy for their directory only,
-// and no network host: its font link (issue #161) stays blocked.
+// and no network host: the deck itself asks none (issue #161).
 test('the slides directory gets the inline policy, its neighbours the default', () => {
   const slides = '/tools/downloads/notfunk-einfuehrung/notfunk-einfuehrung.html';
   for (const uri of [slides, '/tools/downloads/notfunk-einfuehrung/notfunk-einfuehrung.pdf', '/prefix/tools/downloads/notfunk-einfuehrung/x.pptx']) {

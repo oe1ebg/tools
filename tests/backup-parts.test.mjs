@@ -3,6 +3,7 @@
 // together, losslessly and in one atomic write.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { splitToFit, PART_MAX_BYTES, PART_MAX_RECORDS, PARTS_MAX_COUNT, PARTS_MAX_TOTAL_BYTES, PARTS_MAX_TOTAL_RECORDS, groupParts, partFileName, utf8Length } from '../tools/shared/js/backup-parts.js';
 import { BACKUP_FORMAT, BACKUP_MAX_BYTES, BACKUP_MAX_RECORDS, validateBackup, planBackupImport, backupTexts, combineBackupParts } from '../tools/confirm/js/backup.js';
 import { toBackup, toBackupTexts, parseBackup, combineBackupParts as nfCombine, mergeBackup, BACKUP_MAX_BYTES as NF_BYTES, BACKUP_MAX_RECORDS as NF_RECORDS } from '../tools/notfunk/js/export.js';
@@ -424,4 +425,13 @@ test('chunks: a part may hold only chunks', () => {
   const ps = parts();
   assert.ok(ps.some(p => (p.chunks || []).length && p.events.every(e => !e.entries.length && !e.revisions.length)));
   assert.ok(combineBackupParts(ps).data.events[0].entries[0].note === note);
+});
+
+// AGENTS.md and the backup-parts spec: both manuals warn that only a current
+// version imports parts. The Confirm manual owns the words; Notfunk repeats them.
+test('manuals: Confirm and Notfunk both warn that an older version can read one part alone', () => {
+  const flat = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  const clause = flat('docs/confirm-anleitung.md').match(/nur mit einer aktuellen Version des Werkzeugs: [^.]*einspielen\./)?.[0];
+  assert.ok(clause, 'the Confirm manual has the warning');
+  assert.ok(flat('docs/notfunk-anleitung/manual/backup.de.md').includes(clause), `the Notfunk backup page says: ${clause}`);
 });

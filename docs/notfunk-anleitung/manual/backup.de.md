@@ -31,6 +31,9 @@ auch auf einem anderen Gerät.
 
 - Bei geteilten Sicherungen markieren Sie **alle Teile gemeinsam**. Fehlt ein
   Teil, wird nichts importiert, und die Meldung nennt den fehlenden Teil.
+  Die Teile lassen sich nur im Meldebuch importieren, und nur mit einer
+  aktuellen Version des Werkzeugs: eine ältere Version könnte einen einzelnen
+  Teil als unvollständige Sicherung einspielen.
 - Das Meldebuch prüft die Datei vollständig, bevor es etwas ändert. Ist sie
   unbrauchbar („Nicht importiert“), bleibt alles unverändert.
 - Einzelne fehlerhafte Einträge werden ausgelassen und mit Grund aufgelistet;

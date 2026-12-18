@@ -6,7 +6,7 @@ Operators of all ages use the tools under pressure: with one hand, in sunlight, 
 
 Scope: all tools, if a requirement does not name some of them. This spec has only what the code or a test shows. It does not say that the tools conform to WCAG 2.2 AA; that is the target in the root `AGENTS.md`, "UX and accessibility". Open checks are in the issues #124 and #271. Panels are in the `*-panels` specs, dates in [date-time-format](../date-time-format/spec.md), printing in [print-colours](../print-colours/spec.md). How the markup and the CSS do this is in `tools/shared/README.md`, "HTML & interop rules". The reasons for the design are in `design.md` of this capability.
 
-Open, not a rule of this spec (conflicts 15 to 21, 25 and 26 of the change `241-baseline-shared`): Confirm, Notfunk and the dialog of the place lists are only in German; "Endgültig löschen" has two English words; the Wavelog import has no help in its header; the marked cells of the ADIF editor show the severity only with a colour (SC 1.4.1); in the lists of Confirm, Notfunk and Netlog, the suggestion with the focus has only a light tint and no ring, and with forced colours nothing (SC 2.4.7, 1.4.11); on a touch screen, the update bar, the status chips, the map controls and the help of SOTA Alerts have buttons below 44 px; "Alle Netlog-Daten löschen…" says "löschen" for an action that cannot be undone (SC 3.2.4).
+Open, not a rule of this spec (conflicts 15 to 20 and 25 of the change `241-baseline-shared`): Confirm, Notfunk and the dialog of the place lists are only in German; "Endgültig löschen" has two English words; the Wavelog import has no help in its header; the marked cells of the ADIF editor show the severity only with a colour (SC 1.4.1); on a touch screen, the update bar, the status chips, the map controls and the help of SOTA Alerts have buttons below 44 px.
 
 ## Requirements
 
@@ -45,14 +45,19 @@ Tests: `tests/e2e/adif.spec.mjs` ("tools panel: opens with the keyboard, the nex
 
 ### Requirement: The focus is visible
 
-The button, link or field with the focus SHALL have a ring of 2 px, in the light and the dark theme (WCAG 2.2 SC 2.4.7, 1.4.11). A suggestion in the lists of Confirm, Notfunk and Netlog is an exception and is named as open in the Purpose.
+The button, link or field with the focus SHALL have a ring of 2 px, in the light and the dark theme (WCAG 2.2 SC 2.4.7, 1.4.11). This includes the suggestion with the focus in the lists of Confirm, Notfunk and Netlog.
 
-Tests: no test for all tools.
+Tests: no test for all tools; the suggestions: `tests/bootstrap.test.mjs` ("the focused suggestion has the focus ring, also in forced colours …"), `tests/e2e/confirm.spec.mjs` ("callsign lists: the call field uses the shared search; …").
 
 #### Scenario: Tab through a form
 
 - **WHEN** the operator presses Tab in the form of Confirm
 - **THEN** each field and button shows the ring when it has the focus
+
+#### Scenario: A suggestion with the focus
+
+- **WHEN** the operator types OE0QXC in the callsign field of Confirm and presses ↓
+- **THEN** the first suggestion has the focus and shows a solid ring of 2 px in the accent colour, with a contrast of at least 3:1 against its tint in the light and the dark theme
 
 ### Requirement: Suggestions with the keyboard
 
@@ -116,14 +121,19 @@ Tests: `tests/e2e/header-layout.spec.mjs` ("prints in the light colours"). That 
 
 ### Requirement: Forced colours
 
-When the system forces its own colours, the focus ring SHALL stay, and the pressed switches and the selected options SHALL have the colour of the system for a selection (WCAG 2.2 SC 1.4.11). The suggestions of Confirm, Notfunk and Netlog are named as open in the Purpose.
+When the system forces its own colours, the focus ring SHALL stay, and the pressed switches and the selected options SHALL have the colour of the system for a selection (WCAG 2.2 SC 1.4.11). The suggestion with the focus in the lists of Confirm, Notfunk and Netlog SHALL keep a ring of 2 px in the colour of the system for a selection.
 
-Tests: no test for all tools; see issue #124.
+Tests: no test for all tools; see issue #124. The suggestions: `tests/bootstrap.test.mjs` ("the focused suggestion has the focus ring, also in forced colours …").
 
 #### Scenario: High contrast in Windows
 
 - **WHEN** the operator uses a theme with high contrast and "dunkel" ("dark") is on
 - **THEN** this button has the selection colour of the system, and the other two do not
+
+#### Scenario: A suggestion in high contrast
+
+- **WHEN** the system forces its own colours and a suggestion in the list of Confirm, Notfunk or Netlog has the focus
+- **THEN** the suggestion has a ring of 2 px in the selection colour of the system
 
 ### Requirement: Narrow screens
 
@@ -194,7 +204,7 @@ Tests: `tests/e2e/header-layout.spec.mjs` ("? opens the help, Esc closes it"); `
 
 The tools SHALL use these words for these actions (WCAG 2.2 SC 3.2.4). A backup SHALL NOT be called an export. "…" SHALL mean that the action asks for something first.
 
-Tests: no test for all tools; the tests of the tools use the words.
+Tests: no test for all tools; the tests of the tools use the words. Netlog: `tests/netlog-i18n.test.mjs` ("erasing for good uses the word of the word table …") reads the row "remove for good" of this table.
 
 #### Scenario: Words
 
@@ -211,6 +221,11 @@ Tests: no test for all tools; the tests of the tools use the words.
 | delete, can be undone | Löschen | Delete |
 | bring back what was deleted | Wiederherstellen | Restore |
 | remove for good | Endgültig löschen | Erase; the dialog of the lists and the Wavelog import: Erase permanently |
+
+#### Scenario: Erase all Netlog data
+
+- **WHEN** the operator opens the data of Netlog in German
+- **THEN** the button that removes all Netlog data for good says "Alle Netlog-Daten endgültig löschen…" ("Erase all Netlog data…")
 
 ### Requirement: Languages
 

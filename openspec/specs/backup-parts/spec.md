@@ -6,8 +6,6 @@ A backup that is too large for one file must still be complete and restorable. C
 
 Scope: Confirm and Notfunk. 1 MiB is 1,048,576 bytes; the messages of the tools say MB. The limits of one file and what a restore does with the data are in [confirm-persistence](../confirm-persistence/spec.md) and [notfunk-backup](../notfunk-backup/spec.md). Netlog has no parts (`tools/netlog/README.md`). The fields of the file are in the README of each tool. The reasons for the design are in `design.md` of this capability.
 
-Open, not a rule of this spec (conflict 10 of the change `241-baseline-shared`): the manual of Notfunk does not warn that an older version of the tool can read one part as if it were a complete backup, and ignores cut texts.
-
 ## Requirements
 
 ### Requirement: When a backup has parts
@@ -108,3 +106,14 @@ Tests: `tests/e2e/confirm.spec.mjs` ("a split export is imported from all its pa
 
 - **WHEN** the tool starts the download of 3 parts
 - **THEN** the message says "Download von 3 Dateien gestartet" ("download of 3 files started") and "Prüfen Sie, dass alle 3 angekommen sind" ("make sure that all 3 arrived"), and the reminder for a backup stays
+
+### Requirement: The manuals warn about older versions
+
+The manuals of Confirm and Notfunk SHALL say, with the same words, that only a current version of the tool can import parts, and that an older version can read one part as an incomplete backup.
+
+Tests: `tests/backup-parts.test.mjs` ("manuals: Confirm and Notfunk both warn that an older version can read one part alone").
+
+#### Scenario: Restore a split backup on another device
+
+- **WHEN** an operator reads the backup page of the Notfunk manual before restoring a split backup
+- **THEN** it says "nur mit einer aktuellen Version des Werkzeugs: eine ältere Version könnte einen einzelnen Teil als unvollständige Sicherung einspielen." ("only with a current version of the tool: an older version can import one part as an incomplete backup."), the same words as the Confirm manual

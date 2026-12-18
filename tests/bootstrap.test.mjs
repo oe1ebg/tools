@@ -119,6 +119,23 @@ test('the primary tokens keep WCAG AA contrast in both modes (SC 1.4.3, 1.4.11)'
   }
 });
 
+// The suggestions of Confirm, Notfunk and Netlog (custom.css, .ac-pop): the
+// focused one has the theme's 2 px ring, also with forced colours, where the tint goes away.
+test('the focused suggestion has the focus ring, also in forced colours (SC 2.4.7, 1.4.11)', () => {
+  const css = read(join(TOOLS, 'shared', 'css', 'custom.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim(), body: m[2] }));
+  for (const r of rules.filter(r => /\.ac-item:focus\b/.test(r.sel))) assert.ok(!/outline\s*:\s*none/.test(r.body), `${r.sel} hides the ring`);
+  assert.ok(rules.some(r => /\.ac-item:focus-visible/.test(r.sel) && /outline\s*:\s*2px solid var\(--accent\)/.test(r.body)), 'the ring on :focus-visible');
+  const forced = /@media\s*\(forced-colors:\s*active\)\s*\{([^{}]*\{[^{}]*\}\s*)*\}/g;
+  assert.ok([...css.matchAll(forced)].some(m => /\.ac-item:focus-visible\s*\{[^}]*outline\s*:\s*2px solid Highlight/.test(m[0])), 'a ring in forced colours');
+  for (const mode of ['light', 'dark']) {
+    const t = tokens(mode);
+    const bg = rgba(t['--bg']);
+    const soft = over(rgba(t['--accent-soft']), bg);
+    assert.ok(ratio(over(rgba(t['--accent']), soft), soft) >= 3, `${mode}: the ring against the tint`);
+  }
+});
+
 // The banners' kinds (alertState() in dom.js) are the status tokens: their
 // text on their soft fill, over the page (banners are not in cards).
 test('the alert variants map to the status tokens and keep AA contrast (SC 1.4.3)', () => {

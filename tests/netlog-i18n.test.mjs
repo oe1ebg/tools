@@ -60,6 +60,19 @@ test('terminology from the specification', () => {
   assert.equal(LANG_DE['views.live'], 'Live-Notizen');
 });
 
+// The spec's table of words (accessible-ui, "The same words for the same
+// actions") owns the term for removing for good; Netlog's erase actions use it.
+test('erasing for good uses the word of the word table (SC 3.2.4)', () => {
+  const spec = readFileSync(join(DIR, '..', '..', 'openspec', 'specs', 'accessible-ui', 'spec.md'), 'utf8');
+  const [, de, en] = spec.match(/^\| remove for good \| ([^|]+?) \| ([^|]+?) \|$/m) ?? [];
+  assert.ok(de && en, 'the word table has the row "remove for good"');
+  const enWord = en.split(/[;\s]/)[0];
+  for (const k of ['data.eraseAll', 'session.erase', 'station.erase', 'data.eraseProfile']) {
+    assert.ok(LANG_DE[k].toLowerCase().includes(de.toLowerCase()), `${k}: "${LANG_DE[k]}" says "${de}"`);
+    assert.ok(LANG_EN[k].startsWith(enWord), `${k}: "${LANG_EN[k]}" starts with "${enWord}"`);
+  }
+});
+
 test('first use: German browser -> German, anything else -> English; a saved choice wins', () => {
   assert.equal(detectLang(null, ['de-AT', 'en']), 'de');
   assert.equal(detectLang(null, ['de']), 'de');

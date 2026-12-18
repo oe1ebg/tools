@@ -8,7 +8,7 @@ Logs have names, callsigns and places of persons. An operator must be able to re
 
 ### The policy is a second lock
 
-The code sends no request, and the Content Security Policy of the examples would stop one. So a mistake in the code cannot send data to a host that nobody named. It also stops the one request that a page of the bundle still makes, for the font of the HTML slides (issue #161).
+The code sends no request, and the Content Security Policy of the examples would stop one. So a mistake in the code cannot send data to a host that nobody named.
 
 ### One policy for each place
 
@@ -25,6 +25,10 @@ The pages have none. But WebKit reports the inner parts of its own lists as bloc
 ### The ADIF editor can be in a frame
 
 A page of the same site can show `adif-editor.html` (`tools/adif/README.md`, "Zensical integration"). All other pages refuse a frame.
+
+### The slides use a font of the device
+
+The HTML slides are an export with links to Google Fonts. These links are removed, and the slides show a font of the device, as every served copy already did (change `305-shared-spec-conflicts`, issue #161). Alternative: bundle the font into the file. Rejected: a much larger committed file and a licence notice, for a look that the PDF keeps. A new export can bring the links back, so `tests/slides-downloads.test.mjs` refuses any remote request in the file.
 
 ## Consequences
 
