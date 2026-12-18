@@ -35,6 +35,14 @@ Wahl wird nichts gespeichert.
 
 ![Hinweis ENTWURF PRÜFEN](../../img/notfunk-entwurf-pruefen.png)
 
+Auch bei einem Entwurf für eine **neue** Meldung kann „ENTWURF PRÜFEN“
+erscheinen: Der Einsatz wurde geändert, seit der Entwurf gesichert wurde (zum
+Beispiel die Frequenz in einem anderen Fenster), und Sie haben in diesem
+Entwurf selbst einen anderen Wert eingetragen. Ihr Wert bleibt; der Hinweis
+nennt ihn und den Wert des Einsatzes, z. B. „Frequenz 433,500 (Einsatz:
+438,950)“. Prüfen Sie ihn vor dem Speichern. Werte, die Sie nicht selbst
+eingetragen haben, folgen dem Einsatz ohne Hinweis.
+
 ## „ENTWURF – die Meldung gibt es nicht mehr“
 
 Die Meldung, die der Entwurf bearbeitet, gibt es in diesem Einsatz nicht mehr.

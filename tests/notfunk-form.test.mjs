@@ -4,7 +4,7 @@ process.env.TZ = 'America/New_York'; // Austrian time must not depend on the dev
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  emptyForm, setDirection, followHeader, parseParty, partyText, formToFields, messageToForm, replyForm, forwardForm,
+  emptyForm, setDirection, followHeader, restoreHeader, parseParty, partyText, formToFields, messageToForm, replyForm, forwardForm,
   nextStep, statusSteps, bookSummary, normDate, normTime, readDateTime, readClock, readBound, dateText, clockText, upgradeForm, formIsBlank, normalizeRef, refChoices,
 } from '../tools/notfunk/js/form.js';
 import { formSheet, blankFormSheet, bookSheet } from '../tools/notfunk/js/print.js';
@@ -162,6 +162,32 @@ test('the header changed: untouched defaults follow, typed text stays', () => {
   // only what changed in the header; a default taken away goes
   assert.deepEqual(followHeader(form, prev, { ...prev, operator: 'OE3XYZ' }), {});
   assert.deepEqual(followHeader(form, prev, { ...prev, freq: '' }), { freq: '' });
+});
+
+// #299: a draft of a new message restored after the header changed
+test('restored draft: defaults follow the header of now, typed values stay and are named', () => {
+  const prev = { freq: '145.500', via: '', home: 'Stab' };
+  const next = { freq: '438.950', via: '', home: 'S3' };
+  const form = { ...emptyForm(prev), freq: '145,500', text: 'halb getippt' };
+  assert.deepEqual(restoreHeader(form, prev, next), { follow: { freq: '438,950', to: 'S3' }, kept: {} });
+  // typed: stays, named only where the header changed for that field
+  const typed = { ...form, freq: '433,500', via: 'OE1XUU' };
+  assert.deepEqual(restoreHeader(typed, prev, next), { follow: { to: 'S3' }, kept: { freq: '438,950' } });
+  assert.deepEqual(restoreHeader(typed, prev, prev), { follow: {}, kept: {} });
+  // typed the value of now (also as "438,95"), or emptied: nothing to check
+  assert.deepEqual(restoreHeader({ ...form, freq: '438,95' }, prev, next).kept, {});
+  assert.deepEqual(restoreHeader({ ...form, freq: '' }, prev, next).kept, {});
+  // Ausgang: the own post is the sender
+  const out = { ...form, direction: 'out', from: 'Stab', to: 'FF Wien' };
+  assert.deepEqual(restoreHeader(out, prev, next), { follow: { freq: '438,950', from: 'S3' }, kept: {} });
+});
+
+test('restored draft of an older version (no header stored): nothing follows, every difference is named', () => {
+  const next = { freq: '438.950', via: '', home: 'Stab' };
+  const form = { ...emptyForm({ freq: '145.500', home: 'Stab' }), freq: '145,500', text: 'halb getippt' };
+  assert.deepEqual(restoreHeader(form, undefined, next), { follow: {}, kept: { freq: '438,950' } });
+  assert.deepEqual(restoreHeader({ ...form, freq: '438,950', to: 'FF Wien' }, undefined, next), { follow: {}, kept: { to: 'Stab' } });
+  assert.deepEqual(restoreHeader({ ...form, freq: '438,95' }, undefined, next).kept, {});
 });
 
 test('warnings ask, they do not block: Funkstelle, time far off', () => {

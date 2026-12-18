@@ -40,15 +40,34 @@ export function setDirection(form, direction, op) {
   return next;
 }
 
+// The fields of a new message that the header fills, as the form shows
+// them: frequency, relay and the own post (An for Eingang, Von for Ausgang).
+function headerDefaults(op, direction) {
+  return { freq: fmtFreq(op.freq || ''), via: op.via || '', [direction === 'out' ? 'from' : 'to']: op.home || '' };
+}
+
 // The header of the operation changed from prev to next: the fields of a new
 // message that follow it, as the form shows them ({} = none). A field follows
 // while it still has the default of prev; anything else was typed and stays,
 // also a half-typed "145,5" that reads as the default 145,500.
 export function followHeader(form, prev, next) {
-  const own = form.direction === 'out' ? 'from' : 'to';
-  const defaults = op => ({ freq: fmtFreq(op.freq || ''), via: op.via || '', [own]: op.home || '' });
-  const old = defaults(prev);
-  return Object.fromEntries(Object.entries(defaults(next)).filter(([k, v]) => form[k] === old[k] && v !== old[k]));
+  const old = headerDefaults(prev, form.direction);
+  return Object.fromEntries(Object.entries(headerDefaults(next, form.direction)).filter(([k, v]) => form[k] === old[k] && v !== old[k]));
+}
+
+// A draft of a new message comes back: prev is the header its defaults came
+// from (draft.header; missing in older drafts), next the header now.
+// follow: what followHeader() moves to the header of now. kept: the fields
+// the operator typed that differ from the header of now, where the header
+// changed since (all of them when prev is unknown), with the value of the
+// header of now: the operator checks them.
+export function restoreHeader(form, prev, next) {
+  const follow = prev ? followHeader(form, prev, next) : {};
+  const old = prev && headerDefaults(prev, form.direction);
+  const shown = (k, v) => k === 'freq' ? fmtFreq(v) : String(v ?? '').trim();
+  const kept = Object.fromEntries(Object.entries(headerDefaults(next, form.direction)).filter(([k, now]) => !(k in follow)
+    && (!old || old[k] !== now) && shown(k, form[k]) !== '' && shown(k, form[k]) !== now));
+  return { follow, kept };
 }
 
 // "Stab S4 / OE1ABC" -> { name: 'Stab S4', call: 'OE1ABC' }; "oe1abc" ->

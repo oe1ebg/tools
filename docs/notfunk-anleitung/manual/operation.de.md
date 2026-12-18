@@ -57,6 +57,10 @@ Operator, der sie aufgenommen hat.
 hatte; „Rückgängig“ nimmt die Änderungen zurück, die Sie seit dem Öffnen des
 Feldes in diesem Fenster gemacht haben. Ist der Einsatz in zwei Fenstern
 offen, bleiben die Änderungen aus dem anderen Fenster erhalten; neue Meldungen
-bekommen in beiden Fenstern die aktuellen Angaben.
+bekommen in beiden Fenstern die aktuellen Angaben. Das gilt auch für einen
+Entwurf, der beim Öffnen wiederhergestellt wird: Frequenz, Relais und die
+eigene Stelle folgen dem Einsatz, Ihre eigenen Eintragungen bleiben. Hat sich
+der Einsatz seither geändert, nennt der Hinweis „ENTWURF PRÜFEN“ die Angaben,
+die Sie vor dem Speichern prüfen sollten.
 
 Weiter: [Eine Meldung aufnehmen](message.de.md)
