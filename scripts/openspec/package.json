@@ -3,6 +3,6 @@
   "private": true,
   "description": "Pinned OpenSpec CLI for the specifications in openspec/ (just spec, just spec-validate)",
   "dependencies": {
-    "@fission-ai/openspec": "2.2.0"
+    "@fission-ai/openspec": "2.3.0"
   }
 }
