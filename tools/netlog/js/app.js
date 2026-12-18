@@ -7,6 +7,7 @@ import { $, el, fill, alertState, alertButton } from '../../shared/js/dom.js';
 import { closePanel, panelIsOpen } from '../../shared/js/panels.js';
 import { initOffline, setOfflineText, chipState } from '../../shared/js/offline.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
+import { UI_PREF } from './settings.js';
 import { openStorageWithNotices } from '../../shared/js/storageui.js';
 import { requestPersistence, StorageClosedError } from '../../shared/js/storage.js';
 import { repoLink, trackOnline, extLink, DATA_SOURCES } from '../../shared/js/sources.js';
@@ -41,7 +42,6 @@ import { initCallsigns } from './callsignui.js';
 import { undo, undoStep, setStatus } from './ops.js';
 
 const VIEWS = ['live', 'turn', 'log', 'control', 'series'];
-const UI_PREF = 'oe1ebg-netlog-ui';
 
 const app = {
   store: null,
@@ -419,9 +419,25 @@ function setReadOnly(ro, reason) {
 
 let lock = { release() {}, acquire: async () => true, onMessage() {} };
 let channel = null;
-function broadcast() {
-  try { channel && channel.postMessage({ type: 'changed', sessionId: app.sessionId(), tab: app.tab }); } catch { /* closed */ }
+function post(msg) {
+  try { channel && channel.postMessage({ ...msg, tab: app.tab }); } catch { /* closed */ }
 }
+function broadcast() {
+  post({ type: 'changed', sessionId: app.sessionId() });
+}
+
+// After "erase all" removed the settings (ops.js eraseAll): this tab and
+// the others drop the keyboard bindings they hold, as a later change stores
+// all of them. Language and time display stay as shown until the next
+// start; they are written only on a new choice.
+function settingsErased() {
+  loadEditBindings();
+  render();
+}
+app.settingsErased = () => {
+  settingsErased();
+  post({ type: 'erased' });
+};
 
 // ---------- rendering ----------
 
@@ -833,6 +849,7 @@ function initChannel() {
     if (d.tab === app.tab) return;
     lock.onMessage(d);
     if (d.type === 'changed') reload().catch(e => console.warn(e));
+    if (d.type === 'erased') settingsErased();
   });
   return ch;
 }

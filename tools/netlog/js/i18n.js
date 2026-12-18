@@ -10,9 +10,9 @@
 import { LANG_DE } from './lang-de.js';
 import { LANG_EN } from './lang-en.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
+import { LANG_PREF } from './settings.js';
 
 export const LANGS = { de: LANG_DE, en: LANG_EN };
-export const LANG_PREF = 'oe1ebg-netlog-lang';
 
 let current = 'en';
 

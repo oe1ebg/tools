@@ -116,7 +116,7 @@ export function initData(app) {
     if (!globalThis.confirm(t('data.eraseAllConfirm'))) return;
     if (!globalThis.confirm(t('data.eraseAllConfirm2'))) return;
     const r = await app.act(store => eraseAll(store), { global: true });
-    if (r) { app.go(null); say(t('data.allErased'), 'ok'); }
+    if (r) { app.go(null); app.settingsErased(); say(t('data.allErased'), 'ok'); }
   });
 }
 

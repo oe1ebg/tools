@@ -429,8 +429,12 @@ offers the export, as on any other page without IndexedDB.
   follow-up carried forward from the erased session, or an earlier name of
   the profile (`clearUndoHolding` in `js/ops.js`). The whole history goes,
   not single steps: undo checks the stamps of the steps before a removed
-  one, so a pruned history would refuse. A backup is plaintext,
-  and erasing here never touches files exported before.
+  one, so a pruned history would refuse. "Erase all" also removes Netlog's
+  settings on the device (own callsign, language, time display, keyboard
+  shortcuts, workspace state, open series cards, expanded notes); the
+  Wavelog address stays, as the Wavelog import page uses it too, and so do
+  the shared callsign lists. A backup is plaintext, and erasing here never
+  touches files exported before.
 - **Callsign lists** ("Backup and data" → "Manage callsign lists…"): your
   own lists, a text file in the Ham2K PoLo format or a CSV (callsign, name,
   QTH), next to the Austrian list. The lists are **shared by all tools** on
@@ -580,6 +584,12 @@ session, undo and redo), with the shared
 - `js/lock.js`: the Web Lock `oe1ebg-netlog-session-<id>`, else a
   BroadcastChannel claim (`oe1ebg-netlog`); the lease record
   `lease:<session id>` in `meta`.
+- `js/settings.js`: the names of Netlog's settings in localStorage (through
+  `../shared/js/prefs.js`) and the list that "erase all" removes after the
+  records (`eraseAll()` in `js/ops.js`), all of them except the Wavelog
+  address. A tab that is open drops the keyboard bindings it holds
+  (BroadcastChannel message `erased`); language and time display change at
+  the next start.
 
 ## Backup
 
@@ -622,7 +632,7 @@ change"):
 | What | Name |
 | --- | --- |
 | IndexedDB database | `oe1ebg-netlog` |
-| prefs (localStorage) | `oe1ebg-netlog-lang`, `oe1ebg-netlog-own-call`, `oe1ebg-netlog-ui`, `oe1ebg-netlog-keys`, `oe1ebg-netlog-time`, `oe1ebg-netlog-expanded`, `oe1ebg-netlog-wavelog` |
+| prefs (localStorage, `js/settings.js`) | `oe1ebg-netlog-lang`, `oe1ebg-netlog-own-call`, `oe1ebg-netlog-ui`, `oe1ebg-netlog-keys`, `oe1ebg-netlog-time`, `oe1ebg-netlog-expanded`, `oe1ebg-netlog-series-open`; `oe1ebg-netlog-wavelog` (shared with the Wavelog import page, kept by "erase all") |
 | BroadcastChannel | `oe1ebg-netlog` |
 | Web Locks | `oe1ebg-netlog-session-<session id>` |
 | service worker | `self.OE1EBG_SW = { prefix: 'tools-netlog', precache: 'NETLOG_PRECACHE' }` |

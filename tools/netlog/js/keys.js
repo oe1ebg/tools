@@ -6,6 +6,7 @@
 // no Option/Alt character combinations: those type characters on macOS.
 
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
+import { KEYS_PREF } from './settings.js';
 
 // [key, alternative key or '', command, translation key of the description]
 export const NAV_KEYS = [
@@ -33,7 +34,6 @@ export const NAV_KEYS = [
 // key. Defaults avoid what browsers or macOS take (⌘/Ctrl + R, W, T, N,
 // L, Q, F, …; Option/Alt + letters type characters on a Mac).
 export const EDIT_COMMANDS = {};
-export const KEYS_PREF = 'oe1ebg-netlog-keys';
 const RESERVED = /^(Ctrl|Meta)\+(r|w|t|n|l|q|f|p|s|o|h|m|z|y|a|c|v|x|tab|\d|=|-|0)$/i;
 
 export function registerEditCommand(name, binding, labelKey) {
@@ -61,9 +61,13 @@ export function bindingProblem(binding, name) {
   return '';
 }
 
+// The defaults, then the saved bindings: also after "erase all" removed
+// them, so an open tab writes no old binding back (setEditBinding stores
+// all of them).
 export function loadEditBindings() {
   let saved = {};
   try { saved = JSON.parse(prefGet(KEYS_PREF, '{}')) || {}; } catch { saved = {}; }
+  for (const c of Object.values(EDIT_COMMANDS)) c.binding = c.def;
   for (const [n, c] of Object.entries(EDIT_COMMANDS)) {
     if (typeof saved[n] === 'string' && !bindingProblem(saved[n], n)) c.binding = saved[n];
   }
