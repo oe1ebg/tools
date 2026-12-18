@@ -1,5 +1,5 @@
-github.com/flwyd/adif-multitool v0.1.22 h1:TboK7rCmJGnmu71TZ1UIn9nHHuzqQ8yUGkOiTFB9ehQ=
-github.com/flwyd/adif-multitool v0.1.22/go.mod h1:ZRS9183+oHa5pjggnwMZKi7pFGDQ80QgUxS6eGuBDh0=
+github.com/flwyd/adif-multitool v0.1.23 h1:KWjzpbX5ZPFEk9hZD4lwnkh8VLMU8XekwrmGJs0tRFE=
+github.com/flwyd/adif-multitool v0.1.23/go.mod h1:ZRS9183+oHa5pjggnwMZKi7pFGDQ80QgUxS6eGuBDh0=
 github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
 github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
 github.com/k0swe/adif-checker v0.0.0-20260914171904-aa2fd1bfbb3d h1:dLSPyzIE6DQYjerPHfiFkuYSo6AuPcBWVe7d9LKo9+w=
