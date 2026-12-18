@@ -77,8 +77,10 @@ test('series: a session moved into a series with no numbers gets none; a number 
   assert.equal((await move(given, none.id, 12)).number, 12, 'a number given in the same step is kept');
   const blank = await createSession(store, { tab: TAB }, {});
   assert.equal((await move(blank, none.id, '')).number, null);
-  const forty = await createSession(store, { tab: TAB }, {});
-  assert.equal((await move(forty, numbered.id, 40)).number, 40);
+  // a session that stays in its series keeps its number (the next would be 3)
+  const first = await createSession(store, { tab: TAB }, { seriesId: numbered.id });
+  await createSession(store, { tab: TAB }, { seriesId: numbered.id });
+  assert.equal((await move(first, numbered.id)).number, 1);
   // one undo step: back to ad hoc with the old number
   await undo(store, { sessionId: seven.id, tab: TAB });
   const back = await store.get('sessions', seven.id);

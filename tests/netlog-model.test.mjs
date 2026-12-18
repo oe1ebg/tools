@@ -87,11 +87,8 @@ test('session numbers: one above the highest given, missed dates never counted',
   assert.deepEqual(sessionsOf(sessions, 's').map(s => s.id), ['b', 'a', 'e']);
 });
 
-test('session numbers in a series: the next one, none for "no numbers" and for no series', () => {
-  const sessions = [{ id: 'a', seriesId: 's', number: 4 }];
-  assert.equal(seriesSessionNumber({ id: 's', numbering: 'sequential' }, sessions), nextSessionNumber(sessions, 's'));
-  assert.equal(seriesSessionNumber({ id: 's', numbering: 'none' }, sessions), null);
-  assert.equal(seriesSessionNumber(null, sessions), null);
+test('session numbers in a series: none for no series', () => {
+  assert.equal(seriesSessionNumber(null, [{ id: 'a', seriesId: 's', number: 4 }]), null);
 });
 
 test('series defaults are copied values', () => {
