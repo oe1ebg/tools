@@ -59,4 +59,4 @@ The links to QRZ.com, HamQTH, QRZCQ, APRS.fi and the own Wavelog are user-opened
 - Two participants of one session can have the same base callsign after "Keep separate". The look-up, the history and the statistics then treat them as one station across sessions.
 - A follow-up can be done or reopened in an earlier session from the current one. The step is in the undo history of the current session.
 - Erasing a station empties the undo history of its session; the operator cannot undo earlier steps of that session afterwards.
-- Some copies of erased data stay in an undo history in this version: see the conflicts of the change 244 (profile data and follow-ups of another session).
+- Erasing a session or a profile can empty the undo history of other sessions that hold copies of it (#317).
