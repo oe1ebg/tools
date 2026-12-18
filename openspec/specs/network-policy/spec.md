@@ -6,15 +6,13 @@ What an operator types stays on the device. Of the tools, only two ask other ser
 
 Scope: all pages of the bundle, and the examples in `deploy/`. What another server sends is not in this spec. Each request with its trigger and limit is in [sota-requests](../sota-requests/spec.md) and [wavelog-import](../wavelog-import/spec.md). Files from the own address are in [offline-bundle](../offline-bundle/spec.md). How to use the examples is in the root `README.md`, "Using a release". The reasons for the design are in `design.md` of this capability.
 
-Open, not a rule of this spec (conflict 24 of the change `241-baseline-shared`, issue #161): the HTML slides in `downloads/notfunk-einfuehrung/` ask Google Fonts for their font. The examples in `deploy/` block this request.
-
 ## Requirements
 
 ### Requirement: Which pages may ask other servers
 
-Only SOTA Alerts and the Wavelog import SHALL send requests to another server. See [sota-requests](../sota-requests/spec.md) and [wavelog-import](../wavelog-import/spec.md). The other tools, the overview and the manuals SHALL NOT send one. The HTML slides are an exception.
+Only SOTA Alerts and the Wavelog import SHALL ask another server. See [sota-requests](../sota-requests/spec.md) and [wavelog-import](../wavelog-import/spec.md). The other tools, the overview, the manuals and the HTML slides SHALL NOT send one.
 
-Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts …", "the Wavelog …"); `tests/netlog-offline.test.mjs` ("the lookup links …"); `tests/confirm-offline.test.mjs` ("no external URLs …"); `tests/e2e/fixtures.mjs`.
+Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts …", "the Wavelog …"); `tests/netlog-offline.test.mjs` ("the lookup links …"); `tests/confirm-offline.test.mjs` ("no external URLs …"); `tests/e2e/fixtures.mjs`; `tests/slides-downloads.test.mjs`.
 
 #### Scenario: Work with a log
 
@@ -23,8 +21,8 @@ Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts …", "the Wavelog …"
 
 #### Scenario: The HTML slides
 
-- **WHEN** somebody opens the slides `downloads/notfunk-einfuehrung/notfunk-einfuehrung.html`, which name a font of Google Fonts
-- **THEN** the policy of the examples in `deploy/` blocks the request and the slides show a font of the device; without these headers, or as a saved file, the browser asks `fonts.googleapis.com`
+- **WHEN** somebody opens the slides `downloads/notfunk-einfuehrung/notfunk-einfuehrung.html` from the site, or a saved copy from `file://` with internet
+- **THEN** the browser sends no request to another server, and the slides show a font of the device
 
 #### Scenario: A change needs a new request
 

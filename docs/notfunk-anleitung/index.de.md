@@ -24,7 +24,7 @@ Die Präsentation zur Einführung in das Notfunk-Meldebuch (Deutsch):
 
 - [PDF](../downloads/notfunk-einfuehrung/notfunk-einfuehrung.pdf){ download="notfunk-einfuehrung.pdf" }
 - [HTML](../downloads/notfunk-einfuehrung/notfunk-einfuehrung.html)
-  (im Browser blätterbar; hier erscheint eine Systemschrift, in einer gespeicherten Kopie mit Internet die Schrift IBM Plex Sans)
+  (im Browser blätterbar, mit einer Systemschrift)
 
 ## Tutorial
 

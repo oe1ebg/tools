@@ -920,6 +920,9 @@ test('callsign lists: the call field uses the shared search; Enter saves what wa
   await call.fill('OE0QXC');
   await expect(pop.locator('.ac-item').first()).toBeVisible();     // the list shows after a moment
   await call.press('ArrowDown');                                   // the focus moves to the suggestion
+  const focused = pop.locator('.ac-item:focus');                   // and it shows the ring (SC 2.4.7)
+  await expect(focused).toHaveCSS('outline-style', 'solid');
+  await expect(focused).toHaveCSS('outline-width', '2px');
   await page.keyboard.press('Enter');
   await expect(call).toHaveValue(/OE0QX[AB]/);
   await expect(page.locator('#call-info')).toContainText('aus „meine“');

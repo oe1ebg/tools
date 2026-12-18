@@ -34,3 +34,19 @@ test('slides: the start page links PDF and HTML, not the PowerPoint files; build
   }
   assert.ok(text('scripts/build_site.py').includes('shutil.copytree(slides, OUT_DIR / "downloads" / slides.name)'), 'build_site.py stages the directory');
 });
+
+// The deck loads nothing from another host, served or opened as a file
+// (issue #161; network-policy). Links that a user opens (<a href>) are allowed.
+test('slides: the HTML deck asks no other host (issue #161)', () => {
+  const html = bytes('notfunk-einfuehrung.html').toString('utf8');
+  assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(html), 'no Google Fonts');
+  const remote = /^(https?:)?\/\//i;
+  for (const m of html.matchAll(/<(link|script|img|iframe|source|video|audio|embed|object)\b[^>]*>/gi)) {
+    for (const [, url] of m[0].matchAll(/\s(?:src|href|data|poster)\s*=\s*["']?([^"'\s>]+)/gi)) assert.ok(!remote.test(url), `${m[0].slice(0, 80)}`);
+  }
+  for (const [, url] of html.matchAll(/url\(\s*(?:&quot;|["'])?([^"')&]+)/gi)) assert.ok(!remote.test(url), `url(${url})`);
+  for (const [imp] of html.matchAll(/@import[^;]*/gi)) assert.ok(!/(https?:)?\/\//i.test(imp), imp);
+  const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/i.exec(html)?.[1];
+  assert.ok(csp, 'the deck has its own policy');
+  assert.ok(!/http|\/\//i.test(csp), `no host in the policy: ${csp}`);
+});

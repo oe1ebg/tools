@@ -310,7 +310,7 @@ Tests: `tests/netlog-backup.test.mjs` ("erasure: a station …", the profile par
 
 ### Requirement: Erasing all Netlog data
 
-"Alle Netlog-Daten löschen…" ("Erase all Netlog data…") SHALL ask twice, then SHALL remove every Netlog record on this device, then Netlog's settings with the own callsign. A failed erase SHALL remove nothing. The Wavelog address and the callsign lists SHALL stay; other tools use them. An open Netlog tab SHALL NOT write an erased setting back. (Issues #68, #320; SC 3.3.4.)
+"Alle Netlog-Daten endgültig löschen…" ("Erase all Netlog data…") SHALL ask twice, then SHALL remove every Netlog record on this device, then Netlog's settings with the own callsign. A failed erase SHALL remove nothing. The Wavelog address and the callsign lists SHALL stay; other tools use them. An open Netlog tab SHALL NOT write an erased setting back. (Issues #68, #320; SC 3.3.4.)
 
 Tests: `tests/netlog-erase.test.mjs`; `tests/netlog-backup.test.mjs`; `tests/e2e/netlog.spec.mjs`.
 

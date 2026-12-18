@@ -182,9 +182,10 @@ Notfunk introduction (the directory `docs/static/notfunk-einfuehrung/`: PDF, HTM
 PowerPoint files) are exported from the deck, committed as they are and staged
 to `downloads/notfunk-einfuehrung/` the same way. The HTML file has inline
 script and style, so that directory (and only it) gets the inline CSP of the
-single-file bundles in both deploy examples. Its Google Fonts link (issue #161)
-stays blocked there: served from the site it shows a system font; saved and
-opened with internet, it loads IBM Plex Sans.
+single-file bundles in both deploy examples. Its font links are removed from
+the export (issue #161): the deck shows a system font everywhere and asks no
+other host, and `tests/slides-downloads.test.mjs` fails on a new export that
+brings them back.
 
 ### Stable identifiers
 

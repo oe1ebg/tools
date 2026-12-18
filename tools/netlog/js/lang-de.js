@@ -813,7 +813,7 @@ export const LANG_DE = {
   'data.linksHint': 'Netlog bietet nur Links zu QRZ.com, HamQTH, QRZCQ, APRS.fi und – wenn auf der Seite „Wavelog-Import“ eingetragen – deinem Wavelog an; sie brauchen Internet und werden nur von dir geöffnet. Nichts wird von selbst abgefragt oder gesendet.',
   'data.erase': 'Gefahrenbereich',
   'data.eraseHint': 'Löschen von Sitzung, Station oder Notiz ist umkehrbar (wiederherstellen, rückgängig). Endgültig löschen entfernt es für immer von diesem Gerät, mit Verlauf und Entwürfen.',
-  'data.eraseAll': 'Alle Netlog-Daten löschen…',
+  'data.eraseAll': 'Alle Netlog-Daten endgültig löschen…',
   'data.eraseAllConfirm': 'ALLE Netlog-Sitzungen, Serien, Stationen, Profile, Notizen, Verläufe und Entwürfe auf diesem Gerät löschen, dazu die Netlog-Einstellungen und das eigene Rufzeichen? Die Wavelog-Adresse bleibt. Das lässt sich nicht rückgängig machen; exportierte Sicherungen sind nicht betroffen.',
   'data.eraseAllConfirm2': 'Wirklich alles löschen? Bitte vorher sichern, falls du etwas davon noch brauchst.',
   'data.allErased': 'Alle Netlog-Daten auf diesem Gerät wurden gelöscht.',
