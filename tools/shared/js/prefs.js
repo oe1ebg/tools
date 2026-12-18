@@ -19,3 +19,11 @@ export function prefSet(key, value) {
     /* storage blocked: keep the value for this page only */
   }
 }
+
+export function prefRemove(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* storage blocked: nothing was stored */
+  }
+}

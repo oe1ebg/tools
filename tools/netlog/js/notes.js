@@ -13,6 +13,7 @@
 
 import { $, el, fill, isComposing } from '../../shared/js/dom.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
+import { EXPANDED_PREF } from './settings.js';
 import { newId, splitTime } from '../../shared/js/time.js';
 import { t } from './i18n.js';
 import { keyedList, setText, setAttr, setValue, setNamed, rowButton, linkButton, pill } from './keyed.js';
@@ -21,8 +22,6 @@ import { createNote, updateNote, deleteNote, toggleResponse, toggleTask, setItem
 import { callText, isOwn } from './roster.js';
 import { nextSpeaker } from './speak.js';
 import { timeMode } from './clock.js';
-
-export const EXPANDED_PREF = 'oe1ebg-netlog-expanded';
 
 export function expandedCount() {
   const n = Number(prefGet(EXPANDED_PREF, '2'));

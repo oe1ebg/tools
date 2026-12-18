@@ -814,7 +814,7 @@ export const LANG_DE = {
   'data.erase': 'Gefahrenbereich',
   'data.eraseHint': 'Löschen von Sitzung, Station oder Notiz ist umkehrbar (wiederherstellen, rückgängig). Endgültig löschen entfernt es für immer von diesem Gerät, mit Verlauf und Entwürfen.',
   'data.eraseAll': 'Alle Netlog-Daten löschen…',
-  'data.eraseAllConfirm': 'ALLE Netlog-Sitzungen, Serien, Stationen, Profile, Notizen, Verläufe und Entwürfe auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen; exportierte Sicherungen sind nicht betroffen.',
+  'data.eraseAllConfirm': 'ALLE Netlog-Sitzungen, Serien, Stationen, Profile, Notizen, Verläufe und Entwürfe auf diesem Gerät löschen, dazu die Netlog-Einstellungen und das eigene Rufzeichen? Die Wavelog-Adresse bleibt. Das lässt sich nicht rückgängig machen; exportierte Sicherungen sind nicht betroffen.',
   'data.eraseAllConfirm2': 'Wirklich alles löschen? Bitte vorher sichern, falls du etwas davon noch brauchst.',
   'data.allErased': 'Alle Netlog-Daten auf diesem Gerät wurden gelöscht.',
   'data.exported': 'Download der Sicherung (JSON) gestartet: {name}. Ob die Datei angekommen ist, meldet der Browser nicht; bitte prüfen, bevor du dich darauf verlässt.',

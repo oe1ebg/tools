@@ -864,6 +864,19 @@ async function oneNote(page, text = 'A note to keep.') {
   await expect.poll(() => values(notesOf(page))).toEqual([text]);
 }
 
+// Netlog's settings in localStorage: "erase all" removes them, except the
+// Wavelog address (shared with the Wavelog import page).
+const SETTING_KEYS = ['own-call', 'lang', 'time', 'keys', 'ui', 'series-open', 'expanded', 'wavelog'].map(k => `oe1ebg-netlog-${k}`);
+const ERASED_SETTINGS = Object.fromEntries(SETTING_KEYS.map(k => [k, k === 'oe1ebg-netlog-wavelog' ? 'https://wavelog.example/' : null]));
+const setSettings = () => {
+  localStorage.setItem('oe1ebg-netlog-wavelog', 'https://wavelog.example/');
+  localStorage.setItem('oe1ebg-netlog-time', 'local');
+  localStorage.setItem('oe1ebg-netlog-keys', JSON.stringify({ flag: 'Ctrl+Shift+K' }));
+  localStorage.setItem('oe1ebg-netlog-expanded', '5');
+  localStorage.setItem('oe1ebg-netlog-series-open', '{"x":true}');
+};
+const readSettings = page => page.evaluate(keys => Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])), SETTING_KEYS);
+
 test('backup: export, erase everything, import back; the same file again changes nothing; bad files change nothing', async ({ page }) => {
   await open(page, { lang: 'en' });
   await oneNote(page);
@@ -872,10 +885,14 @@ test('backup: export, erase everything, import back; the same file again changes
   await expect(page.locator('#data-msg')).toContainText('Download of the backup (JSON) started');
   expect(dl.suggestedFilename()).toMatch(/^\d{4}-\d{2}-\d{2}_netlog_backup\.json$/);
   const file = await dl.path();
-  page.on('dialog', d => d.accept());
+  await page.evaluate(setSettings);
+  const asked = [];
+  page.on('dialog', d => { asked.push(d.message()); d.accept(); });
   await page.locator('#btn-erase-all').click();
   await expect(page.locator('#data-msg')).toHaveText('All Netlog data on this device was erased.');
   await expect(page.locator('#series-list .session-row')).toHaveCount(0);
+  expect(asked[0]).toContain('and also the Netlog settings and your own callsign? The Wavelog address stays.');
+  expect(await readSettings(page)).toEqual(ERASED_SETTINGS);
   await page.locator('#import-file').setInputFiles(file);
   await expect(page.locator('#data-msg')).toContainText('Imported: 1 sessions');
   await page.locator('#series-list button[data-act=open]').first().click();
@@ -897,6 +914,27 @@ test('backup: export, erase everything, import back; the same file again changes
   await page.locator('#import-file').setInputFiles(notJson);
   await expect(page.locator('#data-msg')).toHaveText('Not imported: this is not a JSON file. Nothing was changed.');
   await expect(page.locator('#series-list .session-row')).toHaveCount(1);
+});
+
+test('erase all, in German: the question names what stays; the own callsign and the settings go; another open tab uses the default shortcuts again', async ({ page, context }) => {
+  await open(page, { lang: 'de' });
+  const defaultKey = await page.evaluate(() => globalThis.NETLOG_APP.editKeyText('flag'));
+  await startSession(page);
+  await toSessions(page);
+  await page.evaluate(setSettings);
+  const other = await context.newPage();
+  await other.goto('tools/netlog/');
+  await ready(other);
+  expect(await other.evaluate(() => globalThis.NETLOG_APP.editKeyText('flag'))).not.toBe(defaultKey);
+  const asked = [];
+  page.on('dialog', d => { asked.push(d.message()); d.accept(); });
+  await page.locator('#btn-erase-all').click();
+  await expect(page.locator('#data-msg')).toHaveText('Alle Netlog-Daten auf diesem Gerät wurden gelöscht.');
+  expect(asked).toHaveLength(2);
+  expect(asked[0]).toContain('dazu die Netlog-Einstellungen und das eigene Rufzeichen? Die Wavelog-Adresse bleibt.');
+  await expect.poll(() => other.evaluate(() => globalThis.NETLOG_APP.editKeyText('flag'))).toBe(defaultKey);
+  expect(await readSettings(page)).toEqual(ERASED_SETTINGS);
+  await other.close();
 });
 
 test('a failed save keeps the text, never says saved, and saving again works', async ({ page, problems }) => {
