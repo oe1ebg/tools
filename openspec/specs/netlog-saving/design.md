@@ -34,6 +34,8 @@ The steps are records of the session (`undo`, at most 200), so they survive a re
 
 A permanent erasure of a station clears the undo history of its session, because its steps can hold copies of the erased records (#68: an erasure "must explain and remove associated local revisions/drafts as well").
 
+The erasure of a session or of a station profile empties each other undo history (also the one of series edits) that has a step with a copy of the erased data (#317, conflicts 26 and 27 of change 244). For a profile, a copy is also a station that was linked to it, or a station image with the link: a redo must not restore a link to nothing. The whole history goes, never single steps: a removed step leaves stale stamps in the steps before it, and undo, which applies the latest step first, would refuse them all. Histories without a copy stay.
+
 ### Flush on lifecycle events, not only on unload
 
 Pending input is written on navigation, before a backup, an undo and an update, and on `visibilitychange` (hidden) and `pagehide`. #68: "Flush pending work on supported navigation/lifecycle paths without depending solely on unload handlers"; a mobile browser often kills a hidden page without an unload.

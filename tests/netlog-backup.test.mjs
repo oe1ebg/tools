@@ -13,7 +13,8 @@ import {
 import {
   createSeries, createSession, addParticipant, createNote, setItemText, addPoint, moveItem, setItemDone, startTurn, setNcs,
   createRound, addContribution, toggleTask, writeDraft, importBackup, readAll, eraseSession, eraseParticipant, eraseProfile,
-  eraseAll, saveProfile, updateNote, undoStep, updateSeries,
+  eraseAll, saveProfile, updateNote, undoStep, updateSeries, updateParticipant, linkSameStation, undo, carryForward,
+  resolveFollowUp, deleteSession, addTask,
 } from '../tools/netlog/js/ops.js';
 
 const TAB = 'tab-1';
@@ -252,6 +253,129 @@ test('erasure: a session with everything it owns (also the lease); all data', as
   assert.equal(all.series.length, 1, 'the series stays');
   await eraseAll(store);
   for (const st of Object.keys(NETLOG_STORES)) assert.equal((await store.getAll(st)).length, 0, st);
+});
+
+// Erasure and the undo histories of other sessions (issues #304, #317):
+// an erasure empties each history that holds a copy of the erased data,
+// and leaves the others as they are.
+const undoText = async store => JSON.stringify(await store.getAll('undo'));
+const stepIds = async (store, eventId) => (await store.getByEvent('undo', eventId)).map(u => u.id).sort();
+
+test('erasure: a station profile leaves no copy in any undo history', async () => {
+  const store = memoryStore(NETLOG_STORES);
+  const series = await createSeries(store, { tab: TAB }, { name: 'Evening net' });
+  await updateSeries(store, { tab: TAB }, series.id, { description: 'weekly' });
+  const s = await createSession(store, { tab: TAB }, { own: 'OE0QXA' });
+  const sCtx = { sessionId: s.id, tab: TAB };
+  const p = await addParticipant(store, sCtx, { call: 'OE0QXB', name: 'Jonas' });
+  const prof = await saveProfile(store, sCtx, p.id);
+  await updateParticipant(store, sCtx, p.id, { name: 'Jonas Alt' });
+  await saveProfile(store, sCtx, p.id); // the step holds the profile with the earlier name
+  const t = await createSession(store, { tab: TAB }, { own: 'OE0QXA' });
+  const tCtx = { sessionId: t.id, tab: TAB };
+  const o = await addParticipant(store, tCtx, { call: 'OE0QXC', name: 'Lena' });
+  await createNote(store, tCtx, { participantId: o.id, text: 'Good signal.' });
+  const tSteps = await stepIds(store, t.id);
+  const seriesSteps = await stepIds(store, '');
+  assert.ok(seriesSteps.length > 0);
+  assert.ok((await undoText(store)).includes(prof.id));
+  await eraseProfile(store, prof.id);
+  const text = await undoText(store);
+  assert.ok(!text.includes(prof.id), 'no undo step holds the profile');
+  assert.equal((await store.getByEvent('undo', s.id)).length, 0, 'the history with a copy is emptied');
+  assert.deepEqual(await stepIds(store, t.id), tSteps, 'an unrelated history stays');
+  assert.deepEqual(await stepIds(store, ''), seriesSteps, 'the series history stays');
+  const kept = await store.get('participants', p.id);
+  assert.equal(kept.name, 'Jonas Alt');
+  assert.equal(kept.profileId, null);
+});
+
+test('erasure: the profile link cannot come back by redo', async () => {
+  const store = memoryStore(NETLOG_STORES);
+  const s = await createSession(store, { tab: TAB }, { own: 'OE0QXA' });
+  const sCtx = { sessionId: s.id, tab: TAB };
+  const p = await addParticipant(store, sCtx, { call: 'OE0QXB', name: 'Jonas' });
+  const t = await createSession(store, { tab: TAB }, { own: 'OE0QXA' });
+  const tCtx = { sessionId: t.id, tab: TAB };
+  const o = await addParticipant(store, tCtx, { call: 'OE0QXB', name: 'Jonas' });
+  const prof = await saveProfile(store, tCtx, o.id);
+  await linkSameStation(store, sCtx, p.id, o.id);
+  await undo(store, sCtx); // redo would put the link back
+  assert.ok(await undoStep(store, s.id, true));
+  await eraseProfile(store, prof.id);
+  assert.equal(await undoStep(store, s.id, true), null, 'nothing to redo');
+  assert.equal(await undo(store, { ...sCtx, redo: true }), null);
+  for (const ctx of [sCtx, tCtx]) await undo(store, ctx).catch(() => null);
+  const all = await readAll(store);
+  assert.ok(!all.participants.some(x => x.profileId === prof.id), 'no dangling link');
+  assert.ok(!JSON.stringify(all.undo).includes(prof.id));
+  assert.equal(checkBackup(toBackup(all)).ok, true);
+});
+
+// Session A with follow-ups that B carried forward and closed; C unrelated.
+async function followUps() {
+  const store = memoryStore(NETLOG_STORES);
+  const mk = async () => {
+    const s = await createSession(store, { tab: TAB }, { own: 'OE0QXA' });
+    return { s, ctx: { sessionId: s.id, tab: TAB } };
+  };
+  const A = await mk();
+  const pa = await addParticipant(store, A.ctx, { call: 'OE0QXD', name: 'Pia' });
+  const na = await createNote(store, A.ctx, { participantId: pa.id, text: 'Antenna test pending.' });
+  await toggleTask(store, A.ctx, na.id);
+  const t2 = await addTask(store, A.ctx, 'Send the QSL card.');
+  const t1 = (await store.getByEvent('items', A.s.id)).find(i => i.kind === 'task' && i.noteId === na.id);
+  const B = await mk();
+  await addParticipant(store, B.ctx, { call: 'OE0QXE', name: 'Max' });
+  const copy = await carryForward(store, B.ctx, t1.id, 'task', { date: '2026-12-01', label: 'Evening net', call: 'OE0QXD' });
+  await resolveFollowUp(store, B.ctx, t2.id, true);
+  const C = await mk();
+  const pc = await addParticipant(store, C.ctx, { call: 'OE0QXF', name: 'Eva' });
+  await createNote(store, C.ctx, { participantId: pc.id, text: 'Mobile today.' });
+  await writeDraft(store, B.ctx, 'point', { text: 'B draft', selStart: 0, selEnd: 0 });
+  await writeDraft(store, C.ctx, 'point', { text: 'C draft', selStart: 0, selEnd: 0 });
+  const aIds = [A.s.id, pa.id, na.id, t1.id, t2.id, ...(await store.getByEvent('rounds', A.s.id)).map(r => r.id)];
+  return { store, A, B, C, copy, aIds };
+}
+
+test('erasure: a session leaves no copy in another session\'s undo history', async () => {
+  const { store, A, B, C, copy, aIds } = await followUps();
+  const cSteps = await stepIds(store, C.s.id);
+  const before = await readAll(store);
+  const keep = st => before[st].filter(r => r.eventId !== A.s.id).map(r => r.id).sort();
+  assert.ok(aIds.some(id => (JSON.stringify(before.undo.filter(u => u.eventId === B.s.id))).includes(id)));
+  await deleteSession(store, { tab: TAB }, A.s.id);
+  await eraseSession(store, A.s.id);
+  const text = await undoText(store);
+  for (const id of aIds) assert.ok(!text.includes(id), `no undo step holds ${id}`);
+  for (const s of ['Antenna test pending.', 'Send the QSL card.']) assert.ok(!text.includes(s), s);
+  assert.equal((await store.getByEvent('undo', B.s.id)).length, 0, 'the history with a copy is emptied');
+  assert.deepEqual(await stepIds(store, C.s.id), cSteps, 'an unrelated history stays');
+  const all = await readAll(store);
+  assert.ok(all.items.some(i => i.id === copy.id && i.from && i.from.itemId), 'the carried copy stays');
+  for (const st of ['revisions', 'drafts', 'items', 'notes', 'participants']) {
+    assert.deepEqual(all[st].map(r => r.id).sort(), keep(st), st);
+  }
+});
+
+test('erasure: undo and redo in the other sessions still work afterwards', async () => {
+  const { store, A, B, C, aIds } = await followUps();
+  await deleteSession(store, { tab: TAB }, A.s.id);
+  await eraseSession(store, A.s.id);
+  assert.equal(await undo(store, B.ctx), null, 'B has nothing to undo');
+  const pt = await addPoint(store, B.ctx, 'New point.');
+  await undo(store, B.ctx);
+  assert.ok((await store.get('items', pt.id)).deleted);
+  await undo(store, { ...B.ctx, redo: true });
+  assert.equal((await store.get('items', pt.id)).deleted, null);
+  const cNote = (await store.getByEvent('notes', C.s.id))[0];
+  await undo(store, C.ctx);
+  assert.ok((await store.get('notes', cNote.id)).deleted);
+  await undo(store, { ...C.ctx, redo: true });
+  assert.equal((await store.get('notes', cNote.id)).deleted, null);
+  const all = await readAll(store);
+  for (const st of BACKUP_STORES) for (const r of all[st]) assert.notEqual(r.eventId, A.s.id, `${st} holds nothing of A`);
+  for (const id of aIds) assert.ok(![...all.items, ...all.notes, ...all.participants].some(r => r.id === id), id);
 });
 
 test('series backup: the series, all its sessions (also deleted ones) and their records and profiles; restores alone', async () => {

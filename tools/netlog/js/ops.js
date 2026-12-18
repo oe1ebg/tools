@@ -42,6 +42,8 @@ export class UndoConflictError extends Error {
 }
 
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
+// A record's key across stores (undo steps, erasure).
+const recKey = (store, id) => `${store}\u0000${id}`;
 
 // The writer handed to an op: reads go to the transaction, writes record
 // the before-image (once per record) for undo and a revision of the
@@ -50,7 +52,7 @@ function writer(api, sessionId, now) {
   const before = new Map();
   const written = new Map();
   const remember = (store, id, prev) => {
-    const k = `${store}\u0000${id}`;
+    const k = recKey(store, id);
     if (!before.has(k)) before.set(k, { store, id, value: clone(prev ?? null) });
   };
   const w = {
@@ -69,7 +71,7 @@ function writer(api, sessionId, now) {
         api.put('revisions', { id: newId(), eventId: prev.eventId || sessionId || '', store, recordId: prev.id, at: now, record: clone(prev) });
       }
       api.put(store, rec);
-      written.set(`${store}\u0000${rec.id}`, { store, id: rec.id, updated: rec.updated });
+      written.set(recKey(store, rec.id), { store, id: rec.id, updated: rec.updated });
       return rec;
     },
     async update(store, id, change) {
@@ -118,6 +120,18 @@ async function pushUndo(api, sessionId, label, w, now) {
   for (const s of kept.slice(0, Math.max(0, kept.length + 1 - UNDO_MAX))) api.del('undo', s.id);
 }
 
+// Erasure: empty every undo history (a session's, or '' for series) that
+// has a step holding a copy of erased data; `holds(entry)` gets an entry
+// { store, id, value?, updated? } of a step. Whole histories, not single
+// steps: a removed step would leave stale stamps in the steps before it,
+// and undo would refuse them all.
+async function clearUndoHolding(api, holds) {
+  const steps = await api.getAll('undo');
+  const fields = ['before', 'after', 'redoValues', 'redoExpect'];
+  const hit = new Set(steps.filter(s => fields.some(f => (s[f] || []).some(holds))).map(s => s.eventId));
+  for (const s of steps) if (hit.has(s.eventId)) api.del('undo', s.id);
+}
+
 // The step undo() (or redo()) would apply, or null.
 export async function undoStep(store, sessionId, redo = false) {
   const steps = (await store.getByEvent('undo', sessionId || '')).filter(s => !!s.undone === redo);
@@ -160,7 +174,7 @@ export async function undo(store, { sessionId, tab = null, redo = false }) {
     // that expects such a record (the next undo, or the next redo) now
     // expects the new stamp, so a chain of undos (or redos) goes on.
     const all = await api.getByEvent('undo', sessionId || '');
-    const stamp = new Map(after.map(a => [`${a.store}\u0000${a.id}`, a.updated]));
+    const stamp = new Map(after.map(a => [recKey(a.store, a.id), a.updated]));
     const chain = redo
       ? all.filter(s => s.undone && s.seq > step.seq).sort((a, b) => a.seq - b.seq)
       : all.filter(s => !s.undone && s.seq < step.seq).sort((a, b) => b.seq - a.seq);
@@ -168,7 +182,7 @@ export async function undo(store, { sessionId, tab = null, redo = false }) {
       const field = redo ? 'redoExpect' : 'after';
       let touched = false;
       const list = (s[field] || []).map(e => {
-        const k = `${e.store}\u0000${e.id}`;
+        const k = recKey(e.store, e.id);
         if (!stamp.has(k)) return e;
         touched = true;
         const v = { ...e, updated: stamp.get(k) };
@@ -914,11 +928,17 @@ export function markBackup(store, sessionIds, at = nowIso()) {
 // ---------- permanent erasure (explicit, not undoable) ----------
 
 // A session and everything it owns, including its revisions, drafts, undo
-// history and lease. Profiles and series stay.
+// history and lease, and the undo history of each other session that holds
+// a copy of its records (a follow-up carried forward or closed there).
+// Profiles and series stay.
 export function eraseSession(store, sessionId) {
   return store.atomic(ALL_STORES, async api => {
-    for (const s of SESSION_STORES) for (const r of await api.getByEvent(s, sessionId)) api.del(s, r.id);
+    const gone = new Set([recKey('sessions', sessionId)]);
+    for (const s of SESSION_STORES) {
+      for (const r of await api.getByEvent(s, sessionId)) { gone.add(recKey(s, r.id)); api.del(s, r.id); }
+    }
     api.del('sessions', sessionId);
+    await clearUndoHolding(api, e => gone.has(recKey(e.store, e.id)));
     api.del('meta', leaseKey(sessionId));
     return true;
   });
@@ -955,13 +975,21 @@ export function eraseParticipant(store, ctx, participantId) {
 }
 
 // A station profile; participants that linked to it keep their own copy.
+// The undo histories that hold a copy are emptied: a step with the profile
+// (an earlier name), with a station image that carries the link (a redo
+// would restore a link to nothing, which a backup check refuses), or with
+// a station unlinked here (its stamp changes, so the step would refuse).
 export function eraseProfile(store, profileId) {
   return store.atomic(ALL_STORES, async api => {
+    const gone = new Set([recKey('profiles', profileId)]);
     for (const p of await api.getAll('participants')) {
-      if (p.profileId === profileId) api.put('participants', { ...p, profileId: null, updated: laterIso(p.updated) });
+      if (p.profileId !== profileId) continue;
+      gone.add(recKey('participants', p.id));
+      api.put('participants', { ...p, profileId: null, updated: laterIso(p.updated) });
     }
     for (const r of await api.getAll('revisions')) if (r.recordId === profileId) api.del('revisions', r.id);
     api.del('profiles', profileId);
+    await clearUndoHolding(api, e => gone.has(recKey(e.store, e.id)) || (e.value && e.value.profileId === profileId));
     return true;
   });
 }
