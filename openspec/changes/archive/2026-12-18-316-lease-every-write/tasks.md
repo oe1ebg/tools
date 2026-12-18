@@ -9,10 +9,11 @@
 
 ## 2. Tests
 
-- [x] 2.1 "Delete from the list while another tab edits the session": `tests/netlog-ops.test.mjs` ("lease: delete from the list — refused …", also restore, series assignment, erasure); `tests/e2e/netlog.spec.mjs` ("the list cannot delete a session another tab edits …")
+- [x] 2.1 "Delete from the list while another tab edits the session": `tests/netlog-ops.test.mjs` ("lease: delete from the list — refused …", also restore, series assignment, erasure); `tests/e2e/netlog.spec.mjs` ("the list cannot change a session another tab edits …": delete, series assignment, restore and erase)
 - [x] 2.2 "Delete from the list when no tab edits the session": `tests/netlog-ops.test.mjs` ("lease: … — works with this tab's lease, and with no lease at all"); `tests/netlog-lock.test.mjs` ("borrow: a stale lease …"); `tests/e2e/netlog.spec.mjs` ("after a reload the list deletes and restores …")
 - [x] 2.3 "Close a follow-up of an earlier session that another tab edits": `tests/netlog-ops.test.mjs` ("lease: close a follow-up …", "lease: carry a follow-up …", "lease: "same station" …", "lease: undo of a carried follow-up …"); each failed on the code before the change
-- [x] 2.4 "Series edits, the import and the backup time": `tests/netlog-ops.test.mjs` ("lease: series edits check no lease …"); import and backup time unchanged, existing tests
+- [x] 2.4 "Series edits, the import and the backup time": `tests/netlog-ops.test.mjs` ("lease: series edits check no lease …, also of a session in that series"); import and backup time unchanged, existing tests
+- [x] 2.5 "Try again after the other tab left the session": `tests/e2e/netlog.spec.mjs` ("the list cannot change a session another tab edits …": restore and assignment after the other tab leaves, the message goes away)
 
 ## 3. Checks
 

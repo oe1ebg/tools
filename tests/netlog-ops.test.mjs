@@ -601,10 +601,13 @@ for (const [name, route] of Object.entries(LEASE_ROUTES)) {
   });
 }
 
-test('lease: series edits check no lease (they change no session)', async () => {
+test('lease: series edits check no lease (they change no session), also of a session in that series', async () => {
   const f = await twoSessions();
+  await assignSeries(f.store, { tab: TAB }, f.earlier.id, f.series.id);
   await claimSession(f.store, f.earlier.id, 'tab-2');
   await claimSession(f.store, f.now.id, 'tab-2');
-  const s = await createSeries(f.store, { tab: TAB }, { name: 'Bergrunde' });
-  assert.equal((await updateSeries(f.store, { tab: TAB }, s.id, { name: 'Bergrunde Ost' })).name, 'Bergrunde Ost');
+  const session = await f.store.get('sessions', f.earlier.id);
+  assert.equal((await updateSeries(f.store, { tab: TAB }, f.series.id, { name: 'Wiener Runde Ost', defaults: { freq: '145.500' } })).name, 'Wiener Runde Ost');
+  assert.deepEqual(await f.store.get('sessions', f.earlier.id), session, 'the session in the series is not touched');
+  assert.equal((await createSeries(f.store, { tab: TAB }, { name: 'Bergrunde' })).name, 'Bergrunde');
 });

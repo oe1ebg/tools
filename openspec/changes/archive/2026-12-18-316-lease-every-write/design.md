@@ -25,4 +25,4 @@ A lease record is not removed when its tab closes: `lock.js` `release()` frees o
 - While a borrow runs, a tab that opens the same session at that moment finds the Web Lock taken and opens it read-only ("Edit here" takes it).
 - After a borrow, the lease names this tab. Opening the session elsewhere claims it again, as before.
 - An erasure checks the lease of the erased session only. When it also empties the undo history of another session that holds a copy of the erased records, that session's lease is not checked: the erasure is an explicit privacy action, and it changes no data record of the other session, only steps that its undo would refuse anyway.
-- The banner stays until the page is reloaded or another banner replaces it, like the other Netlog banners.
+- The message names the session (date and name) and the next step: leave the session in the other tab, then try again. The next save in this tab takes the message away, so it never stands beside a saved change. A refused series assignment sets the field of the row back to the stored series.

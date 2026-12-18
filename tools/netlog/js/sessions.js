@@ -208,6 +208,8 @@ export function initSessions(app) {
     const id = sel.dataset.assign;
     const r = await app.act(store => assignSeries(store, { tab: app.tab }, id, sel.value || null), { global: true });
     if (r) app.announce(t('session.assigned', { name: sessionLabel(r, seriesOf(app, r)) }));
+    // refused (nothing saved): the field shows the stored series again
+    else sel.value = (app.data.sessions.find(x => x.id === id) || {}).seriesId || '';
   });
 }
 

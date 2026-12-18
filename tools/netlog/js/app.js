@@ -85,6 +85,8 @@ app.act = async (op, { global = false, quiet = false } = {}) => {
     handleWriteError(e, quiet);
     return undefined;
   }
+  // a refusal for another session is answered by this save
+  if (writeRefusalShown) app.hideBanner();
   await reload();
   broadcast();
   return result;
@@ -111,9 +113,14 @@ function handleWriteError(e, quiet) {
   if (e instanceof UndoConflictError) console.warn(e);
   else console.error(`Netlog: write failed: ${(e && e.name) || 'Error'}: ${(e && e.message) || e}`);
   if (e instanceof LeaseError && e.sessionId !== app.sessionId()) {
-    // another tab edits that session; this one stays writable
-    app.announce(t('lock.otherSessionBusy'));
-    showBanner(t('lock.otherSessionBusy'), 'warn');
+    // another tab edits that session; this one stays writable, and the
+    // next save here takes the message away (writeRefusalShown)
+    const s = app.data.sessions.find(x => x.id === e.sessionId);
+    const series = s && s.seriesId ? app.data.series.find(x => x.id === s.seriesId) : null;
+    const text = t('lock.otherSessionBusy', { name: s ? [s.date, sessionLabel(s, series) || t('session.untitled')].filter(Boolean).join(' ') : t('session.untitled') });
+    app.announce(text);
+    showBanner(text, 'warn');
+    writeRefusalShown = true;
     return;
   }
   if (e instanceof LeaseError) {
@@ -136,14 +143,16 @@ function handleWriteError(e, quiet) {
   }
 }
 
+let writeRefusalShown = false;
 function showBanner(text, kind = 'err', buttons = []) {
+  writeRefusalShown = false;
   const b = $('#banner');
   alertState(b, kind);
   fill(b, text, ' ', buttons);
   b.hidden = false;
 }
 app.showBanner = showBanner;
-app.hideBanner = () => { $('#banner').hidden = true; };
+app.hideBanner = () => { $('#banner').hidden = true; writeRefusalShown = false; };
 
 // Polite announcements for screen readers (one live region, rewritten
 // only when the text changes; the save chip itself is not announced on

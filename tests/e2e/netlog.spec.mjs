@@ -153,23 +153,56 @@ const deletedAt = (page, id) => page.evaluate(i => globalThis.NETLOG_APP.data.se
 // the card of deleted sessions starts collapsed
 const openDeleted = page => page.locator('#series-list section[data-key=deleted] [data-act=toggle-card][aria-expanded=false]').click();
 
-test('the list cannot delete a session another tab edits; it can once that tab has left it (#316)', async ({ page, context }) => {
+test('the list cannot change a session another tab edits; it can once that tab has left it (#316)', async ({ page, context }) => {
   await open(page, { lang: 'en' });
   await startSession(page);
   const id = await page.evaluate(() => globalThis.NETLOG_APP.s.id);
   const list = await context.newPage();
   list.on('dialog', d => d.accept());
   await open(list, { lang: 'en' });
-  await sessionRow(list, id, 'delete').click();
-  await expect(list.locator('#banner')).toContainText('open for editing in another tab');
-  await expect(sessionRow(list, id, 'delete')).toBeVisible();
-  expect(await list.evaluate(() => globalThis.NETLOG_APP.readOnly)).toBe(false);
-  expect(await deletedAt(list, id)).toBe(null);
-  // the editing tab goes back to the list: the session is free
+  const session = () => list.evaluate(i => globalThis.NETLOG_APP.store.get('sessions', i), id);
+  const banner = list.locator('#banner');
+  let stored = await session();
+  // each refusal: the message (with the session and the next step),
+  // nothing changed, the tab stays writable
+  const refused = async action => {
+    await list.evaluate(() => globalThis.NETLOG_APP.hideBanner());
+    await action();
+    await expect(banner).toContainText(`the session "${stored.date} Session" is open for editing in another tab`);
+    await expect(banner).toContainText('Then try again here.');
+    expect(await session()).toEqual(stored);
+    expect(await list.evaluate(() => globalThis.NETLOG_APP.readOnly)).toBe(false);
+  };
+  await refused(() => sessionRow(list, id, 'delete').click());
+  // series assignment: refused, and the field shows the stored series again
+  await list.evaluate(async () => {
+    const ops = await import(new URL('js/ops.js', location.href).href);
+    const app = globalThis.NETLOG_APP;
+    await app.act(store => ops.createSeries(store, { tab: app.tab }, { name: 'Sonntagsrunde' }), { global: true });
+  });
+  const assign = list.locator(`#series-list select[data-assign="${id}"]`);
+  await refused(() => assign.selectOption({ label: 'Sonntagsrunde' }));
+  await expect(assign).toHaveValue('');
+  // restore and erase of a deleted session that the other tab still holds
+  await page.evaluate(async () => {
+    const ops = await import(new URL('js/ops.js', location.href).href);
+    const app = globalThis.NETLOG_APP;
+    await app.act(store => ops.deleteSession(store, app.ctx(), app.s.id));
+  });
+  await expect.poll(() => deletedAt(list, id)).not.toBe(null);
+  stored = await session();
+  await openDeleted(list);
+  await refused(() => sessionRow(list, id, 'restore').click());
+  await refused(() => sessionRow(list, id, 'erase').click());
+  // the editing tab goes back to the list: the session is free, and the
+  // next save takes the message away
   await page.evaluate(() => globalThis.NETLOG_APP.go(null));
   await expect(page.locator('#btn-new-session')).toBeVisible();
-  await sessionRow(list, id, 'delete').click();
-  await expect.poll(() => deletedAt(list, id)).not.toBe(null);
+  await sessionRow(list, id, 'restore').click();
+  await expect.poll(() => deletedAt(list, id)).toBe(null);
+  await expect(banner).toBeHidden();
+  await list.locator(`#series-list select[data-assign="${id}"]`).selectOption({ label: 'Sonntagsrunde' });
+  await expect.poll(async () => (await session()).seriesId).not.toBe(null);
   await list.close();
 });
 

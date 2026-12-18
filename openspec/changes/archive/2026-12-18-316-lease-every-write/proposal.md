@@ -8,7 +8,7 @@ A stored lease does not show that its tab is still open: the record stays after 
 
 - Each write checks the lease of each session whose records it changes, in the same transaction: the session that it belongs to, and each other session that it wrote to. A refused write changes nothing.
 - A write to a session that is not open in the tab first claims that session, as opening it does, when no live tab edits it (Web Locks, or the question on the BroadcastChannel). It holds the Web Lock only while this write runs.
-- **Visible change:** when another tab edits that session, the tab shows "Nicht gespeichert: die betroffene Sitzung wird in einem anderen Tab oder Fenster bearbeitet. Nichts wurde geändert." ("Not saved: the session that this change affects is open for editing in another tab or window. Nothing was changed."). The tab does not become read-only.
+- **Visible change:** when another tab edits that session, the tab shows "Nicht gespeichert: die Sitzung „{name}“ wird in einem anderen Tab oder Fenster bearbeitet. Nichts wurde geändert. Dort mit „← Sitzungen“ die Sitzung verlassen, dann hier noch einmal versuchen." ("Not saved: the session "{name}" is open for editing in another tab or window. Nothing was changed. In that tab, use "← Sessions" to leave the session. Then try again here."; `{name}`: the date and the name of the session). The tab does not become read-only.
 - Series edits, the import and the backup time check no lease (decision in `design.md`).
 
 ## Capabilities
