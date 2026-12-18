@@ -72,7 +72,9 @@ offers the export, as on any other page without IndexedDB.
   missed dates are never counted), editable. The series' defaults are
   copied into the session, so later series edits never rewrite history.
   An ad-hoc session can be put into a series later (the select next to it
-  in the list); its identity, notes and history stay.
+  in the list); its identity, notes and history stay, and it gets its
+  number by the same rule as a new session of that series (none in a
+  series with "no numbers"; `seriesSessionNumber()` in `js/model.js`).
 - **Series cards** (Sessions & series) are collapsible, the state kept per
   device (`oe1ebg-netlog-series-open`; by default the series of the open
   session and the ad-hoc sessions are open). A summary line is always

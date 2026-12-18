@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normCall, callBase, isUnresolved, callPattern, callCandidates, mergeCandidates, knownName, nextSessionNumber, sessionLabel,
+  normCall, callBase, isUnresolved, callPattern, callCandidates, mergeCandidates, knownName, nextSessionNumber, seriesSessionNumber, sessionLabel,
   sessionsOf, moveInOrder, rosterSorted, changeStatus, timeOf, seriesDefaults, mentionRuns, mentionTarget, mentioning,
 } from '../tools/netlog/js/model.js';
 
@@ -85,6 +85,13 @@ test('session numbers: one above the highest given, missed dates never counted',
   assert.equal(sessionLabel({ number: null, name: 'Ad hoc' }, null), 'Ad hoc');
   // newest first, deleted left out
   assert.deepEqual(sessionsOf(sessions, 's').map(s => s.id), ['b', 'a', 'e']);
+});
+
+test('session numbers in a series: the next one, none for "no numbers" and for no series', () => {
+  const sessions = [{ id: 'a', seriesId: 's', number: 4 }];
+  assert.equal(seriesSessionNumber({ id: 's', numbering: 'sequential' }, sessions), nextSessionNumber(sessions, 's'));
+  assert.equal(seriesSessionNumber({ id: 's', numbering: 'none' }, sessions), null);
+  assert.equal(seriesSessionNumber(null, sessions), null);
 });
 
 test('series defaults are copied values', () => {

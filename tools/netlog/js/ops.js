@@ -15,7 +15,7 @@ import { NETLOG_STORES, SESSION_STORES } from './db.js';
 import { BACKUP_STORES, planImport } from './backup.js';
 import {
   normCall, callBase, isUnresolved, timeOf, changeStatus, nextOrder, moveInOrder,
-  rosterSorted, nextSessionNumber, seriesDefaults, live, FLAGS, NET_STYLES,
+  rosterSorted, seriesSessionNumber, seriesDefaults, live, FLAGS, NET_STYLES,
   nextSeq, nextRoundNumber, latestContribution, responseOf, queueItems, openTurn, QUEUE_KINDS,
 } from './model.js';
 
@@ -231,9 +231,7 @@ export function createSession(store, ctx, fields) {
     const series = fields.seriesId ? await w.get('series', fields.seriesId) : null;
     const defs = seriesDefaults(series);
     let number = fields.number;
-    if (number === undefined && series && series.numbering !== 'none') {
-      number = nextSessionNumber(await w.all('sessions'), series.id);
-    }
+    if (number === undefined && series) number = seriesSessionNumber(series, await w.all('sessions'));
     const id = newId();
     const roundNo = Number.isInteger(fields.round) && fields.round > 0 ? fields.round : 1;
     const round = w.create('rounds', { eventId: id, number: roundNo, order: roundNo, topic: '', start: timeOf(fields.joined ? null : w.now, 'exact'), deleted: null });
@@ -279,20 +277,23 @@ export function updateSession(store, ctx, id, patch) {
 }
 
 // Put an ad-hoc session into a series later (or take it out: null). Its
-// identity, notes and history stay; number suggested if not given.
+// identity, notes and history stay. Number: the one given; else, moved
+// into another series, the number by that series' rule (as a new session
+// of it); else (stays in its series, or leaves to ad hoc) unchanged.
 export function assignSeries(store, ctx, id, seriesId, number) {
   return runOp(store, { ...ctx, sessionId: id, label: 'undo.assignSeries' }, async w => {
-    const all = await w.all('sessions');
     const cur = await w.get('sessions', id);
     // out of a series into ad hoc: an unnamed session keeps the series'
     // name as its title (it would be just "Session" otherwise)
     const old = cur && cur.seriesId && !seriesId ? await w.get('series', cur.seriesId) : null;
+    const target = seriesId && cur && cur.seriesId !== seriesId ? await w.get('series', seriesId) : null;
+    const next = target && number === undefined ? seriesSessionNumber(target, await w.all('sessions')) : null;
     return w.update('sessions', id, s => ({
       ...s,
       name: old && !s.name ? old.name : s.name,
       seriesId: seriesId || null,
       number: number !== undefined ? (number === '' || number == null ? null : Number(number))
-        : (seriesId ? (s.seriesId === seriesId ? s.number : nextSessionNumber(all, seriesId)) : s.number),
+        : (target ? next : s.number),
     }));
   });
 }

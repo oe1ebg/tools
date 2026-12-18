@@ -139,6 +139,14 @@ export function nextSessionNumber(sessions, seriesId) {
   return max + 1;
 }
 
+// The one rule for the number a session gets when it enters a series
+// without a number given (created in it, moved into it, or suggested in
+// the form): the next number, or none for a series with "no numbers"
+// and for no series.
+export function seriesSessionNumber(series, sessions) {
+  return series && series.numbering !== 'none' ? nextSessionNumber(sessions, series.id) : null;
+}
+
 // A session's defaults copied from its series at creation: later series
 // edits never rewrite them.
 export function seriesDefaults(series) {
