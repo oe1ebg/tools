@@ -887,6 +887,71 @@ for (const told of [true, false]) {
   });
 }
 
+// Issue #327: the status line's "Jetzt weiterleiten" is made at the save;
+// another tab may pass the Eingang on before it is used. Told (broadcast),
+// the offer goes by itself; not told, the click and Alt+W read the store
+// first and forward nothing.
+for (const told of [true, false]) {
+  test(`two tabs: "Jetzt weiterleiten" after the other tab forwarded opens nothing${told ? '' : ' (no BroadcastChannel)'}`, async ({ page, context }) => {
+    const { a, b, problems } = await twoTabs(page, context, { told });
+    const offer = a.locator('#book-status').getByRole('button', { name: 'Jetzt weiterleiten' });
+    const forwardIn = async (n, to) => {
+      if (!told) await b.reload();
+      await b.getByRole('button', { name: `${n} weiterleiten` }).click();
+      await expect(b.locator('#form-reply')).toContainText(`Weiterleitung von ${n}`);
+      await b.locator('#m-to').fill(to);
+      await b.locator('#m-peer').fill('OE1ELS');
+      await b.locator('#m-readback').check();
+      await b.locator('#btn-save').click();
+      await expect(b.locator('#book-status')).toContainText(`${n} als übergeben vermerkt`);
+    };
+    // nothing opened: the form stays an empty Eingang, one forwarding each
+    const nothingOpened = async (n, book) => {
+      await expect(a.locator('#book-status')).toHaveText(`${n} ist schon weitergeleitet.`);
+      await expect(offer).toHaveCount(0);
+      await expect(a.locator('#form-reply')).toBeHidden();
+      await expect(a.locator('#m-dir-in')).toBeChecked();
+      await expect(a.locator('#m-subject')).toHaveValue('');
+      await expect.poll(() => numbers(a)).toEqual(book);
+      expect((await storedOp(a)).msgs.map(m => m.split(' ')[0])).toEqual([...book].reverse());
+    };
+    await addMessage(a, 'Lichtinsel 3', 'Wasser knapp');
+    await expect(offer).toBeVisible();
+    await forwardIn('W1-001', 'Leitstelle');
+    if (told) {
+      // the other tab told: the offer goes without a click
+      await nothingOpened('W1-001', ['W1-002', 'W1-001']);
+    } else {
+      await expect(offer).toBeVisible(); // (not told of it)
+      await offer.click();
+      await nothingOpened('W1-001', ['W1-002', 'W1-001']);
+      // and Alt+W, the offer's key
+      await addMessage(a, 'Lichtinsel 5', 'Strom aus');
+      await expect(offer).toBeVisible();
+      await forwardIn('W1-003', 'Leitstelle');
+      await a.locator('#m-from').press('Alt+KeyW');
+      await nothingOpened('W1-003', ['W1-004', 'W1-003', 'W1-002', 'W1-001']);
+    }
+    expect(problems).toEqual([]);
+  });
+}
+
+// The other tab only records the handover (row button "übergeben"): no
+// Ausgang went out, so the status line does not say "weitergeleitet".
+test('two tabs: "Jetzt weiterleiten" goes when the other tab records the handover', async ({ page, context }) => {
+  const { a, b, problems } = await twoTabs(page, context);
+  const offer = a.locator('#book-status').getByRole('button', { name: 'Jetzt weiterleiten' });
+  await addMessage(a, 'Lichtinsel 3', 'Wasser knapp');
+  await expect(offer).toBeVisible();
+  await b.getByRole('button', { name: 'W1-001 übergeben' }).click();
+  await b.locator('#step-dlg').getByRole('button', { name: 'Übergabe eintragen' }).click();
+  await expect(b.locator('#step-dlg')).toBeHidden();
+  await expect(a.locator('#book-status')).toHaveText('W1-001 ist schon übergeben.');
+  await expect(offer).toHaveCount(0);
+  expect((await storedOp(a)).msgs.map(m => m.split(' ')[0])).toEqual(['W1-001']);
+  expect(problems).toEqual([]);
+});
+
 test('two tabs: the station code stays when the other tab has saved a message', async ({ page, context }) => {
   const { a, b } = await twoTabs(page, context, { told: false });
   await addMessage(b, 'Lichtinsel 2', 'von B');
