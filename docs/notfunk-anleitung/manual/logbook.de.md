@@ -120,9 +120,11 @@ Hand:
    - in der geöffneten Meldung.
 
    Steht im Formular schon eine Eingabe (z. B. die nächste Meldung), wird
-   nicht weitergeleitet, und unter dem Formular steht „… nicht
-   weitergeleitet“. Speichern oder verwerfen Sie die Eingabe zuerst, dann
-   „Weiterleiten“ in der Zeile.
+   nicht weitergeleitet, und unter dem Formular und in der Statuszeile über
+   dem Meldebuch steht „… nicht weitergeleitet“; am Handy rückt die
+   Statuszeile ins Bild. Speichern oder verwerfen Sie die Eingabe zuerst,
+   dann „Weiterleiten“ in der Zeile. Ist das Formular wieder leer, verschwindet
+   der Hinweis.
 2. Das Formular kommt als **Ausgang** mit demselben Absender (Von), Betreff
    und **wörtlichem Inhalt**, Art, Dringlichkeit, Ort und Verteiler, dem
    Bezug **„Weiterleitung von …“** und dem **Ursprung**: wie beim Eingang

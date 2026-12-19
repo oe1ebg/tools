@@ -552,7 +552,10 @@ test('forward from the status line and the row: Alt+W, prefilled from the last f
   // typed input is never replaced: neither the row button nor Alt+W forward over it
   await page.locator('#m-subject').fill('halb getippt');
   await rowOf('V1-003').getByRole('button', { name: 'V1-003 weiterleiten' }).click();
-  await expect(page.locator('#form-status')).toContainText('V1-003 nicht weitergeleitet: Im Formular steht eine Eingabe.');
+  await expect(page.locator('#form-status')).toContainText('V1-003 nicht weitergeleitet');
+  await expect(page.locator('#book-status')).toContainText('V1-003 nicht weitergeleitet');
+  // the refusal is added to the status line: its offer for V1-004 stays
+  await expect(page.locator('#btn-forward-now')).toBeVisible();
   await page.locator('#m-subject').press('Alt+KeyW');
   await expect(page.locator('#form-status')).toContainText('V1-004 nicht weitergeleitet');
   await expect(page.locator('#m-subject')).toHaveValue('halb getippt');

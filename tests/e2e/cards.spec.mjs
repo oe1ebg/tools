@@ -165,6 +165,46 @@ test('Notfunk on a phone: Save stays above an open suggestion list', async ({ pa
   expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('#btn-save') !== null, { x: sb.x + sb.width / 2, y: sb.y + sb.height / 2 })).toBe(true);
 });
 
+// #328: the form is scrolled away on a phone, so a refused forwarding is
+// also said above the cards. Checks that a refusal is there, not its words.
+test('Notfunk on a phone: a refused forwarding is shown above the cards', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'touch screens only');
+  await ready(page, 'notfunk', 'NOTFUNK_READY');
+  await page.locator('#import-file').setInputFiles(`${EXAMPLES}notfunk-full.json`);
+  await expect(page.locator('#import-msg')).toContainText('30 Meldungen neu');
+  await page.getByRole('button', { name: /„DEMO \/ ÜBUNG · Modellpark Lindenhain“ öffnen/ }).click();
+  await expect(page.locator('#book-body tr[data-id]')).toHaveCount(30);
+  await page.locator('#m-subject').fill('halb getippt');
+  const row = page.locator('#book-body tr[data-id]').filter({ has: page.getByRole('button', { name: /weiterleiten$/ }) }).first();
+  const number = (await row.locator('td.num a').innerText()).trim();
+  const forward = row.getByRole('button', { name: /weiterleiten$/ });
+  await forward.scrollIntoViewIfNeeded();
+  await forward.tap();
+  const refused = page.locator('#book-status .forward-refused');
+  await expect(refused).toBeVisible();
+  await expect(refused).toBeInViewport();
+  // not under the sticky page header
+  expect(await refused.evaluate(n => { const r = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(r.left + 2, r.top + r.height / 2)); })).toBe(true);
+  await expect(refused).toContainText(number);
+  await expect(refused).toContainText('nicht weitergeleitet');
+  await expect(page.locator('#m-subject')).toHaveValue('halb getippt');
+  await expect(page.locator('#form-reply')).toBeHidden();
+  // the refusal goes with the input
+  await page.locator('#m-subject').fill('');
+  await expect(page.locator('#book-status .forward-refused')).toHaveCount(0);
+  await expect(page.locator('#form-status')).not.toContainText('nicht weitergeleitet');
+  // from the opened message: the book view comes back with the refusal in sight
+  await page.locator('#m-subject').fill('halb getippt');
+  await row.locator('td.num a').scrollIntoViewIfNeeded();
+  await row.locator('td.num a').tap();
+  await expect(page.locator('#view-msg')).toBeVisible();
+  await page.locator('#view-msg').getByRole('button', { name: 'Weiterleiten', exact: true }).tap();
+  await expect(refused).toBeInViewport();
+  expect(await refused.evaluate(n => { const r = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(r.left + 2, r.top + r.height / 2)); })).toBe(true);
+  await expect(refused).toContainText(number);
+  await expect(page.locator('#m-subject')).toHaveValue('halb getippt');
+});
+
 test('on a wide screen both stay ordinary tables', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await ready(page, 'notfunk', 'NOTFUNK_READY');
