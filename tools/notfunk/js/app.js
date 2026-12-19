@@ -48,7 +48,7 @@ import { toGeschaeftsbuchCSV, toBackupTexts, checkBackup, combineBackupParts, BA
 import { groupParts, partFileName, partsTooLarge } from '../../shared/js/backup-parts.js';
 import { saveNewMessage, updateMessage, changedFields, editBaseOf, editTarget, draftEditState, applyBackup, patchOperation, writeDraft, clearDraft } from './ops.js';
 import {
-  emptyForm, setDirection, followHeader, restoreHeader, formToFields, formIsBlank, messageToForm, replyForm, forwardForm, nextStep, statusSteps, bookSummary, partyText,
+  emptyForm, setDirection, followHeader, restoreHeader, formToFields, formIsBlank, messageToForm, replyForm, forwardForm, wayOf, nextStep, statusSteps, bookSummary, partyText,
   readDateTime, readClock, readBound, normDate, normTime, dateText, clockText, upgradeForm, normalizeRef, refChoices,
 } from './form.js';
 import { blankFormPdf, formPdf } from './paperpdf.js';
@@ -675,6 +675,8 @@ async function leaveOp() {
   state.msgs = [];
   renderExercise();
   setEditing(null);
+  // the status line is about this Einsatz (and may offer to forward one of its messages)
+  fill($('#book-status'));
   document.title = 'Notfunk-Meldebuch';
 }
 
@@ -1115,8 +1117,10 @@ async function restoreDraft() {
   setText($('#draft-status'), d ? `✓ Entwurf gesichert ${viennaTime(d.saved)}` : '');
 }
 
-function resetForm() {
-  const prev = readForm();
+// like: a stored message whose direction and way the next form takes instead
+// of the form's (after a forwarding: the Eingang it passed on).
+function resetForm(like = null) {
+  const prev = like ? { direction: like.direction, ...wayOf(like) } : readForm();
   const next = setDirection(emptyForm(state.op), prev.direction, state.op);
   // Direction, channel and frequency usually stay the same for the next
   // message. The frequency of an edited message is that of its own time: after
@@ -1215,7 +1219,9 @@ async function saveMessageNow(anyway) {
   }
   // From here the message is committed: nothing below may make it look
   // unsaved or let a retry number it again. The form is cleared first.
-  resetForm();
+  // After a forwarding, the next message is taken on the side the forwarded
+  // one came in: Eingang, its channel and frequency (Verbindungsstation).
+  resetForm(saved.refKind === 'weiterleitung' && !wasEdit ? state.msgs.find(x => x.id === saved.replyTo && x.direction === 'in') : null);
   status.className = 'form-status';
   status.textContent = '';
   const notes = [];
@@ -1282,32 +1288,21 @@ function keepEditing() {
   (discardReturn || $('#m-from')).focus();
 }
 
-// The form's input and edit as they are now, and a "Rückgängig" (undo)
-// button in the form status line, after `text`, that brings them back.
-// null when there is nothing to lose (an empty form, no edit).
-function undoOffer() {
+function discardForm() {
   const before = readForm();
   const editing = state.editing;
   const editBase = state.editBase;
-  if (formIsEmpty(before) && !editing) return null;
+  $('#discard-bar').hidden = true;
+  if (formIsEmpty(before) && !editing) return;
+  resetForm();
+  flushDraft();
   const status = $('#form-status');
-  return text => {
-    status.className = 'form-status';
-    fill(status, text, el('button', {
+  status.className = 'form-status';
+  fill(status, editing ? 'Bearbeitung abgebrochen. ' : 'Eingabe verworfen. ',
+    el('button', {
       type: 'button', class: 'btn btn-link p-0',
       onclick: () => { setEditing(editing, editBase); writeForm(before); fill(status); onFormChange(); $('#m-from').focus(); },
     }, 'Rückgängig'));
-  };
-}
-
-function discardForm() {
-  $('#discard-bar').hidden = true;
-  const offer = undoOffer();
-  if (!offer) return;
-  const editing = state.editing;
-  resetForm();
-  flushDraft();
-  offer(editing ? 'Bearbeitung abgebrochen. ' : 'Eingabe verworfen. ');
   $('#m-from').focus();
 }
 
@@ -1327,14 +1322,18 @@ function startReply(msg) {
 
 // Weiterleiten: the incoming message as a new outgoing one (forwardForm()),
 // with An and the way on (Übermittlung) of the last forwarding, if there is
-// one. It is offered next to the form (row, status line): input in the form
-// is replaced, and "Rückgängig" brings it back.
+// one. It is offered next to the form (row, status line, Alt+W from a field),
+// so it never replaces input: the form says what to do first.
 function startForward(msg) {
-  const offer = undoOffer();
+  location.hash = `#/e/${state.op.id}`;
+  if (!formIsEmpty(readForm()) || state.editing) {
+    const status = $('#form-status');
+    status.className = 'form-status err';
+    status.textContent = `${msg.number} nicht weitergeleitet: Im Formular steht eine Eingabe. Erst speichern oder verwerfen, dann weiterleiten.`;
+    return;
+  }
   setEditing(null);
   writeForm(forwardForm(msg, state.op, lastForwarding(state.msgs)));
-  offer?.('Eingabe ersetzt. ');
-  location.hash = `#/e/${state.op.id}`;
   setTimeout(() => $('#m-to').focus(), 0);
 }
 

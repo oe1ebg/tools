@@ -400,6 +400,17 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("two tabs: typed text …", "after an edit,
 - **WHEN** the operation has the frequency `438,950`, and the operator edits W1-001, which has `145,500`, and saves or discards the edit
 - **THEN** the form for the next message has `438,950`, and W1-001 still has `145.500`
 
+### Requirement: After a forwarding, the receiving side
+
+After the save of a forwarding, the form for the next message SHALL be an Eingang with the channel, the frequency and the relay of the forwarded Eingang, and the own post in "An". A Verbindungsstation then takes the next message without a switch. (Issue #201; SC 3.3.7.)
+
+Tests: `tests/e2e/notfunk.spec.mjs` ("forward from the status line …").
+
+#### Scenario: Back to Eingang
+
+- **WHEN** the operator forwards the Eingang V1-001, heard on `145,500`, to the Leitstelle on `438,950` and saves
+- **THEN** the form for the next message is an Eingang on `145,500`, with the own post in "An"
+
 ### Requirement: The form fits a small screen
 
 The form, the filters of the book and the view of one message SHALL fit a width of 320 CSS px without sideways scrolling. On a phone the row with "Speichern" ("save") SHALL stay above an open list of suggestions. (SC 1.4.10, 2.4.11.)

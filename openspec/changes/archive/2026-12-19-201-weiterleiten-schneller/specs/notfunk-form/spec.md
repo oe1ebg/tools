@@ -26,3 +26,16 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("keyboard: Shift+Enter saves, …", "help: 
 
 - **WHEN** the operator opens the help with F1 from "An" and closes it with Esc
 - **THEN** "An" has the focus, and the input is unchanged
+
+## ADDED Requirements
+
+### Requirement: After a forwarding, the receiving side
+
+After the save of a forwarding, the form for the next message SHALL be an Eingang with the channel, the frequency and the relay of the forwarded Eingang, and the own post in "An". A Verbindungsstation then takes the next message without a switch. (Issue #201; SC 3.3.7.)
+
+Tests: `tests/e2e/notfunk.spec.mjs` ("forward from the status line …").
+
+#### Scenario: Back to Eingang
+
+- **WHEN** the operator forwards the Eingang V1-001, heard on `145,500`, to the Leitstelle on `438,950` and saves
+- **THEN** the form for the next message is an Eingang on `145,500`, with the own post in "An"

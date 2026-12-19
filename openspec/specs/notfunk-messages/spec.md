@@ -293,14 +293,13 @@ Tests: `tests/notfunk-form.test.mjs` ("forward: An and the way on …"); `tests/
 - **WHEN** the last forwarding went to `Leitstelle`, and the operator forwards an Eingang for `K-Vorsorge Floridsdorf`
 - **THEN** An is `K-Vorsorge Floridsdorf`, and the Übermittlung is that of the last forwarding
 
-### Requirement: A forwarding keeps typed input
+### Requirement: A forwarding does not replace typed input
 
-When the form has input, a forwarding SHALL replace it, and "Rückgängig" ("undo") in the form status line SHALL bring the input back, and an edit with it. (Issue #201; SC 3.3.4, 3.3.7.)
+When the form has input or an edit is open, a forwarding SHALL NOT change the form. The form status line SHALL say "<number> nicht weitergeleitet: Im Formular steht eine Eingabe. Erst speichern oder verwerfen, dann weiterleiten." ("<number> not forwarded: the form has input. Save or discard it first, then forward."). This applies to the row, the status line, Alt+W and the view of the message. (Issue #201; SC 3.3.7.)
 
-Tests: `tests/e2e/notfunk.spec.mjs` ("forward from the status line …"). With an edit: no test.
+Tests: `tests/e2e/notfunk.spec.mjs` ("forward from the status line …").
 
-#### Scenario: Form with input is replaced, Rückgängig brings it back
+#### Scenario: Typed input stays
 
-- **WHEN** the form has the subject `halb getippt`, and the operator forwards V1-003 from its row
-- **THEN** the form is the forwarding of V1-003, and the form status line says "Eingabe ersetzt." ("input replaced") with "Rückgängig"
-- **AND** "Rückgängig" brings back the subject `halb getippt`
+- **WHEN** the form has the subject `halb getippt`, and the operator activates "Weiterleiten" in the row of V1-003 or presses Alt+W
+- **THEN** the subject is still `halb getippt`, the form is no forwarding, and the form status line says "V1-003 nicht weitergeleitet: …"

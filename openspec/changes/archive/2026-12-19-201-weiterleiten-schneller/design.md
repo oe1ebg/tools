@@ -20,9 +20,17 @@ An and the Übermittlung come from the last forwarding of the operation (the liv
 
 An Eingang is still to pass on when its next handover step is "übergeben": no handover and no takeover recorded. The same rule decides the row button, the offer, the filter and whether a forwarding records the handover, so they always agree.
 
-### A forwarding replaces input with an undo
+### A forwarding never replaces typed input
 
-The row button is in the same view as the form. Without a guard, a click while typing the next message would lose that input (SC 3.3.7). The forwarding replaces the input and offers "Rückgängig" like a discard, instead of asking first: the operator is on the radio and wants one click. The detail view's "Weiterleiten" goes the same way.
+The row button, the status-line offer and Alt+W act next to the form, also while the operator types the next message. A first version replaced the input and offered "Rückgängig", but saving the forwarding cleared that undo, so the typed message was lost (review of PR #325). Alternatives: put the replaced input back after the forwarding is saved, or ask before replacing. Rejected: the first needs state that must survive leaving, reloads and discards; the second is one more question on the radio. A forwarding with input in the form does nothing and says "Erst speichern oder verwerfen, dann weiterleiten." The operator saves the message being typed (Shift+Enter) and forwards then, from the row.
+
+### After a forwarding, back to the receiving side
+
+The next form normally keeps the direction and the way of the message just saved. After a forwarding that is the Ausgang to the Leitstelle, but a Verbindungsstation takes the next message from a Lichtinsel. So after a forwarding the form takes the direction and the way of the forwarded Eingang. It is derived from the stored Eingang; no state is kept.
+
+### The offer belongs to its Einsatz
+
+The status line is cleared when the operator leaves an Einsatz, so "Jetzt weiterleiten" and Alt+W cannot forward a message of one Einsatz into another.
 
 ## Consequences
 

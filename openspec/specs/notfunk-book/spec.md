@@ -222,9 +222,9 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("forward from the status line and the row: 
 
 ### Requirement: Pass on after saving
 
-After the save of a new incoming message with no handover recorded, the status line above the book SHALL offer "Jetzt weiterleiten" ("forward now"), also with Alt+W (⌥W on a Mac) from any field. It SHALL open the forwarding of this message, with the focus on An. The offer SHALL go with the next message of the status line, and SHALL NOT move the focus. (Issue #201; SC 2.1.4, 4.1.3.)
+After the save of a new incoming message with no handover recorded, the status line SHALL offer "Jetzt weiterleiten" ("forward now"), also with Alt+W (⌥W on a Mac) from any field. It SHALL open the forwarding of this message, with the focus on An. The offer SHALL go with the next message of the status line or when the operator leaves the Einsatz, and SHALL NOT move the focus. (Issue #201; SC 2.1.4, 4.1.3.)
 
-Tests: `tests/e2e/notfunk.spec.mjs` ("forward from the status line and the row: …").
+Tests: `tests/e2e/notfunk.spec.mjs` ("forward from the status line …").
 
 #### Scenario: Save, then Alt+W
 
@@ -235,3 +235,8 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("forward from the status line and the row: 
 
 - **WHEN** the operator saves an Ausgang
 - **THEN** the status line has no "Jetzt weiterleiten"
+
+#### Scenario: Another Einsatz
+
+- **WHEN** the operator saves an Eingang, goes to "Einsätze" and opens another Einsatz
+- **THEN** the status line has no "Jetzt weiterleiten", and Alt+W does nothing

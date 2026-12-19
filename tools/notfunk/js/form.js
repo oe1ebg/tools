@@ -303,7 +303,7 @@ export function formIsBlank(f, op) {
 
 // The way of a stored message (Übermittlung) as form fields: channel,
 // frequency, relay and Funkstelle.
-function wayOf(msg) {
+export function wayOf(msg) {
   return { channel: msg.channel, freq: msg.radio?.freq || '', via: msg.radio?.via || '', peer: msg.peer || '' };
 }
 

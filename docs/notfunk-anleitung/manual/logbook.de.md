@@ -112,14 +112,17 @@ Hand:
    - gleich nach dem Speichern des Eingangs **„Jetzt weiterleiten“** in der
      Statuszeile über dem Meldebuch (neben „W1-007 gespeichert“), oder
      <kbd>Alt</kbd>+<kbd>W</kbd> (Mac: <kbd>⌥</kbd>+<kbd>W</kbd>), auch aus
-     einem Textfeld; das Angebot gilt, bis die Statuszeile etwas Neues meldet;
+     einem Textfeld; das Angebot gilt, bis die Statuszeile etwas Neues meldet
+     oder Sie den Einsatz verlassen;
    - **„Weiterleiten“** in der Zeile des Eingangs im Meldebuch (am Handy auf
      seiner Karte), solange er nicht übergeben ist; der Filter
      **„noch weiterzugeben“** zeigt diese Eingänge;
    - in der geöffneten Meldung.
 
-   Stand im Formular schon eine Eingabe, ersetzt die Weiterleitung sie;
-   **„Rückgängig“** unter dem Formular holt sie zurück.
+   Steht im Formular schon eine Eingabe (z. B. die nächste Meldung), wird
+   nicht weitergeleitet, und unter dem Formular steht „… nicht
+   weitergeleitet“. Speichern oder verwerfen Sie die Eingabe zuerst, dann
+   „Weiterleiten“ in der Zeile.
 2. Das Formular kommt als **Ausgang** mit demselben Absender (Von), Betreff
    und **wörtlichem Inhalt**, Art, Dringlichkeit, Ort und Verteiler, dem
    Bezug **„Weiterleitung von …“** und dem **Ursprung**: wie beim Eingang
@@ -135,7 +138,9 @@ Hand:
 4. Speichern. Der Ausgang bekommt die nächste Nummer; im selben Schritt wird
    der Eingang als **übergeben** vermerkt: an den Adressaten, zur Zeit des
    Ausgangs, mit „weitergeleitet als W1-… · Melder“. War die Übergabe schon
-   eingetragen, bleibt sie, wie sie ist.
+   eingetragen, bleibt sie, wie sie ist. Danach ist das Formular wieder ein
+   **Eingang** mit der Übermittlung des weitergeleiteten Eingangs: bereit für
+   die nächste Meldung der Lichtinsel.
 
 Den Rest erledigt der Ablauf des Ausgangs: „übertragen“ und „Empfang
 bestätigt“, sobald die Gegenstelle oder der Empfänger den Empfang bestätigt.
