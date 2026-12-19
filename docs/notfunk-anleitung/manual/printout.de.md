@@ -56,6 +56,16 @@ Das PDF (A4 quer) hat die Spalten des Meldebuchs, den ganzen Inhalt jeder
 Meldung und auf jeder Seite Einsatz, Zeitraum und „Seite n von N“. Notfall
 und Dringend sind auch schwarzweiß gedruckt erkennbar.
 
+## Zeichen auf dem Ausdruck
+
+Namen und Adressen stehen auf dem Ausdruck so, wie sie gespeichert sind, auch
+mit Buchstaben wie č, ć, Š, Ł, ő oder ș. Ein Zeichen, das das PDF nicht
+drucken kann (zum Beispiel kyrillische oder chinesische Schrift), steht an
+seiner Stelle als Code in eckigen Klammern, etwa `[U+65E5]`; es wird nie
+weggelassen oder durch „?“ ersetzt. Die gespeicherte Meldung bleibt
+unverändert. Soll ein solcher Name auf dem Papier lesbar sein, schreiben Sie
+ihn zusätzlich in lateinischen Buchstaben in die Meldung.
+
 ## Übung
 
 Ist der Einsatz als **Übung** markiert ([Einen Einsatz anlegen](operation.de.md)),
