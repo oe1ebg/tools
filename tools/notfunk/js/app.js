@@ -1356,7 +1356,9 @@ function dropStaleOffer() {
   if (!offer) return;
   const m = state.msgs.find(x => x.id === offer.dataset.id);
   if (!m || awaitsForwarding(m)) return;
-  fill($('#book-status'), `${m.number} ist schon ${statusEntry(m, 'forwarded') ? 'weitergeleitet' : 'übernommen'}.`);
+  // say what was recorded: an Ausgang, a handover alone, or the takeover
+  const done = forwardsOf(state.msgs, m.id).length ? 'weitergeleitet' : statusEntry(m, 'forwarded') ? 'übergeben' : 'übernommen';
+  fill($('#book-status'), `${m.number} ist schon ${done}.`);
 }
 
 function initForm() {

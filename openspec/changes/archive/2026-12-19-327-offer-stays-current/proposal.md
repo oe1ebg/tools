@@ -4,7 +4,7 @@ After the save of an Eingang, the status line offers "Jetzt weiterleiten" (also 
 
 ## What Changes
 
-- Before the offer opens a forwarding, it reads the messages of the Einsatz again from the store and checks the Eingang with `awaitsForwarding()`. When a handover or a takeover is recorded meanwhile, it opens nothing, the status line says "V1-001 ist schon weitergeleitet." (or "… übernommen."), and the offer goes.
+- Before the offer opens a forwarding, it reads the messages of the Einsatz again from the store and checks the Eingang with `awaitsForwarding()`. When a handover or a takeover is recorded meanwhile, it opens nothing, the status line says what is recorded ("V1-001 ist schon weitergeleitet.", "… übergeben." for a handover alone, "… übernommen."), and the offer goes.
 - When the tool loads a change from another tab (broadcast), the same check removes a stale offer without a click.
 - The forwarding from the row and from the opened message stays as it is.
 
