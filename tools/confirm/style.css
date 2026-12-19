@@ -304,7 +304,13 @@ footer .src-list > span:not(:empty) ~ span:not(:empty)::before{ content:" · "; 
   table.log tr{ display:flex; flex-wrap:wrap; align-items:baseline; column-gap:.9em; row-gap:.1em; padding:.35em .5em; border-bottom:1px solid var(--line); }
   table.log tr > td{ display:block; padding:0; border:none; min-width:0; order:2; }
   table.log tr > td:nth-child(-n+3){ order:0; }
-  table.log tr > td.act{ order:1; margin-left:auto; align-self:center; }
+  /* the button text sits on the callsign's baseline (the row's
+     align-items), so both share one line visually (#167) */
+  table.log tr > td.act{ order:1; margin-left:auto; }
+  /* the zone ("MESZ", shown when it differs from today's) goes under the
+     time, so the first line keeps the callsign and both actions at 360 px
+     (#167); the buttons make the line taller than two short lines anyway */
+  table.log td.col-time .date{ display:block; }
   table.log tr::after{ content:""; order:1; flex-basis:100%; } /* the details start on a new line */
   table.log tr > td.empty, table.log tr.marker > td{ flex:1 1 100%; }
   table.log tr.marker > td.marker-nr{ display:none; }
