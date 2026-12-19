@@ -25,6 +25,9 @@ const inside = async loc => {
 
 test('Confirm on a phone: each check-in is a card with callsign, buttons and named details', async ({ page }) => {
   await page.setViewportSize(PHONE);
+  // in winter the July demo times carry their zone (" MESZ"), which makes
+  // the widest first line; a fixed winter date checks it in every season (#167)
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'));
   await ready(page, 'confirm', 'CONFIRM_READY');
   await page.locator('#import-file').setInputFiles(`${EXAMPLES}confirm-full.json`);
   await expect(page.locator('#import-msg')).toContainText('4 Logs importiert');
@@ -32,14 +35,22 @@ test('Confirm on a phone: each check-in is a card with callsign, buttons and nam
   await expect(page.locator('#log-body tr[data-id]')).toHaveCount(15);
   expect(await fits(page, '#view-log .table-wrap')).toBe(true);
 
-  const row = page.locator('#log-body tr[data-id]:not(.marker)').first();
-  for (const cell of [row.locator('td.call'), row.getByRole('button', { name: /^Bearbeiten/ }), row.getByRole('button', { name: /löschen$/ })]) {
-    expect(await inside(cell)).toBe(true);
+  // on every check-in the callsign and both buttons share the first line
+  // (their vertical centres match) and stay on the screen
+  const rows = page.locator('#log-body tr[data-id]:not(.marker)');
+  const middle = b => b.y + b.height / 2;
+  for (const r of await rows.all()) {
+    const callCell = r.locator('td.call');
+    const buttons = [r.getByRole('button', { name: /^Bearbeiten/ }), r.getByRole('button', { name: /löschen$/ })];
+    const name = (await callCell.innerText()).trim();
+    for (const cell of [callCell, ...buttons]) expect(await inside(cell), name).toBe(true);
+    const call = await callCell.boundingBox();
+    for (const button of buttons) {
+      expect(Math.abs(middle(call) - middle(await button.boundingBox())), name).toBeLessThan(call.height / 2);
+    }
   }
-  // the callsign and the buttons share the first line; the details follow, named
-  const call = await row.locator('td.call').boundingBox();
-  const edit = await row.getByRole('button', { name: /^Bearbeiten/ }).boundingBox();
-  expect(Math.abs(call.y - edit.y)).toBeLessThan(call.height);
+  // the details follow, named
+  const row = rows.first();
   await expect(row.locator('td[data-label="Notiz"]')).toBeVisible();
   expect(await row.locator('td[data-label="Notiz"]').evaluate(td => getComputedStyle(td, '::before').content)).toContain('Notiz');
   // compact: a check-in with its details takes a few lines, not one per column
