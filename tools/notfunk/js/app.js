@@ -1341,8 +1341,8 @@ function startForward(msg) {
 // line, not replacing it: a "Jetzt weiterleiten" offer there stays (Alt+W).
 // When the form's line is out of view (a phone, tapping a card further down),
 // the book's line is scrolled into view, below the sticky page header (CSS
-// scroll-margin-top); the focus stays. Both go when the
-// form is empty again (renderFormState).
+// scroll-margin-top); the focus stays. Both go when the form is empty again
+// (renderFormState).
 function showForwardRefused(msg) {
   const text = `${msg.number} nicht weitergeleitet: Im Formular steht eine Eingabe. Erst speichern oder verwerfen, dann weiterleiten.`;
   const status = $('#form-status');
