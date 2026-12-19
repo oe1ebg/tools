@@ -1,0 +1,137 @@
+/* SOTA Alerts Map. The colour tokens, color-scheme and [hidden] come from
+   the shared tokens.css; the page base, layout and components (navbar,
+   collapse, alert, buttons, fields, lists) from Bootstrap with the shared
+   theme layer (bootstrap-theme.css). Only what Bootstrap lacks is here: the
+   pins and their colours, the map beside the list, Leaflet in the page's
+   theme. The shared custom.css is not loaded: its map rules are for the
+   offline maps of Confirm and Notfunk. */
+
+:root{
+  --own: #008300;
+  /* own callsign as text / row tint (the pin keeps --own) */
+  --own-text: #007400;
+  --own-soft: rgba(0,131,0,.08);
+  --leaflet-layers-icon-filter: none;
+  /* Pin/marker categorical colors, validated with the dataviz skill's
+     CVD-simulation checker (all-pairs mode, since any two pin categories
+     can sit side by side on the map) — see README.md. --pin-default is
+     separate from --accent on purpose: --accent is the toolbar's
+     button/link color and shouldn't change just because the pin palette
+     does. Fills and borders only: as text they miss 4.5:1 (--warn, the
+     text amber, stands for --route there). */
+  --pin-default: #2a78d6;
+  --candidate: #e87ba4;
+  --route: #eda100;
+  --route-soft: rgba(237,161,0,.18);
+}
+/* (screen only, as the dark set of tokens.css) */
+@media screen{
+  :root[data-theme="dark"]{
+    --own-text: #6fcf73;
+    --own-soft: rgba(111,207,115,.12);
+    --leaflet-layers-icon-filter: invert(1) hue-rotate(180deg);
+    --pin-default: #3987e5;
+    --candidate: #d55181;
+    --route: #c98500;
+    --route-soft: rgba(201,133,0,.18);
+  }
+}
+
+/* the page is as high as the window and the map takes the rest: .h-100 of
+   <body> needs a height here */
+html{ height:100%; }
+
+/* ---------- the bars above the map ---------- */
+/* the raised ground and the quiet hairline of the tokens: Bootstrap's
+   .bg-body-* read its own rgb copies, and its .border-bottom is as strong as
+   a field's frame */
+#toolbar, #search-panel, #bandmode-panel{ background:var(--bg-raised); }
+#toolbar, #statusbar, #search-panel, #bandmode-panel > div{ border-bottom:1px solid var(--line); }
+/* fields as wide as their usual content (Bootstrap's take the whole line) */
+/* (.input-group: as strong as Bootstrap's width:1% there) */
+.input-group > .iso-date{ width:7.6em; font-variant-numeric:tabular-nums; }
+#callsigns-input, #summit-search{ width:12em; }
+/* aria-invalid is the one state (not Bootstrap's .is-invalid) */
+input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); }
+.icon-calendar{ width:1.1em; height:1.1em; }
+/* the alerts on screen are the last-known ones: a refresh failed
+   (!important: over .text-body-secondary) */
+#alerts-age.stale{ color:var(--warn) !important; font-weight:600; }
+/* a button that is one symbol: wide enough to hit (WCAG 2.5.8) */
+#btn-clear-ref-toolbar{ min-width:24px; }
+/* the reference: the amber of its pin, as text */
+#ref-indicator, .ref-diff{ color:var(--warn); }
+/* these scroll in themselves, so the map keeps its room */
+#search-panel{ max-height:12em; }
+#warnings{ max-height:6em; }
+
+/* ---------- the map and the list beside it ---------- */
+/* basis 0 (Bootstrap's .flex-fill keeps auto); on a low window, or with the
+   filters open on a phone, a usable map is left and the page scrolls */
+#main{ flex:1; min-height:240px; }
+#map{ flex:1; min-width:0; background:var(--bg-raised); }
+#list-panel{ flex:none; width:22em; border-left:1px solid var(--line); font-size:14px; }
+/* a row is text to read, not Bootstrap's dim action */
+#list-panel .list-group{ --bs-list-group-action-color:var(--text); --bs-list-group-action-hover-color:var(--text); }
+@media (max-width: 767.98px){
+  #main{ flex:1 0 auto; }
+  #map{ min-height:240px; }
+  #list-panel{ width:auto; max-height:40vh; border-left:0; border-top:1px solid var(--line); }
+}
+.list-section-title{ background:var(--bg-raised); }
+/* A row sets its tint as the list's own variables, so it stays on hover.
+   The reference is the strongest: there is one at a time. Its left border,
+   and a pin's, have the colour of the marker on the map. Order: reference >
+   pinned > own, as for the pins. */
+#list-panel .list-item{ border-left:3px solid transparent; cursor:pointer; }
+.list-item.own{ --bs-list-group-bg:var(--own-soft); --bs-list-group-action-hover-bg:var(--own-soft); }
+#list-panel .list-item.candidate{ border-left-color:var(--candidate); }
+.list-item.is-ref{ --bs-list-group-bg:var(--route-soft); --bs-list-group-action-hover-bg:var(--route-soft); }
+#list-panel .list-item.is-ref{ border-left-color:var(--route); }
+.own b{ color:var(--own-text); }
+/* the focus ring inside the row, the list clips it (alert rows are
+   role=button; a pinned summit's row shows the focus of its visually hidden
+   reference button) */
+.list-item:focus-visible, .list-item.kbd-focus{ outline:2px solid var(--accent); outline-offset:-2px; }
+
+/* ---------- Leaflet in the page's theme ---------- */
+/* (leaflet.css has white boxes, black text and its own link blue) */
+.leaflet-container{ font-family:var(--font-ui); }
+.leaflet-container a{ color:var(--accent-text); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip{ background:var(--bg); color:var(--text); }
+.leaflet-container a.leaflet-popup-close-button{ color:var(--text-dim); }
+.leaflet-bar a{ background:var(--bg-raised); color:var(--text); border-bottom:1px solid var(--line); }
+.leaflet-bar a:hover{ background:var(--bg); color:var(--text); }
+.leaflet-container .leaflet-control-attribution{ background:var(--bg); color:var(--text-dim); }
+.leaflet-control-layers{ background:var(--bg-raised); color:var(--text); }
+.leaflet-control-layers-toggle{ filter:var(--leaflet-layers-icon-filter, none); }
+.leaflet-control-layers-separator{ border-color:var(--line); }
+.sota-popup{ max-width:20em; font-size:14px; --bs-border-color:var(--line); }
+
+/* ---------- the pins (js/map.js markerIcon()) ---------- */
+.sota-pin{ width:26px; height:34px; }
+.sota-pin svg{ width:100%; height:100%; display:block; } /* the <svg> has no size of its own — this makes the wrapping div's width/height the actual source of truth for icon size, which the .reference/.candidate rules then override */
+.sota-pin.default path{ fill:var(--pin-default); }
+.sota-pin.own path{ fill:var(--own); }
+/* Plain, solid fill colors — a drop-shadow glow/outline turned out too
+   subtle to notice twice in a row, so each state just gets its own
+   unmistakable pin color instead of a color plus an effect layered on
+   top. Priority when a summit is more than one of these at once:
+   reference > candidate > own > default (there's only ever one
+   reference; many summits can be pinned or "yours"). */
+.sota-pin.candidate{ width:28px; height:37px; }
+.sota-pin.candidate path{ fill:var(--candidate); }
+.sota-pin.reference{ width:32px; height:42px; }
+.sota-pin.reference path{ fill:var(--route); }
+.sota-pin circle{ fill:#fff; }
+
+/* ---------- touch ---------- */
+@media (pointer: coarse){
+  /* iOS zooms into a field with text under 16px */
+  :root .form-control{ font-size:16px; min-height:44px; }
+  /* 44px for the buttons of the page too; those of the header stay compact */
+  :is(#toolbar, #statusbar, #search-panel, #bandmode-panel, #main) .btn{ min-width:44px; min-height:44px; }
+  #bandmode-panel .form-check{ min-height:44px; padding-top:.6em; }
+  /* the range on one line from 360px; narrower, the second date wraps */
+  .input-group > .iso-date{ width:7em; }
+}

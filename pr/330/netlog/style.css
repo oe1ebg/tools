@@ -1,0 +1,330 @@
+/* Netlog. Colour tokens, color-scheme and [hidden] come from the shared
+   tokens.css; completion lists, check boxes and the buttons' touch size
+   from the shared custom.css; the page base and the components (alerts,
+   buttons, fields, cards,
+   chips, lists, tabs, tables, dialogs) from Bootstrap with the shared
+   OE1EBG theme layer (bootstrap-theme.css). Only what Bootstrap lacks is
+   here. Layout: the list of participants left, the views right (stacked
+   below Bootstrap's md). */
+
+/* ---------- page and header ---------- */
+main, footer{ max-width:1500px; margin:0 auto; padding:1em; }
+footer{ padding-top:.5em; color:var(--text-dim); font-size:13.5px; }
+@media (max-width: 767.98px){
+  main{ padding:.5em; }
+  /* phones: the header scrolls away (it would cover a third of the screen) */
+  #site-header{ position:relative; }
+}
+/* the shared focus ring for what is no .btn or field: rows of notes and
+   stations, regions that scroll, headings that take the focus */
+:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+/* The save chip changes its text on every save ("saving…", "saved 21:24:02
+   UTC", "draft kept …"): a fixed width, so the header never rewraps and
+   moves the page under the pointer between press and release (#36). */
+.badge#st-save{ width:15em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap !important; }
+.mode{ min-width:7em; }
+.mode.editing{ --bs-badge-color:var(--accent-text); border-color:currentColor; }
+.clock{ font-family:var(--font-mono); font-size:13.5px; color:var(--text-dim); white-space:nowrap; }
+.clock b{ font-size:16px; color:var(--text); }
+/* the status panel hangs below its chip, over the page (the layer of the
+   suggestion lists), as wide as its three lines; on a phone below the
+   header, so it never leaves the screen (Bootstrap has no responsive
+   position utilities) */
+.st-wrap{ position:relative; }
+.st-panel{ z-index:30; width:max-content; min-width:min(22em, 90vw); max-width:min(32em, 90vw); }
+@media (max-width: 767.98px){ .st-wrap{ position:static; } .st-panel{ margin-inline:.5rem; } }
+.st-label{ min-width:7em; }
+/* online-only links disappear while the browser is offline (trackOnline) */
+.offline .online-only{ display:none !important; }
+
+/* ---------- controls ---------- */
+/* one box for a text field and for the view of a note that lies over it
+   (.note-view), the fields' of bootstrap-theme.css */
+textarea.form-control, .note-view{ padding:.35em .5em; font-size:15px; line-height:1.45; }
+/* notes and replies grow with their text (js/notes.js autosize()) */
+textarea.form-control{ min-height:2.3em; resize:vertical; overflow:hidden; white-space:pre-wrap; }
+.form-select-sm{ font-size:13.5px; }
+/* a button that is one symbol (×, ↗, ✎) is wide enough to hit (WCAG 2.5.8) */
+.btn{ min-width:24px; }
+/* a button that is switched on (a flag, net control, a selection): tinted;
+   Bootstrap's .active would be a second state beside aria-pressed */
+.btn-outline-secondary[aria-pressed="true"]{ --bs-btn-color:var(--accent-text); --bs-btn-bg:var(--accent-soft); --bs-btn-border-color:var(--accent); }
+/* "this starts the next round": green; the theme has no .btn-success */
+.btn.suggest-round{ --bs-btn-color:var(--accent-contrast); --bs-btn-bg:var(--ok); --bs-btn-border-color:var(--ok); --bs-btn-hover-border-color:var(--ok); }
+:root[data-theme="dark"] .btn.suggest-round{ --bs-btn-color:var(--bg); --bs-btn-hover-color:var(--bg); }
+/* what cannot be taken back, or ends the net: a strong red frame */
+.danger-zone{ border:1px solid var(--err); }
+.danger-zone h4{ color:var(--err); }
+.danger-zone .danger, .order-close .danger{ --bs-btn-color:var(--err); --bs-btn-border-color:var(--err); border-width:2px; font-weight:700; }
+/* Callsign fields as wide as a callsign: a station's at most 12 characters
+   ("PP/AA0BBB/SS"), a repeater's 6 (a typed place or frequency scrolls), as
+   in the other tools. The sidebar's check-in field keeps its width: its
+   placeholder explains the search. */
+#identity-call, #se-own, #sf-own, #srf-ncs{ width:calc(12ch + 1.2em); max-width:100%; }
+#se-repeater, #sf-repeater, #srf-repeater{ width:calc(6ch + 1.6em); max-width:100%; font-family:var(--font-mono); }
+/* aria-invalid is the one state (not Bootstrap's .is-invalid) */
+input[aria-invalid="true"]{ border-color:var(--err); }
+/* messages under a field, a card or a list: no room while there is none */
+.field-hint{ font-size:12.5px; color:var(--warn); }
+.export-issues{ color:var(--warn); }
+.export-issues .ok{ color:var(--text-dim); }
+.data-msg.ok{ color:var(--ok); }
+.data-msg.err{ color:var(--err); font-weight:600; }
+:is(.field-hint, .data-msg, .st-status, .draft-mark, [role="alert"].hint):empty{ display:none; }
+/* a button that has a shortcut shows its keys as a cap inside it. Key
+   symbols from one font: the mono stack falls back glyph by glyph, which
+   puts ⌘ ⇧ ↵ on different baselines. */
+button[data-keys]::after{ content:attr(data-keys); margin-left:.6em; word-spacing:.25em; }
+button[data-keys]::after, .composer-foot kbd{ font:500 17px/1 -apple-system, system-ui, "Segoe UI Symbol", "Segoe UI", sans-serif; vertical-align:middle; }
+.composer-foot kbd{ padding:0; border:0; color:var(--text); }
+
+/* ---------- workspace ---------- */
+.workspace{ min-height:60vh; }
+.sidebar{ width:270px; background:var(--bg-raised); border-right:1px solid var(--line); border-radius:4px 0 0 4px; }
+.content{ min-width:0; }
+.roster{ max-height:60vh; }
+/* the tabs stay in view while the page scrolls; below the page header's
+   layer and the suggestion lists */
+.viewbar{ position:sticky; top:0; z-index:2; background:var(--bg); border-top-right-radius:4px; }
+@media (max-width: 767.98px){
+  .sidebar{ width:auto; border-right:0; border-bottom:1px solid var(--line); border-radius:4px 4px 0 0; }
+  .roster{ max-height:40vh; }
+}
+/* whose turn it is, in words beside the tabs; the tab has a bar for it */
+.speak-me{ color:var(--text-dim); }
+.speak-me.me-onAir{ color:var(--err); }
+.speak-me.me-next{ color:var(--warn); }
+.viewbar a.me-onAir{ box-shadow:inset 0 -3px var(--err); }
+.viewbar a.me-next{ box-shadow:inset 0 -3px var(--warn); }
+/* a partial callsign (OE0QX?) */
+.unresolved{ text-decoration:underline dotted; text-underline-offset:.2em; }
+
+/* ---------- who is on air and who is next (above the list) ---------- */
+/* plain "call → call" in the colours of the other parts (red = on air,
+   yellow = next); a fixed height: the list below never moves */
+.speak-strip{ height:2.1em; }
+.sp-chip.on-air{ color:var(--err); }
+.sp-chip.next{ color:var(--warn); }
+/* a small [NCS] / [me] box next to the call */
+.sp-chip .tag{ border:1.5px solid var(--accent); border-radius:4px; padding:0 .3em; font-size:12px; font-weight:700; line-height:1.4; }
+.sp-chip.on-air .tag, .sp-chip.next .tag{ border-color:currentColor; }
+
+/* ---------- a station's row: the list of participants, Net Control ---------- */
+/* the whole row is the button; the list scrolls, so the ring is inside */
+button.person{ min-width:0; padding:.5em .75em; border:0; border-radius:5px; color:inherit; background:none; }
+button.person:focus-visible{ outline-offset:-2px; }
+.person .call, .order-row .call{ min-width:5.5em; }
+.person .pname, .order-row .pname{ font-size:13.5px; color:var(--text-dim); }
+/* the list is narrow: the name keeps its room */
+.person .pill{ --bs-badge-padding-x:.4em; }
+:is(.person-row, .order-row).own .call{ color:var(--accent-text); }
+.order-row:not(.own) .open{ --bs-btn-color:var(--text); }
+/* callsigns, names and badges in columns */
+.order-row .open{ min-width:min(15em, 100%); }
+.order-row > .badges{ min-width:3.6em; }
+.st-mark{ min-width:1.2em; text-align:center; color:var(--text-dim); }
+.order-row.on-air .st-mark{ color:var(--err); }
+/* the net control heads the list: set apart by a heavier rule, no box (a
+   box looks like the selection) */
+.person-row.ncs, .order-row.ncs{ border-bottom:3px double var(--line-strong); }
+.person-row.ncs{ margin-bottom:.35em; }
+.person-row.ncs button.person{ padding-top:.65em; padding-bottom:.65em; }
+.person-row.ncs .call{ font-size:16px; font-weight:800; }
+/* speaking now: a red bar on the left (and ● in front); the viewed station
+   is a tint. Forced colours drop shadows. */
+.person-row.on-air, .order-row.on-air{ box-shadow:inset 6px 0 var(--err); }
+@media (forced-colors: active){
+  .person-row.on-air, .order-row.on-air{ border-left:6px solid CanvasText; }
+  .person-row.active{ outline:2px solid Highlight; outline-offset:-2px; }
+}
+/* a station that is skipped in the round (paused, monitoring, checked out):
+   clearly set back. Colour, not opacity, so the text stays >= 4.5:1. */
+:is(.person-row, .order-row):is(.st-paused, .st-listening, .st-out){ background-image:repeating-linear-gradient(135deg, transparent 0 6px, var(--line) 6px 7px); }
+:is(.person-row, .order-row):is(.st-paused, .st-listening, .st-out) :is(.call, .pname){ color:var(--text-dim); font-weight:400; font-style:italic; }
+:is(.person-row, .order-row).st-out :is(.call, .pname){ text-decoration:line-through; }
+/* in the narrow list the "Return" button takes room from such a row: the
+   callsign gives up its column, so the name and the badges stay readable;
+   the name has only the room the badges leave, so the row keeps its height;
+   three badges wrap inside the row */
+.person-row:is(.st-paused, .st-listening, .st-out) button.person{ padding-right:.4em; }
+.person-row:is(.st-paused, .st-listening, .st-out) .call{ min-width:0; font-size:14px; }
+.person-row:is(.st-paused, .st-listening, .st-out) .pname{ flex:1 1 0; min-width:0; }
+.person-row:is(.st-paused, .st-listening, .st-out) .badges{ flex-wrap:wrap; justify-content:flex-end; }
+.btn.reactivate{ --bs-btn-color:var(--accent-text); --bs-btn-bg:var(--bg); --bs-btn-border-color:var(--accent); font-weight:600; }
+/* the marker in front: a dot for the status, red = on air; a symbol
+   (pause, headphones, x) for a station that is skipped */
+.dot{ width:.6em; height:.6em; border-radius:50%; background:var(--ok); flex-shrink:0; }
+.dot.unconfirmed{ background:transparent; border:2px solid var(--warn); }
+.dot.on-air{ width:.75em; height:.75em; background:var(--err); }
+.dot.sym{ width:auto; min-width:1.1em; height:auto; border-radius:0; background:none; font-size:14px; line-height:1; text-align:center; color:var(--text-dim); }
+
+/* ---------- the net's topology in the list of participants ---------- */
+.topo-icon line.spoke{ stroke:var(--accent-dim); stroke-width:1.6; }
+.topo-icon circle.hub{ fill:var(--accent); }
+.topo-icon line.mesh{ stroke:var(--accent-dim); stroke-width:1.4; stroke-dasharray:2 2; }
+.topo-icon circle.ring{ fill:none; stroke:var(--accent-dim); stroke-width:1.6; stroke-dasharray:3 2; }
+.topo-icon circle.node{ fill:var(--bg); stroke:var(--accent); stroke-width:1.6; }
+/* star: the NCS on top is the hub, every other station a spoke from it */
+.roster.topo-star .person-row:not(.ncs), .roster.topo-circle .person-row{ padding-left:22px !important; } /* (over Bootstrap's .p-0) */
+.roster.topo-star .person-row:not(.ncs)::before{ content:""; position:absolute; left:11px; top:0; bottom:0; border-left:2px solid var(--accent-dim); }
+.roster.topo-star .person-row:not(.ncs):last-child::before{ bottom:50%; }
+.roster.topo-star .person-row:not(.ncs)::after{ content:""; position:absolute; left:11px; top:50%; width:9px; border-top:2px solid var(--accent-dim); }
+/* circle: a chain from station to station, back to the first at the end; a
+   skipped station is no link of it */
+.roster.topo-circle .person-row:not(.st-paused, .st-listening, .st-out)::before{ content:"↓"; position:absolute; left:11px; top:50%; transform:translate(-50%,-50%); line-height:1; color:var(--accent-dim); font-size:13px; }
+.roster.topo-circle .person-row:not(.st-paused, .st-listening, .st-out):last-child::before{ content:"↺"; }
+
+/* ---------- rounds, notes (Live Notes, the log) ---------- */
+/* on the page's ground: notes and their fields are read and written there */
+.round, .series-card{ --bs-card-bg:var(--bg); }
+.round.current{ border-color:var(--accent); }
+/* a bar on the left marks an open response; .notes > …: as strong as
+   Bootstrap's .list-group-flush > .list-group-item, which has no side borders */
+.notes > li.note{ border-left:4px solid transparent; }
+.notes > li.note.flagged, li.sum-note.flagged{ border-left-color:var(--warn); }
+.notes > li.note.flagged{ background:var(--warn-soft); }
+/* rows take the focus (j/k, the search): the ring inside, always shown */
+:is(li.note, li.sum-note).highlight, :is(li.note, li.sum-note, li.turn-item):focus{ outline:2px solid var(--accent); outline-offset:-2px; }
+/* the time (in the log also the station) in a column of its own */
+.note-main{ flex:1 1 20em; min-width:0; display:grid; grid-template-columns:auto 1fr; column-gap:.6em; align-items:start; }
+.note-lead{ padding-top:.45em; }
+.note-meta{ grid-column:2; }
+/* @CALLSIGN mentions: the view lies over the field in one grid cell with
+   the field's box; clicks on its text reach the field, the field shows its
+   own text only while it has the focus (opacity, not visibility: Tab from
+   the field still reaches the links) */
+.note-body{ display:grid; min-width:0; }
+.note-body > *{ grid-area:1/1; min-width:0; }
+.note-view{ border-color:transparent; background:none; white-space:pre-wrap; overflow-wrap:break-word; pointer-events:none; }
+.note-body.has-view textarea.note-text:not(:focus){ color:transparent; }
+.note-body.has-view textarea.note-text:focus ~ .note-view{ opacity:0; }
+.note-body.has-view textarea.note-text:focus ~ .note-view .mention{ pointer-events:none; }
+@media (forced-colors: active){ .note-body.has-view textarea.note-text:not(:focus){ forced-color-adjust:none; color:transparent; } }
+/* a note's field looks like text until it is used */
+textarea.note-text:not(:focus){ border-color:transparent; background:transparent; }
+textarea.note-text:hover:not(:focus){ border-color:var(--line); }
+/* a mention: bold in a pill (not colour alone); during the station's turn
+   the on-air look: ●, red, a thicker border */
+button.mention{ font:inherit; font-weight:700; min-height:0; padding:0 .3em; border:1px solid currentColor; border-radius:999px; color:var(--accent-text); background:var(--accent-soft); white-space:nowrap; pointer-events:auto; }
+button.mention:hover:not(:disabled){ border-color:currentColor; text-decoration:underline; }
+button.mention.on-air, button.mention.on-air:hover:not(:disabled){ color:var(--accent-contrast); background:var(--err); border:2px solid var(--err); }
+/* dark: the red is light, the text on it dark (>= 4.5:1) */
+:root[data-theme="dark"] button.mention.on-air{ color:var(--bg); }
+.mention-refs{ border:2px solid var(--err); }
+.ref-text{ line-height:1.45; white-space:pre-wrap; overflow-wrap:break-word; }
+.reply:empty{ display:none !important; } /* (over Bootstrap's .d-grid) */
+.reply-field{ flex:1 1 18em; }
+.composer{ border:1px dashed var(--accent); background:var(--accent-soft); }
+textarea.composer-text{ min-height:4.2em; }
+/* notes of a skipped station: visibly off until it is active again */
+.composer-text:disabled{ background:repeating-linear-gradient(135deg, transparent 0 6px, var(--line) 6px 7px); border-style:dashed; color:var(--text-dim); opacity:1; cursor:not-allowed; font-style:italic; }
+/* status lines among the notes: tinted, so they are not overlooked */
+.notes > li.event-line{ border:0; border-left:4px solid var(--accent-dim); border-radius:0 4px 4px 0; background:var(--accent-soft); font-size:14px; }
+.event-line .time{ min-width:5.5em; }
+/* the boxes to tick without a label beside them (WCAG 2.5.8) */
+.note-select, .turn-done, .task-row > .item-done{ width:24px; height:24px; }
+/* a long label wraps and leaves its box as it is */
+label.check > input{ flex-shrink:0; }
+
+/* ---------- history of a station ---------- */
+.history-body{ max-height:22em; }
+.history-session + .history-session{ border-top:1px solid var(--line); }
+.history-note, .history-followup, #history-matches{ font-size:13.5px; }
+/* the line breaks of a note, as in the notes themselves */
+.history-text{ white-space:pre-wrap; }
+/* narrow: time and round on one line, the text below it in the full width
+   (not squeezed into a narrow column) */
+@media (max-width: 575.98px){
+  .history-note .history-open{ flex-wrap:wrap; column-gap:.5em !important; row-gap:0; }
+  .history-text{ flex-basis:100%; }
+}
+
+/* ---------- My Turn ---------- */
+.ti-obs, .sum-text{ white-space:pre-wrap; }
+.ti-body{ min-width:0; }
+.sum-note{ border-left:4px solid transparent; font-size:14px; }
+.sum-note.previous .sum-round{ border:1px solid var(--line-strong); color:var(--text); }
+.sum-note.previous .sum-text{ color:var(--text-dim); }
+.th-who{ width:7.5em; }
+#point-text, #task-text{ flex-basis:18em; }
+
+/* ---------- Net Control ---------- */
+.task-row .task-text, .task-row .task-note{ min-width:0; flex-basis:12em !important; }
+.task-row.done .task-note{ text-decoration:line-through; color:var(--text-dim); }
+/* the roster report: the presence timeline (SVG) and its tags */
+:root{ --rr-active:#1a8c44; --rr-blue:#2f67e0; --rr-amber:#b87400; --rr-lilac:#8a4fbd; --rr-ncs:#b8339e; }
+/* (screen only, as the dark set of tokens.css) */
+@media screen{
+  :root[data-theme="dark"]{ --rr-active:#3bb26a; --rr-blue:#7ea2f7; --rr-amber:#e0a638; --rr-lilac:#bb90e3; --rr-ncs:#e377cb; }
+}
+.rr-tag{ display:inline-block; font-size:12px; font-weight:700; line-height:1.3; padding:0 .35em; border-radius:3px; border:1px solid var(--text); }
+.rr-table > thead th{ background:none; } /* in a card: no page ground behind the names */
+.rr-tag.ncs{ background:var(--text); color:var(--bg); }
+.rr-tag.ncs-former{ background:var(--line); border-color:transparent; }
+.rr-chart{ display:block; width:100%; min-width:640px; height:auto; margin-top:.4em; }
+.rr-chart .rr-call{ font:600 13px var(--font-mono); fill:var(--text); }
+.rr-chart .rr-axis{ font-size:12px; fill:var(--text-dim); }
+.rr-chart .rr-axis.edge{ font-weight:700; fill:var(--text); }
+.rr-chart .rr-tick-mark{ stroke:var(--text-dim); stroke-width:1; }
+.rr-chart .rr-tick-mark.edge{ stroke:var(--text); stroke-width:1.5; }
+.rr-chart .rr-rule{ stroke:var(--line); stroke-width:1; }
+.rr-active{ fill:var(--rr-active); }
+.rr-bg{ fill:var(--bg); }
+.rr-outline{ fill:none; stroke-width:1.5; }
+.rr-line{ fill:none; stroke-width:1.5; }
+.rr-listening .rr-outline, .rr-line.rr-listening{ stroke:var(--rr-blue); }
+.rr-paused .rr-outline, .rr-line.rr-paused{ stroke:var(--rr-amber); }
+.rr-unconfirmed .rr-outline, .rr-line.rr-unconfirmed{ stroke:var(--rr-lilac); }
+.rr-ncs{ fill:var(--rr-ncs); }
+.rr-note{ stroke:var(--bg); stroke-width:1.4; }
+.rr-note.on-light{ stroke:var(--text); }
+
+/* ---------- sessions and series ---------- */
+/* a series: its heading a band with a bar, quieter while it is closed */
+.series-head{ background:var(--accent-soft); border-left:5px solid var(--accent); cursor:pointer; }
+.series-card.collapsed .series-head{ background:var(--bg-raised); border-left-color:var(--accent-dim); border-bottom:0; }
+.series-head .series-stats{ color:var(--text); }
+.session-acts select{ width:auto; max-width:14em; }
+/* statistics: one line per entry; the table scrolls in its own region */
+.st-table th, .st-table td{ white-space:nowrap; vertical-align:top; }
+.st-table tbody th{ font-weight:400; }
+.st-table .st-cell.here{ background:var(--accent-soft); }
+@media (forced-colors: active){ .st-table .st-cell.here{ border:1px solid CanvasText; } }
+
+/* ---------- dialogs ---------- */
+/* Bootstrap's <mark> has no border: not by colour alone */
+mark{ border-bottom:2px solid var(--warn); }
+.r-text{ white-space:pre-wrap; overflow-wrap:anywhere; }
+button.result:focus{ background:var(--accent-soft); outline-offset:-2px; }
+/* the help: both key tables with the same key column */
+table.keys{ table-layout:fixed; }
+table.keys th:first-child{ width:12.5rem; }
+@media (max-width: 767.98px){ table.keys th:first-child{ width:8.5rem; } }
+
+/* ---------- touch ---------- */
+@media (pointer: coarse){
+  /* 16 px: iOS zooms into a field with smaller text; the note's view keeps
+     its field's size */
+  input.form-control, textarea.form-control, .form-select, .note-view{ font-size:16px; }
+  /* custom.css gives buttons 44 px; fields and choices the same */
+  input.form-control, .form-select{ min-height:44px; }
+  .nav-pills .nav-link{ min-height:44px; display:inline-flex; align-items:center; }
+}
+
+/* ---------- printed report (Net Control, "Print report…") ---------- */
+.print-report{ padding:1em; }
+.print-report h1{ font-size:20px; margin:0 0 .3em; }
+.print-report h2{ font-size:16px; margin:1.2em 0 .4em; }
+.print-report h3{ font-size:14.5px; margin:1em 0 .3em; }
+.print-report h4{ font-size:13.5px; margin:.6em 0 .2em; }
+.print-report ul{ margin:0; padding-left:1.2em; }
+.rp-meta{ color:var(--text-dim); margin:0; }
+.rp-table{ border-collapse:collapse; width:100%; font-size:13px; }
+.rp-table th, .rp-table td{ border-bottom:1px solid var(--line); padding:.2em .5em; text-align:left; }
+.rp-time{ color:var(--text-dim); }
+.rp-round{ break-inside:avoid-page; }
+@media print{
+  body.printing > :not(#print-report){ display:none !important; }
+  body.printing{ background:#fff; color:#000; }
+  .print-report{ padding:0; }
+}

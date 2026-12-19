@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Netlog</title>
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Notizen für Funkrunden: Stationen, Live-Notizen, „Ich bin dran“ und Rundenleitung.">
+<!-- Link previews: a static card per tool (scripts/make_og_cards.py). Crawlers
+     want an absolute og:image URL; a host that embeds the bundle can set it. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OE1EBG Tools">
+<meta property="og:title" content="Netlog">
+<meta property="og:description" content="Notizen für Funkrunden: Stationen, Live-Notizen, „Ich bin dran“ und Rundenleitung.">
+<meta property="og:image" content="og-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Netlog – OE1EBG Tools">
+<meta property="og:locale" content="de_AT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#526cfe">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<!-- iOS ignores SVG and manifest icons for the home screen -->
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Theme first (sets data-theme before anything paints), then the styles;
+     all precached (scripts/build_netlog.py). -->
+<!-- NETLOG-VENDOR-BEGIN -->
+<script src="../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../shared/vendor/bootstrap/bootstrap.min.css">
+<script src="../shared/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="../shared/css/custom.css">
+<link rel="stylesheet" href="../shared/css/bootstrap-theme.css">
+<link rel="stylesheet" href="style.css">
+<!-- NETLOG-VENDOR-END -->
+</head>
+<body>
+
+<!-- The static text is English; js/i18n.js sets every data-i18n text and
+     data-i18n-attr attribute in the chosen language (German or English). -->
+<header id="site-header" class="d-flex flex-wrap align-items-center column-gap-2 row-gap-1 sticky-top border-bottom px-2 px-md-3 py-1">
+  <a id="home-link" class="d-inline-block py-1 text-body-secondary text-decoration-none" href="../" data-i18n="header.allTools">← All tools</a>
+  <h1 class="title h6 mb-0 fw-semibold text-uppercase d-none d-md-block">Netlog</h1>
+  <!-- (the list of participants shows the session: for screen readers only) -->
+  <span id="session-line" class="visually-hidden"></span>
+  <span class="d-inline-flex gap-1" role="group" data-i18n-attr="aria-label:undo.group" aria-label="Undo and redo">
+    <button type="button" id="btn-undo" class="btn btn-sm btn-outline-secondary fs-6 lh-sm" disabled data-i18n-attr="aria-label:undo.button" aria-label="Undo">↺</button>
+    <button type="button" id="btn-redo" class="btn btn-sm btn-outline-secondary fs-6 lh-sm" disabled data-i18n-attr="aria-label:undo.redoButton" aria-label="Redo">↻</button>
+  </span>
+  <div class="hdr-status d-md-flex flex-wrap align-items-center gap-2">
+    <span id="mode-indicator" class="badge rounded-pill chip text-wrap mw-100 mode" role="status"></span>
+    <span id="st-save" class="badge rounded-pill chip text-wrap mw-100" role="status" aria-live="polite"></span>
+    <!-- a Bootstrap collapse (shared js/panels.js), not a Dropdown: that one
+         takes the arrow keys, which move in the list of participants -->
+    <div class="st-wrap d-inline-block">
+      <button type="button" id="st-summary" class="badge rounded-pill chip text-wrap mw-100 bg-transparent" data-bs-toggle="collapse" data-bs-target="#st-panel" aria-expanded="false" aria-controls="st-panel"></button>
+      <div id="st-panel" class="collapse st-panel position-absolute start-0 top-100" role="group" data-i18n-attr="aria-label:status.panel" aria-label="Offline, storage and backup"><div class="card card-body gap-2 mt-1 p-2 shadow">
+        <p class="d-flex flex-wrap align-items-center gap-2 mb-0"><span class="st-label fw-semibold" data-i18n="status.offlineLabel">Offline use</span> <span id="st-offline" class="badge rounded-pill chip text-wrap mw-100">offline: …</span></p>
+        <p class="d-flex flex-wrap align-items-center gap-2 mb-0"><span class="st-label fw-semibold" data-i18n="status.storageLabel">Storage</span> <span id="st-storage" class="badge rounded-pill chip text-wrap mw-100">…</span></p>
+        <p class="d-flex flex-wrap align-items-center gap-2 mb-0"><span class="st-label fw-semibold" data-i18n="status.backupLabel">Backup</span>
+          <button type="button" id="st-backup" class="badge rounded-pill chip text-wrap mw-100 bg-transparent" hidden data-i18n-attr="title:backup.chipTitle" title="Start the download of this session's backup (JSON) now; whether the file arrived, the browser does not say"></button>
+          <span id="st-backup-none" class="hint" data-i18n="status.noSession">open a session to back it up</span></p>
+      </div></div>
+    </div>
+    <button id="btn-update" type="button" class="btn btn-sm btn-primary text-wrap mw-100" hidden data-i18n="header.update">Use the new version</button>
+  </div>
+  <div class="hdr-controls d-md-flex flex-wrap justify-content-end align-items-center gap-2 ms-auto">
+    <span id="clock" class="clock" role="timer" aria-label="Time (UTC)"><b id="clock-utc">--:--</b> <span id="clock-zone">UTC</span></span>
+    <div id="time-toggle" class="btn-group btn-group-sm toggle" role="group" data-i18n-attr="aria-label:header.timeMode; title:header.timeTitle" aria-label="Time display" title="Show times in UTC or local time; storage is always UTC.">
+      <button type="button" class="btn" data-time="utc" aria-pressed="true" data-i18n="header.utc">UTC</button>
+      <button type="button" class="btn" data-time="local" aria-pressed="false" data-i18n="header.local">local</button>
+    </div>
+    <div id="lang-toggle" class="btn-group btn-group-sm toggle" role="group" data-i18n-attr="aria-label:header.language" aria-label="Language">
+      <button type="button" class="btn" data-lang="de" lang="de" aria-pressed="false">DE</button>
+      <button type="button" class="btn" data-lang="en" lang="en" aria-pressed="false">EN</button>
+    </div>
+    <div id="theme-toggle" class="btn-group btn-group-sm toggle" role="group" data-i18n-attr="aria-label:header.theme" aria-label="Colour scheme">
+      <button type="button" class="btn" data-theme-choice="light" aria-pressed="false" data-i18n="header.light">light</button>
+      <button type="button" class="btn" data-theme-choice="auto" aria-pressed="false" data-i18n="header.auto">auto</button>
+      <button type="button" class="btn" data-theme-choice="dark" aria-pressed="false" data-i18n="header.dark">dark</button>
+    </div>
+    <button id="btn-help" type="button" class="btn btn-sm btn-outline-secondary" aria-haspopup="dialog" aria-controls="help-dlg" aria-keyshortcuts="?" data-i18n-attr="title:help.open" title="Help and keyboard shortcuts (?)"><span aria-hidden="true">?</span> <span data-i18n="header.help">Help</span></button>
+  </div>
+</header>
+
+<main>
+  <div id="banner" class="alert alert-danger" role="alert" hidden></div>
+  <noscript><div class="alert alert-danger">Netlog needs JavaScript. · Netlog benötigt JavaScript.</div></noscript>
+  <div id="storage-banner" class="alert alert-warning" role="status" hidden></div>
+  <div id="lock-banner" class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="status" hidden>
+    <p id="lock-text" class="mb-0 grow-text"></p>
+    <button type="button" id="btn-edit-here" class="btn btn-sm btn-outline-secondary" data-i18n="lock.editHere">Edit here</button>
+  </div>
+
+  <!-- the list of participants on the left, the same in every view (above the
+       view below Bootstrap's md); the tabs belong to the view -->
+  <div id="workspace" class="workspace d-flex flex-column flex-md-row border rounded">
+    <aside id="sidebar" class="sidebar d-flex flex-column flex-shrink-0" aria-labelledby="roster-title" hidden>
+      <div class="p-2 border-bottom">
+        <a id="btn-sessions" class="d-inline-block py-1 text-decoration-none" href="#/" hidden data-i18n="views.sessionsBack">← Sessions</a>
+        <div class="d-flex align-items-center gap-2">
+          <span id="speak-style" class="d-inline-flex flex-shrink-0"></span>
+          <h2 id="roster-title" class="fs-6 fw-bold mb-0">Participants</h2>
+        </div>
+        <p id="roster-stats" class="hint mb-0 mt-1"></p>
+      </div>
+      <div id="speak-panel" class="px-2 border-bottom" hidden>
+        <ol id="speak-strip" class="speak-strip list-unstyled d-flex align-items-center gap-1 mb-0 overflow-hidden" data-i18n-attr="aria-label:speak.stripLabel" aria-label="Speaking order of this round"></ol>
+        <p id="speak-state" class="visually-hidden" aria-live="polite"></p>
+      </div>
+      <ul id="roster" class="roster list-group list-group-flush overflow-auto" data-i18n-attr="aria-label:roster.listLabel" aria-label="Participants (j/k or arrow keys, Enter opens)"></ul>
+      <p id="topo-hint" class="hint px-2 my-1" hidden></p>
+      <!-- moves the selected station in the list (= the speaking order) -->
+      <div class="btn-group px-2 pt-2" role="group" data-i18n-attr="aria-label:roster.moveGroup" aria-label="Move the selected station">
+        <button type="button" id="btn-roster-up" class="btn btn-sm btn-outline-secondary" data-i18n="roster.up">↑ Up</button>
+        <button type="button" id="btn-roster-down" class="btn btn-sm btn-outline-secondary" data-i18n="roster.down">↓ Down</button>
+      </div>
+      <div class="mt-3 p-2 pt-3 border-top" role="group" aria-labelledby="checkin-title">
+          <h3 id="checkin-title" class="fs-6 fw-bold" data-i18n="checkin.title">Add a station to the net</h3>
+          <form id="checkin-form" class="d-grid gap-2" autocomplete="off">
+            <div class="ac-wrap">
+              <label for="checkin-call" class="visually-hidden" data-i18n="checkin.callLabel">Callsign (also partial: OE0QX?, ?)</label>
+              <input id="checkin-call" class="form-control call-input font-monospace" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" data-i18n-attr="placeholder:checkin.callPlaceholder" placeholder="Callsign / OE0QX? / ?">
+              <div id="checkin-pop" class="ac-pop" hidden></div>
+              <p id="checkin-info" class="ac-info mb-0" aria-live="polite"></p>
+            </div>
+            <label for="checkin-name" class="visually-hidden" data-i18n="checkin.nameLabel">Name (optional)</label>
+            <input id="checkin-name" class="form-control" autocorrect="off" enterkeyhint="done" data-i18n-attr="placeholder:checkin.namePlaceholder" placeholder="Name (optional)">
+            <button type="submit" class="btn btn-primary over-suggestions" data-i18n="checkin.add">+ Check in</button>
+          </form>
+      </div>
+    </aside>
+
+    <section id="content" class="flex-grow-1 d-flex flex-column content">
+      <div class="viewbar d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom">
+        <!-- links (addresses), not Bootstrap's Tab JS: aria-current, and
+             .active beside it for the look (js/app.js render()) -->
+        <nav id="view-tabs" class="nav nav-pills flex-nowrap flex-md-wrap overflow-x-auto mw-100 text-nowrap gap-1" data-i18n-attr="aria-label:views.label" aria-label="Workspaces">
+          <a id="tab-live" class="nav-link" href="#/" data-view="live"><span data-i18n="views.notes">Notes</span><span id="tab-turn-count" class="fw-semibold"></span></a>
+          <a id="tab-turn" class="nav-link" href="#/" data-view="turn" hidden data-i18n="views.turn">My Turn</a>
+          <a id="tab-log" class="nav-link" href="#/" data-view="log" data-i18n="views.log">Continuous Log</a>
+          <a id="tab-control" class="nav-link" href="#/" data-view="control" data-i18n="views.control">Net Control</a>
+          <a id="tab-series" class="nav-link" href="#/" data-view="series" data-i18n="views.series">Sessions &amp; series</a>
+        </nav>
+        <span id="round-indicator" class="fw-semibold"></span>
+        <span id="speak-me" class="speak-me fw-bold text-truncate" role="status"></span>
+        <!-- not shown for now: the key / opens the search, "Next" starts a round -->
+        <button type="button" id="btn-search" class="d-none" aria-haspopup="dialog" data-i18n="search.open">/ Search</button>
+        <button type="button" id="btn-new-round" class="d-none" data-i18n="round.new">+ New round</button>
+      </div>
+
+      <!-- ===== Live Notes ===== -->
+      <section id="view-live" class="view flex-grow-1 p-3 overflow-auto" aria-labelledby="tab-live" hidden>
+        <div id="station-empty" class="empty text-body-secondary fst-italic p-3 mb-0" data-i18n="live.noStation">Check in a station or pick one from the list.</div>
+        <article id="station" hidden>
+          <div class="d-flex flex-wrap align-items-baseline gap-2">
+            <h2 id="station-call" class="fs-4 fw-bold font-monospace mb-0"></h2>
+            <span id="station-name" class="fw-semibold"></span>
+            <button type="button" id="btn-edit-identity" class="btn btn-link px-1 py-0" aria-expanded="false" aria-controls="station-edit" data-i18n-attr="aria-label:station.edit; title:station.edit" aria-label="Edit callsign, name and details" title="Edit callsign, name and details">✎</button>
+            <span id="station-badges" class="badges d-inline-flex flex-wrap gap-1"></span>
+            <div class="d-flex flex-wrap align-items-center gap-1 ms-md-auto">
+              <button type="button" id="btn-status-quick" class="btn btn-sm btn-outline-secondary"></button>
+              <label><span class="visually-hidden" data-i18n="station.status">Status</span>
+                <select id="station-status" class="form-select form-select-sm" data-i18n-attr="title:station.status" title="Status"></select></label>
+              <span id="station-flags" class="d-inline-flex flex-wrap gap-1" role="group" data-i18n-attr="aria-label:station.flags" aria-label="Flags"></span>
+              <button type="button" id="btn-ncs" class="btn btn-sm btn-outline-secondary" aria-pressed="false" data-i18n="station.ncs">Net control</button>
+            </div>
+          </div>
+          <p id="next-park" hidden><button type="button" id="btn-next" class="btn btn-primary btn-sm mw-100 text-truncate"></button></p>
+          <div id="station-edit" class="card card-body gap-3 my-2" hidden>
+          <form id="identity-form" class="d-flex flex-wrap align-items-end gap-2" autocomplete="off">
+            <div class="ac-wrap">
+              <label class="field"><span data-i18n="checkin.callLabelShort">Callsign</span>
+                <input id="identity-call" class="form-control call-input font-monospace" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+              <div id="identity-pop" class="ac-pop" hidden></div>
+              <p id="identity-info" class="ac-info mb-0" aria-live="polite"></p>
+            </div>
+            <label class="field"><span data-i18n="station.name">Name</span><input id="identity-name" class="form-control" autocorrect="off"></label>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="submit" class="btn btn-primary" data-i18n="common.save">Save</button>
+              <button type="button" id="btn-identity-cancel" class="btn btn-outline-secondary" data-i18n="common.cancel">Cancel</button>
+            </div>
+          </form>
+          <form id="station-details" class="row row-cols-2 row-cols-md-4 g-2 align-items-end" autocomplete="off">
+            <label class="field"><span data-i18n="station.qth">QTH</span><input id="det-qth" class="form-control" data-field="qth" autocorrect="off"></label>
+            <label class="field"><span data-i18n="station.locator">Locator</span><input id="det-locator" data-field="locator" class="form-control font-monospace" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+            <label class="field"><span data-i18n="station.rst">RST</span><input id="det-rst" data-field="rst" class="form-control font-monospace" inputmode="numeric" autocorrect="off"></label>
+            <label class="field"><span data-i18n="station.member">Member no.</span><input id="det-member" class="form-control" data-field="member" autocorrect="off"></label>
+            <label class="check col-12 col-md-12"><input id="det-echolink" type="checkbox" data-field="echolink"> <span data-i18n="station.echolink">via EchoLink</span></label>
+            <div class="col-12 col-md-12 d-flex flex-wrap align-items-center gap-2">
+              <button type="button" id="btn-profile" class="btn btn-outline-secondary" data-i18n="station.saveProfile">Save as station profile</button>
+              <button type="button" id="btn-remove-station" class="btn btn-outline-secondary danger" data-i18n="station.remove">Remove from this session</button>
+              <span id="profile-state" class="hint"></span>
+            </div>
+            <div class="col-12 col-md-12">
+              <h3 class="fs-6 fw-normal text-body-secondary mb-1" data-i18n="station.presence">Presence</h3>
+              <ul id="presence-list" class="font-monospace small mb-0 ps-3"></ul>
+            </div>
+          </form>
+          </div>
+          <p class="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 my-1"><span id="station-sub" class="hint"></span><span id="station-links" class="small online-only"></span><button type="button" id="btn-history" class="btn btn-sm btn-outline-secondary ms-md-auto" aria-expanded="false" aria-controls="history-body" hidden></button></p>
+          <section id="station-history" class="mb-2" data-i18n-attr="aria-label:history.label" aria-label="History of this station" hidden>
+            <div id="history-body" class="history-body card card-body p-2 overflow-auto" hidden>
+              <ul id="history-open-list" class="list-unstyled mb-2"></ul>
+              <ul id="history-matches" class="list-unstyled mb-0"></ul>
+              <ol id="history-list" class="list-unstyled mb-0"></ol>
+            </div>
+          </section>
+          <p id="own-turn" class="my-2" hidden><button type="button" id="btn-own-turn" class="btn btn-primary" data-i18n="own.myTurn">This is you: open My Turn</button></p>
+          <section id="station-mentions" class="mention-refs rounded my-2 px-3 py-2" aria-labelledby="station-mentions-title" hidden>
+            <h3 id="station-mentions-title" class="fs-6 fw-bold mb-1" data-i18n="mention.refsTitle">Mentioned in other notes</h3>
+            <p id="station-mentions-hint" class="hint mb-1"></p>
+            <ol id="station-mentions-list" class="list-group list-group-flush"></ol>
+          </section>
+          <div id="station-rounds" class="d-grid gap-2 mt-3"></div>
+        </article>
+      </section>
+
+      <!-- ===== My Turn ===== -->
+      <section id="view-turn" class="view flex-grow-1 p-3 overflow-auto" aria-labelledby="turn-title" hidden>
+        <h2 id="turn-title" class="fs-5 fw-bold" tabindex="-1">My Turn</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><p id="turn-handover" class="alert alert-warning border-2 fs-5 fw-bold font-monospace mb-0 py-2 px-3 handover" role="status"></p><button type="button" id="btn-handover" class="btn btn-primary" aria-keyshortcuts="Control+Enter Meta+Enter" data-i18n="turn.handoverBtn">Hand over</button></div>
+        <p id="turn-cycle" class="hint"></p>
+        <section class="mb-4" aria-labelledby="resp-title">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <h3 id="resp-title" class="fs-6 fw-bold mb-0" tabindex="-1" data-i18n="turn.responses">Open Responses</h3>
+            <span id="resp-count" class="badge rounded-pill chip"></span>
+          </div>
+          <ol id="turn-items" class="list-unstyled d-grid gap-2 mb-0" data-i18n-attr="aria-label:turn.itemsLabel" aria-label="Open responses and talking points"></ol>
+          <p id="turn-empty" class="empty text-body-secondary fst-italic p-3 mb-0" hidden></p>
+          <form id="point-form" class="d-flex flex-wrap align-items-end gap-2 mt-3" autocomplete="off">
+            <label for="point-text" class="hint w-100" data-i18n="turn.addPoint">Personal talking point</label>
+            <textarea id="point-text" class="form-control flex-grow-1 w-auto" rows="1" data-i18n-attr="placeholder:turn.pointPlaceholder" placeholder="Something to mention (Enter adds it)"></textarea>
+            <button type="submit" class="btn btn-outline-secondary" data-i18n="turn.add">Add</button>
+          </form>
+          <details id="turn-history" class="mt-3" hidden>
+            <summary id="turn-history-summary"></summary>
+            <ul id="turn-history-list" class="list-group list-group-flush mt-1"></ul>
+          </details>
+        </section>
+        <section class="mb-4" aria-labelledby="sum-title">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <h3 id="sum-title" class="fs-6 fw-bold mb-0" tabindex="-1" data-i18n="turn.roundNotes">Round Notes</h3>
+            <span id="sum-topic" class="hint"></span>
+          </div>
+          <div id="sum-groups"></div>
+          <p id="sum-empty" class="empty text-body-secondary fst-italic p-3 mb-0" hidden></p>
+        </section>
+        <div class="d-flex flex-wrap align-items-center gap-2 pt-3 border-top">
+          <button type="button" id="btn-end-turn" class="btn btn-primary" data-i18n="turn.end">End Turn</button>
+          <button type="button" id="btn-turn-back" class="btn btn-outline-secondary" data-i18n="turn.back">Back to Live Notes</button>
+        </div>
+      </section>
+
+      <!-- ===== Continuous Log ===== -->
+      <section id="view-log" class="view flex-grow-1 p-3 overflow-auto" aria-labelledby="log-title" hidden>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <h2 id="log-title" class="fs-5 fw-bold mb-0 me-auto" tabindex="-1" data-i18n="log.title">Continuous Log</h2>
+          <button type="button" id="btn-log-all" class="btn btn-outline-secondary" data-i18n="log.expandAll">Expand all rounds</button>
+          <button type="button" id="btn-log-pdf" class="btn btn-outline-secondary" data-i18n="log.pdf">PDF</button>
+          <button type="button" id="btn-log-select" class="btn btn-outline-secondary" aria-pressed="false" data-i18n="log.select">Select notes</button>
+          <button type="button" id="btn-log-move" class="btn btn-outline-secondary" aria-haspopup="dialog" hidden data-i18n="log.moveSelected">Move selected…</button>
+          <span id="log-selected" class="hint" role="status"></span>
+        </div>
+        <p class="hint" data-i18n="log.hint">All notes of this session in recorded order, by round. The same notes as in Live Notes: an edit here is an edit there.</p>
+        <div id="log-rounds" class="d-grid gap-2"></div>
+        <details id="log-deleted" class="mt-3" hidden>
+          <summary id="log-deleted-summary"></summary>
+          <ul id="log-deleted-list" class="list-unstyled d-grid gap-1 mt-1 mb-0"></ul>
+        </details>
+      </section>
+
+      <!-- ===== Net Control ===== -->
+      <section id="view-control" class="view flex-grow-1 p-3 overflow-auto" aria-labelledby="tab-control" hidden>
+        <h2 class="fs-5 fw-bold" data-i18n="control.title">Net Control</h2>
+        <div class="row g-3">
+          <div class="col-12"><section class="card card-body" aria-labelledby="order-title">
+            <h3 id="order-title" class="fs-6 fw-bold" data-i18n="control.order">Roster and planned order</h3>
+            <p class="hint" data-i18n="control.statusHint">Check stations in and out, pause or mark them away right here; each change is recorded with its time.</p>
+            <p class="hint" data-i18n="control.orderHint">The order is for display and planning only; it never changes who actually spoke or creates a round.</p>
+            <ol id="order-list" class="list-group list-group-flush border-0"></ol>
+            <div class="order-close row g-2 align-items-center mt-2 pt-2 border-top">
+              <div class="col-12 col-md-auto"><button type="button" id="btn-close-net" class="btn btn-outline-secondary danger" data-i18n="control.closeNet">Close the net</button></div>
+              <p class="hint col mb-0" data-i18n="control.closeNetHint">Checks out every station that is still in and adds "net closed" with the time to the log. Undo (Ctrl/⌘+Z) takes it all back.</p>
+            </div>
+            <form id="ctl-add-form" class="row g-2 align-items-center mt-2 pt-2 border-top" autocomplete="off">
+              <div class="col-12 col-sm"><label for="ctl-add-call" class="visually-hidden" data-i18n="checkin.callLabel">Callsign (also partial: OE0QX?, ?)</label>
+                <input id="ctl-add-call" class="form-control call-input font-monospace" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" data-i18n-attr="placeholder:checkin.callPlaceholder" placeholder="Callsign / OE0QX? / ?"></div>
+              <div class="col-12 col-sm"><label for="ctl-add-name" class="visually-hidden" data-i18n="checkin.nameLabel">Name (optional)</label>
+                <input id="ctl-add-name" class="form-control" autocorrect="off" enterkeyhint="done" data-i18n-attr="placeholder:checkin.namePlaceholder" placeholder="Name (optional)"></div>
+              <label class="col-auto"><span class="visually-hidden" data-i18n="station.status">Status</span>
+                <select id="ctl-add-status" class="form-select"></select></label>
+              <label class="check col-auto"><input id="ctl-add-me" type="checkbox"> <span data-i18n="own.badge">me</span></label>
+              <label class="check col-auto"><input id="ctl-add-ncs" type="checkbox"> <span>NCS</span></label>
+              <div class="col-auto"><button type="submit" class="btn btn-primary" data-i18n="checkin.add">+ Add participant</button></div>
+            </form>
+          </section></div>
+          <div class="col-12"><section class="card card-body" aria-labelledby="rr-title">
+            <details id="rr-details">
+              <summary><h3 id="rr-title" class="fs-6 fw-bold d-inline mb-0" data-i18n="rr.title">Roster and presence over time</h3></summary>
+              <div id="rr-body" class="mt-3"></div>
+            </details>
+          </section></div>
+          <div class="col-12 col-xl-6"><section class="card card-body h-100" aria-labelledby="sess-title">
+            <h3 id="sess-title" class="fs-6 fw-bold" data-i18n="control.session">This session</h3>
+            <form id="session-edit" class="row row-cols-1 row-cols-sm-2 g-2 mb-2" autocomplete="off">
+              <label class="field"><span data-i18n="session.own">My callsign</span><input id="se-own" class="form-control call-input font-monospace" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+              <label class="field"><span data-i18n="session.name">Name (optional)</span><input id="se-name" class="form-control" autocorrect="off"></label>
+              <label class="field"><span data-i18n="session.repeater">Repeater (optional)</span><input id="se-repeater" class="form-control" autocorrect="off"></label>
+              <label class="field"><span data-i18n="session.freq">Frequency (MHz or band)</span><input id="se-freq" class="form-control font-monospace" autocorrect="off" spellcheck="false" data-i18n-attr="placeholder:session.freqPlaceholder" placeholder="e.g. 145.500 or 2m"></label>
+              <label class="field"><span data-i18n="session.mode">Mode</span>
+                <select id="se-mode" class="form-select">
+                  <option value="" data-i18n="session.modeNone">(not set)</option>
+                  <option value="FM">FM</option><option value="SSB">SSB</option><option value="AM">AM</option><option value="CW">CW</option>
+                  <option value="DMR">DMR</option><option value="DSTAR">D-STAR</option><option value="C4FM">C4FM (Fusion)</option>
+                  <option value="M17">M17</option><option value="FREEDV">FreeDV</option>
+                </select><small id="se-mode-hint" class="field-hint" aria-live="polite"></small></label>
+              <label class="field"><span data-i18n="style.label">Speaking order</span>
+                <select id="se-style" class="form-select">
+                  <option value="star" data-i18n="style.star">Central control: every station gives back to net control, which calls the next</option>
+                  <option value="circle" data-i18n="style.circle">Round-robin: each station passes to the next in the sequence</option>
+                <option value="free" data-i18n="style.free">Free-form: stations speak spontaneously, no fixed order, no net control needed</option>
+                </select></label>
+            </form>
+            <p class="hint" data-i18n="control.ownHint">Your own station is marked "me" in the lists; My Turn is yours.</p>
+            <div><button type="button" id="btn-checkin-own" class="btn btn-outline-secondary" hidden></button></div>
+          </section></div>
+          <div class="col-12 col-xl-6"><section class="card card-body h-100" aria-labelledby="export-title">
+            <h3 id="export-title" class="fs-6 fw-bold" data-i18n="export.title">Export this session</h3>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <button type="button" id="btn-export-stations" class="btn btn-outline-secondary" data-i18n="export.stations">Stations (CSV)</button>
+              <button type="button" id="btn-export-notes" class="btn btn-outline-secondary" data-i18n="export.notes">Notes (CSV)</button>
+              <button type="button" id="btn-export-adif" class="btn btn-outline-secondary" data-i18n="export.adif">Check-ins (ADIF)</button>
+              <button type="button" id="btn-export-print" class="btn btn-outline-secondary" data-i18n="export.print">Print report…</button>
+              <button type="button" id="btn-export-roster-pdf" class="btn btn-outline-secondary" data-i18n="export.rosterPdf">Roster and facts (PDF)</button>
+              <label class="check"><input type="checkbox" id="export-report-notes"> <span data-i18n="export.reportNotes">with notes and replies</span></label>
+            </div>
+            <ul id="export-issues" class="export-issues hint mb-2 ps-3" data-i18n-attr="aria-label:export.issuesLabel" aria-label="ADIF: left out or missing" hidden></ul>
+            <p class="hint" data-i18n="export.hint">ADIF: one QSO per checked-in station at its check-in time (UTC), with the session\'s repeater, frequency and mode; notes stay out. The notes CSV contains your notes and replies (plaintext, like a backup); the report only when "with notes and replies" is ticked.</p>
+          </section></div>
+          <div class="col-12 col-xl-6"><section class="card card-body h-100" aria-labelledby="ncs-title">
+            <h3 id="ncs-title" class="fs-6 fw-bold" data-i18n="control.ncs">Net control station</h3>
+            <p id="ncs-current" class="fw-semibold mb-1"></p>
+            <p id="ncs-suggest" class="hint" hidden></p>
+            <h4 class="fs-6 fw-normal text-body-secondary mt-2 mb-1" data-i18n="control.handovers">Handovers</h4>
+            <ol id="ncs-history" class="list-group list-group-flush border-0"></ol>
+          </section></div>
+          <div class="col-12 col-xl-6"><section class="card card-body h-100" aria-labelledby="removed-title">
+            <h3 id="removed-title" class="fs-6 fw-bold" data-i18n="control.removed">Removed stations</h3>
+            <ul id="removed-list" class="list-group list-group-flush border-0"></ul>
+          </section></div>
+          <div class="col-12 col-xl-6"><section class="card card-body h-100" aria-labelledby="tasks-title">
+            <h3 id="tasks-title" class="fs-6 fw-bold" data-i18n="control.tasks">After-net tasks</h3>
+            <p class="hint" data-i18n="control.tasksHint">Follow-ups for after the net; they do not appear in My Turn.</p>
+            <ul id="task-list" class="list-group list-group-flush border-0"></ul>
+            <form id="task-form" class="d-flex flex-wrap align-items-end gap-2 mt-3" autocomplete="off">
+              <label for="task-text" class="visually-hidden" data-i18n="control.newTask">New task</label>
+              <input id="task-text" class="form-control flex-grow-1 w-auto" data-i18n-attr="placeholder:control.newTask" placeholder="New task">
+              <button type="submit" class="btn btn-outline-secondary" data-i18n="turn.add">Add</button>
+            </form>
+          </section></div>
+        </div>
+      </section>
+
+      <!-- ===== Sessions and series ===== -->
+      <section id="view-series" class="view flex-grow-1 p-3 overflow-auto" aria-labelledby="tab-series" hidden>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <h2 class="fs-5 fw-bold mb-0" data-i18n="series.title">Sessions &amp; series</h2>
+          <button type="button" id="btn-new-session" class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#session-form" aria-expanded="false" aria-controls="session-form" data-i18n="session.new">+ New session</button>
+          <button type="button" id="btn-new-series" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#series-form" aria-expanded="false" aria-controls="series-form" data-i18n="series.new">+ New series</button>
+        </div>
+        <p class="hint" data-i18n="series.hint">Start a session right away, with or without a series. Session numbers are suggested, never counted from missed dates, and stay editable.</p>
+
+        <!-- two Bootstrap collapses (js/sessions.js, shared js/panels.js): one is
+             open at a time; the card inside keeps the height animation smooth -->
+        <form id="session-form" class="collapse" autocomplete="off"><div class="card card-body mb-3">
+          <h3 id="session-form-title" class="fs-6 fw-bold" data-i18n="session.newTitle">New session</h3>
+          <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-2 align-items-end">
+            <label class="field"><span data-i18n="session.series">Series</span><select id="sf-series" class="form-select"></select></label>
+            <label class="field"><span data-i18n="session.number">Number</span><input id="sf-number" class="form-control font-monospace" inputmode="numeric" autocorrect="off"></label>
+            <label class="field"><span data-i18n="session.name">Name (optional)</span><input id="sf-name" class="form-control" autocorrect="off"></label>
+            <div class="field"><label for="sf-date" data-i18n="session.date">Date (UTC, YYYY-MM-DD)</label>
+              <span class="input-group flex-nowrap"><input id="sf-date" class="form-control font-monospace" inputmode="numeric" autocorrect="off" spellcheck="false" placeholder="YYYY-MM-DD"><button type="button" id="sf-date-pick" class="btn btn-outline-secondary" data-i18n-attr="aria-label:common.pickDate" aria-label="Pick a date">📅</button></span></div>
+            <label class="field"><span data-i18n="session.own">My callsign</span><input id="sf-own" class="form-control call-input font-monospace" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+            <label class="field"><span data-i18n="session.repeater">Repeater (optional)</span><input id="sf-repeater" class="form-control" autocorrect="off"></label>
+            <label class="field"><span data-i18n="session.freq">Frequency (MHz or band)</span><input id="sf-freq" class="form-control font-monospace" autocorrect="off" spellcheck="false" data-i18n-attr="placeholder:session.freqPlaceholder" placeholder="e.g. 145.500 or 2m"></label>
+            <label class="field"><span data-i18n="session.mode">Mode</span>
+                <select id="sf-mode" class="form-select">
+                  <option value="" data-i18n="session.modeNone">(not set)</option>
+                  <option value="FM">FM</option><option value="SSB">SSB</option><option value="AM">AM</option><option value="CW">CW</option>
+                  <option value="DMR">DMR</option><option value="DSTAR">D-STAR</option><option value="C4FM">C4FM (Fusion)</option>
+                  <option value="M17">M17</option><option value="FREEDV">FreeDV</option>
+                </select><small id="sf-mode-hint" class="field-hint" aria-live="polite"></small></label>
+            <label class="field"><span data-i18n="style.label">Speaking order</span>
+              <select id="sf-style" class="form-select">
+                <option value="star" data-i18n="style.star">Central control: every station gives back to net control, which calls the next</option>
+                <option value="circle" data-i18n="style.circle">Round-robin: each station passes to the next in the sequence</option>
+                <option value="free" data-i18n="style.free">Free-form: stations speak spontaneously, no fixed order, no net control needed</option>
+              </select></label>
+            <label class="field"><span data-i18n="session.round">Starting round</span><input id="sf-round" class="form-control font-monospace" inputmode="numeric" autocorrect="off" value="1"></label>
+            <label class="check"><input id="sf-joined" type="checkbox"> <span data-i18n="session.joined">Joining a net that is already running (start time unknown)</span></label>
+          </div>
+          <p id="sf-error" class="hint text-danger-emphasis mt-2 mb-0" role="alert"></p>
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="submit" class="btn btn-primary" data-i18n="session.start">Start session</button>
+            <button type="button" id="btn-session-cancel" class="btn btn-outline-secondary" data-i18n="common.cancel">Cancel</button>
+          </div>
+        </div></form>
+
+        <form id="series-form" class="collapse" autocomplete="off"><div class="card card-body mb-3">
+          <h3 id="series-form-title" class="fs-6 fw-bold" data-i18n="series.newTitle">New series</h3>
+          <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-2 align-items-end">
+            <label class="field"><span data-i18n="series.name">Name</span><input id="srf-name" class="form-control" autocorrect="off"></label>
+            <label class="field"><span data-i18n="series.description">Description</span><input id="srf-description" class="form-control" autocorrect="off"></label>
+            <label class="field"><span data-i18n="series.schedule">Usual schedule (optional)</span><input id="srf-schedule" class="form-control" autocorrect="off"></label>
+            <label class="field"><span data-i18n="session.repeater">Repeater (optional)</span><input id="srf-repeater" class="form-control" autocorrect="off"></label>
+            <label class="field"><span data-i18n="session.freq">Frequency (MHz or band)</span><input id="srf-freq" class="form-control font-monospace" autocorrect="off" spellcheck="false" data-i18n-attr="placeholder:session.freqPlaceholder" placeholder="e.g. 145.500 or 2m"></label>
+            <label class="field"><span data-i18n="session.mode">Mode</span>
+                <select id="srf-mode" class="form-select">
+                  <option value="" data-i18n="session.modeNone">(not set)</option>
+                  <option value="FM">FM</option><option value="SSB">SSB</option><option value="AM">AM</option><option value="CW">CW</option>
+                  <option value="DMR">DMR</option><option value="DSTAR">D-STAR</option><option value="C4FM">C4FM (Fusion)</option>
+                  <option value="M17">M17</option><option value="FREEDV">FreeDV</option>
+                </select><small id="srf-mode-hint" class="field-hint" aria-live="polite"></small></label>
+            <label class="field"><span data-i18n="series.ncs">Usual net control (suggestion)</span><input id="srf-ncs" class="form-control call-input font-monospace" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+            <label class="field"><span data-i18n="style.label">Speaking order</span>
+              <select id="srf-style" class="form-select">
+                <option value="star" data-i18n="style.star">Central control: every station gives back to net control, which calls the next</option>
+                <option value="circle" data-i18n="style.circle">Round-robin: each station passes to the next in the sequence</option>
+                <option value="free" data-i18n="style.free">Free-form: stations speak spontaneously, no fixed order, no net control needed</option>
+              </select></label>
+            <label class="field"><span data-i18n="series.numbering">Session numbers</span>
+              <select id="srf-numbering" class="form-select">
+                <option value="sequential" data-i18n="series.numberingSeq">suggest the next number</option>
+                <option value="none" data-i18n="series.numberingNone">no numbers</option>
+              </select></label>
+          </div>
+          <p id="srf-error" class="hint text-danger-emphasis mt-2 mb-0" role="alert"></p>
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="submit" class="btn btn-primary" data-i18n="common.save">Save</button>
+            <button type="button" id="btn-series-cancel" class="btn btn-outline-secondary" data-i18n="common.cancel">Cancel</button>
+          </div>
+        </div></form>
+
+        <div id="series-list" class="d-grid gap-3"></div>
+        <input type="file" id="series-import-file" accept=".json,application/json" hidden>
+
+        <section class="card card-body mt-3" aria-labelledby="data-title">
+          <h3 id="data-title" class="fs-6 fw-bold" data-i18n="data.title">Backup and data</h3>
+          <details id="profiles-group" class="border-top mt-3 pt-3">
+            <summary><h4 id="data-profiles-title" class="fs-6 fw-bold d-inline mb-0"><span data-i18n="data.profiles">Station profiles</span> <span id="profile-count" class="fw-normal text-body-secondary"></span></h4></summary>
+            <p class="hint" data-i18n="data.profilesHint">Saved with "Save as station profile" in a station's details; offered first when checking a station in. Sessions keep their own copy.</p>
+            <ul id="profile-list" class="list-group list-group-flush mt-2"></ul>
+          </details>
+          <section class="border-top mt-3 pt-3" aria-labelledby="data-backup-title">
+            <h4 id="data-backup-title" class="fs-6 fw-bold" data-i18n="data.backup">Back up and restore</h4>
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-12 col-md-4 col-xl-3"><button type="button" id="btn-export-all" class="btn btn-primary w-100" data-i18n="data.exportAll">Back up all (JSON)</button></div>
+              <p class="hint col-12 col-md mb-0" data-i18n="data.exportAllHint">Downloads every series, session, station and note as one file.</p>
+            </div>
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-12 col-md-4 col-xl-3"><button type="button" id="btn-import" class="btn btn-outline-secondary w-100" data-i18n="data.import">Restore…</button></div>
+              <p class="hint col-12 col-md mb-0" data-i18n="data.importHint">Loads a backup file. Nothing stored here is overwritten; clashing sessions come in as copies.</p>
+              <input type="file" id="import-file" accept=".json,application/json" hidden>
+            </div>
+            <p id="data-msg" class="data-msg hint mb-2" role="status"></p>
+            <p class="hint mb-0" data-i18n="data.plaintext">A backup is a plain JSON file: anyone with the file can read it. Deleting something here does not delete copies already exported.</p>
+          </section>
+          <section class="border-top mt-3 pt-3" aria-labelledby="lists-title">
+            <h4 id="lists-title" class="fs-6 fw-bold" data-i18n="lists.title">Callsign lists</h4>
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-12 col-md-4 col-xl-3"><button type="button" id="btn-lists-open" class="btn btn-outline-secondary w-100" aria-haspopup="dialog" data-i18n="lists.open">Manage callsign lists…</button></div>
+              <p class="hint col-12 col-md mb-0" data-i18n="lists.hint">Your own lists (a text file in the PoLo format, or CSV) and the Austrian list apply to all tools on this device together: Confirm, Notfunk and Netlog.</p>
+            </div>
+            <p id="lists-summary" class="hint mb-0" role="status"></p>
+          </section>
+          <section class="border-top mt-3 pt-3" aria-labelledby="data-links-title">
+            <h4 id="data-links-title" class="fs-6 fw-bold" data-i18n="data.links">Station lookup links</h4>
+            <p class="hint" data-i18n="data.linksHint">Netlog only offers links to QRZ.com, HamQTH, QRZCQ, APRS.fi and – if set on the Wavelog import page – your Wavelog; they need internet and are opened only by you. Nothing is looked up or sent by itself.</p>
+          </section>
+          <section class="danger-zone rounded mt-3 p-3" aria-labelledby="data-erase-title">
+            <h4 id="data-erase-title" class="fs-6 fw-bold" data-i18n="data.erase">Danger zone</h4>
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-12 col-md-4 col-xl-3"><button type="button" id="btn-erase-all" class="btn btn-outline-secondary danger w-100" data-i18n="data.eraseAll">Erase all Netlog data…</button></div>
+              <p class="hint col-12 col-md mb-0" data-i18n="data.eraseHint">Deleting a session, station or note is reversible (restore, undo). Erasing removes it from this device for good, with its history and drafts.</p>
+            </div>
+          </section>
+        </section>
+        <!-- Hidden in the file:// bundle (it is the offline file). -->
+        <aside id="offline-card" class="mt-4 pt-3 border-top" aria-labelledby="offline-card-title">
+          <div class="alert alert-primary d-flex flex-wrap align-items-center gap-3 mb-0">
+            <span class="offline-icon rounded-circle bg-primary d-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true">⬇</span>
+            <div class="grow-text">
+              <h3 id="offline-card-title" class="fs-6 mb-1" data-i18n="offlineFile.title">Work without a server</h3>
+              <p class="mb-0 small text-body-secondary" data-i18n="offlineFile.text">Netlog as one HTML file with the callsign and repeater lists, about 1 MB, for a USB stick or laptop: runs without a server and without internet. Its data is stored by the browser for that file, separately from this installed version; move data between them with a backup (JSON).</p>
+            </div>
+            <a class="btn btn-outline-secondary" href="netlog-offline.html" download="netlog-offline.html" data-i18n="offlineFile.download">Download the offline file</a>
+          </div>
+        </aside>
+      </section>
+    </section>
+  </div>
+  <p id="keys-line" class="hint mt-2 mb-0"></p>
+</main>
+
+<!-- Every dialog: a native <dialog class="modal"> with Bootstrap's modal
+     markup (bootstrap-theme.css, "Dialogs"). -->
+<dialog id="search-dlg" class="modal" aria-labelledby="search-title"><div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down">
+  <form method="dialog" id="search-form" class="modal-content" autocomplete="off">
+    <!-- the field stays in view while the results scroll -->
+    <div class="modal-header flex-column align-items-stretch gap-2">
+    <h2 id="search-title" class="modal-title fs-5" data-i18n="search.title">Search</h2>
+    <label for="search-q" class="visually-hidden" data-i18n="search.label">Search callsigns, names, places, notes, replies, points and tasks</label>
+    <input id="search-q" type="search" class="form-control form-control-lg" spellcheck="false" autocorrect="off" data-i18n-attr="placeholder:search.placeholder" placeholder="Callsign, name, place or any text…">
+    <div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-2">
+      <label class="d-inline-flex align-items-center gap-2 hint"><span data-i18n="search.scope">In</span>
+        <select id="search-scope" class="form-select form-select-sm w-auto">
+          <option value="session" data-i18n="search.thisSession">this session</option>
+          <option value="all" data-i18n="search.allSessions">all sessions</option>
+        </select></label>
+      <label class="d-inline-flex align-items-center gap-2 hint"><span data-i18n="search.field">Field</span>
+        <select id="search-field" class="form-select form-select-sm w-auto"></select></label>
+      <label class="d-inline-flex align-items-center gap-2 hint"><span data-i18n="search.series">Series</span>
+        <select id="search-series" class="form-select form-select-sm w-auto"></select></label>
+      <label class="check" id="search-station-wrap" hidden><input type="checkbox" id="search-station"> <span id="search-station-label"></span></label>
+      <span id="search-count" class="hint" role="status"></span>
+    </div>
+    </div>
+    <div class="modal-body p-0">
+    <ul id="search-results" class="list-group list-group-flush" data-i18n-attr="aria-label:search.results" aria-label="Results"></ul>
+    <p class="hint m-3" data-i18n="search.hint">Offline: only what is stored on this device. ↓/↑ move, Enter opens the match, Esc closes.</p>
+    </div>
+    <div class="modal-footer justify-content-start"><button type="submit" class="btn btn-outline-secondary" value="cancel" data-i18n="common.close">Close</button></div>
+  </form>
+</div></dialog>
+
+<dialog id="move-dlg" class="modal" aria-labelledby="move-title"><div class="modal-dialog">
+  <form method="dialog" id="move-form" class="modal-content" autocomplete="off">
+    <div class="modal-header"><h2 id="move-title" class="modal-title fs-5" data-i18n="move.title">Move notes</h2></div>
+    <div class="modal-body">
+    <p id="move-what"></p>
+    <div class="row row-cols-1 row-cols-sm-2 g-2 mb-2">
+      <label class="field"><span data-i18n="move.station">To station</span><select id="move-station" class="form-select"></select></label>
+      <label class="field"><span data-i18n="move.round">To round</span><select id="move-round" class="form-select"></select></label>
+    </div>
+    <p class="hint mb-0" data-i18n="move.hint">Times, the recorded order and on-air responses stay with the notes.</p>
+    </div>
+    <div class="modal-footer justify-content-start">
+      <button type="submit" value="ok" class="btn btn-primary" data-i18n="move.ok">Move</button>
+      <button type="submit" class="btn btn-outline-secondary" value="cancel" data-i18n="common.cancel">Cancel</button>
+    </div>
+  </form>
+</div></dialog>
+
+<dialog id="merge-dlg" class="modal" aria-labelledby="merge-title"><div class="modal-dialog">
+  <form method="dialog" id="merge-form" class="modal-content">
+    <div class="modal-header"><h2 id="merge-title" class="modal-title fs-5" data-i18n="merge.title">Same station?</h2></div>
+    <div class="modal-body">
+    <p id="merge-text"></p>
+    <ul id="merge-preview"></ul>
+    <p class="hint mb-0" data-i18n="merge.hint">Merging keeps every note, time and response; Undo separates them again. Nothing is merged without this confirmation.</p>
+    </div>
+    <div class="modal-footer justify-content-start">
+      <button type="submit" value="merge" class="btn btn-primary" data-i18n="merge.ok">Merge</button>
+      <button type="submit" class="btn btn-outline-secondary" value="separate" data-i18n="merge.separate">Keep separate (only correct the callsign)</button>
+      <button type="submit" class="btn btn-outline-secondary" value="cancel" data-i18n="common.cancel">Cancel</button>
+    </div>
+  </form>
+</div></dialog>
+
+<dialog id="help-dlg" class="modal" aria-labelledby="help-title"><div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down">
+  <form method="dialog" class="modal-content">
+    <div class="modal-header"><h2 id="help-title" class="modal-title fs-5" tabindex="-1" data-i18n="help.title">Help</h2></div>
+    <div id="help-body" class="modal-body"></div>
+    <div class="modal-footer justify-content-start">
+      <button type="submit" class="btn btn-primary" data-i18n="common.close">Close</button>
+    </div>
+  </form>
+</div></dialog>
+
+<footer>
+  <span data-i18n="footer.local">Runs in the browser; all data stays on this device</span> (<span id="st-backend">?</span>).
+  <span data-i18n="footer.backupHint">Export a backup (JSON) regularly.</span>
+  · <span data-i18n="footer.version">Version</span>: <span id="st-version">dev</span>
+  <span id="offline-file-link"> · <a href="netlog-offline.html" download="netlog-offline.html" data-i18n="offlineFile.link">Offline file</a></span>
+  <span id="st-source" class="online-only"></span>
+  · <span id="st-callbook"></span>
+  <!-- Replaced in netlog-offline.html by the licence texts of inlined
+       third-party code, if any (scripts/build_netlog.py). -->
+  <!-- NETLOG-LICENSES -->
+</footer>
+
+<!-- The printed report (Net Control, "Print report…"), filled on demand. -->
+<section id="print-report" class="print-report" hidden></section>
+
+<script>
+  // If the app code fails to load (flaky connection on the very first
+  // visit, before it is cached), say so instead of showing a dead page.
+  function netlogLoadFailed() {
+    if (window.NETLOG_STARTED) return;
+    var b = document.getElementById('banner');
+    var de = /^de\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
+    b.textContent = de
+      ? 'Netlog konnte nicht vollständig geladen werden (Verbindung?). Bitte die Seite neu laden – danach ist es offline verfügbar.'
+      : 'Netlog could not be loaded completely (connection?). Please reload the page; afterwards it works offline.';
+    b.hidden = false;
+  }
+  setTimeout(netlogLoadFailed, 8000);
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target.tagName === 'SCRIPT') netlogLoadFailed();
+  }, true);
+</script>
+<!-- NETLOG-SCRIPT-BEGIN -->
+<!-- build-info.js (generated by scripts/build_netlog.py): commit + content
+     hash for the footer; missing on a dev server without a build = "dev". -->
+<script src="build-info.js"></script>
+<script type="module" src="js/app.js"></script>
+<!-- NETLOG-SCRIPT-END -->
+</body>
+</html>

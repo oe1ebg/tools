@@ -1,0 +1,119 @@
+{
+  "entries": [
+    {
+      "kind": "data",
+      "name": "data-latest",
+      "published": "2026-12-14T21:05:04Z",
+      "sha": "d9463c3e0770b57de240377d19ec6e9563b0cb9b",
+      "sha256": "eda8c1cb69f7a32d5f86ce90017cec2b82ed22fb6e0bbd0b222d1e0ad0b19f47",
+      "title": "data-latest",
+      "tools": [
+        "netlog",
+        "wavelog-import"
+      ],
+      "updated": "2026-12-14T20:54:32Z",
+      "version": "v0.9.0"
+    },
+    {
+      "branch": "main",
+      "kind": "main",
+      "name": "main",
+      "published": "2026-12-19T11:23:20Z",
+      "sha": "0a762c3b84835ca91b67c03950c78db28b821403",
+      "title": "main",
+      "tools": [
+        "netlog",
+        "wavelog-import"
+      ],
+      "updated": "2026-12-19T11:22:20Z",
+      "version": "main"
+    },
+    {
+      "branch": "notfunk-winlink",
+      "kind": "pr",
+      "name": "189",
+      "published": "2026-11-22T23:12:20Z",
+      "sha": "5681761784a90c55b8c27a56013d8213a03fd6fb",
+      "title": "Notfunk: exchange messages via Winlink (prototype)",
+      "tools": [
+        "netlog",
+        "wavelog-import"
+      ],
+      "updated": "2026-11-22T23:11:08Z",
+      "version": "pr-189"
+    },
+    {
+      "branch": "archon/task-dynamous-community-archon-softwar-ab5037f162fc795a",
+      "kind": "pr",
+      "name": "329",
+      "published": "2026-12-19T12:11:38Z",
+      "sha": "447701f9a9f4b0b7572de8fbd949b3ecb3bf2933",
+      "title": "fix(notfunk): do not forward an Eingang already forwarded in another tab (#327)",
+      "tools": [
+        "netlog",
+        "wavelog-import"
+      ],
+      "updated": "2026-12-19T12:10:55Z",
+      "version": "pr-329"
+    },
+    {
+      "branch": "archon/task-dynamous-community-archon-softwar-13e0030735150488",
+      "kind": "pr",
+      "name": "330",
+      "published": "2026-12-19T12:18:26Z",
+      "sha": "3449c29e0994f4c63e009ebf5533a818106cc0b6",
+      "title": "fix(notfunk): show a refused forwarding above the list, also on a phone (#328)",
+      "tools": [
+        "netlog",
+        "wavelog-import"
+      ],
+      "updated": "2026-12-19T12:17:16Z",
+      "version": "pr-330"
+    },
+    {
+      "kind": "release",
+      "name": "v0.8.1",
+      "published": "2026-10-22T19:30:14Z",
+      "sha": "66c91843d4a80d1f389c04216023b4924eb1bf2a",
+      "sha256": "087d6a539c2f996f777f06bdf6b6cb5067928945148d257e4ebe636316e641c3",
+      "title": "v0.8.1",
+      "tools": [
+        "netlog",
+        "wavelog-import"
+      ],
+      "updated": "2026-10-22T19:19:42Z",
+      "version": "v0.8.1"
+    },
+    {
+      "kind": "release",
+      "name": "v0.8.2",
+      "published": "2026-10-22T22:25:26Z",
+      "sha": "05c73fe7bf6602c82bfb2d192cd25c801673e923",
+      "sha256": "c4be0ca41c5d18edc61b66ee7447ab3e8e56aa20ac0e2dd941abba2f327f139e",
+      "title": "v0.8.2",
+      "tools": [
+        "netlog",
+        "wavelog-import"
+      ],
+      "updated": "2026-10-22T22:15:02Z",
+      "version": "v0.8.2"
+    },
+    {
+      "kind": "release",
+      "name": "v0.9.0",
+      "published": "2026-10-31T11:38:33Z",
+      "sha": "d9463c3e0770b57de240377d19ec6e9563b0cb9b",
+      "sha256": "b804fffef04bbbea6800e0dcc44ef6692476df15e5e60dc0ef5580cf989c9121",
+      "title": "v0.9.0",
+      "tools": [
+        "netlog",
+        "wavelog-import"
+      ],
+      "updated": "2026-10-31T11:27:34Z",
+      "version": "v0.9.0"
+    }
+  ],
+  "generated": "2026-12-19T12:18:26Z",
+  "repo": "oe1ebg/tools",
+  "schema": 1
+}

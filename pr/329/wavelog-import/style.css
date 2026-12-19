@@ -1,0 +1,26 @@
+/* Wavelog import: a narrow single column of Bootstrap cards and fields with
+   the shared theme layer (bootstrap-theme.css, custom.css). Only what
+   Bootstrap lacks is here. */
+
+/* a column to read (Bootstrap's containers start at 540px and jump) */
+main{ max-width:44rem; }
+/* an error under its field: no room while there is none. Not Bootstrap's
+   .invalid-feedback: aria-invalid is the one state. */
+.field-err{ margin:.25em 0 0; color:var(--err); }
+.field-err:empty{ display:none; }
+[aria-invalid="true"]{ border-color:var(--err); }
+/* The running status: a quiet line that keeps its room, because it changes
+   with every page of an import (an .alert would come and go). The glyph says
+   the kind, not the colour alone. */
+.status{ margin:.5em 0 1rem; min-height:1.4em; }
+.status.err{ color:var(--err); }
+.status.err::before{ content:"✖ "; }
+.status.ok::before{ content:"✔ "; }
+/* native: it has an indeterminate state and a value without inline styles */
+#wl-progress{ accent-color:var(--accent); }
+/* the steps under the token: closer than Bootstrap's paragraphs */
+.token-help :is(p, ul){ margin:.3em 0; }
+@media (pointer: coarse){
+  /* iOS zooms into a field with text under 16px */
+  :root .form-control, :root .form-select{ font-size:16px; }
+}

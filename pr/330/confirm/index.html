@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bestätigungsverkehr</title>
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Offline-Logbuch für Bestätigungs- und Check-in-Runden.">
+<!-- Link previews: a static card per tool (scripts/make_og_cards.py). Crawlers
+     want an absolute og:image URL; a host that embeds the bundle can set it. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OE1EBG Tools">
+<meta property="og:title" content="Bestätigungsverkehr">
+<meta property="og:description" content="Offline-Logbuch für Bestätigungs- und Check-in-Runden.">
+<meta property="og:image" content="og-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bestätigungsverkehr – OE1EBG Tools">
+<meta property="og:locale" content="de_AT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#526cfe">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<!-- iOS ignores SVG and manifest icons for the home screen -->
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Theme first (sets data-theme before anything paints), then the styles:
+     the vendored Bootstrap CSS as the base, the shared tokens and the rules
+     for what Bootstrap lacks, the OE1EBG theme layer for Bootstrap's
+     components after custom.css, the tool's own last; Bootstrap's JS bundle
+     for the dropdowns and collapse panels. Inlined into
+     confirm-offline.html and precached like the rest. -->
+<!-- CONFIRM-VENDOR-BEGIN -->
+<script src="../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../shared/vendor/bootstrap/bootstrap.min.css">
+<script src="../shared/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="../shared/css/custom.css">
+<link rel="stylesheet" href="../shared/css/bootstrap-theme.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../shared/vendor/leaflet/leaflet.css">
+<script src="../shared/vendor/leaflet/leaflet.js"></script>
+<!-- CONFIRM-VENDOR-END -->
+</head>
+<body>
+
+<header id="site-header" class="d-flex flex-wrap align-items-center column-gap-2 row-gap-1 sticky-top border-bottom px-2 px-md-3 py-1">
+  <a id="home-link" class="d-inline-block py-1 text-body-secondary text-decoration-none" href="../">← Alle Tools</a>
+  <h1 class="title h6 mb-0 fw-semibold text-uppercase d-none d-md-block">Bestätigungsverkehr</h1>
+  <a id="manual-link" class="hdr-link btn btn-sm btn-outline-secondary" href="../confirm-anleitung/" target="_blank" rel="noopener" title="Ausführliche Anleitung mit Bildern (online)">Anleitung</a>
+  <button id="btn-loc" type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#loc-panel" aria-expanded="false" aria-controls="loc-panel" title="Offline-Standortsuche Wien: Adresse, Ort, PLZ, Koordinaten, Locator, UTMREF"><span aria-hidden="true">📍</span> Standort</button>
+  <div class="hdr-status d-md-flex flex-wrap justify-content-end align-items-center gap-2">
+    <span id="st-offline" class="badge rounded-pill chip text-wrap mw-100">offline: prüfe…</span>
+    <span id="st-storage" class="badge rounded-pill chip text-wrap mw-100">Speicher: prüfe…</span>
+    <span id="st-tabs" class="badge rounded-pill chip text-wrap mw-100 warn" hidden title="Dieser Browser kann nicht verhindern, dass zwei Tabs oder Fenster dasselbe Log bearbeiten (fehlt z. B. bei http:// im Heimnetz oder in Safari vor 15.4). Jedes Log nur in einem Tab öffnen.">nur ein Tab pro Log!</span>
+    <button id="btn-update" type="button" class="btn btn-sm btn-primary text-wrap mw-100" hidden title="Zur neuen Version wechseln, die schon geladen ist (die Seite lädt neu; gespeicherte Daten und die laufende Eingabe bleiben erhalten)">Neue Version verwenden</button>
+  </div>
+  <div class="hdr-controls d-md-flex flex-wrap justify-content-end align-items-center gap-2 ms-auto">
+    <div id="time-toggle" class="btn-group btn-group-sm toggle" role="group" aria-label="Zeitanzeige" title="Anzeige und Eingabe der Zeit. Gespeichert wird immer ein ISO-8601-Zeitstempel (UTC).">
+      <button type="button" class="btn" data-time-mode="utc" aria-pressed="false">UTC</button>
+      <button type="button" class="btn" data-time-mode="local" aria-pressed="false">Lokal</button>
+    </div>
+    <div id="theme-toggle" class="btn-group btn-group-sm toggle" role="group" aria-label="Farbschema">
+      <button type="button" class="btn" data-theme-choice="light" aria-pressed="false">hell</button>
+      <button type="button" class="btn" data-theme-choice="auto" aria-pressed="false">auto</button>
+      <button type="button" class="btn" data-theme-choice="dark" aria-pressed="false">dunkel</button>
+    </div>
+    <button id="btn-help" type="button" class="btn btn-sm btn-outline-secondary" aria-haspopup="dialog" aria-controls="help-dlg" aria-keyshortcuts="?" title="Hilfe: Tastatur und Eingabe (Taste ?, außerhalb von Textfeldern)"><span aria-hidden="true">?</span> Hilfe</button>
+  </div>
+</header>
+
+<main>
+  <div id="banner" class="alert alert-danger" role="alert" hidden></div>
+  <noscript><div class="alert alert-danger">Dieses Werkzeug benötigt JavaScript.</div></noscript>
+  <!-- Install from before the move to /tools/ (checkOldInstall in offline.js) -->
+  <div id="old-install" class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="status" hidden>
+    <p id="old-install-text" class="mb-0 flex-grow-1">Diese App hat eine neue Adresse: <strong>oe1ebg.at/tools/confirm/</strong>. Es geht nichts verloren, alle Logs sind auch hier da. Bitte die App von hier neu zum Startbildschirm hinzufügen und dann die alte Installation entfernen.</p>
+    <button type="button" id="btn-old-remove" class="btn btn-sm btn-outline-secondary">Alte Installation entfernen</button>
+    <button type="button" id="btn-old-later" class="btn btn-sm btn-outline-secondary">Später</button>
+  </div>
+
+  <!-- ===== Standortsuche (offline, Wien) ===== -->
+  <!-- a Bootstrap collapse (a disclosure, not a dialog: the log stays in
+       view and usable); shared js/locationui.js -->
+  <section id="loc-panel" class="collapse no-print"><div class="card card-body mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <h2 class="fs-5 mb-0">Standortsuche Wien</h2>
+      <span id="loc-status" class="hint"></span>
+      <label class="check ms-auto">Locator
+        <select id="loc-prec" class="form-select form-select-sm w-auto d-inline-block"><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="10">10</option></select> Zeichen
+      </label>
+      <label class="check" title="Genauigkeit der UTM-Gitterreferenz (UTMREF/MGRS) in der Anzeige; Exporte immer auf 1 m">UTMREF
+        <select id="loc-utm-prec" class="form-select form-select-sm w-auto d-inline-block"><option value="10">1 m</option><option value="8">10 m</option><option value="6">100 m</option></select>
+      </label>
+      <label class="check" title="UTMREF auch in der Info-Zeile des Standortfelds und in der Log-Tabelle zeigen"><input type="checkbox" id="loc-utm-log"> UTMREF im Log zeigen</label>
+      <label class="check" title="Ab welcher Sicherheit das Standortfeld im Log den besten Treffer selbst übernimmt">Im Log automatisch übernehmen ab
+        <select id="loc-auto" class="form-select form-select-sm w-auto d-inline-block"><option value="exact">exakt</option><option value="high">hoch</option><option value="likely">wahrscheinlich</option><option value="never">nie</option></select>
+      </label>
+      <button type="button" id="loc-close" class="btn btn-outline-secondary">schließen</button>
+    </div>
+    <input id="loc-q" class="form-control" type="search" aria-label="Standort suchen" placeholder="Adresse, Ort, PLZ, Koordinaten, Locator oder UTMREF" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <div class="hint" id="loc-examples-wrap">Beispiele: <span id="loc-examples"></span></div>
+    <div id="loc-results"></div>
+  </div></section>
+
+  <!-- ===== Logs ===== -->
+  <section id="view-events" hidden>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h2 class="fs-5 mb-0">Logs</h2>
+      <div id="event-tabs" class="btn-group" role="group" aria-label="Logs anzeigen">
+        <button type="button" class="btn" data-tab="active" aria-pressed="true">Aktiv</button>
+        <button type="button" class="btn" data-tab="archived" aria-pressed="false">Archiv</button>
+        <button type="button" class="btn" data-tab="deleted" aria-pressed="false">Papierkorb</button>
+      </div>
+      <button type="button" id="btn-new-event" class="btn btn-primary ms-auto" data-bs-toggle="collapse" data-bs-target="#new-event" aria-expanded="false" aria-controls="new-event">+ Neues Log</button>
+      <button type="button" id="btn-import" class="btn btn-outline-secondary" title="Eine Sicherung (JSON) einlesen: Logs aus der Datei übernehmen">Wiederherstellen…</button>
+      <input type="file" id="import-file" accept=".json,application/json" multiple hidden>
+      <button type="button" id="btn-backup-all" class="btn btn-outline-secondary">Alles sichern (JSON)</button>
+      <!-- an empty form to print in advance, per template, as a PDF (js/paperpdf.js) -->
+      <div class="dropdown no-print" id="paper-menu">
+        <button type="button" id="btn-paper-menu" class="btn btn-outline-secondary" data-bs-toggle="dropdown" aria-expanded="false" aria-controls="paper-list" title="Leeres Blatt mit 15 Zeilen als PDF zum Ausdrucken, für ein Netz ohne Gerät oder wenn eines ausfällt">Leerformular <span aria-hidden="true">▾</span></button>
+        <div id="paper-list" class="dropdown-menu dropdown-menu-end shadow"></div>
+      </div>
+    </div>
+
+    <div id="import-msg" class="alert alert-warning" role="status" hidden></div>
+
+    <!-- a Bootstrap collapse, like the location search (shared
+         js/panels.js); the card inside keeps the height animation
+         smooth -->
+    <form id="new-event" class="collapse" autocomplete="off"><div class="card card-body mb-3">
+      <div class="row g-2">
+        <label class="field col-md-7"><span>Titel</span>
+          <input name="title" class="form-control" required enterkeyhint="next" placeholder="z. B. Rundspruch OE1 – Bestätigungsverkehr">
+        </label>
+        <label class="field col-md-5"><span>Vorlage</span><select name="template" id="new-template" class="form-select"></select></label>
+      </div>
+      <details id="new-template-preview" class="border rounded p-2 mt-3">
+        <summary class="small text-body-secondary">So sieht eine Logzeile mit dieser Vorlage aus</summary>
+        <div id="new-template-sample"></div>
+      </details>
+      <div id="new-header" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2"></div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <button type="submit" class="btn btn-primary" aria-keyshortcuts="Shift+Enter" title="Log anlegen (Shift+Enter, aus jedem Feld)">Log anlegen <span aria-hidden="true">⇧⏎</span></button>
+        <button type="button" id="btn-cancel-new" class="btn btn-outline-secondary">Abbrechen (Esc)</button>
+        <span class="hint">Tab/Enter nächstes Feld · ↓ Vorschläge, Enter übernimmt</span>
+      </div>
+    </div></form>
+
+    <ul id="event-list" class="list-unstyled d-grid gap-2 mb-0"></ul>
+
+    <!-- About the tool, not a log: set off from the list by a rule, as a
+         tinted alert with a download icon, not like a log card.
+         Hidden in the file:// bundle (it is the offline file). -->
+    <aside id="offline-card" class="mt-4 pt-3 border-top" aria-labelledby="offline-card-title">
+      <div class="alert alert-primary d-flex flex-wrap align-items-center gap-3 mb-0">
+        <span class="offline-icon rounded-circle bg-primary d-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true">⬇</span>
+        <div class="grow-text">
+          <h2 id="offline-card-title" class="fs-6 mb-1">Ohne Internet arbeiten</h2>
+          <p class="mb-0 small text-body-secondary">Das Werkzeug als eine HTML-Datei mit allen Daten, ~7 MB, für USB-Stick oder Laptop: läuft ohne Server und ohne Internet. Vor dem Einsatz herunterladen (nur online möglich).</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="confirm-offline.html" download="bestaetigungsverkehr-offline.html">Offline-Datei herunterladen</a>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===== Log ===== -->
+  <section id="view-log" hidden>
+    <div class="log-bar d-flex flex-wrap align-items-center gap-2 mb-3">
+      <button type="button" id="btn-back" class="btn btn-outline-secondary">← Logs</button>
+      <input id="log-title" class="form-control" aria-label="Titel des Logs">
+      <span class="stat"><b id="st-unique">0</b> Stationen · <b id="st-total">0</b> Check-ins</span>
+      <span id="export-nudge" class="badge rounded-pill chip warn text-wrap mw-100" hidden></span>
+      <button type="button" id="btn-map" class="btn btn-outline-secondary" aria-pressed="false" aria-controls="map-panel" title="Karte mit allen Stationen (offline)">Karte</button>
+      <!-- Bootstrap dropdowns; "outside": changing the CSV options keeps it
+           open (js/app.js initExportMenu()) -->
+      <div class="dropdown no-print" id="export-menu">
+        <button type="button" id="btn-export-menu" class="btn btn-outline-secondary" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-controls="export-list">Exportieren <span aria-hidden="true">▾</span></button>
+        <div id="export-list" class="dropdown-menu dropdown-menu-end shadow">
+          <div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 pe-3 pb-2 mb-2 border-bottom">
+            <button type="button" class="dropdown-item w-auto" data-export="csv">CSV</button>
+            <label class="check small text-body-secondary" title="; für Excel mit deutschen Ländereinstellungen, , für Excel mit englischen">Trennzeichen
+              <select id="csv-sep" class="form-select w-auto"><option value=";">;</option><option value=",">,</option></select></label>
+            <label class="check small text-body-secondary ps-3" title="Eigene Zeilen im CSV, Spalten typ (checkin/kommentar) und kategorie. ADIF und KML enthalten nie Kommentare."><input type="checkbox" id="csv-comments"> mit Operator-Kommentaren</label>
+          </div>
+          <button type="button" class="dropdown-item" data-export="adif">ADIF (.adi)</button>
+          <button type="button" class="dropdown-item" data-export="kml" title="Stationen mit Standort (Google Earth, Google My Maps)">KML (Karte)</button>
+          <button type="button" class="dropdown-item" data-export="summary">Zusammenfassung</button>
+          <hr class="dropdown-divider">
+          <button type="button" class="dropdown-item" data-export="json" title="Vollständige Sicherung dieses Logs">Sichern (JSON)</button>
+          <button type="button" class="dropdown-item" data-export="print" title="Das ganze Log als PDF, quer (A4), älteste Zeile zuerst">Drucken</button>
+          <button type="button" class="dropdown-item" data-export="paper" title="Leeres Blatt mit 15 Zeilen in den Spalten dieses Logs als PDF, im Voraus drucken (für ein Netz ohne Gerät oder wenn eines ausfällt)">Leerformular (PDF)</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="lock-banner" class="alert alert-warning" role="status" hidden></div>
+    <div id="export-msg" class="alert alert-warning" hidden role="status"></div>
+
+    <details class="hdr" id="hdr-panel">
+      <summary><b>Betrieb</b> <span class="hdr-sum" id="hdr-sum"></span></summary>
+      <div class="body">
+        <div id="log-header" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2"></div>
+        <div class="hdr-actions"><button type="button" id="btn-hdr-undo" class="btn btn-outline-secondary" disabled title="Betrieb wie beim Öffnen; automatische Marker dieser Änderungen kommen in den Papierkorb">Rückgängig</button></div>
+        <p class="hint">Änderungen am Betrieb gelten für neue Zeilen. Bereits geloggte Zeilen behalten Operator, Station, Frequenz und Relais vom Zeitpunkt des Eintrags.
+          Ein Wechsel von Operator oder Relais/Frequenz schreibt automatisch einen Marker ins Log (Text ergänzbar).<br>
+          Tastatur: Tab/Enter nächstes Feld · ↓ Vorschläge, Enter übernimmt · Esc stellt das Feld zurück · Ziffern bei Betriebsart</p>
+      </div>
+    </details>
+
+    <!-- px-2 on phones: a completion list (up to 92vw wide, custom.css)
+         under the callsign stays inside a 320 px screen -->
+    <form id="entry-form" class="mb-3 px-2 px-sm-3 py-2" autocomplete="off">
+      <!-- What this line is: a check-in or an operator comment (operator
+           change, frequency change, pause …); "!" at the start of the
+           callsign switches too (js/app.js setCommentMode()). -->
+      <div id="entry-mode" class="btn-group btn-group-sm mb-2" role="group" aria-label="Art der Zeile">
+        <button type="button" class="btn" data-mode="checkin" aria-pressed="true">Check-in</button>
+        <button type="button" class="btn" data-mode="comment" aria-pressed="false" title="Operator-Kommentar: Operatorwechsel, Frequenzwechsel, Unterbrechung … (auch: ! am Anfang des Rufzeichens)">Kommentar</button>
+      </div>
+      <!-- Field wrappers and captions: Bootstrap utilities; the caption
+           classes are ENTRY_CAPTION in js/app.js (the template's fields) -->
+      <div class="entry-row d-flex flex-wrap align-items-start column-gap-3">
+        <!-- empty = the time of saving; the placeholder runs with the clock
+             and names the zone (js/app.js tickClock()) -->
+        <label class="d-flex flex-column position-relative"><span id="time-label" class="small text-uppercase fw-medium text-body-secondary text-nowrap">Zeit</span>
+          <input id="f-time" class="form-control" placeholder="jetzt" aria-describedby="time-help" autocomplete="off" enterkeyhint="next">
+          <span id="time-help" class="visually-hidden"></span>
+        </label>
+        <div class="d-flex flex-column position-relative ac-field ci-only"><label for="f-call" class="small text-uppercase fw-bold text-body text-nowrap" title="Rufzeichen der Gegenstation">Rufzeichen</label>
+          <div class="ac-wrap">
+            <input id="f-call" class="form-control" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="next" aria-describedby="call-info call-warn" title="Rufzeichen der Station, die sich meldet. Mit ! beginnen = Operator-Kommentar (Frequenzwechsel, Übergabe, Unterbrechung …)">
+            <div id="call-suggest" class="ac-pop"></div>
+          </div>
+          <div class="ac-hints position-absolute top-100 start-0 text-body-secondary">
+            <div id="call-info" class="ac-info" aria-live="polite"></div>
+            <div id="call-warn" class="ac-info warn"></div>
+          </div>
+        </div>
+        <div class="d-flex flex-column position-relative c-only c-text"><label for="f-ctext" class="small text-uppercase fw-medium text-body-secondary text-nowrap">Operator-Kommentar</label>
+          <input id="f-ctext" class="form-control" autocomplete="off" enterkeyhint="done" placeholder="z. B. Wechsel auf 145.500, Netz pausiert, Relais ausgefallen …">
+        </div>
+        <div class="d-flex flex-column position-relative c-only"><span id="c-cat-label" class="small text-uppercase fw-medium text-body-secondary text-nowrap">Kategorie (Ziffer, ⌫ leert)</span>
+          <div id="c-cat" class="radio-group" role="radiogroup" aria-labelledby="c-cat-label"></div>
+        </div>
+        <div id="f-fields" class="entry-row d-flex flex-wrap align-items-start column-gap-3 ci-only"></div>
+        <div class="d-flex flex-column position-relative rpt-line ci-only"><span id="f-rpt-label" class="small text-uppercase fw-medium text-body-secondary text-nowrap">Relais</span>
+          <div class="rpt-line-row d-flex align-items-center gap-2">
+            <div class="ac-wrap">
+              <input id="f-rpt-q" class="form-control" size="11" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" aria-labelledby="f-rpt-label" placeholder="direkt" title="Vorbelegt mit dem Relais aus „Betrieb“, beim Bearbeiten mit dem Relais der Zeile; leer = direkt (ohne Relais). Anderes Relais für diese Zeile: Rufzeichen, Ort oder Frequenz eingeben.">
+              <div id="f-rpt-sug" class="ac-pop"></div>
+            </div>
+          </div>
+        </div>
+        <label class="d-flex flex-column position-relative ci-only"><span class="small text-uppercase fw-medium text-body-secondary text-nowrap">Notiz</span><input id="f-note" class="form-control" autocomplete="off" enterkeyhint="done"></label>
+      </div>
+      <div id="repeat-box" hidden></div>
+      <div class="entry-actions over-suggestions d-flex flex-wrap align-items-center column-gap-2 row-gap-1 mt-2 pt-2 border-top">
+        <button type="submit" class="btn btn-primary" id="btn-save" aria-keyshortcuts="Shift+Enter" title="Zeile speichern (Shift+Enter, aus jedem Feld)">Speichern <span aria-hidden="true">⇧⏎</span></button>
+        <button type="button" class="btn btn-outline-secondary" id="btn-discard" aria-keyshortcuts="Escape" title="Alle Eingaben dieser Zeile verwerfen (mit Rückgängig)">Verwerfen (Esc)</button>
+        <div id="form-status" role="status"></div>
+        <div class="kbd-hint form-text m-0 flex-grow-1"><kbd>⇧</kbd>+<kbd>Enter</kbd> speichert · <strong>!</strong> am Anfang des Rufzeichens = Kommentar</div>
+      </div>
+    </form>
+
+    <section id="map-panel" class="no-print" hidden>
+      <div id="map" role="region" aria-label="Karte der Stationen"></div>
+      <div id="map-unplaced" class="hint"></div>
+    </section>
+
+    <div id="log-status" class="log-status" role="status" aria-live="polite"></div>
+    <div class="table-wrap sticky-head">
+      <table class="log row-marks table">
+        <caption class="visually-hidden">Log-Zeilen</caption>
+        <thead id="log-head"></thead>
+        <tbody id="log-body"></tbody>
+      </table>
+    </div>
+
+    <details class="misc no-print" id="trash-panel">
+      <summary>Gelöschte Zeilen und automatische Sicherungen</summary>
+      <ul id="trash-list"></ul>
+      <ul id="snapshot-list"></ul>
+    </details>
+  </section>
+</main>
+
+<!-- Help: "? Hilfe" in the header or ? outside text fields (shared
+     js/helpdialog.js). Esc or "Schließen" closes it; the focus goes back. -->
+<dialog id="help-dlg" class="modal help-dlg" aria-labelledby="help-title"><div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down"><div class="modal-content">
+  <div class="modal-header flex-wrap column-gap-3 row-gap-2">
+    <h2 id="help-title" class="modal-title fs-5 me-auto">Hilfe</h2>
+    <a id="help-manual" href="../confirm-anleitung/" target="_blank" rel="noopener">Ausführliche Anleitung mit Bildern (online)</a>
+    <button type="button" id="help-close" class="btn btn-primary">Schließen (Esc)</button>
+  </div>
+  <div class="modal-body help-body"><div class="row">
+    <nav class="help-nav col-lg-3 nav flex-lg-column align-self-start sticky-lg-top" aria-label="Abschnitte der Hilfe">
+      <a class="nav-link px-2 py-1" href="#h-kb">Tastatur und Eingabe</a><a class="nav-link px-2 py-1" href="#h-logs">Logs und Sicherung</a>
+    </nav>
+    <div class="help-content col-lg-9">
+      <section id="h-kb" aria-labelledby="h-kb-t">
+        <h3 class="fs-6 mt-3" id="h-kb-t">Tastatur und Eingabe</h3>
+        <dl class="row">
+          <dt class="col-sm-4"><kbd>Tab</kbd> / <kbd>Enter</kbd></dt><dd class="col-sm-8">nächstes Feld</dd>
+          <dt class="col-sm-4"><kbd>↓</kbd>, dann <kbd>Enter</kbd></dt><dd class="col-sm-8">Vorschlag aus der Liste übernehmen (Rufzeichen, Standort, Relais)</dd>
+          <dt class="col-sm-4"><kbd>1</kbd>–<kbd>5</kbd>, <kbd>⌫</kbd></dt><dd class="col-sm-8">Auswahlfelder (z. B. Sirene, Kategorie) setzen bzw. leeren</dd>
+          <dt class="col-sm-4"><kbd>⇧</kbd>+<kbd>Enter</kbd></dt><dd class="col-sm-8">Zeile speichern, aus jedem Feld</dd>
+          <dt class="col-sm-4"><kbd>Esc</kbd></dt><dd class="col-sm-8">Zeile verwerfen (mit „Rückgängig“); in dieser Hilfe: schließt sie</dd>
+          <dt class="col-sm-4"><strong>!</strong> im Rufzeichen</dt><dd class="col-sm-8">Operator-Kommentar statt Check-in (Frequenzwechsel, Übergabe, Unterbrechung …); zählt nicht als Station</dd>
+          <dt class="col-sm-4">Zeit</dt><dd class="col-sm-8">leer = Zeitpunkt des Speicherns; Korrektur als HH:MM oder JJJJ-MM-TT HH:MM (in der oben gewählten Zeitzone)</dd>
+          <dt class="col-sm-4">Relais</dt><dd class="col-sm-8">vorbelegt mit dem Relais aus „Betrieb“, beim Bearbeiten mit dem Relais der Zeile; leer = direkt (ohne Relais); sonst Rufzeichen, Ort oder Frequenz eines anderen Relais</dd>
+          <dt class="col-sm-4"><kbd>?</kbd></dt><dd class="col-sm-8">diese Hilfe öffnen (außerhalb von Textfeldern); die Eingabe bleibt, wie sie ist</dd>
+        </dl>
+      </section>
+      <section id="h-logs" aria-labelledby="h-logs-t">
+        <h3 class="fs-6 mt-3" id="h-logs-t">Logs und Sicherung</h3>
+        <p>Jedes Log (ein Rundspruch, eine Übung) hat Angaben zum Betrieb (Operator, Station, Frequenz, Relais) und Zeilen. „+ Neues Log“ legt eines an; „← Logs“ führt zurück zur Liste.</p>
+        <p>Alles bleibt in diesem Browser auf diesem Gerät. „Alles sichern (JSON)“ und „Sichern (JSON)“ im Log laden eine Sicherung herunter, „Wiederherstellen…“ liest sie wieder ein. Ob die Datei angekommen ist, meldet der Browser nicht: bitte selbst prüfen.</p>
+        <p>„Bearbeiten“ ändert eine Zeile (die vorige Fassung bleibt gespeichert), ✕ löscht sie; gelöschte Zeilen lassen sich wiederherstellen.</p>
+      </section>
+    </div>
+  </div></div>
+</div></div></dialog>
+
+<dialog id="dlg" class="modal" aria-labelledby="dlg-title"><div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down"><form method="dialog" class="modal-content">
+  <div class="modal-header">
+    <h2 id="dlg-title" class="modal-title fs-5"></h2>
+  </div>
+  <div class="modal-body">
+    <textarea id="dlg-text" class="form-control font-monospace small" rows="14" readonly autofocus aria-labelledby="dlg-title"></textarea>
+  </div>
+  <div class="modal-footer justify-content-start">
+    <button type="button" id="dlg-copy" class="btn btn-primary">In Zwischenablage kopieren</button>
+    <button type="submit" value="close" class="btn btn-outline-secondary">Schließen</button>
+    <span id="dlg-status" class="small text-body-secondary" role="status"></span>
+  </div>
+</form></div></dialog>
+
+<footer>
+  Läuft vollständig offline im Browser; alle Daten bleiben auf diesem Gerät (<span id="st-backend">?</span>).
+  Regelmäßig als CSV/ADIF/JSON sichern. · Version: <span id="st-version">dev</span>
+  <!-- Filled by js/app.js with the link to the source code (repoLink()). -->
+  <span id="st-source" class="online-only"></span>
+  <span id="offline-file-link"> · <a href="confirm-offline.html" download="bestaetigungsverkehr-offline.html">Offline-Datei</a></span>
+  <span class="lists-line"> · Rufzeichenlisten (gemeinsam für alle Tools): <button type="button" id="btn-lists-open" class="btn btn-link p-0" aria-haspopup="dialog">verwalten…</button> <span id="lists-summary"></span></span>
+  <details class="sources">
+    <summary>Datenquellen und Lizenzen (alle offline enthalten)</summary>
+    <!-- Grouped by origin; the spans are filled by js/app.js and
+         js/locationui.js with sourceItem() entries. -->
+    <dl>
+      <dt>Funk</dt>
+      <dd class="src-list"><span id="st-callbook">Rufzeichenliste wird geladen…</span><span id="st-repeaters">Relaisliste wird geladen…</span></dd>
+      <dt>Stadt Wien</dt>
+      <dd class="src-list"><span id="st-location-wien">Wien-Daten werden geladen…</span><span id="st-map-wien"></span></dd>
+      <dt>Österreich</dt>
+      <dd class="src-list"><span id="st-location-at"></span></dd>
+      <dt>Orte und Karte</dt>
+      <dd class="src-list"><span id="st-location-osm"></span><span id="st-map-lib"></span><span id="st-style-lib"></span></dd>
+      <!-- Relative link to the site's data-sources page (/data-sources/ next to
+           /confirm/); adjust if this tool moves (e.g. to /tools/confirm/).
+           Hidden in the file:// bundle, where it would not resolve. -->
+      <dt id="data-sources-term"></dt>
+      <dd id="data-sources-link"><a href="../data-sources/">Alle Datenquellen und Lizenzen</a> (online)</dd>
+    </dl>
+  </details>
+  <!-- Replaced in confirm-offline.html by the licence texts of the inlined
+       third-party code (scripts/build_confirm.py); the file must not need a
+       connection for them. -->
+  <!-- CONFIRM-LICENSES -->
+</footer>
+
+<script>
+  // If the app code fails to load (flaky connection on the very first
+  // visit, before it is cached), say so instead of showing a dead page:
+  // after 8 s, or at once when a script fails to load (load errors don't
+  // bubble, but reach window in the capture phase).
+  function confirmLoadFailed() {
+    if (window.CONFIRM_STARTED) return;
+    var b = document.getElementById('banner');
+    b.textContent = 'Das Werkzeug konnte nicht vollständig geladen werden (Verbindung?). Bitte die Seite neu laden – danach ist es offline verfügbar.';
+    b.hidden = false;
+  }
+  setTimeout(confirmLoadFailed, 8000);
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target.tagName === 'SCRIPT') confirmLoadFailed();
+  }, true);
+</script>
+<!-- CONFIRM-SCRIPT-BEGIN -->
+<!-- build-info.js (generated by scripts/build_confirm.py): commit + content
+     hash for the footer; missing on a dev server without a build = "dev". -->
+<script src="build-info.js"></script>
+<script type="module" src="js/app.js"></script>
+<!-- CONFIRM-SCRIPT-END -->
+</body>
+</html>

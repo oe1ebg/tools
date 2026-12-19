@@ -1,0 +1,183 @@
+/* ADIF editor. The colour tokens, [hidden] and .visually-hidden come from the
+   shared tokens.css and Bootstrap; the page base, layout and components (alerts, buttons,
+   fields, tables, collapse, dialogs) from Bootstrap with the shared theme
+   layer (bootstrap-theme.css). Only what Bootstrap lacks is here. */
+
+/* the page is as high as the window (or the <iframe> around it) and the
+   table scrolls: .h-100 of <body> needs a height here */
+html{ height:100%; }
+
+/* ---------- the bars above the table ---------- */
+/* the raised ground and the quiet hairline of the tokens: Bootstrap's
+   .bg-body-* read its own rgb copies, and its .border-bottom is as strong as
+   a field's frame */
+#toolbar, #tools-panel, #filter-bar{ background:var(--bg-raised); }
+#toolbar, #tools-panel > div, #filter-bar, #status-area{ border-bottom:1px solid var(--line); }
+/* buttons as high as the compact fields beside them */
+:is(#toolbar, #tools-panel, #filter-bar, #drop) .btn{ --bs-btn-padding-x:.6em; --bs-btn-padding-y:.35em; }
+/* the overview takes the room beside the first buttons and wraps in it, so
+   the exports stay together on the next line */
+#stats{ flex:1 1 30em; min-width:0; }
+/* fields as wide as their usual content (Bootstrap's take the whole line) */
+#filename-input, #flt-text, .flt-cond-value, .new-field{ width:14em; }
+.flt-cond-field{ width:12em; }
+#tpl-input{ width:17em; }
+#filter-bar .flt-date{ width:8.6em; font-variant-numeric:tabular-nums; }
+/* aria-invalid is the one state (not Bootstrap's .is-invalid) */
+.flt-date[aria-invalid="true"]{ border-color:var(--err); }
+.icon-calendar{ width:1.1em; height:1.1em; }
+/* the shared focus ring for what is no .btn or field: summaries, regions
+   that scroll, buttons in the table */
+:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+.statistics-item + .statistics-item::before{ content:" · "; }
+#status-area .alert{ --bs-alert-padding-x:.6em; --bs-alert-padding-y:.2em; }
+#warnings{ max-height:6em; }
+#file-info:empty{ display:none; }
+#import-bar{ width:16em; accent-color:var(--accent); }
+/* while an edit waits for its check, the verdict shown is the old one */
+.is-checking #validation-summary{ opacity:.6; }
+/* the severities, beside their symbol or word */
+.sev-error{ color:var(--err); }
+.sev-warning{ color:var(--warn); }
+.sev-info{ color:var(--accent-text); }
+
+/* panels opened from the status line take a line of their own and scroll
+   in themselves, so the table keeps its room */
+#status-area > details[open]{ flex-basis:100%; }
+#statistics-body{ max-height:45vh; }
+#compliance-body{ max-width:60em; }
+#validation-issues{ max-height:16em; --bs-border-color:var(--line); }
+#validation-issues h2{ font-size:inherit; }
+/* one grid for symbol, field and message in every list of issues */
+#validation-issues li{ display:grid; grid-template-columns:1.2em minmax(6em, 11em) minmax(0, 1fr); gap:.4em; }
+@media (max-width: 600px){
+  #validation-issues li{ grid-template-columns:1.2em minmax(0, 1fr); }
+  #validation-issues li > :nth-child(3){ grid-column:2; }
+}
+
+/* ---------- the table and its drop zone ---------- */
+/* The table's font is set here, not on the table: the column widths come
+   from a probe in #drop (js/app.js, measureFont). flex basis 0 (Bootstrap's
+   .flex-fill keeps auto: the whole table); on a low window at least a few
+   rows. */
+#drop{ flex:1; min-height:160px; position:relative; overflow:auto; padding-bottom:3em; font-size:14px; }
+#drop.empty{ display:flex; align-items:center; justify-content:center; padding:0; }
+#empty-msg{ border:1px dashed var(--line-strong); }
+#drop.dragover::after{
+  content:"drop .adi / .adx file(s)";
+  position:absolute; inset:0; z-index:5;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--accent-soft); border:2px dashed var(--accent); color:var(--accent-text);
+  pointer-events:none;
+}
+.char-probe{ position:absolute; visibility:hidden; white-space:pre; font-family:var(--font-mono); }
+.char-probe.rownum{ font-family:var(--font-ui); font-weight:600; } /* the number of a row with an issue */
+
+/* The body is virtualized (js/table.js): every row has the same height, so
+   a value stays on one line (cut with …) until its cell is edited. The
+   column widths come from a <colgroup> (js/app.js, setTableWidth), which
+   counts on the .6em padding of .table and one 1px border per cell.
+   Collapsed borders made scrolling slow (README.md, "Import, re-check and
+   limits"). */
+.log-table{ border-collapse:separate; border-spacing:0; table-layout:fixed; width:max-content; min-width:100%; font-family:var(--font-mono); }
+.log-table > tbody > tr > td{
+  border-right:1px solid var(--line);
+  white-space:pre; overflow:hidden; text-overflow:ellipsis;
+  box-shadow:none; /* Bootstrap paints its row states with one: costly on thousands of cells */
+}
+.log-table td[contenteditable]:focus{ white-space:pre-wrap; overflow-wrap:anywhere; text-overflow:clip; }
+.log-table tr:hover > td:not(.rownum){ background:var(--accent-soft); }
+.log-table > tbody > tr.spacer > td{ padding:0; border:0; background:none; }
+/* the names of the fields, as they are (not the small capitals of .table),
+   stay in view; so do the row numbers */
+.log-table > thead th{
+  position:sticky; top:0; z-index:2; overflow:hidden;
+  border-right:1px solid var(--line); background:var(--bg-raised);
+  font:600 1em var(--font-ui); text-transform:none; letter-spacing:0; white-space:nowrap; vertical-align:middle;
+}
+.log-table :is(th.rownum-col, td.rownum){
+  position:sticky; left:0; text-align:right; white-space:nowrap; user-select:none;
+  color:var(--text-dim); font-family:var(--font-ui);
+}
+.log-table th.rownum-col{ z-index:3; }
+.log-table td.rownum{ z-index:1; background:var(--bg); }
+/* plain buttons: a .btn's frame in every head and row would be a second
+   grid. At least 24×24 px (WCAG 2.5.8); the row keeps its height by the
+   negative margins */
+.log-table :is(.sortcol, .rmcol, .del){ padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; }
+.log-table .sortcol{ min-width:24px; min-height:24px; color:var(--accent-text); }
+.log-table :is(.rmcol, .del){ display:inline-flex; flex:none; align-items:center; justify-content:center; min-width:24px; min-height:24px; color:var(--text-dim); font-weight:400; }
+.log-table :is(.rmcol, .del):hover{ color:var(--err); }
+.log-table .del{ margin:-.35em -.2em -.35em .4em; } /* its width counts in js/app.js, measureFont */
+
+/* Enumeration cells (js/cell-editors.js): a select without a frame that
+   fills the cell, as high as a text cell; not .form-select, which has a
+   height and an arrow of its own. The arrow only on hover and focus: a
+   gradient in the cell's text colour. */
+.log-table > tbody > tr > td.enum-cell{ padding:0; }
+.cell-select{
+  -webkit-appearance:none; appearance:none;
+  display:block; width:100%; height:calc(1.4em + .7em); margin:0; padding:.35em .6em;
+  border:0; border-radius:0; background:transparent;
+  color:inherit; font:inherit; line-height:1.4; white-space:pre; text-overflow:ellipsis; cursor:pointer;
+}
+.cell-select:hover, .cell-select:focus{
+  padding-right:1.6em;
+  background-image:linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:calc(100% - .9em) 55%, calc(100% - .55em) 55%;
+  background-size:.35em .35em;
+  background-repeat:no-repeat;
+}
+.cell-select option{ background:var(--bg); color:var(--text); }
+
+/* issues of the validation, in the cell and at the row number; the title
+   and the issue list say them in words. Forced colours drop fills and
+   shadows. */
+.log-table > tbody > tr > td.cell-error{ background:var(--err-soft); box-shadow:inset 0 -2px 0 var(--err); }
+.log-table > tbody > tr > td.cell-warning{ background:var(--warn-soft); box-shadow:inset 0 -2px 0 var(--warn); }
+.log-table > tbody > tr > td.cell-info{ box-shadow:inset 0 -2px 0 var(--accent-dim); }
+.log-table td.rownum.row-error{ color:var(--err); font-weight:600; }
+.log-table td.rownum.row-warning{ color:var(--warn); font-weight:600; }
+@media (forced-colors: active){
+  .log-table td:is(.cell-error, .cell-warning, .cell-info){ outline:1px dashed; outline-offset:-2px; }
+}
+/* the focus ring inside the cell: the next cell would cover it. (:focus: a
+   cell is edited, also after a click) */
+.log-table :is(td[contenteditable], .cell-select):focus, .log-table button:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+
+/* The suggestions of a CONTEST_ID / SUBMODE cell and the calendar button of
+   a date cell, placed over the table by js/cell-editors.js and js/app.js. */
+#cell-suggest{ z-index:30; max-height:16em; max-width:calc(100vw - 16px); background:var(--bg-raised); font-size:14px; }
+#cell-suggest li{ padding:.25em .6em; min-height:24px; cursor:pointer; white-space:pre; }
+#cell-suggest li:is(:hover, [aria-selected="true"]){ background:var(--accent-soft); color:var(--accent-text); }
+#cell-suggest li.more{ color:var(--text-dim); cursor:default; background:none; }
+@media (forced-colors: active){ #cell-suggest li[aria-selected="true"]{ outline:2px solid Highlight; outline-offset:-2px; } }
+#cell-date-btn{ z-index:25; }
+
+/* "new" / "clear…": what cannot be taken back, in red (Bootstrap's
+   .btn-outline-danger has a red of its own, not the theme's) */
+#confirm-ok{ --bs-btn-color:var(--err); --bs-btn-border-color:var(--err); --bs-btn-hover-color:var(--err); --bs-btn-hover-border-color:var(--err); }
+
+/* ---------- while the table is scrolled down ---------- */
+/* (js/app.js, updateCompact) the log overview, the file versions and the
+   closed "Log statistics" / "About" lines fold away. What has the focus or
+   was opened stays. */
+body.compact :is(#stats, #file-info, #status-area > details:not([open]):not(:focus-within)){ display:none; }
+/* On a phone the page header goes too, and the toolbar and the filter line
+   become one row each that scrolls sideways. !important: over Bootstrap's
+   .d-flex and .flex-wrap, which are !important */
+@media (max-width: 600px){
+  body.compact #site-header:not(:focus-within){ display:none !important; }
+  body.compact :is(#toolbar, #toolbar > div, .flt-line){ flex-wrap:nowrap !important; overflow-x:auto; }
+  body.compact :is(#toolbar, .flt-line) > *{ flex-shrink:0; }
+}
+
+/* ---------- touch ---------- */
+@media (pointer: coarse){
+  /* iOS zooms into a field with text under 16px */
+  :root .form-control, :root .form-select{ font-size:16px; }
+  /* 44px for the frequent actions and in dialogs; the other controls keep
+     24px or more: the toolbar wraps, and the table needs the room */
+  #btn-open, #btn-export, .modal .btn{ min-height:44px; }
+}
