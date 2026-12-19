@@ -254,6 +254,20 @@ export function forwardsOf(msgs, id) {
   return liveMessages(msgs).filter(m => m.replyTo === id && m.refKind === 'weiterleitung');
 }
 
+// The forwarding made last in the operation (the live outgoing message with
+// Bezug "Weiterleitung von" and the latest time), or null: a Verbindungsstation
+// passes on to the same Leitstelle, so the next forwarding starts from it.
+export function lastForwarding(msgs) {
+  return liveMessages(msgs).filter(m => m.direction === 'out' && m.refKind === 'weiterleitung').at(-1) || null;
+}
+
+// An incoming message still to be passed on: neither its handover (übergeben)
+// nor its takeover is recorded. A forwarding records the handover
+// (markForwarded()), so it then stops being one.
+export function awaitsForwarding(m) {
+  return m.direction === 'in' && nextHandover(m) === 'forwarded';
+}
+
 // The way a message went: "Melder", "Funk 145,500 MHz via OE1XUU".
 export function channelText(m) {
   if (m.channel !== 'funk') return CHANNELS[m.channel] || m.channel;
@@ -266,13 +280,14 @@ export function channelText(m) {
 // nothing to record (not an incoming message, or its handover is recorded
 // already: a step is never recorded twice or undone).
 export function markForwarded(orig, fwd, { operator, now }) {
-  if (orig.direction !== 'in' || fwd.direction !== 'out' || nextHandover(orig) !== 'forwarded') return null;
+  if (!awaitsForwarding(orig) || fwd.direction !== 'out') return null;
   const to = [fwd.to.name, fwd.to.call && fwd.to.call !== fwd.to.name ? fwd.to.call : ''].filter(Boolean).join(' / ');
   return setStatus(orig, 'forwarded', { operator, now, at: fwd.ts, to, note: `weitergeleitet als ${fwd.number} · ${channelText(fwd)}` });
 }
 
 // Filters for the message book and the map: { direction, priority, status,
-// open: true = not yet taken over / receipt not confirmed, query: text search }.
+// open: true = not yet taken over / receipt not confirmed, toPass: true =
+// incoming and still to be passed on (awaitsForwarding()), query: text search }.
 export function filterMessages(msgs, flt = {}) {
   const q = trimmed(flt.query).toLowerCase();
   return liveMessages(msgs).filter(m =>
@@ -280,6 +295,7 @@ export function filterMessages(msgs, flt = {}) {
     && (!flt.priority || m.priority === flt.priority)
     && (!flt.status || currentStatus(m) === flt.status)
     && (!flt.open || !m.status.some(x => x.state === 'acknowledged'))
+    && (!flt.toPass || awaitsForwarding(m))
     && matchesQuery(m, q));
 }
 

@@ -106,11 +106,14 @@ Melder auf Papier an die Meldesammelstelle.
 
 1. Nehmen Sie die Meldung der Lichtinsel wie gewohnt als **Eingang** auf
    (Funkstelle OE1ABC) und speichern Sie, z. B. als **K1-001**.
-2. Öffnen Sie K1-001 und wählen Sie **„Weiterleiten“**. Das Formular kommt
-   als **Ausgang** mit Absender, Betreff und Wortlaut der Lichtinsel, Bezug
-   „Weiterleitung von K1-001“ und Ursprung OE1ABC.
+2. Wählen Sie gleich danach **„Jetzt weiterleiten“** in der Statuszeile
+   (oder <kbd>Alt</kbd>+<kbd>W</kbd>; später: „Weiterleiten“ in der Zeile
+   von K1-001). Das Formular kommt als **Ausgang** mit Absender, Betreff und
+   Wortlaut der Lichtinsel, Bezug „Weiterleitung von K1-001“ und Ursprung
+   OE1ABC.
 3. **An:** „Meldesammelstelle“. **Übermittlung:** „Melder“. Speichern
-   (**K1-002**).
+   (**K1-002**). Bei der nächsten Weiterleitung sind An und Übermittlung
+   damit schon vorbelegt.
 4. K1-001 steht jetzt auf **übergeben** („weitergeleitet als K1-002 ·
    Melder“). Bestätigt die Meldesammelstelle den Empfang, tragen Sie bei
    K1-002 „Empfang bestätigt“ ein.

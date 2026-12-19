@@ -50,6 +50,10 @@ It has no number and is not in the book, because a half sentence is no traffic. 
 
 A reload while the draft cannot be stored would lose the input. So the update waits for the choice of the operator.
 
+### A forwarding starts from the last one
+
+A Verbindungsstation nearly always passes on to the same Leitstelle. So a forwarding takes An (when the Eingang was for the own post) and the way on from the last forwarding of the operation (#201). Alternative: a stored default Leitstelle on the operation. Not done yet: it needs a new stored field and a backup format change, and its relation to "Für Stelle" is open. A forwarding never replaces typed input: it does nothing and says to save or discard first, because an undo that the save of the forwarding clears loses the typed message. After a forwarding is saved, the next form is on the receiving side again (the direction and the way of the forwarded Eingang).
+
 ## Consequences
 
 - A wrong step stays in the log. The operator can correct it only with a remark.

@@ -8,8 +8,10 @@
 Das Meldebuch zeigt alle Meldungen eines Einsatzes, die neuesten zuerst.
 Oben steht die Zusammenfassung: offene Notfälle, noch nicht bestätigte
 Meldungen, die Nummern und ob sie lückenlos sind. Mit den Filtern (alle,
-offen, Eingang, Ausgang, Notfall + Dringend) und der Suche (Nummer, Referenz,
-Betreff, Station, Text) finden Sie eine Meldung schnell.
+offen, Eingang, Ausgang, Notfall + Dringend, noch weiterzugeben) und der Suche
+(Nummer, Referenz, Betreff, Station, Text) finden Sie eine Meldung schnell.
+„Noch weiterzugeben“ zeigt die Eingänge, die noch nicht übergeben oder
+weitergeleitet sind.
 
 ## Eine Zeile lesen
 
@@ -22,7 +24,9 @@ Betreff, Station, Text) finden Sie eine Meldung schnell.
   Dringend), Betreff und der Anfang des Inhalts.
 - **Status:** der Stand der Meldung, mit Zeit und Operator des letzten
   Schritts.
-- Ganz rechts der **nächste Schritt** und **PDF** (die Meldung als Formular).
+- Ganz rechts der **nächste Schritt**, bei einem Eingang, der noch nicht
+  übergeben ist, **Weiterleiten** (siehe unten), und **PDF** (die Meldung als
+  Formular).
 
 Am Handy ist jede Meldung eine Karte mit denselben Angaben.
 
@@ -104,19 +108,39 @@ sie weiter: über Funk auf einer anderen Frequenz oder einem Relais, auf Papier
 mit einem Melder oder mündlich. Dafür braucht es keine zweite Eingabe von
 Hand:
 
-1. Den Eingang öffnen und **„Weiterleiten“** wählen.
+1. **„Weiterleiten“** wählen, auf einem dieser Wege:
+   - gleich nach dem Speichern des Eingangs **„Jetzt weiterleiten“** in der
+     Statuszeile über dem Meldebuch (neben „W1-007 gespeichert“), oder
+     <kbd>Alt</kbd>+<kbd>W</kbd> (Mac: <kbd>⌥</kbd>+<kbd>W</kbd>), auch aus
+     einem Textfeld; das Angebot gilt, bis die Statuszeile etwas Neues meldet
+     oder Sie den Einsatz verlassen;
+   - **„Weiterleiten“** in der Zeile des Eingangs im Meldebuch (am Handy auf
+     seiner Karte), solange er nicht übergeben ist; der Filter
+     **„noch weiterzugeben“** zeigt diese Eingänge;
+   - in der geöffneten Meldung.
+
+   Steht im Formular schon eine Eingabe (z. B. die nächste Meldung), wird
+   nicht weitergeleitet, und unter dem Formular steht „… nicht
+   weitergeleitet“. Speichern oder verwerfen Sie die Eingabe zuerst, dann
+   „Weiterleiten“ in der Zeile.
 2. Das Formular kommt als **Ausgang** mit demselben Absender (Von), Betreff
    und **wörtlichem Inhalt**, Art, Dringlichkeit, Ort und Verteiler, dem
    Bezug **„Weiterleitung von …“** und dem **Ursprung**: wie beim Eingang
    eingetragen, sonst dessen Funkstelle (oder Absender-Rufzeichen) und
    Empfangszeit. Alles bleibt änderbar.
-3. **An** eintragen (vorbelegt mit dem Adressaten des Eingangs, wenn das
-   nicht die eigene Stelle ist) und die **Übermittlung**: Funk mit Frequenz,
+3. **An** und die **Übermittlung** prüfen oder eintragen: Funk mit Frequenz,
    Relais und Funkstelle, **Melder** (auf Papier), **mündlich** oder anders.
+   **An** ist der Adressat des Eingangs, wenn das nicht die eigene Stelle ist,
+   sonst das An der letzten Weiterleitung dieses Einsatzes. Die Übermittlung
+   kommt von der letzten Weiterleitung. Bei der ersten Weiterleitung im
+   Einsatz tragen Sie beides einmal ein; danach ist es vorbelegt, meist mit
+   der Leitstelle.
 4. Speichern. Der Ausgang bekommt die nächste Nummer; im selben Schritt wird
    der Eingang als **übergeben** vermerkt: an den Adressaten, zur Zeit des
    Ausgangs, mit „weitergeleitet als W1-… · Melder“. War die Übergabe schon
-   eingetragen, bleibt sie, wie sie ist.
+   eingetragen, bleibt sie, wie sie ist. Danach ist das Formular wieder ein
+   **Eingang** mit der Übermittlung des weitergeleiteten Eingangs: bereit für
+   die nächste Meldung der Lichtinsel.
 
 Den Rest erledigt der Ablauf des Ausgangs: „übertragen“ und „Empfang
 bestätigt“, sobald die Gegenstelle oder der Empfänger den Empfang bestätigt.
