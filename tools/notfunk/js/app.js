@@ -685,6 +685,7 @@ async function reloadMsgs() {
   await loadOp();
   renderBackupChip();
   if (!$('#view-book').hidden) renderBook();
+  dropStaleOffer();
   const m = /\/m\/([\w-]+)/.exec(location.hash);
   if (m && !$('#view-msg').hidden) renderDetail(m[1]);
 }
@@ -1248,7 +1249,18 @@ async function saveMessageNow(anyway) {
     // the offer lives as long as this status line
     !wasEdit && awaitsForwarding(saved) ? [' ', el('button', {
       type: 'button', id: 'btn-forward-now', class: 'btn btn-sm btn-outline-primary', 'aria-keyshortcuts': 'Alt+W', title: 'Alt+W',
-      onclick: () => startForward(state.msgs.find(x => x.id === saved.id) || saved),
+      'data-id': saved.id,
+      // another tab may have passed it on meanwhile: read the store first
+      onclick: async ev => {
+        const offer = ev.currentTarget;
+        try {
+          await reloadMsgs();
+        } catch (e) {
+          console.warn('Meldungen nicht neu geladen', e);
+          dropStaleOffer();
+        }
+        if (offer.isConnected) startForward(state.msgs.find(x => x.id === saved.id) || saved);
+      },
     }, 'Jetzt weiterleiten')] : '');
   if (notes.length) showNotice(`${saved.number} ist gespeichert. `, ...notes, ' ');
   broadcast({ type: 'msgs', opId: op.id });
@@ -1335,6 +1347,18 @@ function startForward(msg) {
   setEditing(null);
   writeForm(forwardForm(msg, state.op, lastForwarding(state.msgs)));
   setTimeout(() => $('#m-to').focus(), 0);
+}
+
+// The status-line offer is made at the save; meanwhile another tab can pass
+// the Eingang on. awaitsForwarding() decides, as for the row button.
+function dropStaleOffer() {
+  const offer = $('#btn-forward-now');
+  if (!offer) return;
+  const m = state.msgs.find(x => x.id === offer.dataset.id);
+  if (!m || awaitsForwarding(m)) return;
+  // say what was recorded: an Ausgang, a handover alone, or the takeover
+  const done = forwardsOf(state.msgs, m.id).length ? 'weitergeleitet' : statusEntry(m, 'forwarded') ? 'übergeben' : 'übernommen';
+  fill($('#book-status'), `${m.number} ist schon ${done}.`);
 }
 
 function initForm() {
