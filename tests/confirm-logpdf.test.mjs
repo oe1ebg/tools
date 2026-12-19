@@ -6,14 +6,10 @@ import assert from 'node:assert/strict';
 import { logPdf } from '../tools/confirm/js/logpdf.js';
 import { TEMPLATES } from '../tools/confirm/js/templates.js';
 import { PDF_MM } from '../tools/shared/js/pdf.js';
+import { latin1, pdfPages } from './pdf-text.mjs';
 
-const latin1 = bytes => String.fromCharCode(...bytes);
-const decode = hex => hex.match(/../g).map(h => parseInt(h, 16)).map(c => (c === 0x96 ? '–' : c === 0x85 ? '…' : String.fromCharCode(c))).join('');
 // per page: the texts drawn (in order)
-function pages(pdf) {
-  const streams = pdf.split('>>\nstream\n').slice(1).map(s => s.slice(0, s.indexOf('\nendstream')));
-  return streams.map(st => [...st.matchAll(/<([0-9a-f]+)> Tj/g)].map(m => decode(m[1]).trim()));
-}
+const pages = pdf => pdfPages(pdf).map(p => p.map(c => c.text.trim()));
 const header = { operator: 'OE1ABC', station: 'OE1XYZ', myQth: 'Wien', myGrid: 'JN88ee', mode: 'FM', viaRepeater: false, freq: '145.500', repeaterCall: '', repeaterFreq: '', repeaterShift: '', repeaterTone: '' };
 const snap = (over = {}) => ({ operator: 'OE1ABC', station: 'OE1XYZ', freq: '145.500', mode: 'FM', repeaterCall: '', repeaterFreq: '', repeaterShift: '', ...over });
 const event = (template = 'calls', hdr = header) => ({ id: 'ev', title: 'Rundspruch Test', template, header: hdr, created: '2026-07-04T08:00:00.000Z' });
@@ -102,6 +98,16 @@ test('a Relais that differs from the Betrieb is framed and said in words', () =>
   assert.ok(t.includes('OE3XYZ') && t.includes('abweichend') && t.includes('145.700 MHz'));
   assert.equal(t.filter(x => x === 'abweichend').length, 1);
   assert.match(pdf, /\[1 0\.8\] 0 d/); // the dashed frame
+});
+
+test('names with letters outside Latin-1 print as stored (embedded font), no "?"', () => {
+  const e = checkin(1, 'S51AB', '2026-07-04T08:01:00.000Z', { fields: { name: 'Ana', qth: 'Łódź', rst_rcvd: '59', rst_sent: '57' }, note: 'Grüße an Őry, Škoda' });
+  const pdf = latin1(logPdf({ ...event(), title: 'Rundspruch Kovačić' }, [e], opts));
+  const t = pages(pdf).flat();
+  for (const w of ['Rundspruch Kovačić', 'Łódź']) assert.ok(t.includes(w), w);
+  assert.ok(t.some(x => x.includes('Grüße an Őry, Škoda')));
+  assert.ok(!t.some(x => x.includes('?')));
+  assert.match(pdf, /\/FontFile2 /);
 });
 
 test('local time mode states the zone', () => {

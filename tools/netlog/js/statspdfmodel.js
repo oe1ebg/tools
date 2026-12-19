@@ -2,7 +2,7 @@
 // the interface language, the numbers from seriesStatistics() through statsmodel.js. Pure and
 // unit-tested (tests/netlog-statspdf.test.mjs); statspdf.js lays it out on A4 pages.
 //
-// The PDF's font is WinAnsi: the screen's marks are written as ASCII (≈ -> "~", ≥ -> ">=",
+// The PDF's fonts have no ≈, ≥ or ✓: the screen's marks are written as ASCII (≈ -> "~", ≥ -> ">=",
 // ✓ -> "+"), and the legends are converted the same way, so the texts agree with the marks.
 // No personal data beyond what the roster PDF shows (callsign, name).
 //

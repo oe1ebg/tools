@@ -105,6 +105,9 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   assert.ok(!html.includes('bootstrap.min.css.map'), 'no source map reference');
   assert.match(html, /<details class="vendor-license"><summary>Lizenztext bootstrap<\/summary><pre lang="en">The MIT License/);
   assert.ok(!html.includes('<!-- CONFIRM-LICENSES -->'));
+  // the PDF writer's embedded font (letters such as č, Ł, ő) with its licence
+  assert.ok(app.includes('const PDF_ARIMO = {'), 'font module bundled');
+  assert.match(html, /<details class="vendor-license"><summary>Lizenztext arimo<\/summary><pre lang="en">Copyright 2026 The Arimo Project Authors[\s\S]*SIL Open Font License/);
   // the size stated next to the download link matches the real file
   if (hasData) {
     const stated = Number(/mit allen Daten, ~(\d+) MB/.exec(readFileSync(join(DIR, 'index.html'), 'utf8'))[1]);

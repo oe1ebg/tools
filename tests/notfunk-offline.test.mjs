@@ -78,6 +78,9 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   assert.match(app, /self\.NOTFUNK_BUILD = \{"commit": "dev"/);
   for (const src of scripts) new vm.Script(src); // throws on syntax errors
   assert.ok(!html.includes('<!-- NOTFUNK-LICENSES -->'));
+  // the PDF writer's embedded font (letters such as č, Ł, ő) with its licence
+  assert.ok(app.includes('const PDF_ARIMO = {'), 'font module bundled');
+  assert.match(html, /<details class="vendor-license"><summary>Lizenztext arimo<\/summary><pre lang="en">Copyright 2026 The Arimo Project Authors[\s\S]*SIL Open Font License/);
   if (hasData) {
     const stated = Number(/mit allen Daten, ~(\d+) MB/.exec(readFileSync(join(DIR, 'index.html'), 'utf8'))[1]);
     const actual = statSync(join(DIR, 'notfunk-offline.html')).size / 1e6;

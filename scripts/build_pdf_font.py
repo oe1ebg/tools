@@ -1,0 +1,138 @@
+from __future__ import annotations
+
+import base64
+import hashlib
+import io
+import os
+import urllib.request
+from pathlib import Path
+
+# Generates tools/shared/vendor/arimo/arimo-pdf.js, the embedded font of the
+# shared PDF writer (tools/shared/js/pdf.js), and the licence beside it.
+# The writer prints every WinAnsi character in the PDF's built-in Helvetica;
+# the letters outside WinAnsi (Latin Extended-A/B/Additional: č, ć, Ł, ő, ș,
+# …) print in an embedded subset of Arimo. Arimo has the metrics of
+# Helvetica (its letters fit their neighbours) and is under the SIL OFL 1.1
+# without a Reserved Font Name, so a subset may keep the name.
+#
+# The output is committed, so regular builds never touch the network: run
+# `just build-pdf-font` only to change the subset (RANGES) or the upstream
+# commit (then update SOURCE_COMMIT and the hashes in FILES). The download
+# is cached in .cache/pdf-font/ (PDF_FONT_FORCE_REFRESH=1 bypasses) and
+# checked against the pinned sha256. Needs fontTools (uv group pdf-font).
+
+SOURCE_REPO = "https://github.com/googlefonts/Arimo"
+SOURCE_COMMIT = "22e482e2ce0ebb2e6f88ba49d029d60f558d5d67"
+RAW_URL = f"https://raw.githubusercontent.com/googlefonts/Arimo/{SOURCE_COMMIT}/"
+FILES = {
+    "fonts/ttf/Arimo-Regular.ttf": "41b22bc8f0b51f932825d37bc55b5eb6ba67dfe599a626e4aff2b43b624f9f8c",
+    "fonts/ttf/Arimo-Bold.ttf": "d7a8b187cf8444d4cfee102e8eae9e3043682fd5106d5d33ed677fe268a0e2ba",
+    "OFL.txt": "c46fda6859efb80c0a3c1faa868908a3d2fcb26eb7fd9602d73bebeec21bca3a",
+}
+# Code points of the subset: Latin Extended-A and -B, ə, combining marks,
+# Latin Extended Additional, General Punctuation. Greek, Cyrillic and CJK are
+# left out on purpose (size); the writer prints them as [U+XXXX].
+RANGES = [(0x0100, 0x024F), (0x0259, 0x0259), (0x0300, 0x036F), (0x1E00, 0x1EFF), (0x2000, 0x206F)]
+
+OE1EBG_DIR = Path(__file__).resolve().parent.parent
+CACHE_DIR = OE1EBG_DIR / ".cache" / "pdf-font"
+OUT_DIR = OE1EBG_DIR / "tools" / "shared" / "vendor" / "arimo"
+
+
+def log(msg: str) -> None:
+    print(f"build_pdf_font: {msg}")
+
+
+def fetch(name: str) -> bytes:
+    path = CACHE_DIR / Path(name).name
+    if not path.exists() or os.environ.get("PDF_FONT_FORCE_REFRESH") == "1":
+        log(f"downloading {name}")
+        with urllib.request.urlopen(RAW_URL + name, timeout=60) as r:
+            data = r.read()
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != FILES[name]:
+        raise SystemExit(f"{name}: sha256 {digest} is not the pinned {FILES[name]}")
+    return data
+
+
+def subset(ttf: bytes) -> dict:
+    from fontTools import subset as ft_subset
+    from fontTools.ttLib import TTFont
+
+    options = ft_subset.Options()
+    options.name_IDs = ["*"]
+    options.hinting = False
+    options.drop_tables += ["GSUB", "GPOS", "GDEF", "kern"]
+    options.layout_features = []
+    options.notdef_outline = True
+    font = TTFont(io.BytesIO(ttf))
+    sub = ft_subset.Subsetter(options)
+    sub.populate(unicodes=[cp for lo, hi in RANGES for cp in range(lo, hi + 1)])
+    sub.subset(font)
+    buf = io.BytesIO()
+    font.save(buf)
+    data = buf.getvalue()
+
+    font = TTFont(io.BytesIO(data))
+    scale = 1000 / font["head"].unitsPerEm
+    em = lambda v: round(v * scale)  # noqa: E731
+    order = font.getGlyphOrder()
+    gid = {name: i for i, name in enumerate(order)}
+    cmap = sorted((cp, gid[name]) for cp, name in font.getBestCmap().items())
+    head, os2, post = font["head"], font["OS/2"], font["post"]
+    return {
+        "ttf": base64.b64encode(data).decode("ascii"),
+        "cmap": " ".join(f"{cp:x}:{g:x}" for cp, g in cmap),
+        "widths": [em(font["hmtx"][name][0]) for name in order],
+        "ascent": em(os2.sTypoAscender),
+        "descent": em(os2.sTypoDescender),
+        "capHeight": em(getattr(os2, "sCapHeight", 0) or 0),
+        "bbox": [em(head.xMin), em(head.yMin), em(head.xMax), em(head.yMax)],
+        "italicAngle": post.italicAngle,
+        # PDF FontDescriptor flags: nonsymbolic (32)
+        "flags": 32,
+        "stemV": 80 if os2.usWeightClass < 600 else 140,
+        "size": len(data),
+        "count": len(cmap),
+    }
+
+
+def js_font(base: str, f: dict) -> str:
+    return (f"  {{ base: '{base}', ascent: {f['ascent']}, descent: {f['descent']}, capHeight: {f['capHeight']}, "
+            f"bbox: [{', '.join(map(str, f['bbox']))}], italicAngle: {f['italicAngle']:g}, stemV: {f['stemV']}, "
+            f"flags: {f['flags']},\n"
+            f"    widths: [{','.join(map(str, f['widths']))}],\n"
+            f"    cmap: '{f['cmap']}',\n"
+            f"    ttf: '{f['ttf']}' }}")
+
+
+def main() -> None:
+    regular = subset(fetch("fonts/ttf/Arimo-Regular.ttf"))
+    bold = subset(fetch("fonts/ttf/Arimo-Bold.ttf"))
+    licence = fetch("OFL.txt")
+    ranges = ", ".join(f"U+{lo:04X}" if lo == hi else f"U+{lo:04X}-{hi:04X}" for lo, hi in RANGES)
+    js = (
+        "// GENERATED by scripts/build_pdf_font.py (`just build-pdf-font`) - do not edit.\n"
+        f"// A subset of the font Arimo, from {SOURCE_REPO} at commit\n"
+        f"// {SOURCE_COMMIT}, for the PDF writer (tools/shared/js/pdf.js):\n"
+        f"// code points {ranges}, without hinting and layout tables.\n"
+        "// Arimo is under the SIL Open Font License 1.1, see LICENSE beside this file.\n"
+        "// Per weight: base (font name), metrics in 1/1000 em, widths per glyph id,\n"
+        "// cmap 'codepoint:glyphid' pairs in hex, ttf the TrueType file in base64.\n"
+        "export const PDF_ARIMO = {\n"
+        f"  regular:\n{js_font('Arimo', regular)},\n"
+        f"  bold:\n{js_font('Arimo-Bold', bold)},\n"
+        "};\n"
+    )
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    (OUT_DIR / "arimo-pdf.js").write_text(js, encoding="utf-8")
+    (OUT_DIR / "LICENSE").write_bytes(licence)
+    log(f"regular {regular['count']} code points, {regular['size']} bytes; "
+        f"bold {bold['count']} code points, {bold['size']} bytes")
+
+
+if __name__ == "__main__":
+    main()

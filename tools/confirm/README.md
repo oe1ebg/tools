@@ -221,7 +221,8 @@ the Leerformular: spec [`confirm-print`](../../openspec/specs/confirm-print/spec
 - `js/logpdf.js` (`logPdf(event, entries, { mode, now, callbook, utmDigits })`)
   and `js/paperpdf.js` lay out the PDFs and write them with the shared writer
   `../shared/js/pdf.js` (no library: lines and text in the PDF's built-in
-  Helvetica, WinAnsi text).
+  Helvetica, letters outside WinAnsi such as č, Ł, ő in an embedded Arimo
+  subset).
 
 ## Callsign list
 

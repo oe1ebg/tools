@@ -12,14 +12,11 @@ import { emptyForm, formToFields } from '../tools/notfunk/js/form.js';
 import { newMessage, setStatus } from '../tools/notfunk/js/model.js';
 import { formatNumber } from '../tools/notfunk/js/numbering.js';
 import { PDF_MM } from '../tools/shared/js/pdf.js';
+import { latin1, pdfPages, pdfPageStreams, pdfTexts as texts } from './pdf-text.mjs';
 
-const latin1 = bytes => String.fromCharCode(...bytes);
 const NOW = '2026-10-18T09:30:00Z';
 const OP = { name: 'Übung Blackout Wien' };
 
-const decode = hex => hex.match(/../g).map(h => parseInt(h, 16))
-  .map(c => ({ 0x96: '–', 0x85: '…' }[c] || String.fromCharCode(c))).join('');
-const texts = pdf => [...pdf.matchAll(/<([0-9a-f]+)> Tj/g)].map(m => decode(m[1]));
 
 test('blankFormPdf: one A4 portrait page, a valid file', () => {
   const pdf = latin1(blankFormPdf(OP, { now: NOW }));
@@ -97,8 +94,8 @@ test('blankFormPdf: the text area has at least 7 ruled lines, 10 mm apart or mor
 const NOWL = '2026-10-07T12:53:00.000Z'; // 14:53 MESZ
 const OPL = { id: 'op1', name: 'Übung Blackout Wien', prefix: 'W1', call: 'OE1XKS', station: 'Einsatzleitstelle', home: 'Stab', freq: '145.500', via: '' };
 const pages = pdf => (pdf.match(/\/Type \/Page \/Parent/g) || []).length;
-const streams = pdf => [...pdf.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map(m => m[1]);
-const pageTexts = pdf => streams(pdf).map(c => texts(`${c}`));
+const streams = pdfPageStreams;
+const pageTexts = pdf => pdfPages(pdf).map(p => p.map(c => c.text));
 const WM = 210 * PDF_MM, HM = 297 * PDF_MM;
 
 function msg(seq, extra = {}, form = {}) {
@@ -220,6 +217,27 @@ test('bookPdf: header and column heads on every page, Seite x von y, the full te
   // the time range of the print
   const part = latin1(bookPdf(rows, OPL, { now: NOWL, fromIso: '2026-10-07T11:30:00.000Z' }));
   assert.ok(pageTexts(part)[0].some(x => x.startsWith('Zeitraum: 2026-10-07 13:30 bis 2026-')));
+});
+
+// Names as they are usual in Vienna: letters in WinAnsi (Š) and outside it (č ć Ł Ő)
+const NAMES = 'Frau Kovačić, Škodagasse 3, vermisst Herrn Łukasz Őry.';
+
+test('formPdf and bookPdf: names with letters outside Latin-1 print as stored, no "?"', () => {
+  const m = msg(15, {}, { text: NAMES, subject: 'Vermisst: Łukasz Őry' });
+  for (const pdf of [latin1(formPdf(m, OPL, { now: NOWL })), latin1(bookPdf([m], OPL, { now: NOWL }))]) {
+    const t = texts(pdf);
+    assert.ok(t.join(' ').includes(NAMES), t.join(' | '));
+    assert.ok(t.some(x => x.includes('Vermisst: Łukasz Őry')));
+    assert.ok(!t.some(x => x.includes('?')));
+    assert.match(pdf, /\/FontFile2 /);
+  }
+});
+
+test('formPdf: a character with no glyph prints as its code, the stored text stays', () => {
+  const m = msg(16, {}, { text: 'Treffpunkt 日本 Haus' });
+  const t = texts(latin1(formPdf(m, OPL, { now: NOWL })));
+  assert.ok(t.join(' ').includes('Treffpunkt [U+65E5][U+672C] Haus'));
+  assert.equal(m.text, 'Treffpunkt 日本 Haus');
 });
 
 test('bookPdf: a row longer than a page is split, nothing truncated; empty range says so', () => {

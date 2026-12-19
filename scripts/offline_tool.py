@@ -162,7 +162,7 @@ def build_bundle(tool: OfflineTool, build: dict) -> str:
     html, n = tool.block_re("SCRIPT").subn(lambda _m: f"{data}<script>\n{js}</script>", html)
     if n != 1:
         raise SystemExit(f"{tool.name}/index.html: {tool.prefix}-SCRIPT markers not found")
-    html = inline_vendor_block(html, tool.prefix, tool.dir)
+    html = inline_vendor_block(html, tool.prefix, tool.dir, module_order(tool.entry))
     # No manifest or home-screen icon (meaningless on file://); icon inlined
     # so the file is self-contained.
     html = re.sub(r'\s*<link rel="manifest"[^>]*>', "", html)

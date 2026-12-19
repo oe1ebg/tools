@@ -44,7 +44,7 @@ ADIF has no registered MIME type. With `text/plain`, Safari saves the file as `.
 
 ### PDFs with the shared writer, symbols as text
 
-The PDFs use the shared PDF writer with its WinAnsi font, so they work offline without a font file. The symbols of the screen (arrows, check marks) are not in WinAnsi: the PDFs write them as words or ASCII. Letters outside WinAnsi print as "?" (issue #283, open).
+The PDFs use the shared PDF writer, so they work offline. It prints WinAnsi in Helvetica and letters such as Ł, č and ő in an embedded font subset (issue #283). The symbols of the screen (arrows, check marks) are in neither font: the PDFs write them as words or ASCII.
 
 ### The roster PDF and the roster card use the same data
 
@@ -59,4 +59,4 @@ Each status has its own hatching and an outline, not only a colour, and a gap sh
 - A station that checked in twice has one ADIF record at its first check-in. Its later presence is in the stations CSV and the roster PDF.
 - A log program shows no notes of the net. An operator who needs them uses the notes CSV.
 - The printed report has the note texts but not their replies, although the box says "with notes and replies". This is open (see the conflicts of change `244-baseline-netlog`).
-- Names with letters such as Ł, č or ő are "?" in the PDFs and in ADIF; the CSV files keep them (UTF-8).
+- Names with letters such as Ł, č or ő are "?" in ADIF (ASCII); the PDFs and the CSV files keep them.

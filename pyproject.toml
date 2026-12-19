@@ -18,6 +18,9 @@ dependencies = [
 package = false
 
 [dependency-groups]
+pdf-font = [
+    "fonttools>=4.69.1",
+]
 xml-tests = [
     "lxml>=6.1.3",
 ]

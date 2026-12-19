@@ -503,14 +503,16 @@ The [Archon](https://archon.diy/) Software Factory on the owner's computer chang
 
 ## License
 
-The code and the manuals are under the [MIT license](LICENSE). Two kinds of
-content in the bundle keep their own licences:
+The code and the manuals are under the [MIT license](LICENSE). Some
+content in the bundle keeps its own licence:
 
 - **Bundled data:** `tools/shared/data/` and `tools/sota-alerts/data/` (CC BY
   4.0, ODbL, …). `docs/data-sources.md` lists each dataset with its licence
   and required attribution.
 - **Leaflet:** the vendored copy (`tools/shared/vendor/leaflet/`) is under
   BSD-2-Clause, with its `LICENSE` file next to it.
+- **Arimo:** the font subset of the PDF writer (`tools/shared/vendor/arimo/`)
+  is under the SIL Open Font License 1.1, with its `LICENSE` file next to it.
 
 ## History
 
