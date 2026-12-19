@@ -14,6 +14,7 @@
 | <kbd>Leertaste</kbd> | Kästchen setzen (Rücklesen) |
 | <kbd>⇧</kbd>+<kbd>Enter</kbd>, <kbd>Strg</kbd>+<kbd>Enter</kbd> | speichern |
 | <kbd>Esc</kbd> | Vorschläge schließen, dann „Eingabe verwerfen?“; noch einmal = weiter erfassen |
+| <kbd>Alt</kbd>+<kbd>W</kbd> (Mac: <kbd>⌥</kbd>+<kbd>W</kbd>) | nach dem Speichern eines Eingangs: „Jetzt weiterleiten“ |
 | <kbd>F1</kbd>, <kbd>?</kbd> | Hilfe (<kbd>?</kbd> nur außerhalb von Textfeldern); <kbd>Esc</kbd> schließt sie |
 
 ## Hilfe im Werkzeug

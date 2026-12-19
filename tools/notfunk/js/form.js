@@ -301,13 +301,19 @@ export function formIsBlank(f, op) {
     .every(k => isBlankText(f[k]) || f[k] === def[k]) && !f.replyTo;
 }
 
+// The way of a stored message (Übermittlung) as form fields: channel,
+// frequency, relay and Funkstelle.
+function wayOf(msg) {
+  return { channel: msg.channel, freq: msg.radio?.freq || '', via: msg.radio?.via || '', peer: msg.peer || '' };
+}
+
 // A stored message back into the form (editing).
 export function messageToForm(msg) {
   return {
     ...FORM_DEFAULTS,
-    direction: msg.direction, date: dateText(msg.ts), time: clockText(msg.ts), ts: msg.ts, channel: msg.channel,
-    freq: msg.radio?.freq || '', via: msg.radio?.via || '', type: msg.type, priority: msg.priority,
-    from: partyText(msg.from), to: partyText(msg.to), peer: msg.peer || '', subject: msg.subject, text: msg.text, readBack: !!msg.readBack,
+    direction: msg.direction, date: dateText(msg.ts), time: clockText(msg.ts), ts: msg.ts, ...wayOf(msg),
+    type: msg.type, priority: msg.priority,
+    from: partyText(msg.from), to: partyText(msg.to), subject: msg.subject, text: msg.text, readBack: !!msg.readBack,
     stichzeit: clockText(msg.stichzeit), stichzeitTs: msg.stichzeit || null, distribution: (msg.distribution || []).join(', '),
     remarks: msg.remarks || '', origStation: msg.origin?.station || '', origPlace: msg.origin?.place || '',
     origPlaceLoc: msg.origin?.placeLoc || null,
@@ -326,7 +332,7 @@ export function replyForm(msg, op) {
   return {
     ...emptyForm(op),
     direction: msg.direction === 'in' ? 'out' : 'in',
-    channel: msg.channel, freq: msg.radio?.freq || '', via: msg.radio?.via || '', peer: msg.peer || '',
+    ...wayOf(msg),
     type: REPLY_TYPE[msg.type] || msg.type, priority: msg.priority,
     from: partyText(msg.to), to: partyText(msg.from),
     subject: msg.subject ? `Antwort: ${msg.subject.replace(/^Antwort: /, '')}` : 'Antwort',
@@ -338,18 +344,23 @@ export function replyForm(msg, op) {
 // outgoing message with the same Von, Betreff and Inhalt (verbatim, still
 // editable), Art, Dringlichkeit, Ort and Verteiler; the Ursprung as recorded,
 // else the station it came from and the time it came in; An = the original
-// addressee unless that is the own post; the way on (Übermittlung) as for a
-// new message. Linked by replyTo as "Weiterleitung von"; saving it records
-// the original's handover (ops.saveNewMessage()).
-export function forwardForm(msg, op) {
-  const to = partyText(msg.to);
+// addressee unless that is the own post. prev: the last forwarding of the
+// operation (model.lastForwarding()) or null; a Verbindungsstation passes on
+// to the same Leitstelle, so its An fills an empty An and its way on
+// (Übermittlung) is taken; without it the way is that of a new message.
+// Linked by replyTo as "Weiterleitung von"; saving it records the original's
+// handover (ops.saveNewMessage()).
+export function forwardForm(msg, op, prev = null) {
+  const own = partyText(msg.to);
+  const to = own && own !== (op?.home || '') ? own : prev ? partyText(prev.to) : '';
   const origin = msg.origin || {};
   const recorded = !!(origin.station || origin.place || origin.filed);
   return {
     ...emptyForm(op),
+    ...(prev ? wayOf(prev) : {}),
     direction: 'out',
     type: msg.type, priority: msg.priority,
-    from: partyText(msg.from), to: to && to !== (op?.home || '') ? to : '',
+    from: partyText(msg.from), to,
     subject: msg.subject || '', text: msg.text || '',
     stichzeit: msg.type === 'lagemeldung' ? clockText(msg.stichzeit) : '',
     distribution: (msg.distribution || []).join(', '),

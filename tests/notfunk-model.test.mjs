@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   newMessage, editMessage, softDelete, setStatus, currentStatus, validateMessage, messageFields,
-  filterMessages, repliesTo, forwardsOf, markForwarded, channelText, REF_KINDS, fmtVienna, viennaTime, isoVienna, statusEntry, statusLabel, addAttempt,
+  filterMessages, repliesTo, forwardsOf, lastForwarding, awaitsForwarding, markForwarded, channelText, REF_KINDS, fmtVienna, viennaTime, isoVienna, statusEntry, statusLabel, addAttempt,
 } from '../tools/notfunk/js/model.js';
 import { toGeschaeftsbuchCSV, toBackup, parseBackup, mergeBackup, GB_COLUMNS } from '../tools/notfunk/js/export.js';
 import { formatNumber } from '../tools/notfunk/js/numbering.js';
@@ -137,6 +137,29 @@ test('forwarding: the original is marked "übergeben" once, with the way on; lis
   const csv = toGeschaeftsbuchCSV([next, fwd]);
   assert.match(csv, /;Weiterleitung von W1-020;/);
   assert.match(csv, /W1-020;[^\r]*;übergeben;Meldesammelstelle;/);
+});
+
+test('still to be passed on: an Eingang without handover or takeover; the filter and the last forwarding', () => {
+  const orig = msg({}, 30);
+  const handed = setStatus(msg({}, 31), 'forwarded', { operator: 'x', now: T0 });
+  const taken = setStatus(msg({}, 32), 'acknowledged', { operator: 'x', now: T0 });
+  const answered = setStatus(msg({}, 33), 'answered', { operator: 'x', now: T0 });
+  const out = msg({ direction: 'out', from: { name: 'Stab' }, to: base.from }, 34);
+  assert.equal(awaitsForwarding(orig), true);
+  assert.equal(awaitsForwarding(answered), true, 'an answer is no handover');
+  assert.equal(awaitsForwarding(handed), false);
+  assert.equal(awaitsForwarding(taken), false, 'a takeover without übergeben');
+  assert.equal(awaitsForwarding(out), false);
+  const gone = softDelete(msg({}, 35), { operator: 'x', now: T0 });
+  assert.deepEqual(filterMessages([orig, handed, taken, answered, out, gone], { toPass: true }).map(m => m.number), ['W1-030', 'W1-033']);
+  // the last forwarding: the latest time, not deleted, not a reply
+  const fwd = (seq, ts, fields = {}) => msg({ direction: 'out', ts, from: base.from, to: { name: 'Leitstelle' }, replyTo: 'm30', refKind: 'weiterleitung', ...fields }, seq);
+  const early = fwd(36, '2026-10-05T12:10:00.000Z');
+  const late = fwd(37, '2026-10-05T12:20:00.000Z', { channel: 'melder' });
+  const later = softDelete(fwd(38, '2026-10-05T12:30:00.000Z'), { operator: 'x', now: T0 });
+  const reply = msg({ direction: 'out', ts: '2026-10-05T12:40:00.000Z', from: { name: 'Stab' }, to: base.from, replyTo: 'm30' }, 39);
+  assert.equal(lastForwarding([late, early, later, reply, orig]).number, 'W1-037');
+  assert.equal(lastForwarding([orig, reply]), null);
 });
 
 test('time formats: Austrian local time, never a zone name', () => {

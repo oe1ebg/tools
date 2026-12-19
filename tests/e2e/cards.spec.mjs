@@ -79,6 +79,12 @@ test('Notfunk on a phone: each message is a card with number, status, subject an
     await expect(cell).toBeVisible();
     expect(await inside(cell)).toBe(true);
   }
+  // an Eingang still to be passed on: Weiterleiten on its card, next to the step
+  const open = page.locator('#book-body tr[data-id]', { has: page.getByRole('button', { name: / weiterleiten$/ }) }).first();
+  for (const button of [open.getByRole('button', { name: / weiterleiten$/ }), open.locator('.act-stack button.next'), open.getByRole('button', { name: /^PDF / })]) {
+    await expect(button).toBeVisible();
+    expect(await inside(button)).toBe(true);
+  }
   // number and status on the first line, the subject below
   const n = await num.boundingBox();
   const s = await status.boundingBox();

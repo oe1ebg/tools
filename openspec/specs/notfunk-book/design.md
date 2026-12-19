@@ -18,6 +18,10 @@ The layout is variant D of a mockup (October 2026). The other party is in the ro
 
 The handover is the most frequent act after the save. It opens a small dialog and not the view of the message, so the operator stays in the list.
 
+### Weiterleiten beside the next step
+
+An Eingang that is not handed over has "Weiterleiten" next to "übergeben" in its row, and after its save the status line offers "Jetzt weiterleiten" with Alt+W (#201). "übergeben" stays the next step, because most stations hand a message over and do not forward it, and a station-type setting is one more thing to set before an exercise. Alt+W is matched by the key's place (`KeyW`), because ⌥W types "∑" on a Mac; Ctrl+Alt (AltGr) is not matched. The row button, the offer, the filter "noch weiterzugeben" and the handover that a forwarding records use one rule: no handover and no takeover recorded.
+
 ### Numbers and gaps in the summary
 
 A gap looks like a lost message. So the book says itself if there is one. The summary counts the whole operation, because a filter must not hide an open emergency.

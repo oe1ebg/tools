@@ -341,6 +341,20 @@ test('forward: a new Ausgang, Von and verbatim Inhalt kept, Ursprung, linked as 
   assert.equal(formSheet(fwd, OP, { now: NOW, byId: new Map([[m.id, m]]) }).ref, 'Weiterleitung von W1-001');
 });
 
+test('forward: An and the way on from the last forwarding of the operation', () => {
+  const m = save({ ...filled, to: 'Stab', peer: 'oe1abc' }, 1);
+  const prev = save({ ...filled, direction: 'out', from: 'Lichtinsel 3', to: 'Leitstelle / OE1ELS', channel: 'funk', freq: '438,950', via: 'oe1xuu', peer: 'oe1els', ref: 'W1-000', refKind: 'weiterleitung' }, 2);
+  const f = forwardForm(m, OP, prev);
+  assert.equal(f.to, 'Leitstelle / OE1ELS', 'the own post as addressee: the An of the last forwarding');
+  assert.deepEqual([f.channel, f.freq, f.via, f.peer], ['funk', '438.950', 'OE1XUU', 'OE1ELS']);
+  assert.deepEqual([f.direction, f.replyTo, f.refKind, f.text], ['out', m.id, 'weiterleitung', m.text], 'still the forwarding of m');
+  // another addressee of the Eingang wins
+  assert.equal(forwardForm(save({ ...filled, to: 'K-Vorsorge Floridsdorf' }, 3), OP, prev).to, 'K-Vorsorge Floridsdorf');
+  // a runner: no frequency or Funkstelle
+  const byRunner = save({ ...filled, direction: 'out', from: 'Lichtinsel 3', to: 'Meldesammelstelle', channel: 'melder', peer: '' }, 4);
+  assert.deepEqual(['channel', 'freq', 'via', 'peer'].map(k => forwardForm(m, OP, byRunner)[k]), ['melder', '145.500', '', '']);
+});
+
 test('next step and status steps', () => {
   let m = save(filled, 1);
   assert.deepEqual(nextStep(m), { state: 'forwarded', label: 'übergeben', done: 'übergeben' });

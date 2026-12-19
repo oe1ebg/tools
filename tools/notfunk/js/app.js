@@ -41,7 +41,7 @@ import { initOffline, setChip, chipState } from '../../shared/js/offline.js';
 import {
   DIRECTIONS, CHANNELS, MESSAGE_TYPES, PRIORITIES, REF_KINDS, statusLabel, statusEntry, timeLabel, readBackLabel,
   editMessage, messageFields, softDelete, restoreDeleted, setStatus, addAttempt, currentStatus, filterMessages,
-  repliesTo, forwardsOf, channelText, fmtVienna, viennaTime, viennaDate, normFreq, fmtFreq,
+  repliesTo, forwardsOf, lastForwarding, awaitsForwarding, channelText, fmtVienna, viennaTime, viennaDate, normFreq, fmtFreq,
 } from './model.js';
 import { normalizePrefix, PREFIX_RE, nextSeq, formatNumber, counterKey } from './numbering.js';
 import { toGeschaeftsbuchCSV, toBackupTexts, checkBackup, combineBackupParts, BACKUP_MAX_BYTES } from './export.js';
@@ -1237,7 +1237,13 @@ async function saveMessageNow(anyway) {
   }
   // a forwarding marked its original "übergeben" in the same transaction
   const passedOn = !wasEdit && saved.refKind === 'weiterleitung' && state.msgs.find(x => x.id === saved.replyTo && statusEntry(x, 'forwarded')?.note?.includes(saved.number));
-  bookStatus(`${saved.number} ${wasEdit ? 'geändert (vorige Fassung gespeichert)' : 'gespeichert'}: ${saved.subject || saved.text.slice(0, 60)}${passedOn ? ` · ${passedOn.number} als übergeben vermerkt` : ''}`);
+  bookStatus(`${saved.number} ${wasEdit ? 'geändert (vorige Fassung gespeichert)' : 'gespeichert'}: ${saved.subject || saved.text.slice(0, 60)}${passedOn ? ` · ${passedOn.number} als übergeben vermerkt` : ''}`,
+    // a new Eingang: passing it on is one click or Alt+W away (Verbindungsstation);
+    // the offer lives as long as this status line
+    !wasEdit && awaitsForwarding(saved) ? [' ', el('button', {
+      type: 'button', id: 'btn-forward-now', class: 'btn btn-sm btn-outline-primary', 'aria-keyshortcuts': 'Alt+W', title: 'Alt+W',
+      onclick: () => startForward(state.msgs.find(x => x.id === saved.id) || saved),
+    }, 'Jetzt weiterleiten')] : '');
   if (notes.length) showNotice(`${saved.number} ist gespeichert. `, ...notes, ' ');
   broadcast({ type: 'msgs', opId: op.id });
   flashRow(saved.id);
@@ -1276,21 +1282,32 @@ function keepEditing() {
   (discardReturn || $('#m-from')).focus();
 }
 
-function discardForm() {
+// The form's input and edit as they are now, and a "Rückgängig" (undo)
+// button in the form status line, after `text`, that brings them back.
+// null when there is nothing to lose (an empty form, no edit).
+function undoOffer() {
   const before = readForm();
   const editing = state.editing;
   const editBase = state.editBase;
-  $('#discard-bar').hidden = true;
-  if (formIsEmpty(before) && !editing) return;
-  resetForm();
-  flushDraft();
+  if (formIsEmpty(before) && !editing) return null;
   const status = $('#form-status');
-  status.className = 'form-status';
-  fill(status, editing ? 'Bearbeitung abgebrochen. ' : 'Eingabe verworfen. ',
-    el('button', {
+  return text => {
+    status.className = 'form-status';
+    fill(status, text, el('button', {
       type: 'button', class: 'btn btn-link p-0',
       onclick: () => { setEditing(editing, editBase); writeForm(before); fill(status); onFormChange(); $('#m-from').focus(); },
     }, 'Rückgängig'));
+  };
+}
+
+function discardForm() {
+  $('#discard-bar').hidden = true;
+  const offer = undoOffer();
+  if (!offer) return;
+  const editing = state.editing;
+  resetForm();
+  flushDraft();
+  offer(editing ? 'Bearbeitung abgebrochen. ' : 'Eingabe verworfen. ');
   $('#m-from').focus();
 }
 
@@ -1308,11 +1325,15 @@ function startReply(msg) {
   setTimeout(() => $('#m-text').focus(), 0);
 }
 
-// Weiterleiten: the incoming message as a new outgoing one (forwardForm());
-// the An and the way on (Übermittlung) are what is left to fill in.
+// Weiterleiten: the incoming message as a new outgoing one (forwardForm()),
+// with An and the way on (Übermittlung) of the last forwarding, if there is
+// one. It is offered next to the form (row, status line): input in the form
+// is replaced, and "Rückgängig" brings it back.
 function startForward(msg) {
+  const offer = undoOffer();
   setEditing(null);
-  writeForm(forwardForm(msg, state.op));
+  writeForm(forwardForm(msg, state.op, lastForwarding(state.msgs)));
+  offer?.('Eingabe ersetzt. ');
   location.hash = `#/e/${state.op.id}`;
   setTimeout(() => $('#m-to').focus(), 0);
 }
@@ -1388,6 +1409,17 @@ function initForm() {
     if (String(globalThis.getSelection?.() || '')) return;
     const link = row.querySelector('td.num a');
     if (link) location.hash = link.getAttribute('href');
+  });
+
+  // Alt+W (⌥W): "Jetzt weiterleiten" while the status line offers it, also
+  // from a text field. By the key's place (code), so ⌥W on a Mac (which
+  // types "∑") matches; AltGr (Ctrl+Alt on Windows) does not.
+  document.addEventListener('keydown', ev => {
+    if (!ev.altKey || ev.ctrlKey || ev.metaKey || ev.code !== 'KeyW' || isComposing(ev)) return;
+    const offer = $('#btn-forward-now');
+    if (!offer || $('#view-book').hidden) return;
+    ev.preventDefault();
+    offer.click();
   });
 
   // Calendar and time grid next to the date and time fields.
@@ -1488,7 +1520,7 @@ function attachRefSearch() {
 /* ---------------------------------------------------------------- the book */
 
 const FILTERS = {
-  all: {}, open: { open: true }, in: { direction: 'in' }, out: { direction: 'out' }, urgent: { urgent: true },
+  all: {}, open: { open: true }, in: { direction: 'in' }, out: { direction: 'out' }, urgent: { urgent: true }, toPass: { toPass: true },
 };
 
 // kind: ok, warn, err or '' (chipState()); hook: a look of its own (style.css)
@@ -1641,6 +1673,7 @@ function renderBook() {
         el('td', { class: 'st-when font-monospace', title: fmtVienna(last.at) }, el('span', {}, ...[dated(last.at, viennaTime(last.at))].flat()), el('br'), el('span', { class: 'by' }, last.by || '')),
         el('td', { class: 'act' }, el('div', { class: 'act-stack d-grid gap-1' },
           step ? el('button', { type: 'button', class: 'next btn btn-sm btn-outline-secondary border-primary text-primary-emphasis text-nowrap', 'aria-haspopup': 'dialog', onclick: () => openStepDialog(m, step), 'aria-label': `${m.number} ${step.label} …` }, step.label) : null,
+          awaitsForwarding(m) ? el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary text-nowrap', onclick: () => startForward(m), 'aria-label': `${m.number} weiterleiten`, title: 'Als neue Ausgangsmeldung weitergeben: Inhalt wörtlich, Bezug gesetzt' }, 'Weiterleiten') : null,
           el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', onclick: () => printForm(m), 'aria-label': `PDF ${m.number} (Meldeaufnahmeformular)`, title: 'Die Meldung als Meldeaufnahmeformular (PDF)' }, 'PDF')))));
     } });
   }

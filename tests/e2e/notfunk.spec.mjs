@@ -109,7 +109,7 @@ test('320 px: the filters, the whole form and a message fit the page', async ({ 
   await addMessage(page, 'Leitstelle Floridsdorf', 'Schmaler Schirm');
   const width = () => page.evaluate(() => document.documentElement.scrollWidth);
   const filters = page.locator('.filter-bar .btn-group button');
-  await expect(filters).toHaveCount(5);
+  await expect(filters).toHaveCount(6);
   for (const b of await filters.all()) {
     const box = await b.boundingBox();
     expect(box.x >= 0 && box.x + box.width <= 320, await b.textContent()).toBe(true);
@@ -479,7 +479,7 @@ test('forward: an incoming message becomes a new Ausgang, the original is handed
   await openNewOp(page, 'E2E Weiterleiten', 'v1');
   await addMessage(page, 'Lichtinsel 12 Floridsdorf', 'Diesel benötigt', 'Aggregat läuft bis 18 Uhr.\n6 beatmete Bewohner.');
   await page.locator('#book-body a', { hasText: 'V1-001' }).click();
-  await page.getByRole('button', { name: 'Weiterleiten' }).click();
+  await page.getByRole('button', { name: 'Weiterleiten', exact: true }).click();
   await expect(page.locator('#form-reply')).toContainText('Weiterleitung von V1-001');
   await expect(page.locator('#m-dir-out')).toBeChecked();
   await expect(page.locator('#m-from')).toHaveValue('Lichtinsel 12 Floridsdorf');
@@ -505,7 +505,67 @@ test('forward: an incoming message becomes a new Ausgang, the original is handed
   await expect(page.locator('#msg-title')).toHaveText('V1-002');
   await expect(page.locator('#msg-detail .detail-bezug')).toContainText('Weiterleitung von V1-001');
   await expect(page.locator('#msg-detail')).toContainText('Melder');
-  await expect(page.getByRole('button', { name: 'Weiterleiten' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Weiterleiten', exact: true })).toHaveCount(0);
+});
+
+// Verbindungsstation (#201): from saving an Eingang to a prefilled Ausgang to
+// the Leitstelle in one key or click, from the status line and the row.
+test('forward from the status line and the row: Alt+W, prefilled from the last forwarding, the filter, Rückgängig', async ({ page }) => {
+  await openNewOp(page, 'E2E Weitergeben', 'v1');
+  const rowOf = n => page.locator('#book-body tr', { has: page.locator('td.num a', { hasText: n }) });
+  // saved: the status line offers to pass it on; nothing moves the focus
+  await addMessage(page, 'Lichtinsel 3', 'Wasser knapp');
+  const offer = page.locator('#book-status').getByRole('button', { name: 'Jetzt weiterleiten' });
+  await expect(offer).toBeVisible();
+  await expect(offer).toHaveAttribute('aria-keyshortcuts', 'Alt+W');
+  await expect(page.locator('#m-from')).toBeFocused();
+  // Alt+W from the text field (the key's place: ⌥W types no "∑" on a Mac)
+  await page.locator('#m-from').press('Alt+KeyW');
+  await expect(page.locator('#form-reply')).toContainText('Weiterleitung von V1-001');
+  await expect(page.locator('#m-dir-out')).toBeChecked();
+  await expect(page.locator('#m-subject')).toHaveValue('Wasser knapp');
+  await expect(page.locator('#m-from')).toHaveValue('Lichtinsel 3');
+  await expect(page.locator('#m-to')).toBeFocused();
+  // the first forwarding of the Einsatz: An and the way typed once
+  await page.locator('#m-to').fill('Leitstelle');
+  await page.locator('#m-freq').fill('438,950');
+  await page.locator('#m-peer').fill('OE1ELS');
+  await page.locator('#m-readback').check();
+  await page.locator('#btn-save').click();
+  await expect(page.locator('#book-status')).toContainText('V1-001 als übergeben vermerkt');
+  // a saved Ausgang is not offered; the row button goes with the handover
+  await expect(offer).toHaveCount(0);
+  await expect(rowOf('V1-001').getByRole('button', { name: 'V1-001 weiterleiten' })).toHaveCount(0);
+  // the next Eingang, passed on later from its row: one click, An and way prefilled
+  await page.locator('label[for="m-dir-in"]').click();
+  await addMessage(page, 'Lichtinsel 5', 'Strom aus');
+  await addMessage(page, 'Lichtinsel 7', 'Alles ruhig');
+  await expect(page.locator('#book-status')).toContainText('V1-004 gespeichert');
+  // the filter: only the Eingänge still to be passed on
+  await page.locator('[data-filter="toPass"]').click();
+  await expect(page.locator('[data-filter="toPass"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => numbers(page)).toEqual(['V1-004', 'V1-003']);
+  // typed input is replaced by the row button, and comes back with Rückgängig
+  await page.locator('#m-subject').fill('halb getippt');
+  await rowOf('V1-003').getByRole('button', { name: 'V1-003 weiterleiten' }).click();
+  await expect(page.locator('#form-reply')).toContainText('Weiterleitung von V1-003');
+  await expect(page.locator('#m-to')).toHaveValue('Leitstelle');
+  await expect(page.locator('#m-channel-funk')).toBeChecked();
+  await expect(page.locator('#m-freq')).toHaveValue('438,950');
+  await expect(page.locator('#m-peer')).toHaveValue('OE1ELS');
+  await expect(page.locator('#m-to')).toBeFocused();
+  await expect(page.locator('#form-status')).toContainText('Eingabe ersetzt.');
+  await page.locator('#form-status').getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.locator('#m-subject')).toHaveValue('halb getippt');
+  await expect(page.locator('#m-dir-in')).toBeChecked();
+  // once more, and saved: V1-003 leaves the filter
+  await page.locator('#m-subject').fill('');
+  await rowOf('V1-003').getByRole('button', { name: 'V1-003 weiterleiten' }).click();
+  await expect(page.locator('#m-to')).toHaveValue('Leitstelle');
+  await page.locator('#m-readback').check();
+  await page.locator('#btn-save').click();
+  await expect(page.locator('#book-status')).toContainText('V1-003 als übergeben vermerkt');
+  await expect.poll(() => numbers(page)).toEqual(['V1-004']);
 });
 
 // The book's step button opens a small dialog with the step's inputs.
