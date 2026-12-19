@@ -1325,8 +1325,12 @@ function startReply(msg) {
 // with An and the way on (Übermittlung) of the last forwarding, if there is
 // one. It is offered next to the form (row, status line, Alt+W from a field),
 // so it never replaces input: the form says what to do first.
-function startForward(msg) {
-  location.hash = `#/e/${state.op.id}`;
+// From the opened message the book view is shown first (route() now, not
+// on the later hashchange, which finds it shown), so a refusal is placed and
+// scrolled in the visible view (#328).
+async function startForward(msg) {
+  const book = `#/e/${state.op.id}`;
+  if (location.hash !== book) { location.hash = book; await route(); }
   if (!formIsEmpty(readForm()) || state.editing) {
     showForwardRefused(msg);
     return;

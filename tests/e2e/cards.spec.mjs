@@ -193,6 +193,16 @@ test('Notfunk on a phone: a refused forwarding is shown above the cards', async 
   await page.locator('#m-subject').fill('');
   await expect(page.locator('#book-status .forward-refused')).toHaveCount(0);
   await expect(page.locator('#form-status')).not.toContainText('nicht weitergeleitet');
+  // from the opened message: the book view comes back with the refusal in sight
+  await page.locator('#m-subject').fill('halb getippt');
+  await row.locator('td.num a').scrollIntoViewIfNeeded();
+  await row.locator('td.num a').tap();
+  await expect(page.locator('#view-msg')).toBeVisible();
+  await page.locator('#view-msg').getByRole('button', { name: 'Weiterleiten', exact: true }).tap();
+  await expect(refused).toBeInViewport();
+  expect(await refused.evaluate(n => { const r = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(r.left + 2, r.top + r.height / 2)); })).toBe(true);
+  await expect(refused).toContainText(number);
+  await expect(page.locator('#m-subject')).toHaveValue('halb getippt');
 });
 
 test('on a wide screen both stay ordinary tables', async ({ page }) => {

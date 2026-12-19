@@ -8,7 +8,7 @@ Tests: `tests/e2e/cards.spec.mjs` ("Notfunk on a phone: a refused forwarding is 
 
 #### Scenario: Refusal on a phone
 
-- **WHEN** the form has input on a phone, and the operator taps "Weiterleiten" on a card of the book
+- **WHEN** the form has input on a phone, and the operator taps "Weiterleiten" on a card of the book or in the opened message
 - **THEN** the status line above the list says "<number> nicht weitergeleitet: …" inside the screen, and the input stays
 
 #### Scenario: Refusal goes with the input
