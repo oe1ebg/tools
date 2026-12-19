@@ -99,6 +99,14 @@ refresh-map:
 build-adif-spec:
     uv run python scripts/build_adif_spec.py
 
+# Regenerate the PDF writer's embedded font subset (Arimo, for letters
+# outside WinAnsi such as č, Ł, ő) and its licence in tools/shared/vendor/arimo/
+# from a pinned upstream commit. Rewrites committed files.
+# Cached in .cache/pdf-font/ (PDF_FONT_FORCE_REFRESH=1 bypasses).
+[doc("Regenerate the committed PDF font subset (tools/shared/vendor/arimo/)")]
+build-pdf-font:
+    uv run --group pdf-font python scripts/build_pdf_font.py
+
 # --- bundle
 
 # The confirmation log's offline files (precache.js, build-info.js,

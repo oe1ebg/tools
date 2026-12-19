@@ -6,7 +6,7 @@ The files and the printout of one Netlog session: the stations and the notes as 
 
 The notes are private by default. They go into a file only when the operator asks for them: the notes CSV, the log PDF, or the report with notes ticked. ADIF never has notes.
 
-Scope: Netlog. The CSV cell rules (formula guard, quotation marks) are in [csv-export](../csv-export/spec.md). The date and time format is in [date-time-format](../date-time-format/spec.md). The print colours of the report are in [print-colours](../print-colours/spec.md). The roster card on the screen, which shows the same numbers as the roster PDF, is in [netlog-roster](../netlog-roster/spec.md). The session fields that the exports read (repeater, frequency, mode, my callsign) are in [netlog-sessions](../netlog-sessions/spec.md). The Continuous Log on the screen is in [netlog-notes](../netlog-notes/spec.md). The JSON backup is in [netlog-backup](../netlog-backup/spec.md). The statistics exports of a series are in [netlog-statistics](../netlog-statistics/spec.md). Open, not a rule of this spec: letters outside WinAnsi print as "?" in the PDFs (issue #283), and the report has no replies although its box says "with notes and replies". The reasons for the design are in `design.md` of this capability.
+Scope: Netlog. The CSV cell rules (formula guard, quotation marks) are in [csv-export](../csv-export/spec.md). The date and time format is in [date-time-format](../date-time-format/spec.md). The print colours of the report are in [print-colours](../print-colours/spec.md). The roster card on the screen, which shows the same numbers as the roster PDF, is in [netlog-roster](../netlog-roster/spec.md). The session fields that the exports read (repeater, frequency, mode, my callsign) are in [netlog-sessions](../netlog-sessions/spec.md). The Continuous Log on the screen is in [netlog-notes](../netlog-notes/spec.md). The JSON backup is in [netlog-backup](../netlog-backup/spec.md). The statistics exports of a series are in [netlog-statistics](../netlog-statistics/spec.md). Open, not a rule of this spec: the report has no replies although its box says "with notes and replies". The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -298,14 +298,14 @@ Tests: no test.
 
 ### Requirement: Characters in the PDFs
 
-The PDFs SHALL write the symbols of the screen as words or ASCII (`→` as `->`, check marks and arrows left out). Letters SHALL print when they are in WinAnsi, which has all German letters. Each other letter SHALL print as `?`, and the PDF does not say so. The stored text does not change. (Issue #283.)
+The PDFs SHALL write the symbols of the screen as words or ASCII (`→` as `->`, check marks and arrows left out). Letters SHALL print as on the printouts of [notfunk-print](../notfunk-print/spec.md) (the same writer). The stored text does not change. (Issue #283.)
 
-Tests: `tests/pdf.test.mjs` ("pdfHex: German text in WinAnsi"). Netlog PDFs: no test.
+Tests: `tests/netlog-netpdf.test.mjs` ("rosterPdf: …"); manual check: the roster PDF rendered (PR of #283).
 
 #### Scenario: Polish name in the roster PDF
 
 - **WHEN** OE0QXA has the name `Łukasz` and the operator makes the roster PDF
-- **THEN** the PDF has `?ukasz`, and the station on the page still has `Łukasz`
+- **THEN** the PDF has `Łukasz`, and the station on the page still has `Łukasz`
 
 ### Requirement: Exported notes are plaintext
 

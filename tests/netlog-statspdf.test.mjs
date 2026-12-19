@@ -10,6 +10,7 @@ import { callBase } from '../tools/netlog/js/model.js';
 import { statsPdfModel, spmAscii, spmStamp } from '../tools/netlog/js/statspdfmodel.js';
 import { statsPdf } from '../tools/netlog/js/statspdf.js';
 import { PDF_MM, pdfTextWidth } from '../tools/shared/js/pdf.js';
+import { latin1, pdfPages } from './pdf-text.mjs';
 
 const T = (d, hm, quality = 'exact') => ({ iso: `${d}T${hm}:00.000Z`, quality });
 const NONE = { iso: null, quality: 'unknown' };
@@ -33,14 +34,9 @@ const small = () => [
 
 // ---------- reading the PDF back ----------
 
-const latin1 = bytes => Buffer.from(bytes).toString('latin1');
-const decode = hex => hex.match(/../g).map(h => parseInt(h, 16)).map(c => (c === 0x96 ? '–' : c === 0x85 ? '…' : String.fromCharCode(c))).join('');
 // per page: [{ text, x, y, size, bold }] in mm from the top left
 function pages(pdf, pageH = 297) {
-  const streams = pdf.split('>>\nstream\n').slice(1).map(s => s.slice(0, s.indexOf('\nendstream')));
-  return streams.map(st => [...st.matchAll(/\/(F[12]) ([\d.]+) Tf [\d. ]+ (?:rg|g) ([\d.-]+) ([\d.-]+) Td <([0-9a-f]+)> Tj/g)].map(m => ({
-    text: decode(m[5]), size: Number(m[2]), bold: m[1] === 'F2', x: Number(m[3]) / PDF_MM, y: pageH - Number(m[4]) / PDF_MM,
-  })));
+  return pdfPages(pdf).map(p => p.map(({ text, size, bold, x, y }) => ({ text, size, bold, x: x / PDF_MM, y: pageH - y / PDF_MM })));
 }
 const texts = pdf => pages(pdf).map(p => p.map(x => x.text));
 const flat = pdf => texts(pdf).flat().join('\n');
@@ -138,6 +134,16 @@ function bigSeries(sessions, stations) {
   }
   return list;
 }
+
+test('PDF: names with letters outside Latin-1 print as stored (embedded font), no "?"', () => {
+  useLang('de');
+  const series = [net('a', '2026-10-01', 1, {}, [['SP1ABC', '18:00', '19:00', 'Łukasz Őry'], ['9A1XY', '18:10', '18:40', 'Ana Kovačić']])];
+  const pdf = latin1(statsPdf(statsPdfModel(seriesStatistics(series), { seriesName: 'Runde Škoda', generatedIso: GEN })));
+  const all = flat(pdf);
+  for (const s of ['Łukasz Őry', 'Ana Kovačić', 'Runde Škoda']) assert.ok(all.includes(s), s);
+  assert.doesNotMatch(all, /\?/);
+  useLang('en');
+});
 
 test('PDF: many stations and sessions flow onto further pages, nothing leaves the page', () => {
   useLang('en');

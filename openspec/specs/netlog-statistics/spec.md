@@ -6,7 +6,7 @@ The statistics of a series of nets: who comes regularly, how long the stations s
 
 Many times in a net are estimated or not known (a session joined late, a check-in heard afterwards). So the statistics never invent precision: an estimated value stays marked, a value that cannot be measured is shown as unknown and never as 0, and each sum says how many items it could not count.
 
-Scope: Netlog, series only. The series card that has the button is in [netlog-sessions](../netlog-sessions/spec.md). Presence, status and the roster are in [netlog-roster](../netlog-roster/spec.md); turns and net control handovers in [netlog-rounds](../netlog-rounds/spec.md); station profiles and "not the same" in [netlog-stations](../netlog-stations/spec.md). The CSV cell rules are in [csv-export](../csv-export/spec.md), the date and time format in [date-time-format](../date-time-format/spec.md), reflow and focus in [accessible-ui](../accessible-ui/spec.md). Open, not a rule of this spec: letters outside WinAnsi print as "?" in the PDF (issue #283). The reasons for the design are in `design.md` of this capability.
+Scope: Netlog, series only. The series card that has the button is in [netlog-sessions](../netlog-sessions/spec.md). Presence, status and the roster are in [netlog-roster](../netlog-roster/spec.md); turns and net control handovers in [netlog-rounds](../netlog-rounds/spec.md); station profiles and "not the same" in [netlog-stations](../netlog-stations/spec.md). The CSV cell rules are in [csv-export](../csv-export/spec.md), the date and time format in [date-time-format](../date-time-format/spec.md), reflow and focus in [accessible-ui](../accessible-ui/spec.md). The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -252,9 +252,9 @@ Tests: `tests/netlog-statspdf.test.mjs` ("model: German, …", "PDF: valid struc
 
 ### Requirement: Marks in the statistics PDF
 
-The PDF SHALL write the marks as ASCII, because its font is WinAnsi: "≈" as "~", "≥" as ">=", "✓" as "+", "–" as a dash. The legend and the estimate note SHALL use the same marks. Letters outside WinAnsi SHALL print as "?". (Issue #83; issue #283.)
+The PDF SHALL write the marks as ASCII, which its fonts have: "≈" as "~", "≥" as ">=", "✓" as "+", "–" as a dash. The legend and the estimate note SHALL use the same marks. Letters print as in [notfunk-print](../notfunk-print/spec.md). (Issues #83, #283.)
 
-Tests: `tests/netlog-statspdf.test.mjs` ("model: German, the header, the summary, the estimate note and the marks as ASCII", "model: matrix cells are text marks …", "ASCII marks and the stamp"). The letters: no Netlog test.
+Tests: `tests/netlog-statspdf.test.mjs` ("model: German, …", "model: matrix cells …", "ASCII marks …", "PDF: names with letters …").
 
 #### Scenario: Estimated time present
 

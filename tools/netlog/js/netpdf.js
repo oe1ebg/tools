@@ -4,8 +4,8 @@
 //   rosterPdf(app)  the Net Control roster with the facts of the round, the
 //                   session and its series, and the net control handovers
 // Times follow the time mode of the page (UTC or local, the zone in the
-// header). Text is WinAnsi: arrows and symbols of the screen are written as
-// words or ASCII.
+// header). The PDF fonts have no arrows and symbols of the screen: they are
+// written as words or ASCII (letters print through the shared writer).
 
 import { PDF_MM, PDF_A4_PORTRAIT, pdfCanvas, pdfDocument, pdfWrap, pdfTextWidth, pdfOpen, pdfFooterUrl } from '../../shared/js/pdf.js';
 import { t } from './i18n.js';

@@ -208,3 +208,8 @@ picker and help texts are derived from the field list of the
   tools, with its licence file. © 2011–2026 The Bootstrap Authors.
   [MIT](https://github.com/twbs/bootstrap/blob/v5.3.9/LICENSE),
   [getbootstrap.com](https://getbootstrap.com/).
+- **Arimo** – font, a subset (Latin Extended letters such as č, Ł, ő) embedded
+  in the PDFs of the confirmation log, the Notfunk-Meldebuch and Netlog,
+  vendored with its licence file. © 2026 The Arimo Project Authors.
+  [SIL Open Font License 1.1](https://openfontlicense.org),
+  [github.com/googlefonts/Arimo](https://github.com/googlefonts/Arimo).

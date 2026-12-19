@@ -8,7 +8,7 @@ The log and the empty form must look the same on each computer, also without a n
 
 ### A PDF in place of the print view of the browser
 
-Each browser scales a page and breaks it in its own way. The PDF has its own size and breaks. The tool writes it itself, with lines and text in a font that each PDF reader has, so no library is necessary. The cost is that characters outside WinAnsi are not possible.
+Each browser scales a page and breaks it in its own way. The PDF has its own size and breaks. The tool writes it itself, with lines and text in a font that each PDF reader has, so no library is necessary. Letters outside WinAnsi, such as č, Ł and ő, print in a font subset that the PDF then contains (issue #283).
 
 ### One page for the empty form
 

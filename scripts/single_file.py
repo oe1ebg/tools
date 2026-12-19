@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import html
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 # Single-file bundling for the standalone tools (build_confirm.py,
@@ -93,22 +94,28 @@ def marker_block_re(prefix: str, kind: str) -> re.Pattern[str]:
     return re.compile(rf"<!-- {prefix}-{kind}-BEGIN -->(.*?)<!-- {prefix}-{kind}-END -->", re.S)
 
 
-def vendor_licenses(block: str, base: Path, summary: str = "<summary>Lizenztext {name}</summary>") -> str:
-    """The LICENSE files next to the third-party files in an HTML block, as
-    <details> elements: the bundle redistributes that code, so its licence
-    text has to travel with the file (the online link doesn't work offline).
-    summary is the template of the <summary> element (str.format); the
-    licence texts are in English, whatever the language of the page."""
-    files = list(dict.fromkeys((base / ref).resolve().parent / "LICENSE" for ref in vendor_refs(block)))
+def vendor_licenses(block: str, base: Path, modules: Iterable[Path] = (),
+                    summary: str = "<summary>Lizenztext {name}</summary>") -> str:
+    """The LICENSE files next to the third-party files in an HTML block and
+    next to the bundled modules under a vendor/ folder (e.g. the PDF
+    writer's font), as <details> elements: the bundle redistributes that
+    code, so its licence text has to travel with the file (the online link
+    doesn't work offline). summary is the template of the <summary> element
+    (str.format); the licence texts are in English, whatever the language
+    of the page."""
+    refs = [(base / ref).resolve() for ref in vendor_refs(block)]
+    refs += [p.resolve() for p in modules if "vendor" in p.resolve().relative_to(TOOLS_DIR).parts]
+    files = list(dict.fromkeys(p.parent / "LICENSE" for p in refs))
     return "".join(
         f'<details class="vendor-license">{summary.format(name=html.escape(p.parent.name))}'
         f'<pre lang="en">{html.escape(p.read_text(encoding="utf-8"))}</pre></details>\n'
         for p in files if p.exists())
 
 
-def inline_vendor_block(page: str, prefix: str, base: Path, **license_options: str) -> str:
+def inline_vendor_block(page: str, prefix: str, base: Path, modules: Iterable[Path] = (), **license_options: str) -> str:
     """The page with its <P>-VENDOR block inlined and the licence texts of
-    that code at its <!-- <P>-LICENSES --> marker (license_options: see
+    that code and of the vendored modules among `modules` (the bundled ES
+    modules) at its <!-- <P>-LICENSES --> marker (license_options: see
     vendor_licenses). One step, so a build cannot inline the code and
     forget its licence text."""
     blocks = list(marker_block_re(prefix, "VENDOR").finditer(page))
@@ -118,6 +125,6 @@ def inline_vendor_block(page: str, prefix: str, base: Path, **license_options: s
     if page.count(marker) != 1:
         raise SystemExit(f"{base.name}/index.html: needs exactly one {marker}, has {page.count(marker)}")
     vendor = blocks[0]
-    licenses = vendor_licenses(vendor.group(1), base, **license_options)
+    licenses = vendor_licenses(vendor.group(1), base, modules, **license_options)
     page = page[:vendor.start()] + inline_vendor(vendor.group(1), base) + page[vendor.end():]
     return page.replace(marker, licenses)

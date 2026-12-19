@@ -32,7 +32,7 @@ Statistics are for the sessions of one series; an ad-hoc session has no series c
 
 ### ASCII marks in the PDF
 
-The PDF font is WinAnsi, which has no "≈", "≥" or "✓". So the PDF writes "~", ">=" and "+", and the legend and the estimate note use the same marks, so that they agree. Letters outside WinAnsi print as "?" (issue #283, open).
+The PDF fonts (Helvetica in WinAnsi, and the embedded subset for letters such as Ł, č and ő) have no "≈", "≥" or "✓". So the PDF writes "~", ">=" and "+", and the legend and the estimate note use the same marks, so that they agree. Letters print as on every printout of the tools (issue #283).
 
 ### One UTC stamp in the PDF
 

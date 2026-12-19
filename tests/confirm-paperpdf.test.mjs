@@ -4,16 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { paperPdf, PAPER_LINES } from '../tools/confirm/js/paperpdf.js';
 import { TEMPLATES } from '../tools/confirm/js/templates.js';
-
-const latin1 = bytes => String.fromCharCode(...bytes);
-
-// The texts drawn on the page (hex strings in WinAnsi) in order.
-function texts(pdf) {
-  return [...pdf.matchAll(/<([0-9a-f]+)> Tj/g)].map(m => {
-    const codes = m[1].match(/../g).map(h => parseInt(h, 16));
-    return codes.map(c => (c === 0x96 ? '–' : c === 0x85 ? '…' : String.fromCharCode(c))).join('');
-  });
-}
+import { latin1, pdfTexts as texts } from './pdf-text.mjs';
 
 for (const tpl of TEMPLATES) {
   test(`paperPdf(${tpl.key}): one A4 landscape page, the xref points at every object`, () => {
