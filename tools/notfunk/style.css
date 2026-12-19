@@ -127,6 +127,11 @@ input.live{ color:var(--text-dim); }
 #book-search{ width:18em; max-width:100%; }
 .log-status{ min-height:1.7em; margin:0 0 .4em; font-size:14.5px; display:flex; flex-wrap:wrap; gap:.3em; align-items:center; }
 .log-status .ok-mark{ color:var(--ok); font-weight:700; }
+/* A refused forwarding (#328): the look of .form-status.err; Bootstrap has no
+   inline status-text class for it. The words "nicht weitergeleitet" carry the
+   state, the colour only adds to them (SC 1.4.1). scroll-margin-top: app.js
+   scrolls it into view below the sticky page header. */
+.log-status .forward-refused{ color:var(--err); font-weight:600; scroll-margin-top:calc(var(--site-header-h, 0px) + .5em); }
 /* relative: the .visually-hidden texts in the table stay inside the scroll box
    (absolutely positioned, they would widen the whole page on phones) */
 .table-wrap{ overflow-x:auto; position:relative; border:1px solid var(--line); border-radius:6px; }

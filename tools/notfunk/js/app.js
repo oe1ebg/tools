@@ -792,6 +792,7 @@ function writeForm(form) {
 function renderFormState() {
   const f = readForm();
   const editing = state.editing;
+  if (!editing && formIsEmpty(f)) clearForwardRefused();
   setText($('#form-title'), editing ? 'Meldung bearbeiten' : 'Neue Meldung');
   setText($('#form-number'), editing ? editing.number : `→ ${previewNumber()}`);
   setText($('#form-station'), state.op.call ? `Station ${state.op.call} · ` : '');
@@ -1327,14 +1328,39 @@ function startReply(msg) {
 function startForward(msg) {
   location.hash = `#/e/${state.op.id}`;
   if (!formIsEmpty(readForm()) || state.editing) {
-    const status = $('#form-status');
-    status.className = 'form-status err';
-    status.textContent = `${msg.number} nicht weitergeleitet: Im Formular steht eine Eingabe. Erst speichern oder verwerfen, dann weiterleiten.`;
+    showForwardRefused(msg);
     return;
   }
   setEditing(null);
   writeForm(forwardForm(msg, state.op, lastForwarding(state.msgs)));
   setTimeout(() => $('#m-to').focus(), 0);
+}
+
+// A forwarding refused because the form holds input (#201, #328): in the
+// form's status line and in the book's, above the list. Added to the book's
+// line, not replacing it: a "Jetzt weiterleiten" offer there stays (Alt+W).
+// When the form's line is out of view (a phone, tapping a card further down),
+// the book's line is scrolled into view, below the sticky page header (CSS
+// scroll-margin-top); the focus stays. Both go when the
+// form is empty again (renderFormState).
+function showForwardRefused(msg) {
+  const text = `${msg.number} nicht weitergeleitet: Im Formular steht eine Eingabe. Erst speichern oder verwerfen, dann weiterleiten.`;
+  const status = $('#form-status');
+  status.className = 'form-status err';
+  fill(status, el('span', { class: 'forward-refused' }, text));
+  $('#book-status .forward-refused')?.remove();
+  const shown = el('span', { class: 'forward-refused' }, text);
+  $('#book-status').append(shown);
+  const r = status.getBoundingClientRect();
+  if (r.bottom <= ($('#site-header')?.offsetHeight || 0) || r.top >= innerHeight) shown.scrollIntoView({ block: 'nearest' });
+}
+
+function clearForwardRefused() {
+  const marks = document.querySelectorAll('.forward-refused');
+  if (!marks.length) return; // live regions: write only real changes
+  for (const n of marks) n.remove();
+  const status = $('#form-status');
+  if (!status.childNodes.length) status.className = 'form-status';
 }
 
 function initForm() {
