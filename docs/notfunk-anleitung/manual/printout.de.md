@@ -63,8 +63,10 @@ mit Buchstaben wie č, ć, Š, Ł, ő oder ș. Ein Zeichen, das das PDF nicht
 drucken kann (zum Beispiel kyrillische oder chinesische Schrift), steht an
 seiner Stelle als Code in eckigen Klammern, etwa `[U+65E5]`; es wird nie
 weggelassen oder durch „?“ ersetzt. Die gespeicherte Meldung bleibt
-unverändert. Soll ein solcher Name auf dem Papier lesbar sein, schreiben Sie
-ihn zusätzlich in lateinischen Buchstaben in die Meldung.
+unverändert. Der Inhalt bleibt wörtlich, wie übermittelt: ergänzen Sie dort
+nichts. Soll ein solcher Name auf dem Papier lesbar sein, schreiben Sie ihn in
+lateinischen Buchstaben in die **Anmerkungen**; sie stehen auf dem Formular
+unter „Anmerkungen / weitere Veranlassung“.
 
 ## Übung
 
