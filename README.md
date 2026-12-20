@@ -325,7 +325,11 @@ See the linked guide for the release checklist.
 - **`ci.yml`** runs on every push and PR: unit tests, the ADIF cross-checks,
   the bundle build with the real-data checks (`DATA_TESTS=require`), the HTML
   check and the browser tests against the bundle served by
-  `deploy/nginx.conf.example`. A run that passes with all five browser
+  `deploy/nginx.conf.example`. On PRs and merge-queue entries, the job
+  `validate-apple` also runs the `mobile-webkit` project on a macOS runner,
+  served by `tests/e2e/serve.py`: only there does WebKit render Apple's
+  system font, so a line that wraps on an iPhone wraps in the test too
+  (issue #332). A run that passes with all five browser
   projects leaves a marker artifact named after the git tree it checked and
   its scope (`scripts/ci_verified.py`). A later run of the same content
   skips the unit tests, bundle and browser tests and links the run that

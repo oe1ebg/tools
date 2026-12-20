@@ -83,12 +83,12 @@ test('lookup: any API failure means "not verified", written to GITHUB_OUTPUT', {
 test('ci.yml: the checks skip only for a verified tree; the marker needs every check passed', () => {
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
   const job = name => ci.slice(ci.indexOf(`\n  ${name}:\n`) + 1).split(/\n  [a-z-]+:\n/)[0];
-  for (const name of ['test', 'bundle', 'validate']) assert.match(job(name), /if: .*needs\.changes\.outputs\.verified != 'true'/, name);
+  for (const name of ['test', 'bundle', 'validate', 'validate-apple']) assert.match(job(name), /if: .*needs\.changes\.outputs\.verified != 'true'/, name);
   const marker = job('verified');
-  assert.match(marker, /needs: \[changes, test, bundle, validate\]/);
+  assert.match(marker, /needs: \[changes, test, bundle, validate, validate-apple\]/);
   assert.match(marker, /needs\.changes\.outputs\.record == 'true'/);
   assert.match(marker, /needs\.test\.result == 'success'/);
-  assert.match(marker, /needs\.bundle\.result == 'success' && needs\.validate\.result == 'success'/);
+  assert.match(marker, /needs\.bundle\.result == 'success' && needs\.validate\.result == 'success' && \(needs\.validate-apple\.result == 'success' \|\|/);
   assert.match(marker, /retention-days: 30/);
   const changes = job('changes');
   assert.match(changes, /actions: read/);
@@ -102,7 +102,7 @@ test('ci.yml: ci-result always runs and needs every check job', () => {
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
   const gate = ci.slice(ci.indexOf('\n  ci-result:\n') + 1);
   assert.ok(ci.includes('\n  ci-result:\n'), 'ci-result job');
-  assert.match(gate, /needs: \[changes, spec, test, bundle, validate\]/);
+  assert.match(gate, /needs: \[changes, spec, test, bundle, validate, validate-apple\]/);
   assert.match(gate, /if: \$\{\{ always\(\) \}\}/);
   // the OpenSpec check runs in every run, also for a verified tree
   assert.match(gate, /want spec "\$SPEC" success/);
@@ -112,8 +112,15 @@ test('ci.yml: ci-result always runs and needs every check job', () => {
   assert.match(spec, /npm ci --prefix scripts\/openspec/);
   assert.match(spec, /validate --all --strict/);
   assert.match(spec, /validate --archived/);
+  // the macOS job (issue #332): mobile-webkit with Apple's system font, on
+  // PRs and merge-queue entries only
+  const apple = job('validate-apple');
+  assert.match(apple, /runs-on: macos-/);
+  assert.match(apple, /--project=mobile-webkit/);
+  assert.match(apple, /github\.event_name == 'pull_request' \|\| github\.event_name == 'merge_group'/);
   // a skipped check passes only when the scope or a verified tree skips it
   assert.match(gate, /want test "\$TEST" success/);
   assert.match(gate, /want validate "\$VALIDATE" success/);
+  assert.match(gate, /want validate-apple "\$VALIDATE_APPLE" success/);
   assert.match(gate, /exit "\$fail"/);
 });
