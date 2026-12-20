@@ -44,9 +44,8 @@
 #                  the Notfunk introduction (PDF, PowerPoint, and an HTML
 #                  deck with its own inline script and style): the same
 #                  inline policy as the single-file bundles, for this
-#                  directory only. The HTML deck names Google Fonts for its
-#                  typeface; that host is not allowed here, so served from
-#                  here it shows a system font (issue #161).
+#                  directory only. The deck asks no font host and shows a
+#                  system font (issue #161).
 # Everything: no plugins, no <base>, no framing (frame-ancestors has to be a
 # header, it is ignored in a <meta> tag), except adif-editor.html by pages
 # of the same origin: tools/adif/README.md ("Zensical integration")
