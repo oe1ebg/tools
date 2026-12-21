@@ -618,7 +618,16 @@ async function toggleMap() {
   await notfunkOpenMap(mapContext(state.bookList || []));
 }
 
-async function route() {
+// Routes run one after the other, each reading the address when its turn
+// comes: a second hashchange must not show the form of an operation whose
+// draft is still being read (#335). routeNow() must not wait for route().
+let routeChain = Promise.resolve();
+function route() {
+  routeChain = routeChain.then(routeNow, routeNow);
+  return routeChain;
+}
+
+async function routeNow() {
   const m = /^#\/e\/([\w-]+)(?:\/m\/([\w-]+))?/.exec(location.hash);
   if (!m) {
     await leaveOp();
@@ -628,13 +637,16 @@ async function route() {
   }
   if (state.op?.id !== m[1]) {
     await leaveOp();
+    // The form stays hidden until this operation's draft is in it, also when
+    // the address goes from one operation straight to another.
+    showView('#view-ops');
     const op = await state.store.get('operations', m[1]);
     if (!op) { location.hash = '#/'; return; }
     state.op = op;
     await loadOp();
     takeOpUndo();
     updateOpUndo();
-    restoreDraft();
+    await restoreDraft();
   }
   if (m[2]) {
     showView('#view-msg');
@@ -650,8 +662,9 @@ async function route() {
       const list = state.bookList || [];
       const msg = state.msgs.find(x => x.id === id);
       setMapButton(true);
-      await notfunkOpenMap(mapContext(msg && !list.includes(msg) ? [...list, msg] : list), id);
-      $('#map-panel')?.scrollIntoView({ block: 'start' });
+      // not awaited: the next route must not wait for the map to load
+      notfunkOpenMap(mapContext(msg && !list.includes(msg) ? [...list, msg] : list), id)
+        .then(() => $('#map-panel')?.scrollIntoView({ block: 'start' }));
     }
   }
 }
@@ -1112,11 +1125,21 @@ function reviewDraft() {
     alertButton('Entwurf verwerfen (gespeicherte Fassung laden)', discardStaleDraft));
 }
 
+// A draft that can't be read does not keep the form closed. draftSeen then
+// stays undefined, so a stored draft is not overwritten or removed: the next
+// write is a conflict, and the user chooses.
 async function restoreDraft() {
-  const d = await state.store.get('drafts', state.op.id);
+  let d;
+  let failed = false;
+  try {
+    d = await state.store.get('drafts', state.op.id);
+  } catch (e) {
+    console.warn('Entwurf nicht gelesen', e);
+    failed = true;
+  }
   state.draftSeen = d ? d.updated ?? null : undefined;
   applyDraft(d);
-  setText($('#draft-status'), d ? `✓ Entwurf gesichert ${viennaTime(d.saved)}` : '');
+  setText($('#draft-status'), failed ? 'Entwurf nicht gelesen!' : d ? `✓ Entwurf gesichert ${viennaTime(d.saved)}` : '');
 }
 
 // like: a stored message whose direction and way the next form takes instead

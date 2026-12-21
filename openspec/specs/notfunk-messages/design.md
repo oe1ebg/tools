@@ -46,6 +46,8 @@ Each change is written only on the version that the tab has read (`updated`). Al
 
 It has no number and is not in the book, because a half sentence is no traffic. Two tabs with two drafts for one operation must ask, because the tool cannot know which one is right. The same input in both tabs is one draft: both store it again when the header changes, and there is nothing to choose. An edit draft from an old version does not say on which version it was based, so the operator checks it first.
 
+The form shows only when the draft of its operation is in it (#335). Alternative: show the form at once and fill in the draft only when nothing is typed yet. Rejected: when the operator types first, the stored draft does not show, and comes back later as a conflict with another tab that does not exist. A draft that cannot be read does not keep the form closed; it is protected like the draft of another tab.
+
 ### An update waits
 
 A reload while the draft cannot be stored would lose the input. So the update waits for the choice of the operator.

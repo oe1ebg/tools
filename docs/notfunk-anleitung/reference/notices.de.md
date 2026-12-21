@@ -25,6 +25,14 @@ Entwurf laden (ersetzt meine Eingabe)“.
 
 ![Hinweis ENTWURF NICHT GESICHERT](../../img/notfunk-entwurf-nicht-gesichert.png)
 
+## „Entwurf nicht gelesen!“
+
+Steht das oben im Formular, konnte der gesicherte Entwurf beim Öffnen des
+Einsatzes nicht gelesen werden. Er wurde nicht gelöscht; laden Sie die Seite
+neu, um es erneut zu versuchen. Schreiben Sie stattdessen weiter, erscheint
+„ENTWURF NICHT GESICHERT“, auch wenn nur ein Fenster offen ist: Der „andere“
+Entwurf ist dann der nicht gelesene, und Sie wählen, welcher bleibt.
+
 ## „ENTWURF PRÜFEN“
 
 Ein Entwurf, der eine gespeicherte Meldung bearbeitet, stammt aus der Zeit vor
