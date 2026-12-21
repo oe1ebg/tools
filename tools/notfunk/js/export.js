@@ -16,9 +16,10 @@
 //   only adds or updates records and never lowers a counter, so no message
 //   number is ever handed out twice (numbering.counterAfterImport()).
 
-import { DIRECTIONS, CHANNELS, MESSAGE_TYPES, PRIORITIES, REF_KINDS, STATUS_FLOW, validateMessage, messageFields, statusLabel, statusEntry, currentStatus, liveMessages, viennaDate, isoVienna, isoTimeVienna, fmtFreq } from './model.js';
+import { DIRECTIONS, CHANNELS, MESSAGE_TYPES, PRIORITIES, REF_KINDS, STATUS_FLOW, validateMessage, messageFields, statusLabel, statusEntry, currentStatus, liveMessages, viennaDate, isoVienna, isoTimeVienna, fmtFreq, FORWARD_DEFAULT_FIELDS } from './model.js';
 import { counterAfterImport, counterKey, PREFIX_RE, formatNumber } from './numbering.js';
 import { csvSafeRows } from '../../shared/js/csv.js';
+import { laterIso } from '../../shared/js/time.js';
 import { splitToFit, partsTooManyRecords, backupTooLargeMessage, chunkRecord, applyChunks } from '../../shared/js/backup-parts.js';
 
 export const BACKUP_FORMAT = 'oe1ebg-notfunk-backup';
@@ -174,6 +175,8 @@ function checkFile(d, opts = {}) {
   if (op.prefix != null && !PREFIX_RE.test(op.prefix)) throw new Error('Sicherung fehlerhaft: Stationskürzel des Einsatzes');
   // "Übung" (newer backups); an older backup has no such field = not flagged
   if (op.exercise !== undefined && typeof op.exercise !== 'boolean') throw new Error('Sicherung fehlerhaft: Übung des Einsatzes');
+  // the default Leitstelle (newer backups, optional)
+  if (FORWARD_DEFAULT_FIELDS.some(k => op[k] !== undefined && typeof op[k] !== 'string')) throw new Error('Sicherung fehlerhaft: Standard-Leitstelle des Einsatzes');
   const records = d.messages.length + d.revisions.length;
   if (records > BACKUP_MAX_RECORDS && !opts.combined) throw new Error(`Die Sicherung enthält ${records} Meldungen und Fassungen; mehr als ${BACKUP_MAX_RECORDS} werden in einer Datei nicht importiert (zu groß für diesen Browser)`);
   return op;
@@ -246,12 +249,16 @@ export function checkBackup(d, opts = {}) {
 // deletes. Counters never go down. Messages that clash with a stored
 // message's number but have another id, or whose id belongs to another
 // operation (ids are global), are reported, not written; so is the second
-// of two incoming records with the same id or number.
+// of two incoming records with the same id or number. The header of a stored
+// operation stays; only a default Leitstelle that it never had is filled in,
+// all its fields together (forwardDefault: true): one that was set or cleared
+// here is newer than the backup. The later `updated` makes open tabs and a
+// save take the operation over.
 // existing: { operation, messages, revisions, counters } of the backup's
 // operation; allMessages / allRevisions (optional): every record of the
 // store, for the global ids. Decide and write in ONE atomic() (ops.js
 // applyBackup()), or the stored state may have moved on.
-// Returns { ops: [{ store, put }], added, updated, conflicts: [number], unlinked: [number] }.
+// Returns { ops: [{ store, put }], added, updated, conflicts: [number], unlinked: [number], forwardDefault }.
 export function mergeBackup(backup, existing) {
   const opId = backup.operation.id;
   const ops = [];
@@ -263,7 +270,13 @@ export function mergeBackup(backup, existing) {
   let added = 0, updated = 0;
   const upd = [];
   const conflicts = [];
-  if (!existing.operation) ops.push({ store: 'operations', put: backup.operation });
+  const stored = existing.operation;
+  const forwardDefault = !!stored && FORWARD_DEFAULT_FIELDS.every(k => stored[k] === undefined) && FORWARD_DEFAULT_FIELDS.some(k => backup.operation[k]);
+  if (!stored) ops.push({ store: 'operations', put: backup.operation });
+  else if (forwardDefault) {
+    const filled = Object.fromEntries(FORWARD_DEFAULT_FIELDS.map(k => [k, backup.operation[k] || '']));
+    ops.push({ store: 'operations', put: { ...stored, ...filled, updated: laterIso(stored.updated, stored.updated) } });
+  }
   for (const m of backup.messages) {
     if (m.eventId !== opId) continue;
     if (seen.has(m.id)) { conflicts.push(m.number); continue; }
@@ -322,7 +335,7 @@ export function mergeBackup(backup, existing) {
   for (const c of counterAfterImport(counters, incoming.map(c => ({ eventId: c.eventId, prefix: c.prefix, seq: c.last })), opId)) {
     ops.push({ store: 'counters', put: c });
   }
-  return { ops, added, updated, conflicts, unlinked };
+  return { ops, added, updated, conflicts, unlinked, forwardDefault };
 }
 
 // The parts of one set (parsed JSON, in order) as one backup, checked like a

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { openToolStorage, ConflictError } from '../tools/shared/js/storage.js';
 import { NOTFUNK_STORES } from '../tools/notfunk/js/db.js';
 import { newMessage, editMessage, setStatus, currentStatus, softDelete, messageFields } from '../tools/notfunk/js/model.js';
-import { toBackup, parseBackup, mergeBackup, MAX_SEQ } from '../tools/notfunk/js/export.js';
+import { toBackup, toBackupTexts, parseBackup, combineBackupParts, mergeBackup, MAX_SEQ } from '../tools/notfunk/js/export.js';
 import { formatNumber, counterKey, numberGaps } from '../tools/notfunk/js/numbering.js';
 import { saveNewMessage, updateMessage, applyBackup, changedFields, editBaseOf, editTarget, draftEditState, patchOperation, writeDraft, clearDraft } from '../tools/notfunk/js/ops.js';
 
@@ -199,6 +199,43 @@ test('Übung flag: older backups restore unflagged, the flag survives backup and
   assert.ok(await store.get('messages', 'b2'), 'the messages are merged as usual');
   // a damaged flag rejects the file (as a damaged Stationskürzel)
   assert.throws(() => parse(backupOf([mk(1)], { operation: { ...OP, exercise: 'ja' } })), /Übung des Einsatzes/);
+});
+
+// issue #326
+test('default Leitstelle: kept in backups and parts, filled only into an operation that never had one', async () => {
+  const fwd = { fwdTo: 'Leitstelle', fwdFreq: '438.950' };
+  const withDefault = parse(backupOf([mk(1)], { operation: { ...OP, name: 'Alt', ...fwd } }));
+  const stored = () => store.get('operations', 'op1');
+  // an older backup (no fields), then one with the default into the stored operation: only the default is taken
+  await applyBackup(store, parse(backupOf([mk(1)])));
+  const before = await stored();
+  assert.ok(!('fwdTo' in before));
+  assert.equal((await applyBackup(store, withDefault)).forwardDefault, true);
+  const { updated, ...after } = await stored();
+  const { updated: seen, ...rest } = before;
+  assert.deepEqual(after, { ...rest, ...fwd, fwdPeer: '', fwdVia: '' });
+  assert.ok(updated > seen, 'open tabs and a save see the change');
+  // set here, also only in part: stays, nothing is mixed
+  await putOp({ ...OP, fwdTo: 'Leitstelle 2' });
+  assert.equal((await applyBackup(store, withDefault)).forwardDefault, false);
+  assert.deepEqual(await stored(), { ...OP, fwdTo: 'Leitstelle 2' });
+  // cleared here: stays cleared
+  await patchOperation(store, 'op1', { fwdTo: '' }, T1);
+  await applyBackup(store, withDefault);
+  assert.equal((await stored()).fwdTo, '');
+  assert.ok(!('fwdFreq' in await stored()));
+  // round trip into an empty browser, as one file and in parts
+  const data = { operation: { ...OP, ...fwd }, messages: [mk(1), mk(2)], revisions: [], counters: [] };
+  const parts = toBackupTexts(data, T1, 'set', { maxRecords: 1 }).map(t => JSON.parse(t));
+  assert.equal(parts.length, 2);
+  for (const b of [parseBackup(toBackup(data, T1)), combineBackupParts(parts)]) {
+    globalThis.localStorage = new MemoryStorage();
+    store = await openToolStorage(SCHEMA);
+    assert.equal((await applyBackup(store, b)).forwardDefault, false);
+    assert.deepEqual(await stored(), { ...OP, ...fwd });
+  }
+  // a damaged field rejects the file
+  for (const k of ['fwdTo', 'fwdPeer', 'fwdFreq', 'fwdVia']) assert.throws(() => parse(backupOf([mk(1)], { operation: { ...OP, [k]: 438 } })), /Standard-Leitstelle des Einsatzes/, k);
 });
 
 test('applyBackup concurrently with a save: no number twice, counter at the highest', async () => {

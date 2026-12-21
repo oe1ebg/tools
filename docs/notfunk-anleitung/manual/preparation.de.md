@@ -47,7 +47,7 @@ selbst wieder ein.
 ### Weg 2: die Offline-Datei für den USB-Stick
 
 Für Laptops ohne Internet, oder als zweite Absicherung, gibt es die
-**Offline-Datei**: eine einzelne HTML-Datei (etwa 7 MB), die alles enthält.
+**Offline-Datei**: eine einzelne HTML-Datei (etwa 8 MB), die alles enthält.
 Sie finden sie unten auf der Startseite des Werkzeugs oder hier:
 [Offline-Datei herunterladen](../../notfunk/notfunk-offline.html){ download="notfunk-meldebuch-offline.html" }.
 Kopieren Sie sie auf einen USB-Stick oder das Gerät

@@ -41,7 +41,7 @@ import { initOffline, setChip, chipState } from '../../shared/js/offline.js';
 import {
   DIRECTIONS, CHANNELS, MESSAGE_TYPES, PRIORITIES, REF_KINDS, statusLabel, statusEntry, timeLabel, readBackLabel,
   editMessage, messageFields, softDelete, restoreDeleted, setStatus, addAttempt, currentStatus, filterMessages,
-  repliesTo, forwardsOf, lastForwarding, awaitsForwarding, channelText, fmtVienna, viennaTime, viennaDate, normFreq, fmtFreq,
+  repliesTo, forwardsOf, lastForwarding, awaitsForwarding, channelText, fmtVienna, viennaTime, viennaDate, normFreq, fmtFreq, FORWARD_DEFAULT_FIELDS,
 } from './model.js';
 import { normalizePrefix, PREFIX_RE, nextSeq, formatNumber, counterKey } from './numbering.js';
 import { toGeschaeftsbuchCSV, toBackupTexts, checkBackup, combineBackupParts, BACKUP_MAX_BYTES } from './export.js';
@@ -293,8 +293,10 @@ function fillNewOpForm() {
   $('#n-home').value = last.home || 'Stab';
   $('#n-freq').value = fmtFreq(last.freq || '');
   $('#n-via').value = last.via || '';
+  for (const k of FORWARD_DEFAULT_FIELDS) newOpInput(k).value = opText(last, k);
   renderPartyInfo('#n-operator', '#n-operator-info');
   renderPartyInfo('#n-call', '#n-call-info');
+  renderPartyInfo('#n-fwd-peer', '#n-fwd-peer-info');
   state.newOpRpt?.refresh();
 }
 
@@ -306,9 +308,11 @@ async function createOp() {
   if (!PREFIX_RE.test(prefix)) { status.textContent = 'Stationskürzel: 1–6 Buchstaben oder Ziffern, z. B. W1.'; $('#n-prefix').focus(); return; }
   status.textContent = '';
   const now = nowIso();
+  // an empty field is left out: never set, not cleared
+  const forward = Object.fromEntries(FORWARD_DEFAULT_FIELDS.map(k => [k, readOpText(k, newOpInput(k).value)]).filter(([, text]) => text));
   const op = {
     id: newId(), name: v('#n-name'), prefix, call: normalizeCall(v('#n-call')), station: v('#n-station'), operator: normalizeCall(v('#n-operator')),
-    home: v('#n-home'), freq: normFreq(v('#n-freq')), via: normalizeCall(v('#n-via')), exercise: $('#n-exercise').checked,
+    home: v('#n-home'), freq: normFreq(v('#n-freq')), via: normalizeCall(v('#n-via')), exercise: $('#n-exercise').checked, ...forward,
     created: now, updated: now, archived: false, deleted: null,
   };
   try {
@@ -317,7 +321,7 @@ async function createOp() {
     showSaveError(e);
     return;
   }
-  prefSet(LAST_OP_KEY, JSON.stringify({ prefix, call: op.call, station: op.station, operator: op.operator, home: op.home, freq: op.freq, via: op.via }));
+  prefSet(LAST_OP_KEY, JSON.stringify({ prefix, call: op.call, station: op.station, operator: op.operator, home: op.home, freq: op.freq, via: op.via, ...forward }));
   closeNewOp(false);
   $('#new-op').reset();
   broadcast({ type: 'ops' });
@@ -330,16 +334,19 @@ async function createOp() {
 // changes apply to new messages (stored ones keep what they were saved
 // with). The station code is the number prefix: it can only change while
 // the operation has no message, so no number is ever ambiguous.
-const OP_FIELDS = { name: '#e-name', prefix: '#e-prefix', call: '#e-call', station: '#e-station', operator: '#e-operator', home: '#e-home', freq: '#e-freq', via: '#e-via' };
-const OP_LABELS = { name: 'Name', prefix: 'Stationskürzel', call: 'Stationsrufzeichen', station: 'Standort der Station (Adresse)', operator: 'Operator', home: 'Für Stelle', freq: 'Frequenz', via: 'Relais', exercise: 'Übung' };
+const OP_FIELDS = { name: '#e-name', prefix: '#e-prefix', call: '#e-call', station: '#e-station', operator: '#e-operator', home: '#e-home', freq: '#e-freq', via: '#e-via', fwdTo: '#e-fwd-to', fwdPeer: '#e-fwd-peer', fwdFreq: '#e-fwd-freq', fwdVia: '#e-fwd-via' };
+const OP_LABELS = { name: 'Name', prefix: 'Stationskürzel', call: 'Stationsrufzeichen', station: 'Standort der Station (Adresse)', operator: 'Operator', home: 'Für Stelle', freq: 'Frequenz', via: 'Relais', exercise: 'Übung', fwdTo: 'Leitstelle', fwdPeer: 'Leitstelle: Funkstelle', fwdFreq: 'Leitstelle: Frequenz', fwdVia: 'Leitstelle: Relais' };
+// The same field in the form of a new operation.
+const newOpInput = k => $(OP_FIELDS[k].replace('#e-', '#n-'));
 const OP_PANEL_KEY = 'oe1ebg-notfunk-op-open';
 
 // A field of the operation as a value to compare: "Übung" a boolean (missing
 // = false), the others text (missing = ''); as the panel shows it; and what is
 // stored for a text typed in the panel.
 const opValue = (op, k) => (k === 'exercise' ? !!op.exercise : op[k] || '');
-const opText = (op, k) => (k === 'freq' ? fmtFreq(op.freq || '') : op[k] || '');
-const OP_NORMALIZE = { prefix: normalizePrefix, call: normalizeCall, operator: normalizeCall, freq: normFreq, via: normalizeCall };
+const opText = (op, k) => (k === 'freq' || k === 'fwdFreq' ? fmtFreq(op[k] || '') : op[k] || '');
+// (fwdPeer as messageFields() stores a Funkstelle: it can be a name)
+const OP_NORMALIZE = { prefix: normalizePrefix, call: normalizeCall, operator: normalizeCall, freq: normFreq, via: normalizeCall, fwdPeer: t => t.toUpperCase(), fwdFreq: normFreq, fwdVia: normalizeCall };
 const readOpText = (k, text) => (OP_NORMALIZE[k] ? OP_NORMALIZE[k](text.trim()) : text.trim());
 
 function renderOpPanel() {
@@ -358,6 +365,7 @@ function renderOpPanel() {
   $('#e-prefix').readOnly = state.msgs.length > 0;
   renderPartyInfo('#e-operator', '#e-operator-info');
   renderPartyInfo('#e-call', '#e-call-info');
+  renderPartyInfo('#e-fwd-peer', '#e-fwd-peer-info');
   state.opRpt?.refresh();
   setText($('#book-title'), op.name);
   document.title = `${op.name} – Notfunk-Meldebuch`;
@@ -461,7 +469,7 @@ async function storeHeader(change) {
   return Object.fromEntries(Object.keys(patch).map(k => [k, { before: opValue(before, k), after: patch[k] }]));
 }
 
-// Completion on the operator and relay fields of an operation (the
+// Completion on the callsign and relay fields of an operation (the
 // "+ Neuer Einsatz" form and the Einsatz panel), as in the confirmation
 // log's header: operators from earlier operations and the callsign list,
 // relays from the ÖVSV list (a pick also sets the frequency).
@@ -481,27 +489,24 @@ async function recentStationCalls() {
 }
 
 function attachOpLookups(prefix, onChange) {
-  const op = $(`#${prefix}-operator`);
-  let recent = [];
-  op.addEventListener('focus', async () => { recent = await recentOperators(); });
-  attachCallSearch({
-    input: op, pop: $(`#${prefix}-operator-pop`),
-    getCalls: () => state.calls,
-    recent: () => recent,
-    onPick: () => { renderPartyInfo(`#${prefix}-operator`, `#${prefix}-operator-info`); onChange(); },
-  });
-  op.addEventListener('input', () => renderPartyInfo(`#${prefix}-operator`, `#${prefix}-operator-info`));
-  // The station callsign: the same callsign search as every callsign field
-  const stationCall = $(`#${prefix}-call`);
-  let recentCalls = [];
-  stationCall.addEventListener('focus', async () => { recentCalls = await recentStationCalls(); });
-  attachCallSearch({
-    input: stationCall, pop: $(`#${prefix}-call-pop`),
-    getCalls: () => state.calls,
-    recent: () => recentCalls,
-    onPick: () => { renderPartyInfo(`#${prefix}-call`, `#${prefix}-call-info`); onChange(); },
-  });
-  stationCall.addEventListener('input', () => renderPartyInfo(`#${prefix}-call`, `#${prefix}-call-info`));
+  // a callsign field: the same callsign search everywhere; recent (optional):
+  // reads the callsigns offered first when the field gets the focus
+  const attachCall = (field, recent) => {
+    const input = $(`#${prefix}-${field}`);
+    const info = () => renderPartyInfo(`#${prefix}-${field}`, `#${prefix}-${field}-info`);
+    let calls = [];
+    if (recent) input.addEventListener('focus', async () => { calls = await recent(); });
+    attachCallSearch({
+      input, pop: $(`#${prefix}-${field}-pop`),
+      getCalls: () => state.calls,
+      recent: () => calls,
+      onPick: () => { info(); onChange(); },
+    });
+    input.addEventListener('input', info);
+  };
+  attachCall('operator', recentOperators);
+  attachCall('call', recentStationCalls);
+  attachCall('fwd-peer');
   // Standort der Station: completed like Ort (addresses and named places);
   // the operation stores the text, the map resolves it again.
   const station = $(`#${prefix}-station`);
@@ -510,16 +515,21 @@ function attachOpLookups(prefix, onChange) {
     places: state.places, onChange: () => {}, onPick: () => { station.dataset.shown = station.value; onChange(); },
   });
   station.addEventListener('input', () => { station.dataset.shown = station.value; });
-  const via = $(`#${prefix}-via`);
-  return attachRepeaterSearch({
-    input: via, pop: $(`#${prefix}-via-pop`), info: $(`#${prefix}-via-info`),
-    getHeader: () => ({ myGrid: '', repeaterFreq: $(`#${prefix}-freq`).value }),
-    onPick: r => {
-      via.value = r.call;
-      if (r.out) $(`#${prefix}-freq`).value = fmtFreq(formatMHz(r.out));
-      onChange();
-    },
-  });
+  // a relay field with the frequency field that a pick sets
+  const attachRelay = (viaField, freqField) => {
+    const via = $(`#${prefix}-${viaField}`), freq = $(`#${prefix}-${freqField}`);
+    return attachRepeaterSearch({
+      input: via, pop: $(`#${prefix}-${viaField}-pop`), info: $(`#${prefix}-${viaField}-info`),
+      getHeader: () => ({ myGrid: '', repeaterFreq: freq.value }),
+      onPick: r => {
+        via.value = r.call;
+        if (r.out) freq.value = fmtFreq(formatMHz(r.out));
+        onChange();
+      },
+    });
+  };
+  const relays = [attachRelay('via', 'freq'), attachRelay('fwd-via', 'fwd-freq')];
+  return { refresh: () => relays.forEach(r => r.refresh()) };
 }
 
 // The station field's info line follows a value put in from elsewhere (the
@@ -1357,9 +1367,10 @@ function startReply(msg) {
 }
 
 // Weiterleiten: the incoming message as a new outgoing one (forwardForm()),
-// with An and the way on (Übermittlung) of the last forwarding, if there is
-// one. It is offered next to the form (row, status line, Alt+W from a field),
-// so it never replaces input: the form says what to do first.
+// with An and the way on (Übermittlung) of the last forwarding, else of the
+// default Leitstelle of the operation as it is now. It is offered next to
+// the form (row, status line, Alt+W from a field), so it never replaces
+// input: the form says what to do first.
 // From the opened message the book view is shown first (route() now, not
 // on the later hashchange, which finds it shown), so a refusal is placed and
 // scrolled in the visible view (#328).
@@ -2272,6 +2283,7 @@ async function restore(backup) {
   return {
     cls: r.conflicts.length || r.unlinked.length || left.length ? 'warn' : 'ok',
     content: [`„${backup.operation.name}“: ${r.added} Meldungen neu, ${r.updated} aktualisiert. `,
+      r.forwardDefault ? 'Standard-Leitstelle aus der Sicherung übernommen. ' : null,
       r.conflicts.length ? el('strong', {}, `Nicht übernommen (Nummer oder ID schon mit anderer Meldung belegt): ${r.conflicts.join(', ')}. `) : null,
       r.unlinked.length ? el('strong', {}, `Nicht übernommen (Bezug auf eine Meldung, die fehlt oder nicht übernommen wurde): ${r.unlinked.join(', ')}. `) : null,
       left.length ? el('strong', {}, `Aus der Datei ausgelassen (${left.length}): ${left.map(x => `${x.what} (${x.why})`).join('; ')}. `) : null],
@@ -2355,7 +2367,7 @@ function wire() {
   $('#btn-draft-banner').addEventListener('click', () => { $('#draft-banner').hidden = true; });
   onPanelOpen($('#new-op'), $('#n-name'), fillNewOpForm);
   // one way to write a frequency: 145,500
-  for (const sel of ['#n-freq', '#e-freq']) $(sel).addEventListener('change', () => { $(sel).value = fmtFreq($(sel).value); });
+  for (const sel of ['#n-freq', '#e-freq', '#n-fwd-freq', '#e-fwd-freq']) $(sel).addEventListener('change', () => { $(sel).value = fmtFreq($(sel).value); });
   $('#btn-cancel-op').addEventListener('click', () => closeNewOp(true));
   state.newOpRpt = attachOpLookups('n', () => {});
   $('#new-op').addEventListener('submit', ev => { ev.preventDefault(); createOp(); });

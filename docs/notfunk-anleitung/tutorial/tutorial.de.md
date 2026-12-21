@@ -113,7 +113,9 @@ Melder auf Papier an die Meldesammelstelle.
    OE1ABC.
 3. **An:** „Meldesammelstelle“. **Übermittlung:** „Melder“. Speichern
    (**K1-002**). Bei der nächsten Weiterleitung sind An und Übermittlung
-   damit schon vorbelegt.
+   damit schon vorbelegt. Mit einer Standard-Leitstelle im Feld „Einsatz“
+   ([Einen Einsatz anlegen](../manual/operation.de.md#standard-leitstelle))
+   gilt das schon für die erste.
 4. K1-001 steht jetzt auf **übergeben** („weitergeleitet als K1-002 ·
    Melder“). Bestätigt die Meldesammelstelle den Empfang, tragen Sie bei
    K1-002 „Empfang bestätigt“ ein.

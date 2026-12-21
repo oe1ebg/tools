@@ -261,6 +261,13 @@ export function lastForwarding(msgs) {
   return liveMessages(msgs).filter(m => m.direction === 'out' && m.refKind === 'weiterleitung').at(-1) || null;
 }
 
+// The default Leitstelle of an operation ("Standard-Leitstelle"), what its
+// first forwarding starts with (form.js forwardForm()): An as one text like
+// `home`, the Funkstelle, the frequency (stored like `freq`) and the relay.
+// All optional: a missing field was never set, '' was cleared by the operator
+// (a restore fills in only what was never set, export.js mergeBackup()).
+export const FORWARD_DEFAULT_FIELDS = ['fwdTo', 'fwdPeer', 'fwdFreq', 'fwdVia'];
+
 // An incoming message still to be passed on: neither its handover (übergeben)
 // nor its takeover is recorded. A forwarding records the handover
 // (markForwarded()), so it then stops being one.

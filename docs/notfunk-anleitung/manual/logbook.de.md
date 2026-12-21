@@ -135,8 +135,9 @@ Hand:
    **An** ist der Adressat des Eingangs, wenn das nicht die eigene Stelle ist,
    sonst das An der letzten Weiterleitung dieses Einsatzes. Die Übermittlung
    kommt von der letzten Weiterleitung. Bei der ersten Weiterleitung im
-   Einsatz tragen Sie beides einmal ein; danach ist es vorbelegt, meist mit
-   der Leitstelle.
+   Einsatz kommt beides von der **Standard-Leitstelle**, wenn sie
+   [im Einsatz eingetragen](operation.de.md#standard-leitstelle) ist; sonst
+   tragen Sie es einmal ein.
 4. Speichern. Der Ausgang bekommt die nächste Nummer; im selben Schritt wird
    der Eingang als **übergeben** vermerkt: an den Adressaten, zur Zeit des
    Ausgangs, mit „weitergeleitet als W1-… · Melder“. War die Übergabe schon

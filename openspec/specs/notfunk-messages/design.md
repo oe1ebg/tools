@@ -54,7 +54,9 @@ A reload while the draft cannot be stored would lose the input. So the update wa
 
 ### A forwarding starts from the last one
 
-A Verbindungsstation nearly always passes on to the same Leitstelle. So a forwarding takes An (when the Eingang was for the own post) and the way on from the last forwarding of the operation (#201). Alternative: a stored default Leitstelle on the operation. Not done yet: it needs a new stored field and a backup format change, and its relation to "Für Stelle" is open. A forwarding never replaces typed input: it does nothing and says to save or discard first, because an undo that the save of the forwarding clears loses the typed message. After a forwarding is saved, the next form is on the receiving side again (the direction and the way of the forwarded Eingang).
+A Verbindungsstation nearly always passes on to the same Leitstelle. So a forwarding takes An (when the Eingang was for the own post) and the way on from the last forwarding of the operation (#201). The first forwarding of an operation has no last one, so it takes both from the default Leitstelle of the operation, if there is one (#326). The last forwarding ranks above the default, because it is what the operator did last; the two are never mixed. The addressee of the Eingang ranks above both. The frequency and the relay of the default are one way: a frequency without a relay is direct, and does not get the relay of the operation. The default is read when the forwarding starts, so a later change does not touch a form that is open.
+
+A forwarding never replaces typed input: it does nothing and says to save or discard first, because an undo that the save of the forwarding clears loses the typed message. After a forwarding is saved, the next form is on the receiving side again (the direction and the way of the forwarded Eingang).
 
 ## Consequences
 
