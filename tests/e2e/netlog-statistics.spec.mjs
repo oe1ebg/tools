@@ -3,7 +3,7 @@
 // and the estimate label, the empty state, keyboard use, 320 px and axe-core. Synthetic
 // callsigns (OE0TEST, DL0XYZ, OE0AAA) and a seeded series; no real people.
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { AXE, chromiumForcedColors, requireAxe } from './axe.mjs';
 import { test, expect, offlineSettled } from './fixtures.mjs';
 
 async function open(page, { lang = 'en' } = {}) {
@@ -294,14 +294,10 @@ test('statistics export: keyboard only', async ({ page, browserName }) => {
   expect(dp.suggestedFilename()).toMatch(/_statistics\.pdf$/);
 });
 
-// axe-core is not a committed dependency (like @playwright/test; `just a11y-survey` installs it):
-// the check runs where it can be resolved and is skipped otherwise.
-let AXE = null;
-try { AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8'); } catch { /* not installed */ }
-
 for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark', 'none'], ['forced colours', 'light', 'active']]) {
-  test(`statistics card: axe-core WCAG 2.2 A/AA, ${label}`, async ({ page }) => {
-    test.skip(!AXE, 'axe-core is not installed (npm install axe-core@4.14.0 in tests/e2e)');
+  test(`statistics card: axe-core WCAG 2.2 A/AA, ${label}`, async ({ page, browserName }) => {
+    requireAxe(test);
+    chromiumForcedColors(test, forced, browserName);
     await page.emulateMedia({ colorScheme: theme, forcedColors: forced });
     await page.addInitScript({ content: AXE }); // an init script is not subject to the page's CSP
     await open(page);

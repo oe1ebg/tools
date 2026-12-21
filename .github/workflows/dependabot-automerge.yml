@@ -2,7 +2,8 @@ name: Dependabot auto-merge
 
 # Puts Dependabot's minor and patch updates (and Docker digest updates) into
 # the merge queue of main. The queue merges them only when `ci-result`
-# passes on top of main. Major updates wait for the owner.
+# passes on top of main. Major updates and axe-core updates (new rules for
+# the accessibility tests) wait for the owner.
 # The owner can stop it: add the label `no-automerge` before `ci-result`
 # passes, cancel this run, or "Remove from queue" on the PR.
 #
@@ -55,9 +56,10 @@ jobs:
       - name: Wait for ci-result
         id: wait
         if: >-
+          steps.meta.outputs.dependency-names != 'axe-core' && (
           steps.meta.outputs.update-type == 'version-update:semver-minor' ||
           steps.meta.outputs.update-type == 'version-update:semver-patch' ||
-          (steps.meta.outputs.package-ecosystem == 'docker' && steps.meta.outputs.update-type == '')
+          (steps.meta.outputs.package-ecosystem == 'docker' && steps.meta.outputs.update-type == ''))
         env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}

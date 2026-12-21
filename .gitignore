@@ -25,6 +25,7 @@ dist
 build
 # Browser tests (tests/e2e/): Playwright installed on demand, its output, vnu.jar
 tests/e2e/node_modules
+tests/e2e/axe/node_modules
 scripts/openspec/node_modules
 tests/e2e/test-results
 tests/e2e/test-results-shots
