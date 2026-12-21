@@ -1434,6 +1434,93 @@ test('draft restore keeps a Stichzeit typed as 1405', async ({ page }) => {
   await expect(page.locator('#m-stichzeit')).toHaveValue('mitta');
 });
 
+// #335: the form shows only when the draft of its operation is in it, so a
+// slow read of the draft never replaces typed text.
+// Makes the app's reads of a draft slow ('slow') or refused ('fail'), from the
+// first load (`initial`) or from setDraftReads() on, also after a reload;
+// DRAFT_READS counts them. Reads in a readwrite transaction (the
+// compare-and-set of a draft write) stay as they are: a wait there lets
+// IndexedDB commit early.
+async function hookDraftReads(page, initial = '') {
+  await page.addInitScript(first => {
+    const reads = globalThis.DRAFT_READS = { started: 0, answered: 0 };
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (key) {
+      const mode = sessionStorage.getItem('test-draft-reads') ?? first;
+      if (!mode || this.name !== 'drafts' || this.transaction.mode !== 'readonly') return get.call(this, key);
+      reads.started++;
+      const real = get.call(this, key);
+      const req = {}; // what reqPromise() (shared/js/storage.js) uses of a request
+      real.onsuccess = () => setTimeout(() => {
+        reads.answered++;
+        if (mode === 'fail') {
+          req.error = new DOMException('refused by the test', 'UnknownError');
+          req.onerror();
+        } else {
+          req.result = real.result;
+          req.onsuccess();
+        }
+      }, mode === 'slow' ? 400 : 0);
+      return req;
+    };
+  }, initial);
+}
+const setDraftReads = (page, mode) => page.evaluate(m => sessionStorage.setItem('test-draft-reads', m), mode);
+const draftReads = (page, what) => expect.poll(() => page.evaluate(w => globalThis.DRAFT_READS[w], what));
+
+test('slow draft read: text typed as soon as the form of a new operation shows stays', async ({ page }) => {
+  await hookDraftReads(page, 'slow');
+  await openNewOp(page, 'E2E Langsam', 'l1');
+  await page.locator('#m-from').fill('Lichtinsel 3');
+  await draftReads(page, 'answered').toBe(1);
+  await expect(page.locator('#m-from')).toHaveValue('Lichtinsel 3');
+});
+
+test('slow draft read: from an opened message to the book meanwhile, typed text stays', async ({ page }) => {
+  await hookDraftReads(page);
+  await openNewOp(page, 'E2E Langsam zurück', 'l2');
+  await addMessage(page, 'Lichtinsel 3', 'Wasser');
+  const book = new URL(page.url()).hash;
+  await page.locator('#book-body td.num a').click();
+  await expect(page.locator('#view-msg')).toBeVisible();
+  await setDraftReads(page, 'slow');
+  await page.reload();
+  await draftReads(page, 'started').toBe(1);
+  await page.evaluate(h => { location.hash = h; }, book);
+  await page.locator('#m-from').fill('Lichtinsel 4');
+  await draftReads(page, 'answered').toBe(1);
+  await expect(page.locator('#m-from')).toHaveValue('Lichtinsel 4');
+});
+
+test('slow draft read: from one operation straight to another, typed text stays', async ({ page }) => {
+  await hookDraftReads(page);
+  await openNewOp(page, 'E2E Einsatz B', 'lb');
+  const b = new URL(page.url()).hash;
+  await openNewOp(page, 'E2E Einsatz A', 'la');
+  await setDraftReads(page, 'slow');
+  await page.evaluate(h => { location.hash = h; }, b);
+  await expect(page.locator('#book-title')).toHaveText('E2E Einsatz B');
+  await page.locator('#m-from').fill('Lichtinsel 5');
+  await draftReads(page, 'answered').toBe(1);
+  await expect(page.locator('#m-from')).toHaveValue('Lichtinsel 5');
+});
+
+test('refused draft read: the form opens and says so, the stored draft is not overwritten', async ({ page }) => {
+  await hookDraftReads(page);
+  await openNewOp(page, 'E2E Nicht gelesen', 'l4');
+  await page.locator('#m-from').fill('Gesicherter Entwurf');
+  await expect(page.locator('#draft-status')).toContainText('Entwurf gesichert');
+  await setDraftReads(page, 'fail');
+  await page.reload();
+  await expect(page.locator('#view-book')).toBeVisible();
+  await expect(page.locator('#draft-status')).toHaveText('Entwurf nicht gelesen!');
+  await page.locator('#m-from').fill('Neue Eingabe');
+  await expect(page.locator('#banner')).toContainText('ENTWURF NICHT GESICHERT');
+  await expect(page.locator('#m-from')).toHaveValue('Neue Eingabe');
+  await page.getByRole('button', { name: 'Den anderen Entwurf laden' }).click();
+  await expect(page.locator('#m-from')).toHaveValue('Gesicherter Entwurf');
+});
+
 // Issue #15 review: a backup the tool wrote must be restorable. 1100 messages
 // of 50000 characters (~56 MB) exceed the import limit as one file, so the
 // export is written in parts; selected together they restore everything.
