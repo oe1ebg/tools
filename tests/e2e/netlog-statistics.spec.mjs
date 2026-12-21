@@ -201,7 +201,7 @@ test('statistics card: 320 px, the page does not scroll sideways, tables scroll 
 const exportBtns = panel => ({ pdf: panel.locator('button.st-export-pdf'), csv: panel.locator('button.st-export-csv'), note: panel.locator('.st-export-note') });
 const csvRows = text => text.replace(/^﻿/, '').trimEnd().split('\r\n').map(l => l.split(';'));
 
-test('statistics export: CSV and PDF are one download each, named by date and series, no backup time', async ({ page }) => {
+test('statistics export: CSV and PDF are one download each, named by date and series, no backup time', async ({ page, browserName }) => {
   await open(page);
   await seed(page);
   const panel = await openStats(page);
@@ -240,7 +240,8 @@ test('statistics export: CSV and PDF are one download each, named by date and se
   expect(bytes.toString('latin1')).toContain(Buffer.from('OE0TEST').toString('hex'));
   // the message goes through the live region; focus stays on the button; an export is no backup
   await expect(page.locator('#announce')).toHaveText('Export started (check your downloads)');
-  await expect(pdf).toBeFocused();
+  // WebKit on macOS does not focus a button on click; covered on Linux WebKit, Chromium and Firefox
+  if (!(browserName === 'webkit' && process.platform === 'darwin')) await expect(pdf).toBeFocused();
   const backup = await page.evaluate(async () => (await globalThis.NETLOG_APP.store.getAll('meta')).filter(m => m.id.startsWith('backup:')).length);
   expect(backup).toBe(0);
 });
@@ -272,7 +273,8 @@ test('statistics export: disabled with a reason for a series without sessions', 
   await expect(pdf).toHaveAttribute('aria-describedby', await note.getAttribute('id'));
 });
 
-test('statistics export: keyboard only', async ({ page }) => {
+test('statistics export: keyboard only', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit' && process.platform === 'darwin', 'WebKit on macOS does not focus buttons on click and Tab skips buttons without Full Keyboard Access; covered on Linux WebKit, Chromium and Firefox');
   await open(page);
   await seed(page);
   const c = card(page, 'Evening net');

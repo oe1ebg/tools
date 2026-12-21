@@ -83,7 +83,7 @@ test('lookup: any API failure means "not verified", written to GITHUB_OUTPUT', {
 test('ci.yml: the checks skip only for a verified tree; the marker needs every check passed', () => {
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
   const job = name => ci.slice(ci.indexOf(`\n  ${name}:\n`) + 1).split(/\n  [a-z-]+:\n/)[0];
-  for (const name of ['test', 'bundle', 'validate']) assert.match(job(name), /if: .*needs\.changes\.outputs\.verified != 'true'/, name);
+  for (const name of ['test', 'bundle', 'validate', 'validate-apple']) assert.match(job(name), /if: .*needs\.changes\.outputs\.verified != 'true'/, name);
   const marker = job('verified');
   assert.match(marker, /needs: \[changes, test, bundle, validate\]/);
   assert.match(marker, /needs\.changes\.outputs\.record == 'true'/);
@@ -98,7 +98,7 @@ test('ci.yml: the checks skip only for a verified tree; the marker needs every c
   assert.match(changes, /name: Already verified\?\n\s+id: verified\n\s+if: steps\.scope\.outputs\.all != 'true'/);
 });
 
-test('ci.yml: ci-result always runs and needs every check job', () => {
+test('ci.yml: ci-result always runs and needs every blocking check job', () => {
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
   const gate = ci.slice(ci.indexOf('\n  ci-result:\n') + 1);
   assert.ok(ci.includes('\n  ci-result:\n'), 'ci-result job');
@@ -112,8 +112,35 @@ test('ci.yml: ci-result always runs and needs every check job', () => {
   assert.match(spec, /npm ci --prefix scripts\/openspec/);
   assert.match(spec, /validate --all --strict/);
   assert.match(spec, /validate --archived/);
+  // the macOS job (issue #332): mobile-webkit with Apple's system font, on
+  // PRs only. It reports: no job needs it (that would block or wait), and a
+  // failure is not hidden. mobile-webkit on Linux blocks.
+  const apple = job('validate-apple');
+  assert.match(apple, /runs-on: macos-/);
+  assert.match(apple, /--project=mobile-webkit/);
+  assert.match(apple, /if: .*github\.event_name == 'pull_request'\n/);
+  assert.doesNotMatch(apple, /merge_group'|continue-on-error/);
+  assert.doesNotMatch(ci, /needs: .*validate-apple|^\s+- validate-apple|needs\.validate-apple/m);
+  assert.match(job('changes'), /browsers='\[.*"mobile-webkit".*\]'/);
   // a skipped check passes only when the scope or a verified tree skips it
   assert.match(gate, /want test "\$TEST" success/);
   assert.match(gate, /want validate "\$VALIDATE" success/);
   assert.match(gate, /exit "\$fail"/);
+});
+
+test('ci-result: a blocking job that failed, was cancelled or skipped fails the gate', { skip: spawnSync('bash', ['--version'], { stdio: 'ignore' }).status === 0 ? false : 'needs bash' }, () => {
+  const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
+  const script = ci.slice(ci.indexOf('\n  ci-result:\n')).split('        run: |\n')[1].replace(/^ {10}/gm, '');
+  const gate = over => spawnSync('bash', ['-e', '-c', script], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, GITHUB_STEP_SUMMARY: '/dev/null', CHANGES: 'success', SPEC: 'success', TEST: 'success', BUNDLE: 'success', VALIDATE: 'success', SITE: 'true', VERIFIED: 'false', ...over },
+  }).status;
+  const skipped = { TEST: 'skipped', BUNDLE: 'skipped', VALIDATE: 'skipped' };
+  assert.equal(gate({}), 0);
+  assert.equal(gate({ VERIFIED: 'true', ...skipped }), 0);
+  assert.equal(gate({ SITE: 'false', ...skipped, TEST: 'success' }), 0);
+  for (const name of ['CHANGES', 'SPEC', 'TEST', 'BUNDLE', 'VALIDATE']) {
+    for (const result of ['failure', 'cancelled', 'skipped']) assert.equal(gate({ [name]: result }), 1, `${name} ${result}`);
+    assert.equal(gate({ VERIFIED: 'true', ...skipped, [name]: 'failure' }), 1, `${name} failure, verified tree`);
+  }
 });

@@ -1126,16 +1126,35 @@ test('remove: a double click on × opens the question and does not confirm it', 
   await expect.poll(() => heads(page)).toHaveLength(order.length - 1);
 });
 
+const DOUBLE_TAP_MS = 500; // as in app.js, askConfirm
+
+// Records in window.__taps the times askConfirm compares: its performance.now()
+// when the question opens, then the timeStamp of each touchend.
+function recordTaps() {
+  const dlg = document.getElementById('confirm-dlg');
+  const now = performance.now.bind(performance), showModal = dlg.showModal.bind(dlg);
+  let last;
+  performance.now = () => (last = now());
+  dlg.showModal = () => { window.__taps.push(last); showModal(); };
+  document.addEventListener('touchend', e => { if (window.__taps.length) window.__taps.push(e.timeStamp); }, true);
+  window.__taps = [];
+}
+
 test('remove: a double tap on × opens the question and does not confirm it', { tag: '@adif' }, async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'touch only');
-  await page.goto('tools/adif/');
-  await page.locator('#file-input').setInputFiles(adiFile('phone.adi', Array(60).fill(WIDE_QSO)));
-  await expect(page.locator('#stats')).toContainText('60 QSOs');
-  // scrolled down, the head of the table is near the top; the filter makes the question longer
-  await page.locator('#flt-text').fill('oe1');
-  await expect(page.locator('#flt-count')).toHaveText('60 of 60 QSOs shown');
-  await page.locator('#drop').evaluate(d => { d.scrollTop = 600; });
-  await expect(page.locator('body')).toHaveClass(/compact/);
+  test.setTimeout(180_000); // each repeat loads the page anew
+  const load = async () => {
+    await page.goto('tools/adif/');
+    await page.evaluate(recordTaps);
+    await page.locator('#file-input').setInputFiles(adiFile('phone.adi', Array(60).fill(WIDE_QSO)));
+    await expect(page.locator('#stats')).toContainText('60 QSOs');
+    // scrolled down, the head of the table is near the top; the filter makes the question longer
+    await page.locator('#flt-text').fill('oe1');
+    await expect(page.locator('#flt-count')).toHaveText('60 of 60 QSOs shown');
+    await page.locator('#drop').evaluate(d => { d.scrollTop = 600; });
+    await expect(page.locator('body')).toHaveClass(/compact/);
+  };
+  await load();
   const order = await heads(page);
   // put the × of MODE under the confirm button of its question
   const mode = colX(page, 'MODE'), okBtn = page.locator('#confirm-ok');
@@ -1150,18 +1169,35 @@ test('remove: a double tap on × opens the question and does not confirm it', { 
   await moveX(ok.x + ok.width / 2);
   const { x, y } = await coveredColumnX(page);
 
-  // the second tap on the button, and just beside it: browsers move a tap to
-  // a button close by. Three slow taps are one sequence too.
-  const beside = ok.x + ok.width + 6;
-  for (const at of [x, beside]) {
-    await moveX(at);
-    for (const [taps, gap] of [[2, 0], [2, 150], [2, 300], [3, 300]]) {
+  // Taps `taps` times. A slow runner can deliver the taps too far apart for a
+  // double tap, and the app then rightly takes one as an answer: only such a
+  // sequence is repeated, from a new page. The gaps decide, never the outcome.
+  const tapSequence = async (at, taps, gap) => {
+    const slow = [];
+    while (slow.length < 3) {
+      if (slow.length) await load();
+      await moveX(at);
+      await page.evaluate(() => { window.__taps = []; });
       await page.touchscreen.tap(at, y);
       for (let i = 1; i < taps; i++) {
         await page.waitForTimeout(gap);
         await page.touchscreen.tap(at, y);
       }
       await page.waitForTimeout(100); // a click would have come by now
+      const times = await page.evaluate(() => window.__taps);
+      const gaps = times.slice(1).map((t, i) => t - times[i]);
+      if (gaps.every(ms => ms < DOUBLE_TAP_MS)) return;
+      slow.push(gaps.map(ms => ms.toFixed(1)).join(' + '));
+    }
+    throw new Error(`runner too slow for a double tap (${taps} taps, ${gap} ms wait): gaps of ${slow.join(' / ')} ms in ${slow.length} attempts, the app's limit is ${DOUBLE_TAP_MS} ms`);
+  };
+
+  // the second tap on the button, and just beside it: browsers move a tap to
+  // a button close by. Three slow taps are one sequence too.
+  const beside = ok.x + ok.width + 6;
+  for (const at of [x, beside]) {
+    for (const [taps, gap] of [[2, 0], [2, 150], [2, 300], [3, 300]]) {
+      await tapSequence(at, taps, gap);
       await expect(page.getByRole('dialog', { name: 'Remove column MODE?' })).toBeVisible();
       await expect(page.locator('#confirm-cancel')).toBeFocused();
       expect(await heads(page)).toEqual(order);

@@ -325,7 +325,14 @@ See the linked guide for the release checklist.
 - **`ci.yml`** runs on every push and PR: unit tests, the ADIF cross-checks,
   the bundle build with the real-data checks (`DATA_TESTS=require`), the HTML
   check and the browser tests against the bundle served by
-  `deploy/nginx.conf.example`. A run that passes with all five browser
+  `deploy/nginx.conf.example`. On PRs, the job
+  `validate-apple` also runs the `mobile-webkit` project on a macOS runner,
+  served by `tests/e2e/serve.py`: only there does WebKit render Apple's
+  system font, so a line that wraps on an iPhone wraps in the test too
+  (issue #332). This job only reports: a failure is a red check on the PR,
+  but `ci-result` does not need the job or wait for it, because GitHub does
+  not always have a free macOS runner. Read it before you merge. The
+  `mobile-webkit` tests on Linux still block. A run that passes with all five browser
   projects leaves a marker artifact named after the git tree it checked and
   its scope (`scripts/ci_verified.py`). A later run of the same content
   skips the unit tests, bundle and browser tests and links the run that
@@ -333,7 +340,9 @@ See the linked guide for the release checklist.
   is the tree the merge-queue run tested (the PR was up to date with
   `main`), or a restacked PR whose content didn't change. The marker counts only when it
   comes from this repository's `ci.yml`, that run succeeded, and its scope
-  covers the one now needed. Markers expire after 30 days, and any lookup
+  covers the one now needed. It does not state that the macOS job passed; a
+  PR run whose macOS job failed, was cancelled or still runs does not count,
+  so the merge queue then checks everything. Markers expire after 30 days, and any lookup
   failure runs everything. Scheduled and manual runs and tags always check
   everything; a manual run (`workflow_dispatch`) is how to force a full
   check of a commit.

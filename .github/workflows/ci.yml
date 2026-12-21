@@ -156,7 +156,7 @@ jobs:
             echo '### Scope of this run'
             echo
             if [ "$VERIFIED" = true ]; then
-              echo "- **Already verified:** tree \`$TREE\` passed this scope with all five browser projects in $VERIFIED_RUN; unit tests, bundle and browser tests are skipped. A manual run (workflow_dispatch) checks everything."
+              echo "- **Already verified:** tree \`$TREE\` passed this scope with all five browser projects on Linux in $VERIFIED_RUN; unit tests, bundle and browser tests are skipped, also the macOS job, whose result this does not state. A manual run (workflow_dispatch) checks everything."
             fi
             echo "- ADIF checks (unit tests, cross-checks, browser test): **$ADIF**"
             echo "- HTML check and browser tests: **$SITE** (projects: \`$BROWSERS\`)"
@@ -465,13 +465,119 @@ jobs:
         if: ${{ failure() }}
         run: docker logs site
 
+  # The phone tests in WebKit with Apple's system font (issue #332). The
+  # Linux image has no Apple font: -apple-system falls back to Liberation
+  # Sans, which is narrower, so a line that wraps on an iPhone fits there
+  # (#167). On macOS, WebKit renders the real font. Project mobile-webkit
+  # only. This job reports and does not block a merge: GitHub does not
+  # always have a free macOS runner. So no other job may need it (`needs`
+  # would also wait for the runner), and a failure stays a red check on the
+  # PR. PRs only: nobody reads it in the merge queue, and a queue run that
+  # waits for it or fails in it would not count as verified for the push to
+  # main. The blocking mobile-webkit test is the one in `validate`.
+  # No docker on the macOS runner:
+  # playwright.config.mjs starts tests/e2e/serve.py (the headers of
+  # deploy/nginx.conf.example) on the bundle in site/, as `just e2e` does.
+  # @playwright/test is installed at the version of the pinned image
+  # (tests/e2e/images.Dockerfile) with its WebKit build.
+  validate-apple:
+    needs: [changes, bundle]
+    if: needs.changes.outputs.site == 'true' && needs.changes.outputs.verified != 'true' && github.event_name == 'pull_request'
+    name: validate (mobile-webkit, macOS)
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      checks: write # the browser test report check (action-junit-report)
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: site
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Read the pinned Playwright version
+        id: images
+        run: |
+          f=tests/e2e/images.Dockerfile
+          pw=$(awk '$1 == "FROM" && $4 == "playwright" { print $2 }' "$f")
+          version=$(printf '%s\n' "$pw" | sed -nE 's#^mcr\.microsoft\.com/playwright:v([0-9]+\.[0-9]+\.[0-9]+)-[a-z]+@sha256:[0-9a-f]{64}$#\1#p')
+          if [ -z "$version" ]; then
+            echo "::error file=$f::cannot read the playwright image pin"
+            exit 1
+          fi
+          echo "playwright-version=$version" >> "$GITHUB_OUTPUT"
+
+      # check-playwright.mjs --local: the package versions only (the
+      # browser build is in the runner's cache, not in the image).
+      - name: Install Playwright and WebKit
+        env:
+          PW_VERSION: ${{ steps.images.outputs.playwright-version }}
+        working-directory: tests/e2e
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund "@playwright/test@$PW_VERSION"
+          node check-playwright.mjs --local
+          npx playwright install webkit
+
+      # Without BASE_URL, playwright.config.mjs serves ../../site with
+      # serve.py on port 8000.
+      - name: Browser tests (Playwright, mobile-webkit, macOS)
+        env:
+          CI: '1'
+          PW_GREP_INVERT: ${{ needs.changes.outputs.adif != 'true' && '@adif' || '' }}
+        working-directory: tests/e2e
+        run: npx playwright test --project=mobile-webkit ${PW_GREP_INVERT:+--grep-invert "$PW_GREP_INVERT"}
+
+      - name: Browser test report
+        if: ${{ !cancelled() && hashFiles('tests/reports/e2e.xml') != '' }}
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
+        with:
+          report_paths: tests/reports/e2e.xml
+          check_name: Browser tests (mobile-webkit, macOS)
+          detailed_summary: true
+          include_time_in_summary: true
+          group_suite: true
+          require_tests: true
+          annotate_only: ${{ github.event.pull_request.head.repo.fork == true }}
+
+      - name: Upload the browser test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-results-mobile-webkit-macos
+          path: |
+            tests/reports/
+            tests/e2e/test-results.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Upload the Playwright report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-mobile-webkit-macos
+          path: |
+            tests/e2e/report/
+            tests/e2e/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
   # The marker of a run that passed with all five browser projects: an
   # artifact named after the tree it checked and its scope
   # (scripts/ci_verified.py). `changes` of a later run with the same tree,
   # e.g. a merge commit whose tree the queue run tested, or an unchanged
   # restack, skips the
   # checks. Not from a push to main (Chromium only), a fork's PR or a run
-  # that skipped them itself.
+  # that skipped them itself. The marker says nothing about validate-apple.
   verified:
     needs: [changes, test, bundle, validate]
     if: ${{ !cancelled() && needs.changes.outputs.record == 'true' && needs.test.result == 'success' && (needs.changes.outputs.site != 'true' || (needs.bundle.result == 'success' && needs.validate.result == 'success')) }}
@@ -536,7 +642,8 @@ jobs:
           scripts/openspec/node_modules/.bin/openspec validate --archived --no-interactive
 
   # The one check the ruleset of main requires: it always runs and passes
-  # only when every check this run had to make passed. A skipped job
+  # only when every check this run had to make passed. validate-apple is
+  # left out on purpose: it only reports. A skipped job
   # reports no check of its own (a skipped matrix job not even under its
   # expanded name), so the jobs above cannot be required one by one.
   ci-result:
