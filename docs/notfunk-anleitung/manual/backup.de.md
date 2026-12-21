@@ -42,8 +42,9 @@ auch auf einem anderen Gerät.
   überschrieben, und die Nummern gehen nie zurück.
 - Die Angaben des Einsatzes (Name, Station, „Übung“ …) kommen nur mit, wenn
   es den Einsatz auf dem Gerät noch nicht gibt; ein vorhandener Einsatz
-  behält seine eigenen. Ältere Sicherungen ohne „Übung“ gelten als keine
-  Übung.
+  behält seine eigenen. Ausnahme: Hatte der vorhandene Einsatz noch nie eine
+  Standard-Leitstelle, kommt sie aus der Sicherung, und das Ergebnis sagt es.
+  Ältere Sicherungen ohne „Übung“ gelten als keine Übung.
 - Meldungen, deren Nummer schon für eine andere Meldung vergeben ist, werden
   unter „Nicht übernommen“ mit der Nummer aufgelistet.
 - Bücher mehrerer Geräte lassen sich so zusammenführen, wenn jedes Gerät sein

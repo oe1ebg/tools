@@ -38,6 +38,12 @@ The words stand next to the mark, so it does not depend on colour. The reminder 
 
 An operation without the field reads as "no exercise". So there is no migration, the backup stays at version 1, and an older app restores a newer backup and ignores the field.
 
+### A default Leitstelle besides "Für Stelle"
+
+"Für Stelle" is the addressee of the Eingänge. The Leitstelle is who a Verbindungsstation passes them on to. The owner decided that the two are separate, and that the default Leitstelle is optional (#326). It has four flat fields (An, Funkstelle, frequency, relay). Alternative: one field with an object. Rejected: the panel, "Rückgängig" and the merge of two tabs work for each field, and two tabs that change different parts would overwrite each other.
+
+An operation without the fields has no default, so there is no migration and the backup stays at version 1, as for the exercise mark. A field that was never set is missing, and a field that the operator cleared is empty: a restore needs this difference ([notfunk-backup](../notfunk-backup/design.md)). The default only fills in the form, so it is not on printouts or in the CSV: each forwarding has its own An and way.
+
 ### Nothing is erased
 
 Archive and trash are only marks. The records of emergency traffic are to be kept for at least 10 years (ÖVSV Notfunk-Konzept), so the tool has no action that destroys them.

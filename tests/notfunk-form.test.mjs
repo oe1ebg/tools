@@ -355,6 +355,27 @@ test('forward: An and the way on from the last forwarding of the operation', () 
   assert.deepEqual(['channel', 'freq', 'via', 'peer'].map(k => forwardForm(m, OP, byRunner)[k]), ['melder', '145.500', '', '']);
 });
 
+// issue #326
+test('default Leitstelle: An and the way of the first forwarding, separate from "Für Stelle"', () => {
+  const op = { ...OP, via: 'OE1XFW', fwdTo: 'Leitstelle / OE1ELS', fwdPeer: 'OE1ELS', fwdFreq: '438.950', fwdVia: 'OE1XUU' };
+  const m = save({ ...filled, to: 'Stab', peer: 'oe1abc' }, 1);
+  const start = (msg, o, prev) => { const f = forwardForm(msg, o, prev); return [f.to, f.channel, f.freq, f.via, f.peer]; };
+  assert.deepEqual(start(m, op), ['Leitstelle / OE1ELS', 'funk', '438.950', 'OE1XUU', 'OE1ELS']);
+  // the last forwarding ranks above it, and nothing is mixed: a Melder has no Funkstelle
+  const byRunner = save({ ...filled, direction: 'out', from: 'Lichtinsel 3', to: 'Meldesammelstelle', channel: 'melder', freq: '', via: '', peer: '' }, 2);
+  assert.deepEqual(start(m, op, byRunner), ['Meldesammelstelle', 'melder', '', '', '']);
+  // another addressee of the Eingang keeps An, the way is the default
+  assert.deepEqual(start(save({ ...filled, to: 'K-Vorsorge Floridsdorf' }, 3), op), ['K-Vorsorge Floridsdorf', 'funk', '438.950', 'OE1XUU', 'OE1ELS']);
+  // frequency and relay go together: no relay = direct; neither = those of the operation
+  assert.deepEqual(start(m, { ...op, fwdVia: '' }).slice(2, 4), ['438.950', '']);
+  assert.deepEqual(start(m, { ...OP, via: 'OE1XFW', fwdTo: 'Leitstelle' }), ['Leitstelle', 'funk', '145.500', 'OE1XFW', '']);
+  // no other new message starts with it
+  for (const o of [op, { ...OP, via: 'OE1XFW' }]) {
+    assert.deepEqual(emptyForm(o), { ...emptyForm(OP), via: 'OE1XFW' });
+    assert.deepEqual([setDirection(emptyForm(o), 'out', o).from, setDirection(emptyForm(o), 'out', o).to], ['Stab', '']);
+  }
+});
+
 test('next step and status steps', () => {
   let m = save(filled, 1);
   assert.deepEqual(nextStep(m), { state: 'forwarded', label: 'übergeben', done: 'übergeben' });

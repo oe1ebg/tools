@@ -147,6 +147,21 @@
         </div>
       </fieldset>
       <fieldset class="border-top mt-3 pt-2">
+        <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Standard-Leitstelle (für „Weiterleiten“)</legend>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+          <label class="field"><span>Leitstelle</span>
+            <input id="n-fwd-to" class="form-control" enterkeyhint="next" placeholder="z. B. Leitstelle" aria-describedby="n-fwd-help" title="An wen weitergeleitet wird: Name, Rufzeichen oder „Name / Rufzeichen“; Vorgabe für An einer Weiterleitung"></label>
+          <div class="field ac-field"><label for="n-fwd-peer">Funkstelle</label>
+            <div class="ac-wrap"><input id="n-fwd-peer" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="n-fwd-peer-info" title="Rufzeichen der Funkstelle, an die weitergeleitet wird"><div id="n-fwd-peer-pop" class="ac-pop"></div></div>
+            <div class="ac-hints"><div id="n-fwd-peer-info" class="ac-info" aria-live="polite"></div></div></div>
+          <label class="field"><span>Frequenz MHz</span>
+            <input id="n-fwd-freq" class="form-control font-monospace" inputmode="decimal" enterkeyhint="next" title="Frequenz zur Leitstelle"></label>
+          <div class="field ac-field"><label for="n-fwd-via">Relais</label>
+            <div class="ac-wrap"><input id="n-fwd-via" class="form-control font-monospace call-input" title="Rufzeichen des Relais zur Leitstelle" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="n-fwd-via-info"><div id="n-fwd-via-pop" class="ac-pop"></div></div>
+            <div class="ac-hints"><div id="n-fwd-via-info" class="ac-info" aria-live="polite"></div></div></div>
+        </div>
+      </fieldset>
+      <fieldset class="border-top mt-3 pt-2">
         <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Am Gerät</legend>
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
           <div class="field ac-field"><label for="n-operator">Operator</label>
@@ -158,6 +173,7 @@
       <p class="hint mt-2 mb-0" id="n-prefix-help">Das Kürzel steht vor jeder Nummer (W1-001, W1-002 …). Jedes Gerät bzw. jede Station eines Einsatzes bekommt ein eigenes Kürzel, dann lassen sich die Bücher ohne doppelte Nummern zusammenführen.</p>
       <p class="hint mt-2 mb-0" id="n-station-help">Stationsrufzeichen und Standort der Station (Adresse): die eigene Funkstation, z. B. OE1XKS in der Lichtinsel 12; das Rufzeichen kann vom Operator abweichen. Beides steht oben im Ausdruck.</p>
       <p class="hint mt-2 mb-0" id="n-home-help">Für Stelle: für wen die Station arbeitet, z. B. Stab. Steht bei neuen Meldungen als Adressat eingehender und Absender ausgehender Meldungen, solange nichts anderes eingetragen ist.</p>
+      <p class="hint mt-2 mb-0" id="n-fwd-help">Standard-Leitstelle (optional): an wen „Weiterleiten“ vorbelegt, solange es in diesem Einsatz noch keine Weiterleitung gibt; danach gilt die letzte Weiterleitung. Frequenz und Relais leer = wie bei der eigenen Station; nur Relais leer = direkt. „Für Stelle“ bleibt der Adressat der Eingänge.</p>
       <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
         <button type="submit" class="btn btn-primary">Einsatz anlegen</button>
         <button type="button" id="btn-cancel-op" class="btn btn-outline-secondary">Abbrechen (Esc)</button>
@@ -175,7 +191,7 @@
         <span class="offline-icon rounded-circle bg-primary d-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true">⬇</span>
         <div class="grow-text">
           <h2 id="offline-card-title" class="fs-6 mb-1">Ohne Internet arbeiten</h2>
-          <p class="mb-0 small text-body-secondary">Das Meldebuch als eine HTML-Datei mit allen Daten, ~7 MB (Rufzeichen, Relais, Wiener Adressen, Karte), für USB-Stick oder Laptop: läuft ohne Server und ohne Internet. Vor dem Einsatz herunterladen (nur online möglich).</p>
+          <p class="mb-0 small text-body-secondary">Das Meldebuch als eine HTML-Datei mit allen Daten, ~8 MB (Rufzeichen, Relais, Wiener Adressen, Karte), für USB-Stick oder Laptop: läuft ohne Server und ohne Internet. Vor dem Einsatz herunterladen (nur online möglich).</p>
         </div>
         <a class="btn btn-outline-secondary" href="notfunk-offline.html" download="notfunk-meldebuch-offline.html">Offline-Datei herunterladen</a>
       </div>
@@ -239,6 +255,21 @@
           </div>
         </fieldset>
         <fieldset class="border-top mt-3 pt-2">
+          <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Standard-Leitstelle (für „Weiterleiten“)</legend>
+          <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+            <label class="field"><span>Leitstelle</span>
+              <input id="e-fwd-to" class="form-control" enterkeyhint="next" placeholder="z. B. Leitstelle" aria-describedby="e-fwd-help" title="An wen weitergeleitet wird: Name, Rufzeichen oder „Name / Rufzeichen“; Vorgabe für An einer Weiterleitung"></label>
+            <div class="field ac-field"><label for="e-fwd-peer">Funkstelle</label>
+              <div class="ac-wrap"><input id="e-fwd-peer" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-fwd-peer-info" title="Rufzeichen der Funkstelle, an die weitergeleitet wird"><div id="e-fwd-peer-pop" class="ac-pop"></div></div>
+              <div class="ac-hints"><div id="e-fwd-peer-info" class="ac-info" aria-live="polite"></div></div></div>
+            <label class="field"><span>Frequenz MHz</span>
+              <input id="e-fwd-freq" class="form-control font-monospace" inputmode="decimal" enterkeyhint="next" title="Frequenz zur Leitstelle"></label>
+            <div class="field ac-field"><label for="e-fwd-via">Relais</label>
+              <div class="ac-wrap"><input id="e-fwd-via" class="form-control font-monospace call-input" title="Rufzeichen des Relais zur Leitstelle" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-fwd-via-info"><div id="e-fwd-via-pop" class="ac-pop"></div></div>
+              <div class="ac-hints"><div id="e-fwd-via-info" class="ac-info" aria-live="polite"></div></div></div>
+          </div>
+        </fieldset>
+        <fieldset class="border-top mt-3 pt-2">
           <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Am Gerät</legend>
           <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
             <div class="field ac-field"><label for="e-operator">Operator</label>
@@ -251,6 +282,7 @@
         <div class="mt-3"><button type="button" id="btn-op-undo" class="btn btn-outline-secondary" disabled title="Eigene Änderungen seit dem Öffnen von „Einsatz“ zurücknehmen">Rückgängig</button></div>
         <p class="hint mt-2 mb-0">Änderungen gelten für neue Meldungen; gespeicherte behalten Stationsrufzeichen, Operator, Frequenz und Nummer vom Zeitpunkt der Aufnahme. Ein Operatorwechsel (Schichtwechsel) wird hier eingetragen.<br>
           Tastatur: Tab/Enter nächstes Feld · ↓ Vorschläge, Enter übernimmt · Esc stellt das Feld zurück</p>
+        <p class="hint mt-2 mb-0" id="e-fwd-help">Standard-Leitstelle (optional): an wen „Weiterleiten“ vorbelegt, solange es in diesem Einsatz noch keine Weiterleitung gibt; danach gilt die letzte Weiterleitung. Frequenz und Relais leer = wie bei der eigenen Station; nur Relais leer = direkt. „Für Stelle“ bleibt der Adressat der Eingänge.</p>
         <p class="hint mt-2 mb-0" id="e-exercise-help">Übung: jede Meldung am Funk mit „ACHTUNG ÜBUNG“ einleiten und beenden; das Formular erinnert daran, Ausdrucke und Geschäftsbuch des ganzen Einsatzes sind als Übung gekennzeichnet. Der Inhalt bleibt wörtlich, ohne Zusatz.</p>
         <p class="hint mt-2 mb-0" id="e-prefix-help">Das Stationskürzel lässt sich nur ändern, solange der Einsatz noch keine Meldung hat.</p>
         <p id="op-status" class="form-status mt-2 mb-0" role="status"></p>
@@ -451,7 +483,7 @@
           <li><b>Übergabe bzw. Übertragung dokumentieren:</b> bei der Meldung (Klick auf ihre Zeile im Meldebuch) „übergeben“ / „übertragen“ und die Bestätigung eintragen.</li>
           <li><b>Externe Referenz ergänzen:</b> die Nummer, die die Meldesammelstelle zurückmeldet.</li>
         </ol>
-        <p><b>Weiterleiten</b> (Verbindungsstation): gleich nach dem Speichern eines Eingangs „Jetzt weiterleiten“ in der Statuszeile wählen (<kbd>Alt</kbd>+<kbd>W</kbd>, Mac: <kbd>⌥</kbd>+<kbd>W</kbd>), sonst „Weiterleiten“ in seiner Zeile im Meldebuch oder in der geöffneten Meldung. Das Formular wird ein neuer Ausgang mit gleichem Absender, Betreff und wörtlichem Inhalt, Bezug „Weiterleitung von …“ und Ursprung. An und Übermittlung (Funk, Melder, mündlich …) kommen von der letzten Weiterleitung dieses Einsatzes; beim ersten Mal eintragen, sonst prüfen, und speichern. Der Eingang wird dabei als „übergeben an …“ mit dem Weg vermerkt. Steht im Formular eine Eingabe, wird nicht weitergeleitet: zuerst speichern oder verwerfen. Nach dem Speichern der Weiterleitung ist das Formular wieder ein Eingang mit der Übermittlung des weitergeleiteten Eingangs. Der Filter „noch weiterzugeben“ zeigt die Eingänge, die noch nicht übergeben oder weitergeleitet sind.</p>
+        <p><b>Weiterleiten</b> (Verbindungsstation): gleich nach dem Speichern eines Eingangs „Jetzt weiterleiten“ in der Statuszeile wählen (<kbd>Alt</kbd>+<kbd>W</kbd>, Mac: <kbd>⌥</kbd>+<kbd>W</kbd>), sonst „Weiterleiten“ in seiner Zeile im Meldebuch oder in der geöffneten Meldung. Das Formular wird ein neuer Ausgang mit gleichem Absender, Betreff und wörtlichem Inhalt, Bezug „Weiterleitung von …“ und Ursprung. An und Übermittlung (Funk, Melder, mündlich …) kommen von der letzten Weiterleitung dieses Einsatzes, beim ersten Mal von der Standard-Leitstelle (im Einsatz eingetragen, optional): prüfen oder eintragen, und speichern. Der Eingang wird dabei als „übergeben an …“ mit dem Weg vermerkt. Steht im Formular eine Eingabe, wird nicht weitergeleitet: zuerst speichern oder verwerfen. Nach dem Speichern der Weiterleitung ist das Formular wieder ein Eingang mit der Übermittlung des weitergeleiteten Eingangs. Der Filter „noch weiterzugeben“ zeigt die Eingänge, die noch nicht übergeben oder weitergeleitet sind.</p>
         <p>Ein Ausgang zeigt im Meldebuch, ob er nur <i>zur Übertragung</i> vorliegt, <i>übertragen</i> wurde oder der <i>Empfang bestätigt</i> ist. „Übergeben“ oder „übertragen“ heißt nie, dass ein Auftrag im Inhalt erledigt ist.</p>
         <p><b>Übung:</b> Ist der Einsatz als Übung markiert (Kästchen „Übung“ beim Anlegen oder unter „Einsatz“), steht oben „ÜBUNG“ und unter dem Inhalt die Erinnerung „Vor und nach dem Spruch: „ACHTUNG ÜBUNG““. Am Funk jede Meldung damit einleiten und beenden. Das Meldebuch fügt es nicht in den Inhalt ein: gespeichert wird der Wortlaut, wie eingegeben. Ausdrucke (PDF) tragen „ÜBUNG“, das Geschäftsbuch (CSV) hat am Ende die Spalte „Übung“ (ja / nein).</p>
         <p>Der halb ausgefüllte Entwurf wird laufend zwischengesichert („Entwurf gesichert“ oben im Formular) und kommt nach einem Neuladen zurück; Frequenz, Relais und die eigene Stelle folgen dabei dem Einsatz, selbst eingetragene Werte bleiben („ENTWURF PRÜFEN“ nennt sie, wenn sich der Einsatz inzwischen geändert hat). Er ist keine gespeicherte Meldung und kann verloren gehen; steht dort „Entwurf nicht gesichert!“ oder ein Hinweis zum Entwurf, ist er gerade nicht im Speicher. „Entwurf nicht gelesen!“ heißt: Der gesicherte Entwurf konnte beim Öffnen nicht gelesen werden; er wurde nicht gelöscht, ein Neuladen der Seite versucht es erneut. Vor einem Update fertige Meldungen speichern und wichtige unfertige Eingaben außerhalb des Meldebuchs kopieren; scheitert das Sichern, wartet das Update („Update wartet: Eingabe klären“), bis die Eingabe geklärt ist.</p>
@@ -462,6 +494,7 @@
           <dt class="col-sm-4">Von (Absender)</dt><dd class="col-sm-8">wer die Meldung fachlich aufgibt. <span class="ex">FF Floridsdorf, Einsatzleiter</span></dd>
           <dt class="col-sm-4">An (Adressat)</dt><dd class="col-sm-8">für wen sie bestimmt ist. <span class="ex">Stab</span> <span class="ex">S4</span> Vorgabe: die „Für Stelle“ des Einsatzes.</dd>
           <dt class="col-sm-4">Für Stelle</dt><dd class="col-sm-8">für wen die eigene Station arbeitet <span class="ex">Stab</span>; im Einsatz eingetragen. Steht bei Eingängen automatisch bei An, bei Ausgängen bei Von.</dd>
+          <dt class="col-sm-4">Standard-Leitstelle</dt><dd class="col-sm-8">an wen eine Verbindungsstation weiterleitet, mit Funkstelle, Frequenz und Relais <span class="ex">Leitstelle</span>; im Einsatz eingetragen, optional. Belegt die erste Weiterleitung vor, danach gilt die letzte.</dd>
           <dt class="col-sm-4">Funkstelle</dt><dd class="col-sm-8">die Funkstation, von der die Meldung gehört wurde (Eingang) bzw. an die sie gesendet wird (Ausgang). <span class="ex">OE1ABC</span> Unbekannte Stationen einfach eintippen.</dd>
           <dt class="col-sm-4">Ursprungsstation</dt><dd class="col-sm-8">Station, bei der die Meldung ursprünglich aufgegeben wurde; bei Weitergaben oft nicht die Funkstelle.</dd>
           <dt class="col-sm-4">Stationsrufzeichen</dt><dd class="col-sm-8">das Rufzeichen der eigenen Funkstation <span class="ex">OE1XKS</span>, z. B. einer Klubstation; im Einsatz eingetragen und bei jeder Meldung mitgespeichert. Kann vom Rufzeichen des Operators abweichen.</dd>

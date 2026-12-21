@@ -26,6 +26,8 @@ A backup is often older than the log. An edit or a delete after the backup must 
 
 A restore brings messages. The name, the exercise mark and the other fields on the device belong to the operator who works there now.
 
+The default Leitstelle is the one exception (#326): the owner decided that it is part of the merge. It is taken only if the stored operation never had one, because then nobody on the device has decided about it. All four fields come together, so two Leitstellen are never mixed. If one was set or cleared on the device, the backup does not change it. A default that was typed and taken back with "Rückgängig" counts as cleared.
+
 ### Limits with a way out
 
 The limit of 50 MiB is about ten times an operation with 5,000 messages and their Fassungen. It stops a wrong file before the browser reads it. There is no limit for the length of a text in a file, because a backup that the tool wrote must be restored again.

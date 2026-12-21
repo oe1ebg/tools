@@ -156,6 +156,13 @@ Rules: [`notfunk-operations`](../../openspec/specs/notfunk-operations/spec.md).
   `exercise: true` for an exercise. No schema change or migration came with
   `exercise`, and the backup format stays version 1; a non-boolean value
   rejects the file like a damaged station code.
+- The default Leitstelle: `fwdTo`, `fwdPeer`, `fwdFreq`, `fwdVia`
+  (`FORWARD_DEFAULT_FIELDS` in `js/model.js`), all optional text. A missing
+  field was never set, `''` was cleared by the operator, so `createOp()`
+  leaves empty ones out. Also without a new schema or backup version.
+  `mergeBackup()` fills them into a stored operation only when it has none of
+  them (all four together, with a later `updated`); this is the only change of
+  a restore to a stored header.
 - Esc in a field of the panel: `revertOnEscape()` in `shared/js/dom.js`.
 - The header can change in another tab. `patchOperation()` in `js/ops.js`
   writes only the fields of a patch, with a new `updated`, and decides in
@@ -214,6 +221,9 @@ Rules: [`notfunk-form`](../../openspec/specs/notfunk-form/spec.md), [`notfunk-me
   `js/model.js`, as the book's search does. Picking sets `replyTo` as
   "Antwort erfassen" does; typed text is kept as `refNumber`. A forwarding has
   `refKind: 'weiterleitung'`.
+- `forwardForm()` in `js/form.js` is the only place that decides An and the
+  way of a forwarding: the addressee of the Eingang (An only), then
+  `lastForwarding()`, then the default Leitstelle of the operation.
 - Warnings at the fields: `fieldWarnings`.
 - The next number is max(counter, highest stored) + 1, taken in the storage
   transaction of the message (`shared/js/storage.js` `atomic()`; on the

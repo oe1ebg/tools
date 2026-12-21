@@ -592,6 +592,108 @@ test('forward from the status line and the row: Alt+W, prefilled from the last f
   await expect(page.locator('#m-dir-in')).toBeChecked();
 });
 
+// issue #326
+test('Standard-Leitstelle: prefills the first forwarding, the last forwarding ranks above it, offered again', async ({ page }) => {
+  await page.goto('tools/notfunk/');
+  await expect.poll(() => page.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
+  await offlineSettled(page);
+  await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await page.locator('#new-op.show').waitFor();
+  const fields = { to: 'Leitstelle', freq: '438,95', peer: 'oe1els' };
+  for (const [k, v] of Object.entries({ '#n-name': 'E2E Leitstelle', '#n-prefix': 'v1', '#n-operator': 'oe1ebg', '#n-freq': '145,5', '#n-fwd-to': fields.to, '#n-fwd-freq': fields.freq, '#n-fwd-peer': fields.peer })) await page.locator(k).fill(v);
+  await page.getByRole('button', { name: 'Einsatz anlegen' }).click();
+  await expect(page.locator('#book-title')).toHaveText('E2E Leitstelle');
+  // "Für Stelle" stays the addressee of an Eingang
+  await expect(page.locator('#m-to')).toHaveValue('Stab');
+  const forward = async () => {
+    await expect(page.locator('#btn-forward-now')).toBeVisible();
+    await page.locator('#m-from').press('Alt+KeyW');
+    await expect(page.locator('#m-dir-out')).toBeChecked();
+  };
+  await addMessage(page, 'Lichtinsel 3', 'Wasser knapp');
+  await forward();
+  await expect(page.locator('#m-to')).toHaveValue('Leitstelle');
+  await expect(page.locator('#m-channel-funk')).toBeChecked();
+  await expect(page.locator('#m-freq')).toHaveValue('438,950');
+  await expect(page.locator('#m-via')).toHaveValue('');
+  await expect(page.locator('#m-peer')).toHaveValue('OE1ELS');
+  // changed now: the open forwarding stays
+  await page.locator('#op-panel > summary').click();
+  await expect(page.locator('#e-fwd-peer')).toHaveValue('OE1ELS');
+  await page.locator('#e-fwd-to').fill('Leitstelle 2');
+  await page.locator('#e-fwd-to').press('Tab');
+  await expect(page.locator('#book-status')).toContainText('Einsatz geändert: Leitstelle');
+  await expect(page.locator('#m-to')).toHaveValue('Leitstelle');
+  // saved to another one: the next forwarding starts from that
+  await page.locator('#m-to').fill('Meldesammelstelle');
+  await page.locator('#m-freq').fill('433,500');
+  await page.locator('#m-peer').fill('OE1DEF');
+  await page.locator('#m-readback').check();
+  await page.locator('#btn-save').click();
+  await expect(page.locator('#book-status')).toContainText('V1-001 als übergeben vermerkt');
+  await addMessage(page, 'Lichtinsel 5', 'Strom aus');
+  await forward();
+  await expect(page.locator('#m-to')).toHaveValue('Meldesammelstelle');
+  await expect(page.locator('#m-freq')).toHaveValue('433,500');
+  await expect(page.locator('#m-peer')).toHaveValue('OE1DEF');
+  // the next Einsatz: the last values are offered
+  await page.evaluate(() => { location.hash = '#/'; });
+  await page.getByRole('button', { name: '+ Neuer Einsatz' }).click();
+  await expect(page.locator('#n-fwd-to')).toHaveValue('Leitstelle');
+  await expect(page.locator('#n-fwd-freq')).toHaveValue('438,950');
+  await expect(page.locator('#n-fwd-peer')).toHaveValue('OE1ELS');
+});
+
+test('Standard-Leitstelle: panel with Esc, a relay pick and Rückgängig; a restore fills it in', async ({ page }) => {
+  await openNewOp(page, 'E2E Panel', 'v1');
+  await page.locator('#op-panel > summary').click();
+  const f = k => page.locator(`#e-fwd-${k}`);
+  const status = page.locator('#book-status');
+  const download = page.waitForEvent('download');
+  await page.locator('#btn-backup').click();
+  const backup = JSON.parse(await downloadText(await download));
+  expect(Object.keys(backup.operation).filter(k => k.startsWith('fwd'))).toEqual([]);
+  // restored into the operation that never had one
+  await page.evaluate(() => { location.hash = '#/'; });
+  Object.assign(backup.operation, { name: 'Alt', fwdTo: 'Leitstelle', fwdFreq: '433.500' });
+  await page.locator('#import-file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(page.locator('#import-msg')).toContainText('Standard-Leitstelle aus der Sicherung übernommen.');
+  await page.locator('#op-list').getByText('E2E Panel').first().click();
+  await expect(page.locator('#book-title')).toHaveText('E2E Panel');
+  await expect(f('to')).toHaveValue('Leitstelle');
+  await expect(f('freq')).toHaveValue('433,500');
+  await f('to').fill('falsch');
+  await f('to').press('Escape');
+  await expect(f('to')).toHaveValue('Leitstelle');
+  // a relay: its frequency goes to the Leitstelle, not to the own station
+  await f('via').fill('oe1xuu');
+  await expect(page.locator('#e-fwd-via-pop .ac-item').first()).toBeVisible();
+  await f('via').press('ArrowDown');
+  await page.keyboard.press('Enter'); // (on the item: the focus is in the list)
+  await expect(f('via')).toHaveValue('OE1XUU');
+  await expect(f('freq')).toHaveValue('438,950');
+  await expect(page.locator('#e-freq')).toHaveValue('');
+  await expect(status).toHaveText(/Einsatz geändert: .*Leitstelle: Frequenz/);
+  // stored when the field is left, one way to write a frequency
+  await f('freq').fill('145,5');
+  await f('freq').press('Tab');
+  await expect(f('freq')).toHaveValue('145,500');
+  await f('peer').fill('oe1els');
+  await f('peer').press('Tab');
+  await expect(status).toHaveText(/Einsatz geändert: Leitstelle: Funkstelle$/);
+  await page.reload();
+  await expect(f('via')).toHaveValue('OE1XUU');
+  await expect(f('freq')).toHaveValue('145,500');
+  await expect(f('peer')).toHaveValue('OE1ELS');
+  // Rückgängig: back to the values from the opening
+  await f('to').fill('');
+  await f('to').press('Tab');
+  await expect(status).toHaveText(/Einsatz geändert: Leitstelle$/);
+  await page.locator('#btn-op-undo').click();
+  await expect(status).toHaveText(/Einsatz zurückgesetzt: Leitstelle$/);
+  await expect(f('to')).toHaveValue('Leitstelle');
+});
+
 // The book's step button opens a small dialog with the step's inputs.
 test('book step dialog: prefilled with the last target, Enter records, focus returns to the row, the reference shows', async ({ page }) => {
   await openNewOp(page, 'E2E Schritt', 's1');

@@ -23,7 +23,9 @@ import {
 import { partyText } from './form.js';
 
 // Every field of the Einsatz header ("Einsatz" panel), labelled, for the
-// head of a printout: [[label, value]], the empty ones left out.
+// head of a printout: [[label, value]], the empty ones left out. Without the
+// default Leitstelle: it only fills in the form, each message has its own An
+// and way.
 export function einsatzFields(op) {
   return [
     ['Stationskürzel', op?.prefix], ['Station', op?.call], ['Standort', op?.station],

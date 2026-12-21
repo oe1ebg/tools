@@ -340,6 +340,17 @@ export function replyForm(msg, op) {
   };
 }
 
+// The default Leitstelle of the operation as the An and the way on of a
+// forwarding. Frequency and relay go together: with one of them set, an empty
+// relay is "direkt", not the relay of the operation; with neither, both stay
+// those of a new message.
+function forwardDefault(op) {
+  return {
+    to: op?.fwdTo || '', peer: op?.fwdPeer || '',
+    ...(op?.fwdFreq || op?.fwdVia ? { freq: normFreq(op.fwdFreq), via: op.fwdVia || '' } : {}),
+  };
+}
+
 // The form for passing an incoming message on (Verbindungsstation): a new
 // outgoing message with the same Von, Betreff and Inhalt (verbatim, still
 // editable), Art, Dringlichkeit, Ort and Verteiler; the Ursprung as recorded,
@@ -347,20 +358,21 @@ export function replyForm(msg, op) {
 // addressee unless that is the own post. prev: the last forwarding of the
 // operation (model.lastForwarding()) or null; a Verbindungsstation passes on
 // to the same Leitstelle, so its An fills an empty An and its way on
-// (Übermittlung) is taken; without it the way is that of a new message.
+// (Übermittlung) is taken; without it both come from the default Leitstelle
+// of the operation (forwardDefault()).
 // Linked by replyTo as "Weiterleitung von"; saving it records the original's
 // handover (ops.saveNewMessage()).
 export function forwardForm(msg, op, prev = null) {
   const own = partyText(msg.to);
-  const to = own && own !== (op?.home || '') ? own : prev ? partyText(prev.to) : '';
+  const start = prev ? { to: partyText(prev.to), ...wayOf(prev) } : forwardDefault(op);
   const origin = msg.origin || {};
   const recorded = !!(origin.station || origin.place || origin.filed);
   return {
     ...emptyForm(op),
-    ...(prev ? wayOf(prev) : {}),
+    ...start,
     direction: 'out',
     type: msg.type, priority: msg.priority,
-    from: partyText(msg.from), to,
+    from: partyText(msg.from), to: own && own !== (op?.home || '') ? own : start.to,
     subject: msg.subject || '', text: msg.text || '',
     stichzeit: msg.type === 'lagemeldung' ? clockText(msg.stichzeit) : '',
     distribution: (msg.distribution || []).join(', '),
