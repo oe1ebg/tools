@@ -3,6 +3,6 @@
   "private": true,
   "description": "Pinned axe-core for the accessibility checks in tests/e2e/ (axe.mjs) and just a11y-survey; test-only, not in the bundle",
   "dependencies": {
-    "axe-core": "4.14.0"
+    "axe-core": "4.14.1"
   }
 }
