@@ -156,7 +156,7 @@ jobs:
             echo '### Scope of this run'
             echo
             if [ "$VERIFIED" = true ]; then
-              echo "- **Already verified:** tree \`$TREE\` passed this scope with all five browser projects in $VERIFIED_RUN; unit tests, bundle and browser tests are skipped. A manual run (workflow_dispatch) checks everything."
+              echo "- **Already verified:** tree \`$TREE\` passed this scope with all five browser projects on Linux in $VERIFIED_RUN; unit tests, bundle and browser tests are skipped, also the macOS job, whose result this does not state. A manual run (workflow_dispatch) checks everything."
             fi
             echo "- ADIF checks (unit tests, cross-checks, browser test): **$ADIF**"
             echo "- HTML check and browser tests: **$SITE** (projects: \`$BROWSERS\`)"
@@ -468,15 +468,21 @@ jobs:
   # The phone tests in WebKit with Apple's system font (issue #332). The
   # Linux image has no Apple font: -apple-system falls back to Liberation
   # Sans, which is narrower, so a line that wraps on an iPhone fits there
-  # (#167). On macOS, WebKit renders the real font. PRs and merge-queue
-  # entries only, project mobile-webkit only. No docker on the macOS runner:
+  # (#167). On macOS, WebKit renders the real font. Project mobile-webkit
+  # only. This job reports and does not block a merge: GitHub does not
+  # always have a free macOS runner. So no other job may need it (`needs`
+  # would also wait for the runner), and a failure stays a red check on the
+  # PR. PRs only: nobody reads it in the merge queue, and a queue run that
+  # waits for it or fails in it would not count as verified for the push to
+  # main. The blocking mobile-webkit test is the one in `validate`.
+  # No docker on the macOS runner:
   # playwright.config.mjs starts tests/e2e/serve.py (the headers of
   # deploy/nginx.conf.example) on the bundle in site/, as `just e2e` does.
   # @playwright/test is installed at the version of the pinned image
   # (tests/e2e/images.Dockerfile) with its WebKit build.
   validate-apple:
     needs: [changes, bundle]
-    if: needs.changes.outputs.site == 'true' && needs.changes.outputs.verified != 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+    if: needs.changes.outputs.site == 'true' && needs.changes.outputs.verified != 'true' && github.event_name == 'pull_request'
     name: validate (mobile-webkit, macOS)
     runs-on: macos-latest
     permissions:
@@ -571,11 +577,10 @@ jobs:
   # e.g. a merge commit whose tree the queue run tested, or an unchanged
   # restack, skips the
   # checks. Not from a push to main (Chromium only), a fork's PR or a run
-  # that skipped them itself. On a PR or merge-queue entry the macOS job
-  # (validate-apple) must have passed too.
+  # that skipped them itself. The marker says nothing about validate-apple.
   verified:
-    needs: [changes, test, bundle, validate, validate-apple]
-    if: ${{ !cancelled() && needs.changes.outputs.record == 'true' && needs.test.result == 'success' && (needs.changes.outputs.site != 'true' || (needs.bundle.result == 'success' && needs.validate.result == 'success' && (needs.validate-apple.result == 'success' || (github.event_name != 'pull_request' && github.event_name != 'merge_group')))) }}
+    needs: [changes, test, bundle, validate]
+    if: ${{ !cancelled() && needs.changes.outputs.record == 'true' && needs.test.result == 'success' && (needs.changes.outputs.site != 'true' || (needs.bundle.result == 'success' && needs.validate.result == 'success')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -637,11 +642,12 @@ jobs:
           scripts/openspec/node_modules/.bin/openspec validate --archived --no-interactive
 
   # The one check the ruleset of main requires: it always runs and passes
-  # only when every check this run had to make passed. A skipped job
+  # only when every check this run had to make passed. validate-apple is
+  # left out on purpose: it only reports. A skipped job
   # reports no check of its own (a skipped matrix job not even under its
   # expanded name), so the jobs above cannot be required one by one.
   ci-result:
-    needs: [changes, spec, test, bundle, validate, validate-apple]
+    needs: [changes, spec, test, bundle, validate]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions: {}
@@ -653,9 +659,6 @@ jobs:
           TEST: ${{ needs.test.result }}
           BUNDLE: ${{ needs.bundle.result }}
           VALIDATE: ${{ needs.validate.result }}
-          VALIDATE_APPLE: ${{ needs.validate-apple.result }}
-          # validate-apple runs on PRs and merge-queue entries only
-          APPLE: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
           SITE: ${{ needs.changes.outputs.site }}
           VERIFIED: ${{ needs.changes.outputs.verified }}
         run: |
@@ -668,22 +671,16 @@ jobs:
           want changes "$CHANGES" success
           want spec "$SPEC" success
           if [ "$VERIFIED" = true ]; then
-            for j in test:"$TEST" bundle:"$BUNDLE" validate:"$VALIDATE" validate-apple:"$VALIDATE_APPLE"; do want "${j%%:*}" "${j#*:}" skipped success; done
+            for j in test:"$TEST" bundle:"$BUNDLE" validate:"$VALIDATE"; do want "${j%%:*}" "${j#*:}" skipped success; done
           else
             want test "$TEST" success
             if [ "$SITE" = true ]; then
               want bundle "$BUNDLE" success
               want validate "$VALIDATE" success
-              if [ "$APPLE" = true ]; then
-                want validate-apple "$VALIDATE_APPLE" success
-              else
-                want validate-apple "$VALIDATE_APPLE" skipped
-              fi
             else
               want bundle "$BUNDLE" skipped
               want validate "$VALIDATE" skipped
-              want validate-apple "$VALIDATE_APPLE" skipped
             fi
           fi
-          echo "changes=$CHANGES spec=$SPEC test=$TEST bundle=$BUNDLE validate=$VALIDATE validate-apple=$VALIDATE_APPLE site=$SITE verified=$VERIFIED" >> "$GITHUB_STEP_SUMMARY"
+          echo "changes=$CHANGES spec=$SPEC test=$TEST bundle=$BUNDLE validate=$VALIDATE site=$SITE verified=$VERIFIED" >> "$GITHUB_STEP_SUMMARY"
           exit "$fail"
