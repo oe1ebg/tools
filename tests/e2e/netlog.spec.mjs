@@ -649,7 +649,7 @@ test('My Turn: Enter opens the source, b comes back to the same place; x complet
   await expect(page.locator('#view-turn')).toBeVisible();
   await expect(queue(page).first()).toBeFocused();
   // the station link with the pointer does the same, the checkbox does not navigate
-  await queue(page).first().locator('input.turn-done').check();
+  await queue(page).first().locator('input.turn-done').click();
   await expect(page.locator('#view-turn')).toBeVisible();
   // an answered item leaves the list and goes to the collapsed "Answered" list, where it can be reopened
   await expect(queue(page)).toHaveCount(0);
