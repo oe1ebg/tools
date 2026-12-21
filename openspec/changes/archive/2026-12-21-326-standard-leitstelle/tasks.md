@@ -10,7 +10,7 @@
 
 - [x] 2.1 Start values of a forwarding (all scenarios of `notfunk-messages`), "Für Stelle": `tests/notfunk-form.test.mjs` ("default Leitstelle: …")
 - [x] 2.2 All scenarios of `notfunk-backup`: `tests/notfunk-integrity.test.mjs` ("default Leitstelle: …")
-- [x] 2.3 All scenarios of `notfunk-operations`, the first and the next forwarding, and a restore with its text: `tests/e2e/notfunk.spec.mjs` ("Standard-Leitstelle: …")
+- [x] 2.3 The scenarios of `notfunk-operations`, the first forwarding, and a restore with its text: `tests/e2e/notfunk.spec.mjs` ("Standard-Leitstelle: …"); Rückgängig and the next forwarding: the tests there from before ("Einsatz panel: …", "forward from the status line …")
 
 ## 3. Checks
 

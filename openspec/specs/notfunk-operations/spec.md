@@ -267,7 +267,7 @@ Tests: `tests/notfunk-form.test.mjs` ("restored draft …"); `tests/e2e/notfunk.
 
 The form for a new operation and the panel "Einsatz" SHALL have the optional group "Standard-Leitstelle (für „Weiterleiten“)" ("default Leitstelle, for forwarding") with "Leitstelle", "Funkstelle", "Frequenz MHz" and "Relais". In the panel each field SHALL be stored when the operator leaves it. (Issue #326; SC 3.3.7.)
 
-Tests: `tests/e2e/notfunk.spec.mjs` ("Standard-Leitstelle: …").
+Tests: `tests/e2e/notfunk.spec.mjs` ("Standard-Leitstelle: …"; for Rückgängig "Einsatz panel: …").
 
 #### Scenario: Set in the panel
 
