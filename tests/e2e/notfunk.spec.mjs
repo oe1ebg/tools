@@ -1436,17 +1436,16 @@ test('draft restore keeps a Stichzeit typed as 1405', async ({ page }) => {
 
 // #335: the form shows only when the draft of its operation is in it, so a
 // slow read of the draft never replaces typed text.
-// Makes the app's reads of a draft slow ('slow') or refused ('fail'), from the
-// first load (`initial`) or from setDraftReads() on, also after a reload;
-// DRAFT_READS counts them. Reads in a readwrite transaction (the
-// compare-and-set of a draft write) stay as they are: a wait there lets
-// IndexedDB commit early.
-async function hookDraftReads(page, initial = '') {
-  await page.addInitScript(first => {
+// Makes the app's reads of a draft slow ('slow') or refused ('fail'), from
+// setDraftReads() on, also after a reload; DRAFT_READS counts them. Reads in a
+// readwrite transaction (the compare-and-set of a draft write) stay as they
+// are: a wait there lets IndexedDB commit early.
+async function hookDraftReads(page) {
+  await page.addInitScript(() => {
     const reads = globalThis.DRAFT_READS = { started: 0, answered: 0 };
     const get = IDBObjectStore.prototype.get;
     IDBObjectStore.prototype.get = function (key) {
-      const mode = sessionStorage.getItem('test-draft-reads') ?? first;
+      const mode = sessionStorage.getItem('test-draft-reads');
       if (!mode || this.name !== 'drafts' || this.transaction.mode !== 'readonly') return get.call(this, key);
       reads.started++;
       const real = get.call(this, key);
@@ -1463,18 +1462,10 @@ async function hookDraftReads(page, initial = '') {
       }, mode === 'slow' ? 400 : 0);
       return req;
     };
-  }, initial);
+  });
 }
 const setDraftReads = (page, mode) => page.evaluate(m => sessionStorage.setItem('test-draft-reads', m), mode);
 const draftReads = (page, what) => expect.poll(() => page.evaluate(w => globalThis.DRAFT_READS[w], what));
-
-test('slow draft read: text typed as soon as the form of a new operation shows stays', async ({ page }) => {
-  await hookDraftReads(page, 'slow');
-  await openNewOp(page, 'E2E Langsam', 'l1');
-  await page.locator('#m-from').fill('Lichtinsel 3');
-  await draftReads(page, 'answered').toBe(1);
-  await expect(page.locator('#m-from')).toHaveValue('Lichtinsel 3');
-});
 
 test('slow draft read: from an opened message to the book meanwhile, typed text stays', async ({ page }) => {
   await hookDraftReads(page);

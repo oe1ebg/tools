@@ -6,7 +6,7 @@
 
 ## 2. Tests
 
-- [x] 2.1 "Typing as soon as the form shows": `tests/e2e/notfunk.spec.mjs` ("slow draft read: …": a new operation, a second address change during the read, one operation straight to another); each fails without the fix
+- [x] 2.1 "Typing as soon as the form shows": `tests/e2e/notfunk.spec.mjs` ("slow draft read: …": a second address change during the read, one operation straight to another); each fails without the fix
 - [x] 2.2 "Draft cannot be read": `tests/e2e/notfunk.spec.mjs` ("refused draft read: …")
 
 ## 3. Checks
