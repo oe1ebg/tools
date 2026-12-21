@@ -260,11 +260,13 @@ spec-validate:
 playwright_version := `sed -nE 's#^FROM mcr\.microsoft\.com/playwright:v([0-9]+\.[0-9]+\.[0-9]+)-.*#\1#p' tests/e2e/images.Dockerfile`
 
 # Install @playwright/test at the pinned image's version into the ignored
-# tests/e2e/node_modules/ (no package.json) and the three browsers; then
-# check the versions. Needs the network; run once, `e2e-run` repeats cheaply.
-[doc("Install the pinned Playwright version + browsers for local browser tests")]
+# tests/e2e/node_modules/ (no package.json), the three browsers and axe-core
+# (pinned in tests/e2e/axe/); then check the versions. Needs the network;
+# run once, `e2e-run` repeats cheaply.
+[doc("Install the pinned Playwright version + browsers + axe-core for local browser tests")]
 e2e-setup:
     cd tests/e2e && npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test@{{playwright_version}}
+    npm ci --prefix tests/e2e/axe --no-audit --no-fund
     cd tests/e2e && npx playwright install chromium firefox webkit
     cd tests/e2e && PW_VERSION={{playwright_version}} node check-playwright.mjs --local
 
@@ -377,7 +379,8 @@ manual-images:
 # does not fail.
 [doc("UX/a11y survey of all tools (axe-core, reflow, targets, keyboard), needs `just build` first")]
 a11y-survey:
-    cd tests/e2e && npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test@{{playwright_version}} axe-core@4.14.0
+    cd tests/e2e && npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test@{{playwright_version}}
+    npm ci --prefix tests/e2e/axe --no-audit --no-fund
     cd tests/e2e && npx playwright install chromium
     cd tests/e2e && node a11y.survey.mjs
 

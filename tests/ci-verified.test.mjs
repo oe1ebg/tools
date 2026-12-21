@@ -128,6 +128,16 @@ test('ci.yml: ci-result always runs and needs every blocking check job', () => {
   assert.match(gate, /exit "\$fail"/);
 });
 
+test('every CI job that runs the browser tests installs the pinned axe-core (issue #271)', () => {
+  const read = f => readFileSync(join(ROOT, f), 'utf8');
+  for (const [file, jobs] of [['ci.yml', 2], ['validate-dist.yml', 1]]) {
+    const yml = read(`.github/workflows/${file}`);
+    assert.equal(yml.match(/npx playwright test /g).length, jobs, `${file}: runs`);
+    assert.equal(yml.match(/^ +npm ci --prefix axe /gm)?.length, jobs, `${file}: installs`);
+  }
+  assert.match(JSON.parse(read('tests/e2e/axe/package.json')).dependencies['axe-core'], /^\d+\.\d+\.\d+$/);
+});
+
 test('ci-result: a blocking job that failed, was cancelled or skipped fails the gate', { skip: spawnSync('bash', ['--version'], { stdio: 'ignore' }).status === 0 ? false : 'needs bash' }, () => {
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
   const script = ci.slice(ci.indexOf('\n  ci-result:\n')).split('        run: |\n')[1].replace(/^ {10}/gm, '');

@@ -7,10 +7,10 @@
 // `just a11y-survey` after `just build`; results and screenshots land in
 // tests/e2e/a11y-survey/ (git-ignored), a summary on stdout.
 import { chromium, devices } from '@playwright/test';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { AXE } from './axe.mjs';
 
 const HERE = fileURLToPath(new URL('./', import.meta.url));
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -20,7 +20,7 @@ const BASE = process.env.BASE_URL ? `${process.env.BASE_URL.replace(/\/$/, '')}/
 const EX = `${ROOT}examples/backups/`;
 const ADI = `${ROOT}tests/fixtures/adif-spec/test-qsos.adi`;
 const ADI_BAD = `${ROOT}tests/fixtures/adif/invalid-date.adi`;
-const AXE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+if (!AXE) throw new Error('axe-core is not installed: run `just a11y-survey`');
 await mkdir(OUT + 'shots', { recursive: true });
 
 // the built site/, unless BASE_URL points elsewhere

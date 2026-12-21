@@ -290,7 +290,7 @@ Which check when (the full commands stay the reference; CI runs them all):
 | offline files, data, build scripts, `Justfile` | `just build`, then `just test-data` and `just e2e-run` | network on first build |
 | a release or data check | `just test-data`, `just crosscheck`, `just e2e` | as above |
 
-`just e2e-setup` installs the pinned Playwright and browsers (network); `just
+`just e2e-setup` installs the pinned Playwright, browsers and axe-core (network); `just
 e2e-run` repeats the tests without installing and fails with a hint when
 `site/` is missing, when Playwright is not at the pinned version, or when
 another site is being served on the port. `just stage` copies edited sources
@@ -325,7 +325,12 @@ See the linked guide for the release checklist.
 - **`ci.yml`** runs on every push and PR: unit tests, the ADIF cross-checks,
   the bundle build with the real-data checks (`DATA_TESTS=require`), the HTML
   check and the browser tests against the bundle served by
-  `deploy/nginx.conf.example`. On PRs, the job
+  `deploy/nginx.conf.example`. The browser tests include the axe-core
+  accessibility checks: a violation fails the job, and so does a missing
+  axe-core (pinned in `tests/e2e/axe/`; without it, local runs skip these
+  checks). Their forced-colours variant runs only in the two Chromium
+  projects, because Firefox and WebKit on Linux give the system highlight
+  colours too little contrast. On PRs, the job
   `validate-apple` also runs the `mobile-webkit` project on a macOS runner,
   served by `tests/e2e/serve.py`: only there does WebKit render Apple's
   system font, so a line that wraps on an iPhone wraps in the test too
@@ -352,8 +357,8 @@ See the linked guide for the release checklist.
   the merged commit then skips through the marker. Press "Merge when ready"
   on a PR to queue it.
 - **`dependabot-automerge.yml`** puts Dependabot's minor and patch updates
-  and Docker digest updates into the merge queue. Major updates wait for
-  the owner. The job waits until `ci-result` passed on the PR and then
+  and Docker digest updates into the merge queue. Major updates and
+  axe-core updates (new rules) wait for the owner. The job waits until `ci-result` passed on the PR and then
   adds the PR to the queue directly; it does not enable auto-merge early,
   because GitHub never turned such a request from the Actions token or the
   ebirn-machine token into a queue entry. To stop it, add the label

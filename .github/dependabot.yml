@@ -64,3 +64,16 @@ updates:
     groups:
       openspec-minor-patch:
         update-types: [minor, patch]
+
+  # tests/e2e/axe/package.json + package-lock.json: axe-core for the
+  # accessibility checks of the browser tests. A new version can bring new
+  # rules, so the owner merges it (dependabot-automerge.yml leaves it out).
+  - package-ecosystem: npm
+    directory: /tests/e2e/axe
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      axe-minor-patch:
+        update-types: [minor, patch]
