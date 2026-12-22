@@ -2693,6 +2693,26 @@ for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark
   });
 }
 
+// The turn strip's chips: their name starts with the call and the tags they
+// show, then the state, so a speech user can say what they see (WCAG 2.5.3,
+// #339).
+test('turn strip: a chip\'s name starts with its visible text (label in name)', async ({ page }) => {
+  requireAxe(test);
+  await page.addInitScript({ content: AXE }); // an init script is not subject to the page's CSP
+  await open(page, { lang: 'de' });
+  await page.setInputFiles('#import-file', pathJoin(import.meta.dirname, '../../examples/backups/netlog-full.json'));
+  await expect(page.locator('#data-msg')).toContainText('Importiert');
+  await page.locator('#series-list .card-toggle').first().click();
+  await page.locator('#series-list button.session-open').first().click();
+  await expect(page.locator('#view-live')).toBeVisible();
+  const chips = page.locator('#speak-strip button');
+  await expect(chips).toHaveCount(2);
+  await expect(chips.nth(0)).toHaveAccessibleName('OE0QXA ich – spricht gerade');
+  await expect(chips.nth(1)).toHaveAccessibleName('OE0QXB NCS – als Nächstes, Rundenleitung');
+  const violations = await page.evaluate(async () => (await globalThis.axe.run('#speak-strip', { runOnly: ['label-content-name-mismatch'], resultTypes: ['violations'] })).violations.map(v => v.id));
+  expect(violations).toEqual([]);
+});
+
 // The view with the links lies over the note's field: one box, so the text
 // does not move when the field takes the focus.
 test('@CALLSIGN mentions: the linked text lies exactly over the field', async ({ page }) => {

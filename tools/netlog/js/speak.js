@@ -13,7 +13,7 @@
 
 import { $, el, fill } from '../../shared/js/dom.js';
 import { t } from './i18n.js';
-import { setText, setAttr } from './keyed.js';
+import { setText, setAttr, setNamed } from './keyed.js';
 import { speakingState, netStyle, roundsSorted } from './model.js';
 import { addContribution, createRound } from './ops.js';
 import { callText, isOwn } from './roster.js';
@@ -33,11 +33,13 @@ function chip(app, p, st, hub) {
     : st.next && st.next.id === p.id ? 'next'
       : st.then && st.then.id === p.id ? 'then'
         : st.spoken.has(p.id) ? 'spoken' : 'waiting';
-  return el('li', { class: `sp-chip mw-100 ${state}` },
-    el('button', { type: 'button', class: 'btn btn-link d-inline-flex align-items-center gap-1 mw-100 px-1 py-0 font-monospace fw-semibold text-reset', 'data-pid': p.id, 'aria-label': `${callText(p)}: ${t(`speak.chip.${state}`)}${hub ? `, ${t('ncs.current')}` : ''}`, title: t(`speak.chip.${state}`) },
-      el('span', { class: 'text-truncate' }, callText(p)),
-      hub ? el('span', { class: 'tag' }, 'NCS') : null,
-      isOwn(app, p) ? el('span', { class: 'tag' }, t('own.badge')) : null));
+  // spaces between the call and its tags: the name reads "OE0QXA NCS ich"
+  const button = el('button', { type: 'button', class: 'btn btn-link d-inline-flex align-items-center gap-1 mw-100 px-1 py-0 font-monospace fw-semibold text-reset', 'data-pid': p.id, title: t(`speak.chip.${state}`) },
+    el('span', { class: 'text-truncate' }, callText(p)),
+    hub ? [' ', el('span', { class: 'tag' }, 'NCS')] : null,
+    isOwn(app, p) ? [' ', el('span', { class: 'tag' }, t('own.badge'))] : null);
+  setNamed(button, `${t(`speak.chip.${state}`)}${hub ? `, ${t('ncs.current')}` : ''}`);
+  return el('li', { class: `sp-chip mw-100 ${state}` }, button);
 }
 
 function renderStrip(app, st) {
