@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notfunk-Meldebuch</title>
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Offline-Meldebuch für den Notfunk mit Ausdruck und Karte (Entwurf).">
+<!-- Link previews: a static card per tool (scripts/make_og_cards.py). Crawlers
+     want an absolute og:image URL; a host that embeds the bundle can set it. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OE1EBG Tools">
+<meta property="og:title" content="Notfunk-Meldebuch">
+<meta property="og:description" content="Offline-Meldebuch für den Notfunk mit Ausdruck und Karte (Entwurf).">
+<meta property="og:image" content="og-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Notfunk-Meldebuch – OE1EBG Tools">
+<meta property="og:locale" content="de_AT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#526cfe">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<!-- iOS ignores SVG and manifest icons for the home screen -->
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Theme first (sets data-theme before anything paints), then the styles
+     and Bootstrap's JS bundle (the panels are collapses).
+     Inlined into notfunk-offline.html and precached like the rest. -->
+<!-- NOTFUNK-VENDOR-BEGIN -->
+<script src="../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../shared/vendor/bootstrap/bootstrap.min.css">
+<script src="../shared/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="../shared/css/custom.css">
+<link rel="stylesheet" href="../shared/css/bootstrap-theme.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../shared/vendor/leaflet/leaflet.css">
+<script src="../shared/vendor/leaflet/leaflet.js"></script>
+<!-- NOTFUNK-VENDOR-END -->
+</head>
+<body>
+
+<header id="site-header" class="no-print d-flex flex-wrap align-items-center column-gap-2 row-gap-1 sticky-top border-bottom px-2 px-md-3 py-1">
+  <a id="home-link" class="d-inline-block py-1 text-body-secondary text-decoration-none" href="../">← Alle Tools</a>
+  <h1 class="title h6 mb-0 fw-semibold text-uppercase d-none d-md-block">Notfunk-Meldebuch</h1>
+  <a id="manual-link" class="hdr-link btn btn-sm btn-outline-secondary" href="../notfunk-anleitung/" target="_blank" rel="noopener" title="Ausführliche Anleitung mit Bildern (online)">Anleitung</a>
+  <button id="btn-loc" type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#loc-panel" aria-expanded="false" aria-controls="loc-panel" title="Offline-Standortsuche Wien: Adresse, Ort, PLZ, Koordinaten, Locator, UTMREF"><span aria-hidden="true">📍</span> Standort</button>
+  <div class="hdr-status d-md-flex flex-wrap justify-content-end align-items-center gap-2">
+    <span id="st-exercise" class="badge rounded-pill chip warn text-wrap mw-100 border-2 fw-bolder exercise-chip" hidden title="Dieser Einsatz ist eine Übung: jede Meldung am Funk mit „ACHTUNG ÜBUNG“ einleiten und beenden">ÜBUNG</span>
+    <span id="st-offline" class="badge rounded-pill chip text-wrap mw-100">offline: prüfe…</span>
+    <span id="st-storage" class="badge rounded-pill chip text-wrap mw-100">Speicher: prüfe…</span>
+    <button type="button" id="st-backup" class="badge rounded-pill chip text-wrap mw-100 bg-transparent" hidden title="Download der Sicherung (JSON) dieses Einsatzes jetzt starten; ob die Datei angekommen ist, meldet der Browser nicht"></button>
+    <button id="btn-update" type="button" class="btn btn-sm btn-primary text-wrap mw-100" hidden title="Zur neuen Version wechseln, die schon geladen ist (die Seite lädt neu; gespeicherte Daten und die laufende Eingabe bleiben erhalten)">Neue Version verwenden</button>
+  </div>
+  <div class="hdr-controls d-md-flex flex-wrap justify-content-end align-items-center gap-2 ms-auto">
+    <span id="clock" class="clock" role="timer" aria-label="Uhrzeit (Ortszeit)"><b id="clock-local">--:--</b></span>
+    <div id="theme-toggle" class="btn-group btn-group-sm toggle" role="group" aria-label="Farbschema">
+      <button type="button" class="btn" data-theme-choice="light" aria-pressed="false">hell</button>
+      <button type="button" class="btn" data-theme-choice="auto" aria-pressed="false">auto</button>
+      <button type="button" class="btn" data-theme-choice="dark" aria-pressed="false">dunkel</button>
+    </div>
+    <button id="btn-help" type="button" class="btn btn-sm btn-outline-secondary" aria-haspopup="dialog" aria-controls="help-dlg" aria-keyshortcuts="F1 ?" title="Hilfe zur Meldeaufnahme (F1, oder ? außerhalb von Textfeldern)"><span aria-hidden="true">?</span> Hilfe</button>
+  </div>
+</header>
+
+<main>
+  <div id="banner" class="alert alert-danger no-print" role="alert" hidden></div>
+  <noscript><div class="alert alert-danger">Dieses Werkzeug benötigt JavaScript.</div></noscript>
+  <!-- Install from before the move to /tools/ (checkOldInstall in offline.js) -->
+  <div id="old-install" class="alert alert-warning d-flex flex-wrap align-items-center gap-2 no-print" role="status" hidden>
+    <p id="old-install-text" class="mb-0 flex-grow-1">Diese App hat eine neue Adresse: <strong>oe1ebg.at/tools/notfunk/</strong>. Es geht nichts verloren, alle Einsätze und Meldungen sind auch hier da. Bitte die App von hier neu zum Startbildschirm hinzufügen und dann die alte Installation entfernen.</p>
+    <button type="button" id="btn-old-remove" class="btn btn-sm btn-outline-secondary">Alte Installation entfernen</button>
+    <button type="button" id="btn-old-later" class="btn btn-sm btn-outline-secondary">Später</button>
+  </div>
+  <!-- ✕ hides it until the next page load (js/app.js wire()); a text button,
+       not .btn-close: forced colours do not recolour that one's image -->
+  <div id="draft-banner" class="alert alert-warning d-flex align-items-start gap-2 no-print"><p class="mb-0 flex-grow-1"><strong>Entwurf.</strong> Das Meldungsformat ist noch nicht mit dem Notfunkreferat Wien und dem Krisenstab abgestimmt; Felder und Bezeichnungen können sich ändern. Für Übungen gedacht.</p>
+    <button type="button" id="btn-draft-banner" class="btn btn-sm btn-outline-secondary border-0 px-2 py-1 flex-shrink-0" aria-label="Hinweis ausblenden" title="Hinweis ausblenden (bis zum nächsten Laden der Seite)">✕</button></div>
+
+  <!-- ===== Standortsuche (offline, Wien; shared js/locationui.js, as in Confirm) ===== -->
+  <!-- a Bootstrap collapse -->
+  <section id="loc-panel" class="collapse no-print"><div class="card card-body mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <h2 class="fs-5 mb-0">Standortsuche Wien</h2>
+      <span id="loc-status" class="hint"></span>
+      <label class="check ms-auto">Locator
+        <select id="loc-prec" class="form-select form-select-sm w-auto d-inline-block"><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="10">10</option></select> Zeichen
+      </label>
+      <label class="check" title="Genauigkeit der UTM-Gitterreferenz (UTMREF/MGRS) in der Anzeige; Exporte immer auf 1 m">UTMREF
+        <select id="loc-utm-prec" class="form-select form-select-sm w-auto d-inline-block"><option value="10">1 m</option><option value="8">10 m</option><option value="6">100 m</option></select>
+      </label>
+      <label class="check" title="UTMREF auch in der Info-Zeile der Ortsfelder zeigen (gilt auch im Bestätigungsverkehr)"><input type="checkbox" id="loc-utm-log"> UTMREF bei Orten zeigen</label>
+      <label class="check" title="Ab welcher Sicherheit ein Ortsfeld den besten Treffer selbst übernimmt (gilt auch im Bestätigungsverkehr)">Automatisch übernehmen ab
+        <select id="loc-auto" class="form-select form-select-sm w-auto d-inline-block"><option value="exact">exakt</option><option value="high">hoch</option><option value="likely">wahrscheinlich</option><option value="never">nie</option></select>
+      </label>
+      <button type="button" id="loc-close" class="btn btn-outline-secondary">schließen</button>
+    </div>
+    <input id="loc-q" class="form-control" type="search" aria-label="Standort suchen" placeholder="Adresse, Ort, PLZ, Koordinaten, Locator oder UTMREF" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <div class="hint" id="loc-examples-wrap">Beispiele: <span id="loc-examples"></span></div>
+    <div id="loc-results"></div>
+  </div></section>
+
+  <!-- ===== Einsätze ===== -->
+  <section id="view-ops" class="no-print" aria-labelledby="ops-title">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h2 id="ops-title" class="fs-5 mb-0">Einsätze</h2>
+      <div class="btn-group flex-wrap" role="group" aria-label="Ansicht">
+        <button type="button" class="btn" data-tab="active" aria-pressed="true">Aktiv</button>
+        <button type="button" class="btn" data-tab="archived" aria-pressed="false">Archiv</button>
+        <button type="button" class="btn" data-tab="deleted" aria-pressed="false">Papierkorb</button>
+      </div>
+      <button type="button" id="btn-new-op" class="btn btn-primary ms-md-auto" data-bs-toggle="collapse" data-bs-target="#new-op" aria-expanded="false" aria-controls="new-op">+ Neuer Einsatz</button>
+      <button type="button" id="btn-import" class="btn btn-outline-secondary" title="Eine Sicherung (JSON) einlesen: Einsätze und Meldungen aus der Datei übernehmen">Wiederherstellen…</button>
+      <button type="button" id="btn-blank-form" class="btn btn-outline-secondary" title="Leeres Meldeaufnahmeformular als PDF (A4 hoch, in jedem Browser gleich), z. B. als Vorrat für die Arbeit ohne Gerät: öffnet sich in einem neuen Tab, die Anzahl wählt man beim Drucken dort">Leeres Formular (PDF)</button>
+      <input type="file" id="import-file" accept=".json,application/json" multiple hidden aria-label="Sicherung (JSON) wählen">
+    </div>
+
+    <div id="import-msg" class="alert alert-warning" role="status" hidden></div>
+
+    <!-- a Bootstrap collapse, like the location search (shared
+         js/panels.js); the card inside keeps the height animation smooth -->
+    <form id="new-op" class="collapse" autocomplete="off"><div class="card card-body mb-3">
+      <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+        <label class="field col-12 col-md-8 col-lg-6"><span>Einsatz / Übung</span>
+          <input id="n-name" class="form-control" required enterkeyhint="next" placeholder="z. B. Übung Blackout Wien"></label>
+        <label class="field"><span>Stationskürzel</span>
+          <input id="n-prefix" required maxlength="6" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="W1" aria-describedby="n-prefix-help"></label>
+      </div>
+      <label class="check mt-2"><input type="checkbox" id="n-exercise" aria-describedby="n-exercise-help"> Übung</label>
+      <fieldset class="border-top mt-3 pt-2">
+        <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Eigene Station</legend>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+          <div class="field"><label for="n-call">Stationsrufzeichen</label>
+            <div class="ac-wrap"><input id="n-call" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="OE1XKS" aria-describedby="n-call-info" title="Rufzeichen der eigenen Funkstation, z. B. die Klubstation; kann vom Rufzeichen des Operators abweichen"><div id="n-call-pop" class="ac-pop"></div></div>
+            <div class="ac-hints"><div id="n-call-info" class="ac-info" aria-live="polite"></div></div></div>
+          <div class="field ac-field col-12 col-md-8 col-lg-6"><label for="n-station">Standort der Station (Adresse)</label>
+            <div class="ac-wrap"><input id="n-station" class="form-control" enterkeyhint="next" spellcheck="false" placeholder="z. B. Lichtinsel 12, Brünner Straße 68" aria-describedby="n-station-info n-station-help" title="Wo das eigene Funkgerät steht (steht oben im Ausdruck): Adresse oder Ort aus einer Ortsliste"><div id="n-station-pop" class="ac-pop"></div></div>
+            <div class="ac-hints loc-hints"><div id="n-station-info" class="ac-info" aria-live="polite"></div></div></div>
+          <label class="field"><span>Für Stelle</span>
+            <input id="n-home" class="form-control" enterkeyhint="next" placeholder="Stab" aria-describedby="n-home-help" title="Für wen die Station arbeitet, z. B. Stab: Vorgabe für An (Eingang) bzw. Von (Ausgang)"></label>
+          <label class="field"><span>Frequenz MHz</span>
+            <input id="n-freq" class="form-control font-monospace" inputmode="decimal" enterkeyhint="next" placeholder="145.500"></label>
+          <div class="field ac-field"><label for="n-via">Relais</label>
+            <div class="ac-wrap"><input id="n-via" class="form-control font-monospace call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="n-via-info"><div id="n-via-pop" class="ac-pop"></div></div>
+            <div class="ac-hints"><div id="n-via-info" class="ac-info" aria-live="polite"></div></div></div>
+        </div>
+      </fieldset>
+      <fieldset class="border-top mt-3 pt-2">
+        <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Standard-Leitstelle (für „Weiterleiten“)</legend>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+          <label class="field"><span>Leitstelle</span>
+            <input id="n-fwd-to" class="form-control" enterkeyhint="next" placeholder="z. B. Leitstelle" aria-describedby="n-fwd-help" title="An wen weitergeleitet wird: Name, Rufzeichen oder „Name / Rufzeichen“; Vorgabe für An einer Weiterleitung"></label>
+          <div class="field ac-field"><label for="n-fwd-peer">Funkstelle</label>
+            <div class="ac-wrap"><input id="n-fwd-peer" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="n-fwd-peer-info" title="Rufzeichen der Funkstelle, an die weitergeleitet wird"><div id="n-fwd-peer-pop" class="ac-pop"></div></div>
+            <div class="ac-hints"><div id="n-fwd-peer-info" class="ac-info" aria-live="polite"></div></div></div>
+          <label class="field"><span>Frequenz MHz</span>
+            <input id="n-fwd-freq" class="form-control font-monospace" inputmode="decimal" enterkeyhint="next" title="Frequenz zur Leitstelle"></label>
+          <div class="field ac-field"><label for="n-fwd-via">Relais</label>
+            <div class="ac-wrap"><input id="n-fwd-via" class="form-control font-monospace call-input" title="Rufzeichen des Relais zur Leitstelle" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="n-fwd-via-info"><div id="n-fwd-via-pop" class="ac-pop"></div></div>
+            <div class="ac-hints"><div id="n-fwd-via-info" class="ac-info" aria-live="polite"></div></div></div>
+        </div>
+      </fieldset>
+      <fieldset class="border-top mt-3 pt-2">
+        <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Am Gerät</legend>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+          <div class="field ac-field"><label for="n-operator">Operator</label>
+            <div class="ac-wrap"><input id="n-operator" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="n-operator-info" title="Wer hier am Gerät aufnimmt; beim Schichtwechsel ändern"><div id="n-operator-pop" class="ac-pop"></div></div>
+            <div class="ac-hints"><div id="n-operator-info" class="ac-info" aria-live="polite"></div></div></div>
+        </div>
+      </fieldset>
+      <p class="hint mt-2 mb-0" id="n-exercise-help">Übung: jede Meldung wird am Funk mit „ACHTUNG ÜBUNG“ eingeleitet und beendet. Das Formular erinnert daran, oben steht „ÜBUNG“, Ausdrucke und Geschäftsbuch sind als Übung gekennzeichnet; der Inhalt wird wörtlich gespeichert, ohne Zusatz. Lässt sich später im Einsatz ändern.</p>
+      <p class="hint mt-2 mb-0" id="n-prefix-help">Das Kürzel steht vor jeder Nummer (W1-001, W1-002 …). Jedes Gerät bzw. jede Station eines Einsatzes bekommt ein eigenes Kürzel, dann lassen sich die Bücher ohne doppelte Nummern zusammenführen.</p>
+      <p class="hint mt-2 mb-0" id="n-station-help">Stationsrufzeichen und Standort der Station (Adresse): die eigene Funkstation, z. B. OE1XKS in der Lichtinsel 12; das Rufzeichen kann vom Operator abweichen. Beides steht oben im Ausdruck.</p>
+      <p class="hint mt-2 mb-0" id="n-home-help">Für Stelle: für wen die Station arbeitet, z. B. Stab. Steht bei neuen Meldungen als Adressat eingehender und Absender ausgehender Meldungen, solange nichts anderes eingetragen ist.</p>
+      <p class="hint mt-2 mb-0" id="n-fwd-help">Standard-Leitstelle (optional): an wen „Weiterleiten“ vorbelegt, solange es in diesem Einsatz noch keine Weiterleitung gibt; danach gilt die letzte Weiterleitung. Frequenz und Relais leer = wie bei der eigenen Station; nur Relais leer = direkt. „Für Stelle“ bleibt der Adressat der Eingänge.</p>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <button type="submit" class="btn btn-primary">Einsatz anlegen</button>
+        <button type="button" id="btn-cancel-op" class="btn btn-outline-secondary">Abbrechen (Esc)</button>
+        <span id="new-op-status" class="hint text-danger-emphasis" role="status"></span>
+      </div>
+    </div></form>
+
+    <ul id="op-list" class="list-unstyled d-grid gap-2 mb-0"></ul>
+
+    <!-- About the tool, not an operation: set off from the list by a rule
+         (as in Confirm). Hidden in the file:// bundle (it is the offline
+         file). -->
+    <aside id="offline-card" class="mt-4 pt-3 border-top" aria-labelledby="offline-card-title">
+      <div class="alert alert-primary d-flex flex-wrap align-items-center gap-3 mb-0">
+        <span class="offline-icon rounded-circle bg-primary d-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true">⬇</span>
+        <div class="grow-text">
+          <h2 id="offline-card-title" class="fs-6 mb-1">Ohne Internet arbeiten</h2>
+          <p class="mb-0 small text-body-secondary">Das Meldebuch als eine HTML-Datei mit allen Daten, ~8 MB (Rufzeichen, Relais, Wiener Adressen, Karte), für USB-Stick oder Laptop: läuft ohne Server und ohne Internet. Vor dem Einsatz herunterladen (nur online möglich).</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="notfunk-offline.html" download="notfunk-meldebuch-offline.html">Offline-Datei herunterladen</a>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===== Meldebuch eines Einsatzes ===== -->
+  <section id="view-book" class="no-print" hidden aria-labelledby="book-title">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <button type="button" id="btn-back" class="btn btn-outline-secondary">← Einsätze</button>
+      <h2 id="book-title" class="fs-5 mb-0 me-auto">Meldebuch</h2>
+      <button type="button" id="btn-csv" class="btn btn-outline-secondary" title="Geschäftsbuch-Spalten (SKKM / ÖBFV E-31) für Excel">Geschäftsbuch (CSV)</button>
+      <button type="button" id="btn-backup" class="btn btn-outline-secondary" title="Vollständige Sicherung dieses Einsatzes, auch gelöschte Meldungen und Fassungen">Sichern (JSON)</button>
+      <button type="button" id="btn-print-book" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#print-range" aria-expanded="false" aria-controls="print-range">Drucken / PDF…</button>
+    </div>
+
+    <!-- a Bootstrap collapse (shared js/panels.js) -->
+    <form id="print-range" class="collapse" autocomplete="off"><div class="card card-body mb-3">
+      <div class="d-flex flex-wrap column-gap-3 row-gap-2">
+        <div class="field" role="group" aria-labelledby="pr-from-label"><span id="pr-from-label">Von</span>
+          <div class="dt-pair d-flex flex-wrap align-items-center column-gap-2 row-gap-1"><input id="pr-from-date" class="form-control font-monospace dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" aria-label="Von: Datum" aria-describedby="pr-help"><input id="pr-from-time" class="form-control font-monospace dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" aria-label="Von: Uhrzeit" aria-describedby="pr-help"></div></div>
+        <div class="field" role="group" aria-labelledby="pr-to-label"><span id="pr-to-label">Bis</span>
+          <div class="dt-pair d-flex flex-wrap align-items-center column-gap-2 row-gap-1"><input id="pr-to-date" class="form-control font-monospace dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" aria-label="Bis: Datum" aria-describedby="pr-help"><input id="pr-to-time" class="form-control font-monospace dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" aria-label="Bis: Uhrzeit" aria-describedby="pr-help"></div></div>
+      </div>
+      <p class="hint mt-2 mb-0" id="pr-help">Zeitraum in Ortszeit: nur Datum = ganzer Tag, nur Uhrzeit = heute, leer = ganzer Einsatz. Das Meldebuch wird ein PDF (A4 quer) und öffnet sich in einem neuen Tab; Drucken und Kopien dort im Druckdialog des PDF-Betrachters. Leeres Formular (PDF): öffnet das Blatt ebenso, die Anzahl (Kopien) wählt man beim Drucken dort.</p>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <button type="submit" class="btn btn-primary">Meldebuch als PDF</button>
+        <button type="button" id="btn-blank-form-book" class="btn btn-outline-secondary" title="Leeres Meldeaufnahmeformular als PDF mit dem Namen dieses Einsatzes; öffnet sich in einem neuen Tab, die Anzahl wählt man beim Drucken dort">Leeres Formular (PDF)</button>
+        <button type="button" id="btn-print-cancel" class="btn btn-outline-secondary">Schließen</button>
+        <span id="pr-status" class="hint text-danger-emphasis" role="status"></span>
+      </div>
+    </div></form>
+
+    <details class="hdr" id="op-panel">
+      <summary><b>Einsatz</b> <span class="hdr-sum" id="op-sum"></span></summary>
+      <div class="body">
+       <div id="op-form">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+          <label class="field col-12 col-md-8 col-lg-6"><span>Einsatz / Übung</span>
+            <input id="e-name" class="form-control" enterkeyhint="next"></label>
+          <label class="field"><span>Stationskürzel</span>
+            <input id="e-prefix" maxlength="6" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-prefix-help"></label>
+        </div>
+        <label class="check mt-2"><input type="checkbox" id="e-exercise" aria-describedby="e-exercise-help"> Übung</label>
+        <fieldset class="border-top mt-3 pt-2">
+          <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Eigene Station</legend>
+          <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+            <div class="field"><label for="e-call">Stationsrufzeichen</label>
+              <div class="ac-wrap"><input id="e-call" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-call-info" title="Rufzeichen der eigenen Funkstation, z. B. die Klubstation; kann vom Rufzeichen des Operators abweichen"><div id="e-call-pop" class="ac-pop"></div></div>
+              <div class="ac-hints"><div id="e-call-info" class="ac-info" aria-live="polite"></div></div></div>
+            <div class="field ac-field col-12 col-md-8 col-lg-6"><label for="e-station">Standort der Station (Adresse)</label>
+              <div class="ac-wrap"><input id="e-station" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="e-station-info" title="Wo das eigene Funkgerät steht (steht oben im Ausdruck): Adresse oder Ort aus einer Ortsliste"><div id="e-station-pop" class="ac-pop"></div></div>
+              <div class="ac-hints loc-hints"><div id="e-station-info" class="ac-info" aria-live="polite"></div></div></div>
+            <label class="field"><span>Für Stelle</span>
+              <input id="e-home" class="form-control" enterkeyhint="next" title="Für wen die Station arbeitet, z. B. Stab: Vorgabe für An (Eingang) bzw. Von (Ausgang)"></label>
+            <label class="field"><span>Frequenz MHz</span>
+              <input id="e-freq" class="form-control font-monospace" inputmode="decimal" enterkeyhint="next"></label>
+            <div class="field ac-field"><label for="e-via">Relais</label>
+              <div class="ac-wrap"><input id="e-via" class="form-control font-monospace call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-via-info"><div id="e-via-pop" class="ac-pop"></div></div>
+              <div class="ac-hints"><div id="e-via-info" class="ac-info" aria-live="polite"></div></div></div>
+          </div>
+        </fieldset>
+        <fieldset class="border-top mt-3 pt-2">
+          <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Standard-Leitstelle (für „Weiterleiten“)</legend>
+          <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+            <label class="field"><span>Leitstelle</span>
+              <input id="e-fwd-to" class="form-control" enterkeyhint="next" placeholder="z. B. Leitstelle" aria-describedby="e-fwd-help" title="An wen weitergeleitet wird: Name, Rufzeichen oder „Name / Rufzeichen“; Vorgabe für An einer Weiterleitung"></label>
+            <div class="field ac-field"><label for="e-fwd-peer">Funkstelle</label>
+              <div class="ac-wrap"><input id="e-fwd-peer" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-fwd-peer-info" title="Rufzeichen der Funkstelle, an die weitergeleitet wird"><div id="e-fwd-peer-pop" class="ac-pop"></div></div>
+              <div class="ac-hints"><div id="e-fwd-peer-info" class="ac-info" aria-live="polite"></div></div></div>
+            <label class="field"><span>Frequenz MHz</span>
+              <input id="e-fwd-freq" class="form-control font-monospace" inputmode="decimal" enterkeyhint="next" title="Frequenz zur Leitstelle"></label>
+            <div class="field ac-field"><label for="e-fwd-via">Relais</label>
+              <div class="ac-wrap"><input id="e-fwd-via" class="form-control font-monospace call-input" title="Rufzeichen des Relais zur Leitstelle" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-fwd-via-info"><div id="e-fwd-via-pop" class="ac-pop"></div></div>
+              <div class="ac-hints"><div id="e-fwd-via-info" class="ac-info" aria-live="polite"></div></div></div>
+          </div>
+        </fieldset>
+        <fieldset class="border-top mt-3 pt-2">
+          <legend class="float-none w-auto fs-6 fw-bold mb-0 pe-2">Am Gerät</legend>
+          <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+            <div class="field ac-field"><label for="e-operator">Operator</label>
+              <div class="ac-wrap"><input id="e-operator" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="e-operator-info" title="Wer hier am Gerät aufnimmt; beim Schichtwechsel ändern"><div id="e-operator-pop" class="ac-pop"></div></div>
+              <div class="ac-hints"><div id="e-operator-info" class="ac-info" aria-live="polite"></div></div></div>
+          </div>
+        </fieldset>
+       </div>
+        <!-- outside #op-form: Enter in the last field goes on to the message form, not to this button -->
+        <div class="mt-3"><button type="button" id="btn-op-undo" class="btn btn-outline-secondary" disabled title="Eigene Änderungen seit dem Öffnen von „Einsatz“ zurücknehmen">Rückgängig</button></div>
+        <p class="hint mt-2 mb-0">Änderungen gelten für neue Meldungen; gespeicherte behalten Stationsrufzeichen, Operator, Frequenz und Nummer vom Zeitpunkt der Aufnahme. Ein Operatorwechsel (Schichtwechsel) wird hier eingetragen.<br>
+          Tastatur: Tab/Enter nächstes Feld · ↓ Vorschläge, Enter übernimmt · Esc stellt das Feld zurück</p>
+        <p class="hint mt-2 mb-0" id="e-fwd-help">Standard-Leitstelle (optional): an wen „Weiterleiten“ vorbelegt, solange es in diesem Einsatz noch keine Weiterleitung gibt; danach gilt die letzte Weiterleitung. Frequenz und Relais leer = wie bei der eigenen Station; nur Relais leer = direkt. „Für Stelle“ bleibt der Adressat der Eingänge.</p>
+        <p class="hint mt-2 mb-0" id="e-exercise-help">Übung: jede Meldung am Funk mit „ACHTUNG ÜBUNG“ einleiten und beenden; das Formular erinnert daran, Ausdrucke und Geschäftsbuch des ganzen Einsatzes sind als Übung gekennzeichnet. Der Inhalt bleibt wörtlich, ohne Zusatz.</p>
+        <p class="hint mt-2 mb-0" id="e-prefix-help">Das Stationskürzel lässt sich nur ändern, solange der Einsatz noch keine Meldung hat.</p>
+        <p id="op-status" class="form-status mt-2 mb-0" role="status"></p>
+      </div>
+    </details>
+
+    <div id="lock-banner" class="alert alert-warning" role="status" hidden></div>
+
+    <form id="msg-form" class="d-flex flex-column gap-2 mb-3 px-3 py-2" autocomplete="off" novalidate>
+      <div class="d-flex flex-wrap align-items-baseline column-gap-3 row-gap-1">
+        <span id="form-title" class="fs-6 fw-semibold">Neue Meldung</span>
+        <span id="form-number" class="font-monospace fs-6 fw-semibold text-primary-emphasis" title="Die Nummer wird erst beim Speichern vergeben"></span>
+        <span class="small"><button type="button" id="btn-form-op" class="btn btn-link px-0 py-1 text-body-secondary" title="Station und Operator (Schichtwechsel): im Feld „Einsatz“"><span id="form-station"></span>Aufnahme <b id="form-op" class="font-monospace text-body-emphasis"></b></button></span>
+        <span id="form-reply" class="badge rounded-pill chip text-wrap" hidden></span>
+        <span id="draft-status" class="draft-status ms-auto" role="status"></span>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2">
+        <div class="field"><span id="m-dir-label">Richtung</span>
+          <div id="m-dir" class="radio-group" role="radiogroup" aria-labelledby="m-dir-label"></div></div>
+        <div class="field" role="group" aria-labelledby="m-time-label"><span id="m-time-label" class="req">Empfangen am</span>
+          <div class="dt-pair d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
+            <span id="m-date-name" class="visually-hidden">Datum</span><span id="m-time-name" class="visually-hidden">Uhrzeit</span>
+            <input id="m-date" class="form-control font-monospace dt-date" inputmode="numeric" placeholder="JJJJ-MM-TT" maxlength="10" spellcheck="false" enterkeyhint="next" aria-labelledby="m-time-label m-date-name" aria-describedby="m-time-err m-time-warn" title="Datum als JJJJ-MM-TT (Ortszeit). Zeigt jetzt, bis die Meldung begonnen wird; leer = heute">
+            <input id="m-time" class="form-control font-monospace dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" enterkeyhint="next" aria-labelledby="m-time-label m-time-name" aria-describedby="m-time-err m-time-warn" title="Uhrzeit als HH:MM, 24 Stunden (Ortszeit). Zeigt jetzt, bis die Meldung begonnen wird; Datum und Uhrzeit leer = Zeitpunkt des Speicherns">
+          </div>
+          <span id="m-time-err" class="ferr" data-field="time"></span><span id="m-time-warn" class="fwarn" data-warn="time" aria-live="polite"></span></div>
+        <div class="field channel-field"><span id="m-channel-label">Übermittlung</span>
+          <div id="m-channel" class="radio-group" role="radiogroup" aria-labelledby="m-channel-label"></div></div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2 radio-row radio-only border-start border-2 ps-2" role="group" aria-label="Funkverbindung">
+        <div class="field ac-field call-field"><label for="m-peer" id="m-peer-label">Funkstelle</label>
+          <div class="ac-wrap"><input id="m-peer" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="m-peer-warn m-peer-info" title="Übermittelnde Funkstation (Eingang) bzw. empfangende Funkstation (Ausgang)"><div id="m-peer-pop" class="ac-pop"></div></div>
+          <div class="ac-hints"><div id="m-peer-warn" class="fwarn" data-warn="peer" aria-live="polite"></div><div id="m-peer-info" class="ac-info" aria-live="polite"></div></div></div>
+        <label class="field freq-field"><span>Frequenz MHz</span>
+          <input id="m-freq" class="form-control font-monospace" inputmode="decimal" enterkeyhint="next" title="Komma oder Punkt, z. B. 145,500"></label>
+        <div class="field ac-field call-field"><label for="m-via">Relais</label>
+          <div class="ac-wrap"><input id="m-via" class="form-control font-monospace call-input" placeholder="direkt" title="Relais-Rufzeichen; leer = direkt (ohne Relais)" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="m-via-info"><div id="m-via-pop" class="ac-pop"></div></div>
+          <div class="ac-hints"><div id="m-via-info" class="ac-info" aria-live="polite"></div></div></div>
+      </div>
+
+      <div class="row g-2">
+        <div class="field col-md-6"><label for="m-from" class="req">Von (Absender)</label>
+          <input id="m-from" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="m-from-err" title="Wer die Meldung aufgibt, z. B. FF Floridsdorf, Einsatzleiter">
+          <div id="m-from-err" class="ferr" data-field="from"></div></div>
+        <div class="field col-md-6"><label for="m-to" class="req">An (Adressat)</label>
+          <input id="m-to" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="m-to-err" title="Für wen die Meldung bestimmt ist, z. B. Stab">
+          <div id="m-to-err" class="ferr" data-field="to"></div></div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2">
+        <label class="field"><span>Meldungsart</span><select id="m-type" class="form-select"></select></label>
+        <div class="field"><span id="m-prio-label">Dringlichkeit</span>
+          <div id="m-prio" class="radio-group prio" role="radiogroup" aria-labelledby="m-prio-label"></div></div>
+        <label class="field lage-only stich-field" hidden><span>Stichzeit</span>
+          <input id="m-stichzeit" class="form-control font-monospace dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" enterkeyhint="next" aria-describedby="m-stichzeit-err" title="Uhrzeit, auf die sich die Lagemeldung bezieht (die letzte vor der Meldung, auch vom Vortag)">
+          <span id="m-stichzeit-err" class="ferr" data-field="stichzeit"></span></label>
+      </div>
+
+      <div class="row g-2">
+        <label class="field col-md-7"><span class="req">Betreff</span><input id="m-subject" class="form-control" enterkeyhint="next" aria-describedby="m-subject-err">
+          <span id="m-subject-err" class="ferr" data-field="subject"></span></label>
+        <div class="field ac-field col-md-5"><label for="m-loc">Ort</label>
+          <div class="ac-wrap"><input id="m-loc" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="m-loc-info" title="Wo das gemeldete Ereignis ist: Adresse, Ort, Locator oder UTMREF"><div id="m-loc-pop" class="ac-pop"></div></div>
+          <div class="ac-hints loc-hints"><div id="m-loc-info" class="ac-info" aria-live="polite"></div></div></div>
+        <label class="field col-12"><span class="req">Inhalt – wörtlich</span>
+          <textarea id="m-text" class="form-control" rows="4" enterkeyhint="enter" aria-describedby="m-text-5w m-text-err" title="Wortlaut, wie übermittelt. Enter = neue Zeile"></textarea>
+          <span id="m-text-5w" class="five-w" aria-hidden="true">Vollständig? Wer · Wann · Was · Wo · Wie</span>
+          <span id="m-text-err" class="ferr" data-field="text"></span></label>
+      </div>
+      <p id="m-exercise" class="mb-0 px-2 py-1 border-start border-4 border-warning-subtle bg-warning-subtle" hidden><b class="text-warning-emphasis">ÜBUNG:</b> Vor und nach dem Spruch: „ACHTUNG ÜBUNG“</p>
+      <label class="check align-self-start"><input type="checkbox" id="m-readback"> <span id="m-readback-label">Rücklesen erfolgt und vom Absender als richtig bestätigt</span></label>
+
+      <details id="m-more" class="more">
+        <summary class="small text-body-secondary mb-1">Weitere Felder: Bezug, Verteiler, Ursprung, Anmerkungen</summary>
+        <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2">
+          <div class="field mw-100"><span id="m-ref-label">Bezug</span>
+            <div class="ref-line d-flex gap-2">
+              <select id="m-ref-kind" class="form-select w-auto" aria-label="Art des Bezugs"></select>
+              <div class="ac-wrap"><input id="m-ref" class="form-control font-monospace" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="W1-003" enterkeyhint="next" aria-labelledby="m-ref-label" aria-describedby="m-ref-info" title="Nummer der Meldung, auf die sich diese bezieht; ↓ oder Tippen zeigt die Meldungen dieses Einsatzes (Nummer, Betreff, Inhalt, Funkstelle)"><div id="m-ref-pop" class="ac-pop"></div></div>
+            </div>
+            <div class="ac-hints"><div id="m-ref-info" class="ac-info" aria-live="polite"></div></div></div>
+          <label class="field dist-field"><span>Verteiler</span><input id="m-distribution" class="form-control" placeholder="z. B. S3, S4" enterkeyhint="next"></label>
+        </div>
+        <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2" role="group" aria-label="Ursprung (bei weitergegebenen Meldungen)">
+          <div class="field ac-field call-field"><label for="m-orig-station">Ursprungsstation</label>
+            <div class="ac-wrap"><input id="m-orig-station" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="m-orig-station-info" title="Station, bei der die Meldung ursprünglich aufgegeben wurde"><div id="m-orig-station-pop" class="ac-pop"></div></div>
+            <div class="ac-hints"><div id="m-orig-station-info" class="ac-info" aria-live="polite"></div></div></div>
+          <div class="field ac-field place-field"><label for="m-orig-place">Ursprungsort</label>
+            <div class="ac-wrap"><input id="m-orig-place" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="m-orig-place-info" title="Ort, an dem die Meldung ursprünglich aufgegeben wurde"><div id="m-orig-place-pop" class="ac-pop"></div></div>
+            <div class="ac-hints loc-hints"><div id="m-orig-place-info" class="ac-info" aria-live="polite"></div></div></div>
+          <label class="field"><span>Aufgabezeit</span><input id="m-orig-filed" class="form-control font-monospace dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" enterkeyhint="next" aria-describedby="m-orig-filed-err" title="Uhrzeit, zu der die Meldung bei der Ursprungsstation aufgegeben wurde (die letzte vor der Meldung, auch vom Vortag)">
+            <span id="m-orig-filed-err" class="ferr" data-field="origFiled"></span></label>
+        </div>
+        <label class="field"><span>Anmerkungen / weitere Veranlassung</span><input id="m-remarks" class="form-control" enterkeyhint="done"></label>
+      </details>
+
+      <div class="form-actions over-suggestions d-flex flex-wrap align-items-center gap-2">
+        <span class="hint kbd-hint flex-grow-1"><kbd>⇧</kbd>+<kbd>Enter</kbd> oder <kbd>Strg</kbd>+<kbd>Enter</kbd> speichert</span>
+        <button type="button" id="btn-discard" class="btn btn-outline-secondary" aria-keyshortcuts="Escape">Verwerfen</button>
+        <button type="submit" id="btn-save" class="btn btn-primary ms-auto" aria-keyshortcuts="Shift+Enter Control+Enter">Speichern</button>
+      </div>
+      <div id="warn-bar" class="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-0" role="alert" hidden>
+        <span class="me-auto"><b>Vor dem Speichern prüfen:</b> <span id="warn-list"></span></span>
+        <button type="button" id="btn-save-anyway" class="btn btn-primary">Trotzdem speichern <span aria-hidden="true">⇧⏎</span></button>
+        <button type="button" id="btn-warn-back" class="btn btn-outline-secondary">Zurück zum Formular</button>
+      </div>
+      <div id="discard-bar" class="alert alert-danger d-flex flex-wrap align-items-center gap-2 mb-0" role="alert" hidden>
+        <b class="me-auto">Eingabe verwerfen?</b>
+        <button type="button" id="btn-discard-yes" class="btn btn-outline-secondary">Verwerfen</button>
+        <button type="button" id="btn-discard-no" class="btn btn-primary">Weiter erfassen (Esc)</button>
+      </div>
+      <div id="form-status" class="form-status" role="status"></div>
+    </form>
+
+    <div id="book-summary" class="d-flex flex-wrap gap-2 mb-2" aria-live="polite"></div>
+
+    <div class="filter-bar d-flex flex-wrap align-items-center gap-2 mb-2">
+      <div class="btn-group flex-wrap" role="group" aria-label="Filter">
+        <button type="button" class="btn" data-filter="all" aria-pressed="true">alle</button>
+        <button type="button" class="btn" data-filter="open" aria-pressed="false">offen</button>
+        <button type="button" class="btn" data-filter="in" aria-pressed="false">↓ Eingang</button>
+        <button type="button" class="btn" data-filter="out" aria-pressed="false">↑ Ausgang</button>
+        <button type="button" class="btn" data-filter="urgent" aria-pressed="false">Notfall + Dringend</button>
+        <button type="button" class="btn" data-filter="toPass" aria-pressed="false" title="Eingänge, die noch nicht übergeben oder weitergeleitet sind">noch weiterzugeben</button>
+      </div>
+      <input id="book-search" class="form-control ms-md-auto" type="search" placeholder="Suche: Nummer, Referenz, Betreff, Station …" aria-label="Meldungen durchsuchen">
+      <!-- the map opens right below, above the list; it shows the list's
+           selection (filter, search). The form stays on top. -->
+      <button type="button" id="btn-map" class="btn btn-outline-secondary" aria-pressed="false" aria-controls="map-panel" title="Karte der Meldungen mit Ort (offline; zeigt die Auswahl des Meldebuchs)">Karte</button>
+    </div>
+
+    <section id="map-panel" class="no-print" hidden>
+      <div id="map" role="region" aria-label="Karte der Meldungen"></div>
+      <div id="map-unplaced" class="hint"></div>
+    </section>
+
+    <div id="book-status" class="log-status" role="status" aria-live="polite"></div>
+    <div class="table-wrap sticky-head">
+      <table class="book row-marks table">
+        <caption class="visually-hidden">Meldungen</caption>
+        <thead><tr><th scope="col" title="Nummer, Zeit (Ortszeit Wien), Referenz und Bezug">Nr. · Zeit</th><th scope="col" title="Die andere Stelle: ↓ von (Eingang), ↑ an (Ausgang); die eigene Stelle nur, wo sie abweicht">Gegenstelle</th><th scope="col" title="Meldungsart, Dringlichkeit (wenn nicht Routine), Betreff und Inhalt">Betreff · Inhalt</th><th scope="col" title="Stand der Meldung">Status</th><th scope="col" title="Zeit und Operator der letzten Statusänderung (Ortszeit Wien)"><span class="visually-hidden">Zeit und Operator des Status</span></th><th scope="col"><span class="visually-hidden">Aktion</span></th></tr></thead>
+        <tbody id="book-body"></tbody>
+      </table>
+    </div>
+
+    <details class="mt-3" id="trash-panel">
+      <summary class="text-body-secondary">Gelöschte Meldungen (Nummer bleibt vergeben)</summary>
+      <ul id="trash-list" class="ps-3 mt-1"></ul>
+    </details>
+  </section>
+
+  <!-- ===== Einzelne Meldung ===== -->
+  <section id="view-msg" class="no-print" hidden aria-labelledby="msg-title">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <button type="button" id="btn-msg-back" class="btn btn-outline-secondary">← Meldebuch</button>
+      <h2 id="msg-title" class="fs-4 mb-0 font-monospace">Meldung</h2>
+    </div>
+    <div id="msg-detail"></div>
+  </section>
+
+</main>
+
+<!-- Help: "? Hilfe" in the header, F1, or ? outside text fields (shared
+     js/helpdialog.js). Esc or "Schließen" closes it; the focus goes back. -->
+<dialog id="help-dlg" class="modal help-dlg" aria-labelledby="help-title"><div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down"><div class="modal-content">
+  <div class="modal-header flex-wrap column-gap-3 row-gap-2">
+    <h2 id="help-title" class="modal-title fs-5 me-auto">Hilfe zur Meldeaufnahme</h2>
+    <a id="help-manual" href="../notfunk-anleitung/" target="_blank" rel="noopener">Ausführliche Anleitung (online)</a>
+    <button type="button" id="help-close" class="btn btn-primary">Schließen (Esc)</button>
+  </div>
+  <div class="modal-body help-body"><div class="row">
+    <nav class="help-nav col-lg-3 nav flex-lg-column align-self-start sticky-lg-top" aria-label="Abschnitte der Hilfe">
+      <a class="nav-link px-2 py-1" href="#h-kb">Tastatur</a><a class="nav-link px-2 py-1" href="#h-flow">Ablauf</a><a class="nav-link px-2 py-1" href="#h-who">Wer ist wer</a><a class="nav-link px-2 py-1" href="#h-where">Orte</a>
+      <a class="nav-link px-2 py-1" href="#h-when">Zeiten</a><a class="nav-link px-2 py-1" href="#h-conf">Bestätigungen</a><a class="nav-link px-2 py-1" href="#h-num">Nummern</a><a class="nav-link px-2 py-1" href="#h-prio">Dringlichkeit</a>
+    </nav>
+    <div class="help-content col-lg-9">
+      <section id="h-kb" aria-labelledby="h-kb-t">
+        <h3 class="fs-6 mt-3" id="h-kb-t">Tastatur</h3>
+        <dl class="row">
+          <dt class="col-sm-4"><kbd>Tab</kbd> / <kbd>Enter</kbd></dt><dd class="col-sm-8">nächstes Feld; <kbd>⇧</kbd>+<kbd>Tab</kbd> zurück. Im Inhalt macht <kbd>Enter</kbd> eine neue Zeile.</dd>
+          <dt class="col-sm-4"><kbd>1</kbd>–<kbd>7</kbd>, <kbd>←</kbd> <kbd>→</kbd></dt><dd class="col-sm-8">in Richtung, Übermittlung und Dringlichkeit: Ziffer wählt die n-te Möglichkeit, Pfeiltasten wechseln</dd>
+          <dt class="col-sm-4"><kbd>↓</kbd> <kbd>↑</kbd>, <kbd>Enter</kbd></dt><dd class="col-sm-8">in Funkstelle, Relais, Ort, Ursprungsstation und Ursprungsort: Vorschläge durchgehen, <kbd>Enter</kbd> übernimmt den markierten. Ohne Markierung übernimmt <kbd>Enter</kbd> nur einen Vorschlag, der das Getippte vervollständigt; sonst bleibt der getippte Text.<br>Im Bezug: Tippen oder <kbd>↓</kbd> zeigt die Meldungen dieses Einsatzes, die neuesten zuerst; das Getippte sucht in Nummer, Betreff, Inhalt und Gegenstelle. <kbd>↓</kbd> <kbd>↑</kbd> und <kbd>Enter</kbd> übernimmt die markierte Meldung; <kbd>Enter</kbd> oder <kbd>Tab</kbd> ohne Markierung lässt den getippten Text stehen (z. B. die Nummer einer anderen Station).</dd>
+          <dt class="col-sm-4"><kbd>Leertaste</kbd></dt><dd class="col-sm-8">Kästchen setzen oder löschen (Rücklesen)</dd>
+          <dt class="col-sm-4"><kbd>⇧</kbd>+<kbd>Enter</kbd>, <kbd>Strg</kbd>+<kbd>Enter</kbd></dt><dd class="col-sm-8">speichern, aus jedem Feld (am Mac auch <kbd>⌘</kbd>+<kbd>Enter</kbd>). Fehlt etwas, steht der Hinweis direkt am Feld. Gibt es nur Hinweise (z. B. Funkstelle fehlt), fragt das Formular nach; noch einmal <kbd>⇧</kbd>+<kbd>Enter</kbd> speichert trotzdem.</dd>
+          <dt class="col-sm-4"><kbd>Esc</kbd></dt><dd class="col-sm-8">schließt zuerst offene Vorschläge. Danach bei ausgefülltem Formular: fragt „Eingabe verwerfen?“; noch einmal <kbd>Esc</kbd> heißt weiter erfassen. Nach dem Verwerfen ist „Rückgängig“ möglich. In einem Feld von „Einsatz“: stellt den Wert zurück, den es vor dem Bearbeiten hatte. In dieser Hilfe: schließt die Hilfe.</dd>
+          <dt class="col-sm-4"><kbd>Alt</kbd>+<kbd>W</kbd> (Mac: <kbd>⌥</kbd>+<kbd>W</kbd>)</dt><dd class="col-sm-8">nach dem Speichern eines Eingangs: „Jetzt weiterleiten“, auch aus einem Textfeld</dd>
+          <dt class="col-sm-4"><kbd>F1</kbd>, <kbd>?</kbd></dt><dd class="col-sm-8">diese Hilfe öffnen (<kbd>?</kbd> nur außerhalb von Textfeldern). Die Eingabe bleibt, wie sie ist.</dd>
+        </dl>
+      </section>
+      <section id="h-flow" aria-labelledby="h-flow-t">
+        <h3 class="fs-6 mt-3" id="h-flow-t">Ablauf</h3>
+        <ol class="ps-4">
+          <li><b>Wortlaut aufnehmen:</b> Inhalt wörtlich, wie übermittelt.</li>
+          <li><b>Rücklesen bestätigen:</b> beim Eingang rücklesen, der Absender bestätigt; beim Ausgang liest die Funkstelle zurück.</li>
+          <li><b>Meldung sichern:</b> Speichern vergibt die Notfunk-Nummer.</li>
+          <li><b>Übergabe bzw. Übertragung dokumentieren:</b> bei der Meldung (Klick auf ihre Zeile im Meldebuch) „übergeben“ / „übertragen“ und die Bestätigung eintragen.</li>
+          <li><b>Externe Referenz ergänzen:</b> die Nummer, die die Meldesammelstelle zurückmeldet.</li>
+        </ol>
+        <p><b>Weiterleiten</b> (Verbindungsstation): gleich nach dem Speichern eines Eingangs „Jetzt weiterleiten“ in der Statuszeile wählen (<kbd>Alt</kbd>+<kbd>W</kbd>, Mac: <kbd>⌥</kbd>+<kbd>W</kbd>), sonst „Weiterleiten“ in seiner Zeile im Meldebuch oder in der geöffneten Meldung. Das Formular wird ein neuer Ausgang mit gleichem Absender, Betreff und wörtlichem Inhalt, Bezug „Weiterleitung von …“ und Ursprung. An und Übermittlung (Funk, Melder, mündlich …) kommen von der letzten Weiterleitung dieses Einsatzes, beim ersten Mal von der Standard-Leitstelle (im Einsatz eingetragen, optional): prüfen oder eintragen, und speichern. Der Eingang wird dabei als „übergeben an …“ mit dem Weg vermerkt. Steht im Formular eine Eingabe, wird nicht weitergeleitet: zuerst speichern oder verwerfen. Nach dem Speichern der Weiterleitung ist das Formular wieder ein Eingang mit der Übermittlung des weitergeleiteten Eingangs. Der Filter „noch weiterzugeben“ zeigt die Eingänge, die noch nicht übergeben oder weitergeleitet sind.</p>
+        <p>Ein Ausgang zeigt im Meldebuch, ob er nur <i>zur Übertragung</i> vorliegt, <i>übertragen</i> wurde oder der <i>Empfang bestätigt</i> ist. „Übergeben“ oder „übertragen“ heißt nie, dass ein Auftrag im Inhalt erledigt ist.</p>
+        <p><b>Übung:</b> Ist der Einsatz als Übung markiert (Kästchen „Übung“ beim Anlegen oder unter „Einsatz“), steht oben „ÜBUNG“ und unter dem Inhalt die Erinnerung „Vor und nach dem Spruch: „ACHTUNG ÜBUNG““. Am Funk jede Meldung damit einleiten und beenden. Das Meldebuch fügt es nicht in den Inhalt ein: gespeichert wird der Wortlaut, wie eingegeben. Ausdrucke (PDF) tragen „ÜBUNG“, das Geschäftsbuch (CSV) hat am Ende die Spalte „Übung“ (ja / nein).</p>
+        <p>Der halb ausgefüllte Entwurf wird laufend zwischengesichert („Entwurf gesichert“ oben im Formular) und kommt nach einem Neuladen zurück; Frequenz, Relais und die eigene Stelle folgen dabei dem Einsatz, selbst eingetragene Werte bleiben („ENTWURF PRÜFEN“ nennt sie, wenn sich der Einsatz inzwischen geändert hat). Er ist keine gespeicherte Meldung und kann verloren gehen; steht dort „Entwurf nicht gesichert!“ oder ein Hinweis zum Entwurf, ist er gerade nicht im Speicher. „Entwurf nicht gelesen!“ heißt: Der gesicherte Entwurf konnte beim Öffnen nicht gelesen werden; er wurde nicht gelöscht, ein Neuladen der Seite versucht es erneut. Vor einem Update fertige Meldungen speichern und wichtige unfertige Eingaben außerhalb des Meldebuchs kopieren; scheitert das Sichern, wartet das Update („Update wartet: Eingabe klären“), bis die Eingabe geklärt ist.</p>
+      </section>
+      <section id="h-who" aria-labelledby="h-who-t">
+        <h3 class="fs-6 mt-3" id="h-who-t">Wer ist wer</h3>
+        <dl class="row">
+          <dt class="col-sm-4">Von (Absender)</dt><dd class="col-sm-8">wer die Meldung fachlich aufgibt. <span class="ex">FF Floridsdorf, Einsatzleiter</span></dd>
+          <dt class="col-sm-4">An (Adressat)</dt><dd class="col-sm-8">für wen sie bestimmt ist. <span class="ex">Stab</span> <span class="ex">S4</span> Vorgabe: die „Für Stelle“ des Einsatzes.</dd>
+          <dt class="col-sm-4">Für Stelle</dt><dd class="col-sm-8">für wen die eigene Station arbeitet <span class="ex">Stab</span>; im Einsatz eingetragen. Steht bei Eingängen automatisch bei An, bei Ausgängen bei Von.</dd>
+          <dt class="col-sm-4">Standard-Leitstelle</dt><dd class="col-sm-8">an wen eine Verbindungsstation weiterleitet, mit Funkstelle, Frequenz und Relais <span class="ex">Leitstelle</span>; im Einsatz eingetragen, optional. Belegt die erste Weiterleitung vor, danach gilt die letzte.</dd>
+          <dt class="col-sm-4">Funkstelle</dt><dd class="col-sm-8">die Funkstation, von der die Meldung gehört wurde (Eingang) bzw. an die sie gesendet wird (Ausgang). <span class="ex">OE1ABC</span> Unbekannte Stationen einfach eintippen.</dd>
+          <dt class="col-sm-4">Ursprungsstation</dt><dd class="col-sm-8">Station, bei der die Meldung ursprünglich aufgegeben wurde; bei Weitergaben oft nicht die Funkstelle.</dd>
+          <dt class="col-sm-4">Stationsrufzeichen</dt><dd class="col-sm-8">das Rufzeichen der eigenen Funkstation <span class="ex">OE1XKS</span>, z. B. einer Klubstation; im Einsatz eingetragen und bei jeder Meldung mitgespeichert. Kann vom Rufzeichen des Operators abweichen.</dd>
+          <dt class="col-sm-4">Operator</dt><dd class="col-sm-8">wer hier am Gerät aufnimmt („Aufnahme“ oben im Formular). Beim Schichtwechsel im Feld „Einsatz“ ändern; gespeicherte Meldungen behalten ihren Operator.</dd>
+        </dl>
+      </section>
+      <section id="h-5w" aria-labelledby="h-5w-t">
+        <h3 class="fs-6 mt-3" id="h-5w-t">Meldung von Bürgern: die 5 W</h3>
+        <p class="hint">Meldungen aus der Bevölkerung sind oft unvollständig. Unter dem Inhalt steht als Gedächtnisstütze <span class="ex">Wer · Wann · Was · Wo · Wie</span>. Sie ist nur ein Hinweis: Nichts davon ist Pflicht, und der Inhalt wird weiterhin wörtlich aufgenommen.</p>
+        <dl class="row">
+          <dt class="col-sm-4">Wer</dt><dd class="col-sm-8">wer meldet, mit Name und Rückruf, und wer betroffen ist.</dd>
+          <dt class="col-sm-4">Wann</dt><dd class="col-sm-8">wann es passiert ist bzw. seit wann.</dd>
+          <dt class="col-sm-4">Was</dt><dd class="col-sm-8">was genau passiert ist.</dd>
+          <dt class="col-sm-4">Wo</dt><dd class="col-sm-8">Adresse oder Ort; dafür gibt es das Feld Ort.</dd>
+          <dt class="col-sm-4">Wie</dt><dd class="col-sm-8">wie schlimm: wie viele Personen, welche Gefahr, was wird gebraucht.</dd>
+        </dl>
+        <p class="hint">Beispiel (Stromausfall-Übung): <span class="ex">Frau Huber, Tel. 0660 1234567, meldet: Seit etwa 14:30 ist in der Lichtinsel 12 der Strom aus. Im 3. Stock wohnt ein Herr mit Beatmungsgerät; der Akku hält noch zwei Stunden. Er braucht ein Notstromaggregat.</span> Wer: Frau Huber · Wann: seit 14:30 · Was: Stromausfall · Wo: Lichtinsel 12 · Wie: Beatmungsgerät, zwei Stunden Akku.</p>
+      </section>
+      <section id="h-where" aria-labelledby="h-where-t">
+        <h3 class="fs-6 mt-3" id="h-where-t">Orte</h3>
+        <dl class="row">
+          <dt class="col-sm-4">Ort</dt><dd class="col-sm-8">wo das gemeldete Ereignis ist. <span class="ex">Brünner Straße 68</span> <span class="ex">JN88EG</span> Ein Vorschlag ergänzt Postleitzahl und Locator; der Inhalt der Meldung bleibt unverändert. Orte aus einer Ortsliste (z. B. <span class="ex">Lichtinsel …</span>) stehen mit ihrer Adresse in den Vorschlägen; ihr genauer Name oder Alias wird automatisch zugeordnet und auf der Karte gezeigt.</dd>
+          <dt class="col-sm-4">Ursprungsort</dt><dd class="col-sm-8">wo die Meldung ursprünglich aufgegeben wurde; kann vom Ereignisort abweichen.</dd>
+          <dt class="col-sm-4">📍 Standort</dt><dd class="col-sm-8">oben in der Kopfzeile: die Offline-Standortsuche Wien (Adresse, Ort, PLZ, Koordinaten, Locator, UTMREF), zum Prüfen oder Umrechnen einer Ortsangabe; das Formular bleibt, wie es ist.</dd>
+          <dt class="col-sm-4">Standort der Station (Adresse)</dt><dd class="col-sm-8">wo das eigene Funkgerät steht <span class="ex">Lichtinsel 12 Floridsdorf</span>; im Einsatz eingetragen, gilt für alle Meldungen. Vorschläge wie bei Ort; die Karte zeigt die Station als ★.</dd>
+          <dt class="col-sm-4">Ortslisten</dt><dd class="col-sm-8">unten auf der Seite „Ortslisten … verwalten…“: eigene Orte mit Name, Adresse und Koordinaten (Lichtinseln, K-Vorsorgestandorte, Verbindungsstationen …) aus einer CSV-Datei mit der Kopfzeile <span class="ex">Name;Typ;Adresse;Breite;Länge;Aliase</span>. Sie bleiben auf diesem Gerät, gelten für alle Tools und sind in keiner Sicherung: die Datei aufbewahren. Ersetzen, Rückgängig, Exportieren und Löschen (wiederherstellbar) im selben Dialog.</dd>
+        </dl>
+      </section>
+      <section id="h-when" aria-labelledby="h-when-t">
+        <h3 class="fs-6 mt-3" id="h-when-t">Zeiten</h3>
+        <dl class="row">
+          <dt class="col-sm-4">Empfangen am / Gesendet am</dt><dd class="col-sm-8">wann die Meldung übermittelt wurde, in Ortszeit: Datum als <span class="ex">2026-10-08</span>, Uhrzeit im 24-Stunden-Format als <span class="ex">14:05</span> (auch <span class="ex">20261008</span> und <span class="ex">1405</span>). Ein Klick ins Feld (oder 📅 / 🕒) öffnet einen Kalender bzw. eine Uhrzeit-Auswahl. Datum und Uhrzeit zeigen von Anfang an jetzt und laufen mit der Uhr mit (grau), bis die Meldung begonnen wird; dann bleiben sie stehen und sind korrigierbar. Bei Nachträgen vom Papier das tatsächliche Datum und die Uhrzeit eintragen. Die Zeitumstellung braucht keine Eingabe: In der Nacht im Oktober, in der 02:00–02:59 zweimal vorkommt, gilt die eingegebene Uhrzeit als die gerade laufende Stunde (die der Uhr am nächsten), sonst als das erste Mal; im März gibt es 02:00–02:59 nicht, das Formular verlangt dann eine andere Uhrzeit.</dd>
+          <dt class="col-sm-4">Erfasst am</dt><dd class="col-sm-8">wann die Meldung hier gespeichert wurde; automatisch.</dd>
+          <dt class="col-sm-4">Aufgabezeit</dt><dd class="col-sm-8">wann die Meldung bei der Ursprungsstation aufgegeben wurde; nur die Uhrzeit (die letzte vor der Meldung, nach Mitternacht also vom Vortag).</dd>
+          <dt class="col-sm-4">Stichzeit</dt><dd class="col-sm-8">nur bei Lagemeldungen: auf welche Uhrzeit sich die Lage bezieht (wie die Aufgabezeit).</dd>
+        </dl>
+      </section>
+      <section id="h-conf" aria-labelledby="h-conf-t">
+        <h3 class="fs-6 mt-3" id="h-conf-t">Bestätigungen</h3>
+        <dl class="row">
+          <dt class="col-sm-4">Rücklesen</dt><dd class="col-sm-8">der Wortlaut wurde zurückgelesen und als richtig bestätigt (Eingang: vom Absender, Ausgang: von der Funkstelle).</dd>
+          <dt class="col-sm-4">Empfang bestätigt</dt><dd class="col-sm-8">Ausgang: die Funkstelle hat den Empfang bestätigt.</dd>
+          <dt class="col-sm-4">Übergeben / übernommen</dt><dd class="col-sm-8">Eingang: an die Meldesammelstelle übergeben, von ihr übernommen (mit Name und Zeitpunkt).</dd>
+          <dt class="col-sm-4">Fehlversuch / Rückfrage</dt><dd class="col-sm-8">Ausgang: eine Übertragung hat nicht geklappt oder es gibt eine Rückfrage; wird mit Zeit vermerkt.</dd>
+        </dl>
+      </section>
+      <section id="h-num" aria-labelledby="h-num-t">
+        <h3 class="fs-6 mt-3" id="h-num-t">Nummern</h3>
+        <dl class="row">
+          <dt class="col-sm-4">Notfunk-Nr.</dt><dd class="col-sm-8">unsere laufende Nummer, z. B. <span class="ex">W1-007</span>: lückenlos, wird nie doppelt vergeben, auch nicht nach Löschen.</dd>
+          <dt class="col-sm-4">Referenz Meldesammelstelle</dt><dd class="col-sm-8">die Nummer, unter der die Meldesammelstelle die Meldung führt (Geschäftsbuch). Wird bei der Meldung nachgetragen, wenn sie zurückgemeldet wird. Nicht mit der Notfunk-Nr. verwechseln.</dd>
+          <dt class="col-sm-4">Bezug</dt><dd class="col-sm-8">Antwort, Korrektur, Ergänzung oder Weiterleitung zu einer anderen Meldung: deren Nummer. Die Liste unter dem Feld zeigt die Meldungen dieses Einsatzes; Tippen sucht darin wie die Suche im Meldebuch. Eine Nummer, die nicht in diesem Einsatz ist, wird als Text gespeichert.</dd>
+        </dl>
+      </section>
+      <section id="h-prio" aria-labelledby="h-prio-t">
+        <h3 class="fs-6 mt-3" id="h-prio-t">Dringlichkeit</h3>
+        <dl class="row">
+          <dt class="col-sm-4">Routine</dt><dd class="col-sm-8">alles, was in der normalen Reihenfolge bearbeitet wird.</dd>
+          <dt class="col-sm-4">Dringend</dt><dd class="col-sm-8">soll vor Routine-Meldungen übermittelt und bearbeitet werden.</dd>
+          <dt class="col-sm-4">Notfall</dt><dd class="col-sm-8">Gefahr für Leib und Leben oder unmittelbar drohender großer Schaden: sofort.</dd>
+        </dl>
+        <p class="hint">Vorläufig: die Stufen sind noch mit der Meldesammelstelle abzustimmen.</p>
+      </section>
+    </div>
+  </div></div>
+</div></div></dialog>
+
+<footer class="no-print">
+  Läuft vollständig offline im Browser; alle Daten bleiben auf diesem Gerät (<span id="st-backend">?</span>).
+  Regelmäßig sichern (JSON). · Version: <span id="st-version">dev</span>
+  <!-- Filled by js/app.js with the link to the source code (repoLink()). -->
+  <span id="st-source" class="online-only"></span>
+  <span id="offline-file-link"> · <a href="notfunk-offline.html" download="notfunk-meldebuch-offline.html">Offline-Datei</a></span>
+  <span class="lists-line"> · Rufzeichenlisten (gemeinsam für alle Tools): <button type="button" id="btn-lists-open" class="btn btn-link p-0" aria-haspopup="dialog">verwalten…</button> <span id="lists-summary"></span></span>
+  <span class="lists-line"> · Ortslisten (Lichtinseln u. a., gemeinsam für alle Tools): <button type="button" id="btn-places-open" class="btn btn-link p-0" aria-haspopup="dialog">verwalten…</button> <span id="places-summary"></span></span>
+  <details class="sources">
+    <summary>Datenquellen und Lizenzen (alle offline enthalten)</summary>
+    <dl>
+      <dt>Funk</dt>
+      <dd class="src-list"><span id="st-callbook">Rufzeichenliste wird geladen…</span><span id="st-repeaters">Relaisliste wird geladen…</span></dd>
+      <dt>Stadt Wien</dt>
+      <dd class="src-list"><span id="st-location-wien">Wien-Daten werden geladen…</span></dd>
+      <dt>Österreich</dt>
+      <dd class="src-list"><span id="st-location-at"></span></dd>
+      <dt>Orte</dt>
+      <dd class="src-list"><span id="st-location-osm"></span></dd>
+      <!-- Hidden in the file:// bundle, where it would not resolve. -->
+      <dt id="data-sources-term"></dt>
+      <dd id="data-sources-link"><a href="../data-sources/">Alle Datenquellen und Lizenzen</a> (online)</dd>
+    </dl>
+  </details>
+  <!-- NOTFUNK-LICENSES -->
+</footer>
+
+<script>
+  // If the app code fails to load (flaky connection on the very first
+  // visit, before it is cached), say so instead of showing a dead page.
+  function notfunkLoadFailed() {
+    if (window.NOTFUNK_STARTED) return;
+    var b = document.getElementById('banner');
+    b.textContent = 'Das Werkzeug konnte nicht vollständig geladen werden (Verbindung?). Bitte die Seite neu laden – danach ist es offline verfügbar.';
+    b.hidden = false;
+  }
+  setTimeout(notfunkLoadFailed, 8000);
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target.tagName === 'SCRIPT') notfunkLoadFailed();
+  }, true);
+</script>
+<!-- NOTFUNK-SCRIPT-BEGIN -->
+<!-- build-info.js (generated by scripts/build_notfunk.py): commit + content
+     hash for the footer; missing on a dev server without a build = "dev". -->
+<script src="build-info.js"></script>
+<script type="module" src="js/app.js"></script>
+<!-- NOTFUNK-SCRIPT-END -->
+</body>
+</html>

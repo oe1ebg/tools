@@ -1,0 +1,291 @@
+/* Notfunk-Meldebuch. Colour tokens, color-scheme, [hidden] and .visually-hidden
+   come from Bootstrap and the shared tokens.css; completion lists, dense
+   field labels and the map from the shared custom.css; the page base (body
+   font, size, colours) and the components (alerts, buttons, option chips,
+   fields, cards, the form grid, tables, dialogs) from Bootstrap with the shared OE1EBG theme layer
+   (bootstrap-theme.css). Only what Bootstrap lacks is here. */
+
+/* ---------- header ---------- */
+/* an Einsatz flagged "Übung": bigger than the status chips beside it */
+.badge.exercise-chip{ --bs-badge-font-size:13.5px; letter-spacing:.06em; }
+.clock{ font-family:var(--font-mono); font-size:13.5px; color:var(--text-dim); white-space:nowrap; }
+.clock b{ font-size:18px; color:var(--text); }
+main{ max-width:1200px; margin:0 auto; padding:1em; }
+/* Bootstrap gives a <summary> no pointer */
+summary{ cursor:pointer; }
+/* second lines (references, message text, who and when): between
+   Bootstrap's type steps, .small would be under 13px in the book */
+.sub{ font-size:13.5px; color:var(--text-dim); }
+
+/* the operation's header ("Einsatz"), like the confirmation log's Header */
+details.hdr{ margin-bottom:1em; border:1px solid var(--line); border-radius:6px; background:var(--bg-raised); }
+details.hdr > summary{ padding:.6em 1em; list-style:none; display:flex; gap:.6em; align-items:center; flex-wrap:wrap; font-size:15px; }
+details.hdr > summary::-webkit-details-marker{ display:none; }
+details.hdr > summary::before{ content:"▸"; color:var(--text-dim); }
+details.hdr[open] > summary::before{ content:"▾"; }
+details.hdr .body{ padding:0 1em 1em; }
+.hdr-sum{ font-family:var(--font-mono); font-size:14.5px; }
+
+/* ---------- the message form ---------- */
+/* the frame shows the form's state (editing amber, a Notfall red):
+   Bootstrap's border utilities can't change with it. Layout: utilities in
+   the markup. */
+#msg-form{ border:2px solid var(--accent); border-radius:8px; background:var(--bg-raised); }
+#msg-form.editing{ border-color:var(--warn); }
+#msg-form.urgent:not(.editing){ border-color:var(--err); }
+/* widths in characters (Bootstrap has none): callsign fields as wide as a
+   callsign, a station's at most 12 characters ("PP/AA0BBB/SS"), a
+   repeater's and the Stationskürzel 6 (as in the confirmation log); the
+   info lines under them keep their room */
+#n-call, #e-call, #n-operator, #e-operator, #n-fwd-peer, #e-fwd-peer, #m-peer, #m-orig-station{ width:calc(12ch + 1.2em); max-width:100%; }
+#n-via, #e-via, #n-fwd-via, #e-fwd-via, #m-via, #n-prefix, #e-prefix{ width:calc(6ch + 1.6em); max-width:100%; }
+.call-field{ min-width:10em; }
+.freq-field, .stich-field{ width:9em; }
+.place-field{ width:16em; max-width:100%; }
+.dist-field{ width:14em; max-width:100%; }
+#m-ref{ width:8em; max-width:100%; }
+/* the seven ways take the room left beside direction and time, at least
+   20em (no flex-basis utility in Bootstrap) */
+.channel-field{ flex:1 1 20em; min-width:0; }
+/* empty = direkt: the placeholder in plain dim text, not like a callsign */
+#n-via::placeholder, #e-via::placeholder, #m-via::placeholder{ font-family:var(--font-ui); color:var(--text-dim); }
+/* a fixed slot for the info line under a field: it never moves the form */
+.ac-hints{ min-height:1.35em; font-size:13.5px; }
+.loc-hints .ac-info{ overflow-wrap:anywhere; }
+
+/* the priority chips (.radio-group, bootstrap-theme.css): equal width, and the
+   chosen one in its priority's colour */
+.radio-group.prio .btn{ min-width:6.2em; }
+.radio-group.prio [value="emergency"]:checked + .btn{ --bs-btn-active-color:var(--err); --bs-btn-active-bg:var(--err-soft); --bs-btn-active-border-color:var(--err); }
+.radio-group.prio [value="priority"]:checked + .btn{ --bs-btn-active-color:var(--warn); --bs-btn-active-bg:var(--warn-soft); --bs-btn-active-border-color:var(--warn); }
+/* the verbatim text: bigger, grows with what is typed (app.js growText) */
+#m-text{ resize:vertical; min-height:6.5em; font-size:17px; line-height:1.5; }
+/* quiet 5 W reminder under the Inhalt (always shown, no layout shift) */
+.five-w{ font-size:14px; }
+/* required fields, and the errors and warnings at the field (warnings are
+   asked before saving, they don't block). Not Bootstrap's .is-invalid and
+   .invalid-feedback: aria-invalid is the one state, and there is no
+   warning kind */
+.req::after{ content:" *"; color:var(--err); font-weight:700; }
+label.field > .ferr, div.field > .ferr, .ferr{ color:var(--err); font-size:13.5px; font-weight:600; text-transform:none; letter-spacing:0; }
+label.field > .fwarn, div.field > .fwarn, .fwarn{ color:var(--warn); font-size:13.5px; font-weight:600; text-transform:none; letter-spacing:0; }
+.ferr:empty, .fwarn:empty{ display:none; }
+#msg-form [aria-invalid="true"]{ border-color:var(--err); background:var(--err-soft); }
+#msg-form [data-warned="true"]{ border-color:var(--warn); background:var(--warn-soft); }
+/* the Bezug list: under the whole line (kind and number), scrolls within
+   itself (app.js scrolls it clear of the sticky save row on the phone) */
+.ref-line{ position:relative; }
+.ref-line .ac-wrap{ position:static; min-width:0; }
+#m-ref-pop{ max-height:min(22em, 50vh); max-width:min(36em, 90vw); overflow-y:auto; }
+/* number, time and Gegenstelle on one line, the Betreff under them */
+#m-ref-pop .ref-item{ flex-wrap:wrap; row-gap:0; }
+#m-ref-pop .ref-item b, #m-ref-pop .ref-item small{ white-space:nowrap; }
+#m-ref-pop .ref-item .alt{ flex-basis:100%; }
+.draft-status{ font-size:13.5px; color:var(--ok); }
+/* keeps its line, so a message does not move the book below */
+.form-status{ font-size:14.5px; min-height:1.3em; }
+#op-status:empty{ display:none; }
+.form-status.err{ color:var(--err); font-weight:600; }
+
+/* ---------- date and time pickers (js/picker.js) ----------
+   Custom: Bootstrap has no date or time picker. The dropdown keeps its own
+   text style inside the uppercase field labels. */
+label.field > span.dt-wrap, .dt-wrap{ text-transform:none; letter-spacing:0; font-weight:normal; color:var(--text); }
+/* as wide as "2026-10-08" and "14:05" */
+.dt-wrap > input.dt-date{ width:7.6em; flex:none; }
+.dt-wrap > input.dt-time{ width:4.4em; flex:none; }
+/* still running with the clock ("jetzt"), until changed */
+input.live{ color:var(--text-dim); }
+.dt-pop{
+  position:absolute; top:calc(100% + 2px); left:0; z-index:30; width:max-content;
+  padding:.45em; background:var(--bg); border:1px solid var(--accent); border-radius:6px; box-shadow:0 6px 18px #0003;
+  font-size:14px;
+}
+.dt-grid{ display:grid; gap:2px; }
+.dt-days{ grid-template-columns:repeat(7, 2.3em); }
+.dt-hours, .dt-mins{ grid-template-columns:repeat(6, 2.6em); }
+.dt-day, .dt-cell{ padding:.3em 0; font-family:var(--font-mono); font-size:14px; color:var(--text); border:1px solid transparent; border-radius:5px; background:none; }
+.dt-day:hover, .dt-cell:hover{ background:var(--accent-soft); }
+.dt-day:focus, .dt-cell:focus{ background:var(--accent-soft); outline:2px solid var(--accent); outline-offset:-2px; }
+.dt-day.today, .dt-cell.today{ border-color:var(--line-strong); }
+.dt-day.on, .dt-cell.on{ border-color:var(--accent); color:var(--accent-text); font-weight:700; background:var(--accent-soft); }
+/* forced colours give every cell a border and no fill: today underlined,
+   the chosen one filled, the focus as an outline in the text colour */
+@media (forced-colors: active){
+  .dt-day.today, .dt-cell.today{ text-decoration:underline; text-underline-offset:.2em; }
+  .dt-day.on, .dt-cell.on{ forced-color-adjust:none; background:Highlight; border-color:Highlight; color:HighlightText; }
+  .dt-day:focus, .dt-cell:focus{ outline-color:CanvasText; outline-offset:1px; }
+}
+@media (pointer: coarse){
+  .dt-btn{ min-width:44px; }
+  .dt-days{ grid-template-columns:repeat(7, 2.8em); }
+  .dt-hours, .dt-mins{ grid-template-columns:repeat(6, 3em); }
+}
+
+/* ---------- the message book ---------- */
+#book-summary .chip{ --bs-badge-font-size:14.5px; }
+#book-search{ width:18em; max-width:100%; }
+.log-status{ min-height:1.7em; margin:0 0 .4em; font-size:14.5px; display:flex; flex-wrap:wrap; gap:.3em; align-items:center; }
+.log-status .ok-mark{ color:var(--ok); font-weight:700; }
+/* A refused forwarding (#328): the look of .form-status.err; Bootstrap has no
+   inline status-text class for it. The words "nicht weitergeleitet" carry the
+   state, the colour only adds to them (SC 1.4.1). scroll-margin-top: app.js
+   scrolls it into view below the sticky page header. */
+.log-status .forward-refused{ color:var(--err); font-weight:600; scroll-margin-top:calc(var(--site-header-h, 0px) + .5em); }
+/* relative: the .visually-hidden texts in the table stay inside the scroll box
+   (absolutely positioned, they would widen the whole page on phones) */
+.table-wrap{ overflow-x:auto; position:relative; border:1px solid var(--line); border-radius:6px; }
+/* cells, dividers and header: .table (bootstrap-theme.css); column names
+   that stay in view: .sticky-head (custom.css) */
+table.book{ font-size:14.5px; min-width:44em; }
+/* the wrapper clips (sticky column names), so the table must fit: its
+   narrowest layout is about 1060px wide (the cells' longest unbreakable
+   texts), it fits from a 1200px window up; between the cards (641px) and
+   there the wrapper scrolls sideways again and the names scroll with the
+   table */
+@media (min-width: 641px) and (max-width: 1199px){
+  .table-wrap.sticky-head{ overflow-x:auto; }
+}
+table.book .date{ display:block; font-size:12.5px; color:var(--text-dim); }
+/* column widths: the short ones as wide as their content */
+table.book td:is(.num, .st, .st-when, .act){ width:1%; }
+table.book td:is(.num, .st-when){ white-space:nowrap; }
+table.book td.peer{ min-width:10em; max-width:16em; }
+/* the Meldungsart: .badge's .75em would be under 12px */
+.badge.kind{ --bs-badge-font-size:12px; --bs-badge-padding-x:.4em; --bs-badge-padding-y:.15em; letter-spacing:.05em; }
+/* status and priority (.badge.chip, the kinds by chipState()): two looks
+   more than the theme has. Emergency is filled, its text as in Confirm's
+   check-in count: white on the dark theme's --err is only 3:1 (SC 1.4.3) */
+.badge.pill{ --bs-badge-font-size:13.5px; --bs-badge-padding-y:0; }
+.badge.pill.acknowledged{ --bs-badge-color:var(--accent-text); background:var(--accent-soft); border-color:transparent; }
+.badge.pill.emergency{ --bs-badge-color:var(--bg); background:var(--err); border-color:var(--err); }
+/* the state (all the same width), then its time and operator */
+table.book td.st{ padding-right:.3em; }
+table.book td.st .pill{ display:block; min-width:7.6em; }
+table.book td.st-when{ padding-left:.3em; font-size:13.5px; line-height:1.3; color:var(--text-dim); }
+/* row tints: Bootstrap's .table-<variant> colours don't follow the theme */
+table.book tr.urgent td{ background:var(--err-soft); }
+table.book tbody tr[data-id]{ cursor:pointer; }
+table.book tbody tr[data-id]:hover td, table.book tr.fresh td{ background:var(--accent-soft); }
+@media (min-width: 641px){
+  table.book tbody tr.row-editing[data-id]:hover > td{ background:var(--warn-soft); }
+}
+/* at most two lines of the message (no such utility in Bootstrap) */
+.clamp{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+
+/* ---------- one message ---------- */
+/* Von → An above the text, as on the paper form; stacked when narrow: the
+   arrow between two equal columns needs a grid of its own */
+.route{ display:grid; grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr); gap:.2em .8em; align-items:start;
+  border:1px solid var(--line); border-radius:6px; padding:.55em .9em; }
+.route .arrow{ font-size:20px; line-height:1; color:var(--text-dim); padding-top:.35em; }
+.route .verteiler{ grid-column:1 / -1; }
+@media (max-width: 560px){
+  .route{ grid-template-columns:1fr; }
+  .route .arrow{ padding:0; transform:rotate(90deg); justify-self:start; }
+}
+/* the Ort on a small map (mapview.js notfunkMiniMap()) */
+/* (no layer switcher here: the book's big map has it) */
+.msg-map .leaflet-control-layers{ display:none; }
+.msg-map{ height:220px; border:1px solid var(--line); border-radius:6px; background:var(--bg); position:relative; z-index:0; isolation:isolate; }
+/* the Inhalt word for word: its line breaks and spaces stay */
+.verbatim p{ margin:0 0 .3em; font-size:16px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+.verbatim .sub.ok{ color:var(--ok); }
+.map-links a{ font-size:13.5px; margin-right:.5em; }
+html.offline .online-only{ display:none; }
+/* the Ablauf as a timeline (Bootstrap has none) */
+ol.steps{ list-style:none; margin:0; padding:0; }
+ol.steps li{ display:grid; grid-template-columns:1.2em 1fr; gap:.6em; min-height:3em; position:relative; }
+/* the line runs from a dot's bottom to the next dot's top, through the
+   dots' centre (the middle of the 1.2em column) */
+ol.steps li:not(:last-child)::after{ content:""; position:absolute; left:calc(.6em - 1px); top:1.1em; bottom:-.2em; width:2px; background:var(--line); }
+ol.steps li.done:not(:last-child)::after{ background:var(--accent); }
+ol.steps .dot{ width:.9em; height:.9em; border-radius:50%; border:2px solid var(--line-strong); background:var(--bg); margin-top:.2em; box-sizing:border-box; justify-self:center; }
+ol.steps li.done .dot{ background:var(--accent); border-color:var(--accent); }
+ol.steps li.next .dot{ border-color:var(--accent); }
+ol.steps li.next .step-label{ color:var(--accent-text); font-weight:600; }
+ol.steps li.done .step-label{ font-weight:600; }
+ol.steps li.skipped .step-label, ol.steps li:not(.done):not(.next) .step-label{ color:var(--text-dim); }
+ol.steps li.attempt .dot{ border-color:var(--warn); border-style:dashed; }
+ol.steps li.attempt .step-label{ color:var(--warn); }
+
+/* ---------- help ---------- */
+/* an example value */
+.ex{ font-family:var(--font-mono); font-size:13.5px; background:var(--bg-raised); border:1px solid var(--line); border-radius:3px; padding:0 .3em; color:var(--text); white-space:nowrap; }
+
+/* ---------- footer ---------- */
+body > footer{ max-width:1200px; margin:2em auto 1em; padding:0 1em; font-size:12.5px; color:var(--text-dim); }
+body > footer a{ color:inherit; }
+body > footer .sources{ margin-top:.5em; }
+body > footer .sources > summary{ width:max-content; max-width:100%; }
+body > footer .sources dl{ display:grid; grid-template-columns:max-content 1fr; gap:.3em 1em; margin:.5em 0 0; }
+body > footer .sources dt{ color:var(--text); white-space:nowrap; }
+body > footer .sources dd{ margin:0; }
+body > footer .src-list > span:not(:empty) ~ span:not(:empty)::before{ content:" · "; }
+.source{ white-space:normal; }
+
+/* ---------- small screens and touch ---------- */
+/* iOS Safari zooms into focused fields with text under 16px. */
+@media (pointer: coarse){
+  :root input, :root select, :root textarea{ font-size:16px; }
+  .radio-group > .btn{ --bs-btn-padding-x:.8em; --bs-btn-padding-y:.5em; }
+}
+@media (max-width: 640px){
+  main{ padding:.6em; }
+  #st-storage{ display:none; }
+  #book-search{ width:100%; }
+  footer .sources dl{ grid-template-columns:1fr; }
+  /* save stays in reach while typing a long text (the Handy design);
+     Bootstrap has sticky utilities from a width up, not below one */
+  .form-actions{ position:sticky; bottom:0; z-index:5; background:var(--bg-raised); padding:.5em 0; border-top:1px solid var(--line); }
+  .form-actions.over-suggestions{ z-index:31; } /* sticky stays, above an open suggestion list */
+  .form-actions .kbd-hint{ display:none; }
+  #btn-save{ flex:1; }
+  /* custom: Bootstrap has no table-to-card layout.
+     The message book as cards (#108 B1): number, time and references,
+     the status on top; the other party; type, subject and text; time and
+     operator of the status and the buttons. The column heads stay for
+     screen readers (roles: app.js). */
+  table.book{ min-width:0; }
+  table.book, table.book tbody{ display:block; }
+  table.book thead{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  table.book tr{ display:grid; grid-template-columns:minmax(0, 1fr) max-content; column-gap:.6em; row-gap:.2em; padding:.45em .55em; border-bottom:1px solid var(--line); }
+  table.book tr > td{ display:block; padding:0; border:none; min-width:0; max-width:none; width:auto; }
+  table.book tr > td.num{ grid-area:1 / 1; display:flex; flex-wrap:wrap; align-items:baseline; gap:0 .5em; white-space:normal; }
+  table.book tr > td.num > *{ white-space:nowrap; }
+  table.book tr > td.st{ grid-area:1 / 2; }
+  /* (the wide layout's width:1% cells: auto here) */
+  table.book tr > td:is(.num, .st, .st-when, .act){ width:auto; }
+  table.book tr > td.st .pill{ display:inline-block; min-width:0; }
+  table.book tr > td:is(.st, .act){ justify-self:end; }
+  table.book tr > td.peer{ grid-area:2 / 1 / 3 / -1; }
+  table.book tr > td.content{ grid-area:3 / 1 / 4 / -1; }
+  table.book tr > td.st-when{ grid-area:4 / 1; align-self:center; padding:0; }
+  table.book tr > td.st-when br{ display:none; }
+  table.book tr > td.st-when .by{ margin-left:.5em; }
+  table.book tr > td.act{ grid-area:4 / 2; }
+  table.book .act-stack{ grid-auto-flow:column; }
+  table.book tr > td.empty{ grid-column:1 / -1; }
+  table.book tr.urgent{ background:var(--err-soft); }
+  table.book tr.urgent td{ background:none; }
+  table.book tr.fresh, table.book tbody tr[data-id]:hover{ background:var(--accent-soft); }
+  table.book .date{ display:inline; margin-right:.3em; }
+  table.book tr.row-editing, table.book tbody tr.row-editing[data-id]:hover{ background:var(--warn-soft); box-shadow:inset 4px 0 0 var(--warn), inset 0 0 0 2px var(--warn); }
+  table.book.row-marks tbody tr.row-editing > td{ border:none; background:none; } /* beats the shared .row-marks frame */
+  table.book.row-marks tbody tr.row-editing > td:first-child{ box-shadow:none; }
+  /* the card is tinted as a whole, not cell by cell (gaps between them) */
+  table.book tr.fresh td, table.book tbody tr[data-id]:hover td{ background:none; }
+}
+
+/* ---------- print ---------- */
+/* The printouts (message form, book, empty form) are PDFs written by the
+   app (paperpdf.js, bookpdf.js), not this page. A print of the page itself
+   (browser menu) leaves out what is not for paper. */
+@media print{
+  html, body{ background:#fff; color:#000; font-size:10.5pt; }
+  .no-print, #site-header, body > footer, dialog{ display:none !important; }
+  main{ max-width:none; padding:0; margin:0; }
+}
+
+/* "Auf der Karte" scrolls the map into view below the sticky page header */
+#map-panel{ scroll-margin-top:calc(var(--site-header-h, 0px) + .5em); }
