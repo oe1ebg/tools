@@ -2524,11 +2524,12 @@ function wire() {
       return !!(f.note || Object.values(f.fields).some(v => v) || f.loc || f.rptOverride);
     },
     isEditing: () => !!state.editingId,
-    // "!": under the callsign; a switch button: in the status line above
-    // the log (its place is kept), so the form doesn't grow
-    refuse: (msg, input) => {
-      if (input) $('#call-warn').textContent = msg;
-      else if (msg) fill($('#log-status'), el('span', { class: 'mode-warn' }, msg));
+    // Every refusal ("!" and the switch buttons) goes to the status line
+    // above the log: a live region with a fixed place, so the form doesn't
+    // grow. Not #call-warn: updateCallFeedback() rewrites it in the same
+    // input event, and the text would never show (issue #354).
+    refuse: msg => {
+      if (msg) fill($('#log-status'), el('span', { class: 'mode-warn' }, msg));
       else if ($('#log-status .mode-warn')) $('#log-status').replaceChildren();
     },
     // the same label in both modes (the switch says which): a longer one

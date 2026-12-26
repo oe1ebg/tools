@@ -566,6 +566,15 @@ test('"!" with other input typed is refused and keeps the input', async ({ page 
   await expect(page.locator('#f-note')).toHaveValue('schwaches Signal');
   await expect(page.locator('#f-call')).toHaveValue('');
   await expect(page.locator('#f-ctext')).toBeHidden();
+  // the text says why and what to do (issue #354), in the status line
+  await expect(page.locator('#log-status')).toHaveText('Für einen Kommentar erst diese Zeile speichern oder verwerfen (Esc).');
+  await expect(page.locator('#call-warn')).toHaveText('');
+  // without the other input, "!" switches, and the refusal is gone
+  await page.locator('#f-note').fill('');
+  await page.locator('#f-call').pressSequentially('!');
+  await expect(mode.getByRole('button', { name: 'Kommentar' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#f-ctext')).toBeVisible();
+  await expect(page.locator('#log-status')).toHaveText('');
 });
 
 // The info lines under the fields have a fixed slot: no control of the

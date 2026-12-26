@@ -46,7 +46,7 @@ export function commentStart(value) {
 //   hasOtherInput()  true when there is check-in input outside `starts`
 //   isEditing()      true while a saved line is edited
 //   refuse(message, input)  show a refusal: `input` is the start field for
-//               "!", null for a switch button; '' clears a button refusal
+//               "!", null for a switch button; '' clears a refusal (on a successful switch)
 //   onSet(on), onSwitch(), onCategory()  optional hooks: after every set(),
 //               after a switch by the user, after a category change
 export function commentEntry(opts) {
@@ -102,6 +102,7 @@ export function commentEntry(opts) {
       refuse(texts.refuseComment, input);
       return;
     }
+    refuse('', null);
     input.value = '';
     set(true);
     text.value = rest.replace(/^\s+/, '');
