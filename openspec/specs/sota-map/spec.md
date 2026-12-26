@@ -322,7 +322,7 @@ Tests: `tests/sota-alerts.test.mjs` (new).
 
 The operator SHALL be able to enter a minimum and a maximum of the number of activations for "all summits", as whole numbers from 0, or leave them empty. "never" / "nie" SHALL set both to 0. If the minimum is above the maximum, the tool SHALL exchange them.
 
-Tests: `tests/sota-alerts.test.mjs` (new; the limits); `tests/e2e/sota-alerts.spec.mjs` (new; "never").
+Tests: `tests/sota-alerts.test.mjs` (new; the limits); `tests/e2e/sota-alerts.spec.mjs` (new; "never", a new limit past the other one).
 
 #### Scenario: Never
 
@@ -333,6 +333,11 @@ Tests: `tests/sota-alerts.test.mjs` (new; the limits); `tests/e2e/sota-alerts.sp
 
 - **WHEN** the filter is from 1 to 3
 - **THEN** summits with 1 and 3 activations are shown, and summits with 0 and 4 are not
+
+#### Scenario: A new limit past the other one
+
+- **WHEN** "never" is set, and the operator enters 5 in "from" and goes on to "to"
+- **THEN** "from" still shows 5, and the filter changes only when the focus leaves the two fields or on Enter; if the minimum is then still above the maximum, the two are exchanged
 
 ### Requirement: Wrong entry for the activations
 

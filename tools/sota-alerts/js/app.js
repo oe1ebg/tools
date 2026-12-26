@@ -703,34 +703,42 @@ function renderSummitFilterPanel(){
   $id('btn-toggle-summitfilter').textContent = n ? tx(`summit filter (${n}) ▾`, `Gipfelfilter (${n}) ▾`) : tx('summit filter ▾', 'Gipfelfilter ▾');
 }
 
-// The two fields of the activations: a whole number from 0 or empty; any
-// other entry is marked, said next to the fields, and changes nothing.
-function onActFieldsCommit(){
-  const fields = ACT_FIELDS.map($id);
-  let bad = false;
-  for (const input of fields){
-    const invalid = normalizeRange('act', input.value, '') === undefined;
-    markActField(input, invalid);
-    bad ||= invalid;
+// A range is a pair of fields (min, max). The fields of the activations take
+// a whole number from 0 or nothing; any other entry is marked, said next to
+// the fields, and changes nothing. A change is applied at once, unless the new
+// limit passes the other one: then what was entered stays in its field while
+// the operator goes on in the pair, and the pair is applied when the focus
+// leaves it (or on Enter), with the limits exchanged if they still cross.
+function wireRange(kind, ids){
+  const fields = ids.map($id);
+  const commit = leaving => {
+    if (kind === 'act'){
+      let bad = false;
+      for (const input of fields){
+        const invalid = normalizeRange('act', input.value, '') === undefined;
+        markActField(input, invalid);
+        bad ||= invalid;
+      }
+      $id('sf-act-error').hidden = !bad;
+      if (bad) return;
+    }
+    const [lo, hi] = fields.map(f => f.value.trim());
+    if (!leaving && lo !== '' && hi !== '' && Number(lo) > Number(hi)) return;
+    const range = normalizeRange(kind, lo, hi) ?? null;
+    const kept = state.summitFilter[kind];
+    if (range?.min === kept?.min && range?.max === kept?.max) return; // Enter, then change: once
+    setSummitFilter({ ...state.summitFilter, [kind]: range });
+  };
+  for (const f of fields){
+    f.addEventListener('change', () => commit(false));
+    f.addEventListener('keydown', e => { if (e.key === 'Enter') commit(true); });
+    f.addEventListener('focusout', e => { if (!fields.includes(e.relatedTarget)) commit(true); });
   }
-  $id('sf-act-error').hidden = !bad;
-  if (bad) return;
-  const act = normalizeRange('act', fields[0].value, fields[1].value);
-  const kept = state.summitFilter.act;
-  if (act?.min === kept?.min && act?.max === kept?.max) return; // Enter, then change: once
-  setSummitFilter({ ...state.summitFilter, act });
 }
 
 function wireSummitFilter(){
-  for (const id of ['sf-pts-min', 'sf-pts-max']){
-    $id(id).addEventListener('change', () => setSummitFilter({
-      ...state.summitFilter, pts: normalizeRange('pts', $id('sf-pts-min').value, $id('sf-pts-max').value) ?? null,
-    }));
-  }
-  for (const id of ACT_FIELDS){
-    $id(id).addEventListener('change', onActFieldsCommit);
-    $id(id).addEventListener('keydown', e => { if (e.key === 'Enter') onActFieldsCommit(); });
-  }
+  wireRange('pts', ['sf-pts-min', 'sf-pts-max']);
+  wireRange('act', ACT_FIELDS);
   $id('btn-sf-never').addEventListener('click', () => setSummitFilter({ ...state.summitFilter, act: { min: 0, max: 0 } }));
   $id('sf-year').addEventListener('change', e => setSummitFilter({ ...state.summitFilter, year: e.target.value }));
   // clearing shows all dots again, if they are on; it switches nothing on

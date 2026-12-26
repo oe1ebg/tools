@@ -673,9 +673,11 @@ test('all summits: a filter switches the dots on and acts before the limit; mark
   await expect(page.locator('#list-items .list-item', { hasText: 'ZZ/TE-001' })).toHaveCount(1);
   await expect(page.locator('#candidates-items .list-item', { hasText: 'ZZ/TE-002' })).toHaveCount(1);
 
-  // limits in the wrong order: exchanged, and the fields show it
+  // limits in the wrong order: exchanged when the focus leaves the pair, and
+  // the fields show it
   await page.locator('#sf-pts-min').selectOption('10');
   await page.locator('#sf-pts-max').selectOption('4');
+  await page.locator('#sf-pts-max').press('Tab');
   await expect(page.locator('#sf-pts-min')).toHaveValue('4');
   await expect(page.locator('#sf-pts-max')).toHaveValue('10');
   await expectDots(page, 40);
@@ -687,6 +689,21 @@ test('all summits: a filter switches the dots on and acts before the limit; mark
   await expect(button).toHaveText('summit filter (2) ▾');
   await expect(await dotPopupLine(page, 'ZZ/DT-000')).toHaveText('never activated');
 
+  // after "never", a minimum of 5: it stays in its field while the operator
+  // goes on to "to" (no exchange with the 0 there), and applies on leaving
+  await page.locator('#sf-act-min').fill('5');
+  await page.locator('#sf-act-min').press('Tab');
+  await expect(page.locator('#sf-act-min')).toHaveValue('5');
+  await expect(page.locator('#sf-act-max')).toHaveValue('0');
+  await expectDots(page, 14);
+  await page.locator('#sf-act-max').fill('');
+  await page.locator('#sf-act-max').press('Tab');
+  await expect(page.locator('#sf-act-min')).toHaveValue('5');
+  await expect(page.locator('#sf-act-max')).toHaveValue('');
+  await expectDots(page, 0); // none of them has 5 or more
+  await page.locator('#btn-sf-never').click();
+  await expectDots(page, 14);
+
   // a wrong entry: the text at the field, and the dots stay
   for (const wrong of ['-1', 'abc']) {
     await page.locator('#sf-act-min').fill(wrong);
@@ -697,8 +714,7 @@ test('all summits: a filter switches the dots on and acts before the limit; mark
     await expectDots(page, 14);
   }
 
-  // a valid entry: applied, the text goes (the maximum first: a minimum of
-  // 2 over the kept maximum of 0 would be exchanged to 0–2)
+  // a valid entry: applied with Enter, the text goes
   await page.locator('#sf-act-max').fill('2');
   await page.locator('#sf-act-min').fill('2');
   await page.locator('#sf-act-min').press('Enter');
