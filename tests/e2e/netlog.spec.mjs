@@ -2850,6 +2850,12 @@ test('"!" in the new-note field of a station: a comment on the net, no note, no 
   await expect(page.locator('#roster li.on-air .call')).toHaveText('OE0QXB');
   await page.keyboard.press('Enter');
   await expect(notesOf(page)).toHaveCount(1);
+  // an empty comment: nothing saved, the field keeps the "!"
+  await page.keyboard.type('!  ');
+  await page.keyboard.press('Enter');
+  await expect(composer(page)).toHaveValue('!  ');
+  expect(await page.evaluate(() => globalThis.NETLOG_APP.sd.notes.length)).toBe(1);
+  await composer(page).fill('');
   // the comment: a draft through a reload, then saved without the "!"
   await page.keyboard.type('! Relais ausgefallen');
   await page.keyboard.press('Control+Shift+Enter'); // no question: nothing
