@@ -819,6 +819,16 @@ async function chooseLayer(page, label) {
   await page.getByLabel(label).click();
 }
 
+// The tests that draw the hiking map need WebGL 2. Firefox in the pinned
+// Linux image (CI) has no GL driver at all, also with webgl.force-enabled:
+// there it skips them, and the fallback test below runs the path it takes.
+// Elsewhere a missing WebGL 2 fails: Chromium and WebKit carry the worker
+// check of the example policy.
+async function needWebGL2(page, browserName) {
+  const gl2 = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
+  test.skip(!gl2 && browserName === 'firefox', 'no WebGL 2 in this Firefox (no GL driver in the Linux image)');
+}
+
 const hikingShown = page => expect(page.locator('#map .leaflet-gl-layer canvas.maplibregl-canvas')).toBeVisible();
 
 test('hiking map: not loaded until chosen; the four layers in order', async ({ page }) => {
@@ -834,7 +844,8 @@ test('hiking map: not loaded until chosen; the four layers in order', async ({ p
   expect(await page.evaluate(() => typeof globalThis.maplibregl)).toBe('undefined');
 });
 
-test('hiking map: chosen, drawn by the worker below the markers, with logo and credits; kept for the next visit', async ({ page }) => {
+test('hiking map: chosen, drawn by the worker below the markers, with logo and credits; kept for the next visit', async ({ page, browserName }) => {
+  await needWebGL2(page, browserName);
   await stubAll(page);
   const seen = await stubHiking(page);
   await page.goto('tools/sota-alerts/');
@@ -874,7 +885,8 @@ test('hiking map: chosen, drawn by the worker below the markers, with logo and c
   expect(await page.evaluate(k => localStorage.getItem(k), LAYER_KEY)).toBe('Outdoor (OpenTopoMap)');
 });
 
-test('hiking map at 320 px: the logo and the credits are visible and not covered', async ({ page }) => {
+test('hiking map at 320 px: the logo and the credits are visible and not covered', async ({ page, browserName }) => {
+  await needWebGL2(page, browserName);
   await page.setViewportSize({ width: 320, height: 640 });
   await stubAll(page);
   await stubHiking(page);
@@ -916,6 +928,7 @@ test('hiking map without WebGL 2: OpenTopoMap and a warning, the library not loa
 });
 
 test('hiking map kept, the style answers 503: OpenTopoMap and a warning; the next visit shows the hiking map', async ({ page, browserName, expectConsoleError }) => {
+  await needWebGL2(page, browserName);
   if (browserName !== 'firefox') expectConsoleError(/Failed to load resource.*503/);
   await stubAll(page);
   const seen = await stubHiking(page);

@@ -179,7 +179,9 @@ contour lines. MapLibre's worker fetches the style's hosts:
 style, not in our code: if the service adds one, the policy blocks a part of
 the map. The Pages preview sends no policy and cannot show this;
 `tests/e2e/sota-alerts.spec.mjs` checks that the worker loads a tile under
-the example policy.
+the example policy. The tests that draw the map need WebGL 2: Firefox in the
+pinned Linux image (CI) has no GL driver, so there they skip, and Chromium and
+WebKit carry them.
 
 **Vendored files** (pinned, unmodified except for the removed trailing
 `sourceMappingURL` comment of the two `.js` files of MapLibre, as with
