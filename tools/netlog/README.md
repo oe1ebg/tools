@@ -292,11 +292,32 @@ offers the export, as on any other page without IndexedDB.
   per round, consecutive notes of one station as one block with the call
   once and the speaking time (the first note's time, or from – to when it ran
   2 minutes or more), flagged notes in bold with "Response (open / done)" and
-  the reply, after-net tasks as a grey line, events in grey, "Page n of N".
+  the reply, after-net tasks as a grey line, events in grey, operator
+  comments as rows of their own marked "Comment", "Page n of N".
+- **Operator comments** (issue #351): a line for the net itself, not a
+  note of a station ("Relais ausgefallen", "Netz pausiert"). In the
+  check-in box and the add line of Net Control, "!" as the first character
+  of the callsign, or the switch "Check-in | Kommentar", makes the form a
+  comment form (the shared `commententry.js`, wired by `js/commentform.js`);
+  other typed input is never hidden (the switch is refused, the line under
+  it says why), Backspace in an empty comment goes back, and after a save the
+  form is a check-in again. In a station's new-note field a text that starts
+  with "!" is saved as a comment: a status line under the field says so,
+  "Save as question" is off, and the station is not put on air; a "!"
+  added to a saved note changes nothing. The "!" is never stored, an empty
+  comment is not saved, and unsaved comment text is a draft. A comment shows
+  in the Continuous Log (and its PDF) at its time with the text mark
+  "Comment" and no response or task buttons; edit, move (to another round
+  only), delete, restore, undo and search work as for a note. It never
+  counts as a station, a turn or a note: My Turn, mentions, the station's
+  notes, the series card and the statistics leave it out, the log counts it
+  apart ("2 notes · 3 comments"). The backup chip counts changed comments
+  too (a backup saves them).
 - **Moving notes** ("Move…" on a note, or several from the log): to another
   station and/or round. Ids, times, the recorded order and the on-air
   responses and tasks stay with the notes (their station and round follow
-  the note); counters and summaries follow at once. One undo step.
+  the note); counters and summaries follow at once. One undo step. A
+  comment moves to another round only and never gets a station.
 - **Correcting an identity into a station that is already checked in**
   (an `OE0QX?` that turned out to be OE0QXB) asks first, with a preview of
   what would move: merge (notes, speaking turns, events, presence intervals
@@ -375,9 +396,10 @@ offers the export, as on any other page without IndexedDB.
   - *Stations (CSV)*: one row per station, the NCS first: callsign, name,
     QTH, locator, status, role (NCS, me), first check-in and last check-out
     (UTC date and time, "estimated" marked), turns and notes counted.
-  - *Notes (CSV)*: one row per note in recorded order: UTC date/time,
-    round, station, the text (line breaks kept), its response state with
-    the prepared reply, and its after-net task.
+  - *Notes (CSV)*: one row per note or operator comment in recorded order:
+    UTC date/time, round, station (empty for a comment), the text (line
+    breaks kept), its response state with the prepared reply, its
+    after-net task, and the kind ("note" / "comment").
   - *Check-ins (ADIF)*: ADIF 3.1.7 `.adi`, one QSO per checked-in station
     at its first check-in time: `STATION_CALLSIGN`/`OPERATOR` (my
     callsign), `FREQ`/`BAND` (and `FREQ_RX`/`BAND_RX` via a repeater: the
@@ -533,13 +555,13 @@ shared `eventId` index).
 | `participants` | session-specific snapshot: `call` (as typed), `base` (matching identity), `unresolved`, `profileId`, `name`, `qth`, `locator`, `rst`, `echolink`, `member`, `status`, `flags { reception }` (records from before v0.5 may also carry `speak`, `short`, `priority`; kept, no longer shown), `notSame` (optional: ids of other sessions' participants this is not, remapped on import), `presence [{ from, to }]`, `rosterOrder`, `plannedOrder`, `checkinRoundId` |
 | `rounds` | `number`, `order`, `topic`, `start` |
 | `contributions` | a speaking turn: `participantId`, `roundId`, `seq`, `time` |
-| `notes` | one observation: `participantId`, `roundId`, `contributionId` or null, `text`, `seq`, `time` |
+| `notes` | one observation: `participantId`, `roundId`, `contributionId` or null, `text`, `seq`, `time`. `participantId: null` is an operator comment on the net (`model.js` `isCommentNote()`): no contribution, no items, never counted as a note |
 | `items` | `kind`: `response` (a note's on-air reminder, `noteId`, prepared reply in `text`), `point` (personal talking point, no note) or `task` (after-net follow-up); `state` `open`/`done`, `active` (flagged), `order` (My Turn order), `history [{ state, at, turnId }]`, `doneTurnId`, `from` (a carried-forward copy: `{ sessionId, itemId, noteId, roundId, participantId, kind, date, label, call }`), `carriedTo` (the original: `{ sessionId, itemId }`; both remapped on import) |
 | `turns` | My Turn review cycles: `started`, `ended` |
 | `events` | timestamped facts: check-ins (`type: 'presence'`), status changes (`'status'`, `from`/`to`), later NCS handovers and round changes |
 | `revisions` | every replaced version of a record (`store`, `recordId`, `record`, `at`) |
 | `undo` | the undo history (below) |
-| `drafts` | unfinished editor text: `id` = `<session>|<editor key>`, `text`, selection |
+| `drafts` | unfinished editor text: `id` = `<session>|<editor key>`, `text`, selection; keys `new:<participant>`, `note:<id>`, `item:<id>`, `point:new`, `comment:checkin` / `comment:control` (the comment forms) |
 | `meta` | `lease:<session id>`: the writing tab of a session (`tab`, `at`); `backup:<session id>`: when its last backup download started (`at`); records of their own, so they never change the session or its undo history |
 
 **Times** are `{ iso, quality }`: `exact`, `estimated`, or `unknown` (then
@@ -662,7 +684,8 @@ change"):
 | `js/control.js` | Net Control |
 | `js/sessions.js` | sessions & series |
 | `js/help.js` | help dialog |
-| `js/notes.js` | Live Notes: round sections, note rows, the composer |
+| `js/notes.js` | Live Notes: round sections, note rows, the composer ("!" comments) |
+| `js/commentform.js` | operator comments from the check-in box and the add line (shared `commententry.js`) |
 | `js/drafts.js` | drafts of every editor: debounced writes, restore, commit chain |
 | `js/myturn.js` | My Turn |
 | `js/nav.js` | return navigation (origin stack, focus restore) |

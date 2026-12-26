@@ -20,7 +20,7 @@ import { eraseSettings } from './settings.js';
 import {
   normCall, callBase, isUnresolved, timeOf, changeStatus, nextOrder, moveInOrder,
   rosterSorted, seriesSessionNumber, seriesDefaults, live, FLAGS, NET_STYLES,
-  nextSeq, nextRoundNumber, latestContribution, responseOf, queueItems, openTurn, QUEUE_KINDS,
+  nextSeq, nextRoundNumber, latestContribution, responseOf, queueItems, openTurn, QUEUE_KINDS, isCommentNote,
 } from './model.js';
 
 export const ALL_STORES = Object.keys(NETLOG_STORES);
@@ -540,8 +540,11 @@ export function addContribution(store, ctx, participantId, { roundId = null, tim
 
 // A new observation of a station in a round (default: the current one),
 // at the end of the recorded order. flagged: also an on-air reminder.
+// participantId null: an operator comment on the net (model.js
+// isCommentNote): no contribution, never flagged.
 export function createNote(store, ctx, { participantId, roundId = null, text, flagged = false, id = null, draftKey = null }) {
-  return runOp(store, { ...ctx, label: 'undo.newNote' }, async w => {
+  const comment = isCommentNote({ participantId });
+  return runOp(store, { ...ctx, label: comment ? 'undo.newComment' : 'undo.newNote' }, async w => {
     dropDraft(w, draftKey);
     // the editor's id makes a retried save idempotent
     if (id) {
@@ -551,12 +554,12 @@ export function createNote(store, ctx, { participantId, roundId = null, text, fl
     const session = await w.get('sessions', ctx.sessionId);
     const [notes, contributions] = await Promise.all([w.all('notes'), w.all('contributions')]);
     const rid = roundId || session.currentRoundId;
-    const c = latestContribution(contributions, participantId, rid);
+    const c = comment ? null : latestContribution(contributions, participantId, rid);
     const note = w.put('notes', {
-      id: id || newId(), eventId: ctx.sessionId, participantId, roundId: rid, contributionId: c ? c.id : null,
+      id: id || newId(), eventId: ctx.sessionId, participantId: comment ? null : participantId, roundId: rid, contributionId: c ? c.id : null,
       text: String(text), seq: nextSeq(notes, contributions), time: timeOf(w.now), deleted: null,
     }, null);
-    if (flagged) await setResponseFlag(w, note, true);
+    if (flagged && !comment) await setResponseFlag(w, note, true);
     return note;
   });
 }
@@ -597,8 +600,10 @@ function stateChange(item, state, at, turnId) {
 
 // Flag (on) or unflag a note for an on-air response. One response item per
 // note: reflagging reactivates it (with its prepared text), never a
-// duplicate; unflagging only takes it out of the queue.
+// duplicate; unflagging only takes it out of the queue. An operator
+// comment gets none (null, nothing written).
 async function setResponseFlag(w, note, on) {
+  if (isCommentNote(note)) return null;
   const items = await w.all('items');
   const cur = responseOf(items, note.id);
   if (on) {
@@ -680,9 +685,10 @@ export function moveItem(store, ctx, id, dir) {
 
 // An after-net follow-up task for a note (separate from its on-air
 // response; completing one never completes the other), toggled like the
-// flag. Without a note: a task of its own.
+// flag. Without a note: a task of its own. An operator comment gets none.
 export function toggleTask(store, ctx, noteId, on = null) {
   return runOp(store, { ...ctx, label: 'undo.task' }, async w => {
+    if (noteId && isCommentNote(await w.get('notes', noteId))) return null;
     const cur = responseOf(await w.all('items'), noteId, 'task');
     const want = on === null ? !(cur && cur.active !== false) : on;
     if (want) {
@@ -874,7 +880,8 @@ export function markNotSame(store, ctx, participantId, otherId) {
 // Move notes to another participant and/or round. Ids, times, the
 // recorded order and the response/task items stay (their station and
 // round follow the note). A note keeps its contribution only if that
-// still matches the new participant and round.
+// still matches the new participant and round. An operator comment moves
+// between rounds only: it never gets a station, and a note never loses one.
 export function moveNotes(store, ctx, ids, { participantId = null, roundId = null }) {
   return runOp(store, { ...ctx, label: ids.length > 1 ? 'undo.moveNotes' : 'undo.moveNote' }, async w => {
     const contributions = await w.all('contributions');
@@ -882,7 +889,7 @@ export function moveNotes(store, ctx, ids, { participantId = null, roundId = nul
     for (const id of ids) {
       const n = await w.get('notes', id);
       if (!n) continue;
-      const next = { ...n, participantId: participantId || n.participantId, roundId: roundId || n.roundId };
+      const next = { ...n, participantId: isCommentNote(n) ? null : participantId || n.participantId, roundId: roundId || n.roundId };
       if (next.participantId === n.participantId && next.roundId === n.roundId) continue;
       const c = n.contributionId && contributions.find(x => x.id === n.contributionId);
       if (!c || c.participantId !== next.participantId || c.roundId !== next.roundId) next.contributionId = null;

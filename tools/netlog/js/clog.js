@@ -3,13 +3,15 @@
 // The rows are the same note objects as in Live Notes and My Turn, edited
 // with the same handlers (notes.js); each names and links its station.
 // "Select notes" adds a checkbox to each row for moving several at once.
+// Operator comments (no station) are rows of their own here, marked
+// "Kommentar"; the log is where they are shown, found and edited.
 
 import { $, el } from '../../shared/js/dom.js';
 import { t } from './i18n.js';
 import { keyedList, setText, setAttr, rowButton, linkButton } from './keyed.js';
 import { openLogPdf } from './netpdf.js';
-import { roundsSorted, liveOf, bySeq } from './model.js';
-import { initNoteList, noteRow, updateNoteRow, roundOpen, openMoveDialog, timeline, stationEvents, eventRow, updateEventRow } from './notes.js';
+import { roundsSorted, liveOf, bySeq, isCommentNote } from './model.js';
+import { initNoteList, noteRow, updateNoteRow, roundOpen, openMoveDialog, timeline, stationEvents, eventRow, updateEventRow, noteCountText } from './notes.js';
 import { deleteNote } from './ops.js';
 import { callText } from './roster.js';
 
@@ -51,7 +53,7 @@ export function initLog(app) {
     const b = ev.target.closest('button[data-act=restore]');
     if (!b) return;
     const r = await app.act(store => deleteNote(store, app.ctx(), b.closest('li').dataset.key, true));
-    if (r) app.announce(t('note.restored'));
+    if (r) app.announce(t(isCommentNote(r) ? 'comment.restored' : 'note.restored'));
   });
   app.onMoved = () => { app.ui.logSelected.clear(); app.render(); };
 }
@@ -94,7 +96,7 @@ export function renderLog(app) {
       setText(toggle.firstChild, open ? '▾' : '▸');
       setText(toggle.lastChild, [t('round.indicator', { n: r.number }), r.id === app.s.currentRoundId ? t('round.current') : '', r.topic].filter(Boolean).join(' · '));
       const list = notes.filter(n => n.roundId === r.id);
-      setText(counts, t('log.count', { n: list.length }));
+      setText(counts, noteCountText(list));
       sec.classList.toggle('current', r.id === app.s.currentRoundId);
       body.hidden = !open;
       const [ol, empty] = body.children;
@@ -103,7 +105,7 @@ export function renderLog(app) {
           key: x => (x.kind === 'note' ? x.n.id : `ev:${x.e.id}`),
           create: x => (x.kind === 'note' ? noteRow() : eventRow()),
           update: (li, x) => (x.kind === 'note'
-            ? updateNoteRow(app, li, x.n, parts.get(x.n.participantId) || { id: x.n.participantId, call: '?' }, r, {
+            ? updateNoteRow(app, li, x.n, isCommentNote(x.n) ? null : parts.get(x.n.participantId) || { id: x.n.participantId, call: '?' }, r, {
               station: true, select: app.ui.logSelect, selected: app.ui.logSelected.has(x.n.id),
             })
             : updateEventRow(app, li, x.e, true)),
@@ -117,17 +119,35 @@ export function renderLog(app) {
   // deleted notes of the session: restorable
   const deleted = app.sd.notes.filter(n => n.deleted).sort((a, b) => (a.deleted < b.deleted ? 1 : -1));
   $('#log-deleted').hidden = !deleted.length;
-  setText($('#log-deleted-summary'), t('log.deleted', { n: deleted.length }));
+  setText($('#log-deleted-summary'), t('log.deletedOf', { what: noteCountText(deleted) }));
   keyedList($('#log-deleted-list'), deleted, {
     key: n => n.id,
     create: () => el('li', {}, el('span', {}), ' ', rowButton({ 'data-act': 'restore' })),
     update: (li, n) => {
       const p = parts.get(n.participantId);
-      setText(li.firstChild, `${p ? callText(p) : '?'}: ${n.text}`);
+      setText(li.firstChild, `${isCommentNote(n) ? t('comment.mark') : p ? callText(p) : '?'}: ${n.text}`);
       setText(li.lastChild, t('common.restore'));
       li.lastChild.disabled = app.readOnly;
     },
   });
+}
+
+// Open an operator comment where it is shown: its round in the Continuous
+// Log, expanded, the row focused and highlighted (search, My Turn).
+export function openCommentInLog(app, noteId) {
+  const n = app.sd.notes.find(x => x.id === noteId);
+  if (!n) return false;
+  app.ui.logOpen[n.roundId] = true;
+  app.ui.view = 'log';
+  app.syncHash();
+  app.render();
+  const li = $('#log-rounds').querySelector(`li.note[data-key="${CSS.escape(noteId)}"]`);
+  if (!li) return false;
+  li.classList.add('highlight');
+  setTimeout(() => li.classList.remove('highlight'), 2500);
+  li.focus();
+  li.scrollIntoView({ block: 'nearest' });
+  return true;
 }
 
 // The rows j/k move through in the log.

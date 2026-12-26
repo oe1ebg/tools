@@ -72,7 +72,7 @@
 //   'call:<base callsign>'; '#2', '#3' ... is added when that key is taken by a different
 //   station (a reused call marked notSame). Unique within one result, not a stored identifier.
 
-import { liveOf, live, cmp, bySeq, roundsSorted, isUnresolved, callBase } from './model.js';
+import { liveOf, live, cmp, bySeq, roundsSorted, isUnresolved, callBase, isCommentNote } from './model.js';
 import { ncsRunList } from './ncsruns.js';
 
 // ---------- times and quantities ----------
@@ -120,7 +120,8 @@ export function sessionStatistics(data) {
   const events = liveOf(data.events || []);
   const rounds = roundsSorted(data.rounds || []);
   const contribs = liveOf(data.contributions || []).sort(bySeq);
-  const notes = liveOf(data.notes || []);
+  // (operator comments are not notes: never counted)
+  const notes = liveOf(data.notes || []).filter(n => !isCommentNote(n));
 
   const start = stTime(session.start);
   const closed = events.filter(e => e.type === 'round' && e.kind === 'closed' && e.time && e.time.iso).sort(stByIso).pop();

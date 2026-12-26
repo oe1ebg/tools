@@ -611,3 +611,81 @@ test('lease: series edits check no lease (they change no session), also of a ses
   assert.deepEqual(await f.store.get('sessions', f.earlier.id), session, 'the session in the series is not touched');
   assert.equal((await createSeries(f.store, { tab: TAB }, { name: 'Bergrunde' })).name, 'Bergrunde');
 });
+
+// ---------- operator comments (issue #351) ----------
+
+import { turnSummary, mentioning, isCommentNote } from '../tools/netlog/js/model.js';
+
+test('an operator comment: no station, no contribution, no turn and no response, even with a station on air', async () => {
+  const { store, ctx, a } = await withStations();
+  await addContribution(store, ctx, a.id);
+  await writeDraft(store, ctx, 'comment:checkin', { text: 'Relais ausgefallen' });
+  const c = await createNote(store, ctx, { participantId: null, text: 'Relais ausgefallen', flagged: true, id: 'comment-id', draftKey: 'comment:checkin' });
+  assert.equal(c.participantId, null);
+  assert.equal(c.contributionId, null);
+  assert.ok(isCommentNote(c));
+  assert.equal((await get(store, ctx, 'contributions')).length, 1, 'no turn recorded');
+  assert.equal((await get(store, ctx, 'items')).length, 0, 'flagged is ignored');
+  assert.equal(await store.get('drafts', `${ctx.sessionId}|comment:checkin`), undefined, 'the draft goes with the save');
+  assert.equal((await undoStep(store, ctx.sessionId)).label, 'undo.newComment');
+  // a retried save with the same id stores one comment
+  await createNote(store, ctx, { participantId: null, text: 'Relais ausgefallen', id: 'comment-id' });
+  assert.equal((await get(store, ctx, 'notes')).length, 1);
+  // no response and no task: nothing written, no undo step
+  const before = await undoStep(store, ctx.sessionId);
+  assert.equal(await toggleResponse(store, ctx, c.id), null);
+  assert.equal(await toggleTask(store, ctx, c.id), null);
+  assert.equal((await get(store, ctx, 'items')).length, 0);
+  assert.equal((await undoStep(store, ctx.sessionId)).id, before.id);
+  assert.equal(isCommentNote(await createNote(store, ctx, { participantId: a.id, text: 'a note' })), false);
+});
+
+test('an operator comment is edited, deleted, restored and undone like a note', async () => {
+  const { store, ctx } = await withStations();
+  const c = await createNote(store, ctx, { participantId: null, text: 'Netz pausiert' });
+  assert.equal((await updateNote(store, ctx, c.id, 'Netz pausiert bis 20:00')).text, 'Netz pausiert bis 20:00');
+  assert.ok((await deleteNote(store, ctx, c.id)).deleted);
+  assert.equal((await deleteNote(store, ctx, c.id, true)).deleted, null);
+  await undo(store, ctx); // the restore
+  assert.ok((await store.get('notes', c.id)).deleted);
+  await undo(store, ctx); // the delete
+  await undo(store, ctx); // the edit
+  const back = await store.get('notes', c.id);
+  assert.equal(back.text, 'Netz pausiert');
+  assert.equal(back.participantId, null);
+  await undo(store, ctx); // the comment itself: soft-deleted
+  assert.ok((await store.get('notes', c.id)).deleted);
+});
+
+test('moving: a comment moves between rounds only and never gets a station; a note never becomes a comment', async () => {
+  const { store, s, ctx, a, b } = await withStations();
+  const c = await createNote(store, ctx, { participantId: null, text: 'Relais ausgefallen' });
+  const n = await createNote(store, ctx, { participantId: a.id, text: 'a note' });
+  const r2 = await createRound(store, ctx, {});
+  const moved = await moveNotes(store, ctx, [c.id, n.id], { participantId: b.id, roundId: r2.id });
+  assert.equal(moved.length, 2);
+  const mc = await store.get('notes', c.id);
+  assert.equal(mc.participantId, null);
+  assert.equal(mc.contributionId, null);
+  assert.equal(mc.roundId, r2.id);
+  assert.equal((await store.get('notes', n.id)).participantId, b.id);
+  // only a station given: the comment stays where it is
+  assert.deepEqual(await moveNotes(store, ctx, [c.id], { participantId: a.id }), []);
+  // no station in the target: notes keep theirs
+  await moveNotes(store, ctx, [n.id], { participantId: null, roundId: s.currentRoundId });
+  assert.equal((await store.get('notes', n.id)).participantId, b.id);
+});
+
+test('My Turn and mentions: an operator comment is no station\'s note (no "?" group)', async () => {
+  const { store, s, ctx, a, b } = await withStations();
+  await createNote(store, ctx, { participantId: a.id, text: 'a note' });
+  await createNote(store, ctx, { participantId: null, text: 'Relais ausgefallen, @OE0QXB bitte warten' });
+  await createNote(store, ctx, { participantId: a.id, text: 'frag @OE0QXB' });
+  const all = { notes: await get(store, ctx, 'notes'), contributions: await get(store, ctx, 'contributions'), participants: await get(store, ctx, 'participants') };
+  const sum = roundSummary({ ...all, roundId: s.currentRoundId });
+  assert.deepEqual(sum.map(g => g.participant.call), ['OE0QXA']);
+  const round = (await get(store, ctx, 'rounds'))[0];
+  const turn = turnSummary({ ...all, current: round, previous: null });
+  assert.deepEqual(turn.map(g => g.participant.call), ['OE0QXA']);
+  assert.deepEqual(mentioning(all.notes, all.participants, b.id).map(n => n.text), ['frag @OE0QXB']);
+});

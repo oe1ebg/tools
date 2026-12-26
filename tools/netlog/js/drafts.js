@@ -111,6 +111,8 @@ export function createDrafts(app) {
       return Promise.resolve(true);
     },
     flush,
+    // the session whose drafts are loaded (null before the first load)
+    session: () => sessionId,
     hasUnsaved: () => pending.size > 0 || failed.size > 0,
     keys: () => new Set([...stored.keys(), ...pending.keys()]),
   };

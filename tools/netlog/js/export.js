@@ -19,7 +19,7 @@ import { ADIF_SPEC_ENUMS } from '../../shared/js/adif-spec-data.js';
 import { isValidLocator, formatLocator } from '../../shared/js/maidenhead.js';
 import { csvSafeRows } from '../../shared/js/csv.js';
 import { splitUtc } from '../../shared/js/time.js';
-import { liveOf, rosterSorted, roundsSorted, bySeq, sessionLabel, isUnresolved, ncsFirst } from './model.js';
+import { liveOf, rosterSorted, roundsSorted, bySeq, sessionLabel, isUnresolved, ncsFirst, isCommentNote } from './model.js';
 
 export const NETLOG_ADIF_PROGRAM = 'OE1EBG';
 // No registered MIME type for ADIF; text/plain makes Safari save ".adi.txt".
@@ -225,8 +225,9 @@ export function stationsCsv({ session, participants, contributions, notes }, t, 
   return '﻿' + csvSafeRows([head, ...rows], sep) + '\r\n';
 }
 
-// One row per live note, in recorded order, with its round, station,
-// response and task.
+// One row per live note or operator comment, in recorded order, with its
+// round, station, response and task, and what it is (the last column: a
+// comment has no station, response or task).
 export function notesCsv({ participants, rounds, notes, items }, t, sep = ';') {
   const pById = new Map(participants.map(p => [p.id, p]));
   const rById = new Map(rounds.map(r => [r.id, r]));
@@ -238,7 +239,7 @@ export function notesCsv({ participants, rounds, notes, items }, t, sep = ';') {
     byNote.set(i.noteId, e);
   }
   const state = i => (i ? t(i.state === 'done' ? 'export.state.done' : 'export.state.open') : '');
-  const head = ['date', 'time', 'timeQuality', 'round', 'call', 'name', 'note', 'response', 'reply', 'task']
+  const head = ['date', 'time', 'timeQuality', 'round', 'call', 'name', 'note', 'response', 'reply', 'task', 'kind']
     .map(k => t(`export.col.${k}`));
   const rows = [...liveOf(notes)].sort(bySeq).map(n => {
     const p = pById.get(n.participantId) || {};
@@ -246,7 +247,8 @@ export function notesCsv({ participants, rounds, notes, items }, t, sep = ';') {
     const it = byNote.get(n.id) || {};
     const [d, tm, q] = exportUtcCells(n.time);
     return [d, tm, q ? t(`export.quality.${q}`) : '', r ? r.number : '', p.call || '', p.name || '', n.text,
-      state(it.response), it.response ? it.response.text || '' : '', state(it.task)];
+      state(it.response), it.response ? it.response.text || '' : '', state(it.task),
+      t(isCommentNote(n) ? 'export.kind.comment' : 'export.kind.note')];
   });
   return '﻿' + csvSafeRows([head, ...rows], sep) + '\r\n';
 }
@@ -254,7 +256,9 @@ export function notesCsv({ participants, rounds, notes, items }, t, sep = ';') {
 // ---------- the printed report ----------
 
 // The report's content: rounds (oldest first), each with its notes grouped
-// by station in recorded order. { stations, rounds: [{ number, topic, groups: [{ p, notes }] }] }
+// by station in recorded order, and its operator comments as one group
+// (comment: true) where the first one is.
+// { stations, rounds: [{ number, topic, groups: [{ p, comment, notes }] }] }
 export function reportData({ session, participants, rounds, notes }) {
   const live = liveOf(notes).sort(bySeq);
   const pById = new Map(participants.map(p => [p.id, p]));
@@ -263,7 +267,7 @@ export function reportData({ session, participants, rounds, notes }) {
     const groups = new Map();
     for (const n of live) {
       if (n.roundId !== r.id) continue;
-      if (!groups.has(n.participantId)) groups.set(n.participantId, { p: pById.get(n.participantId) || null, notes: [] });
+      if (!groups.has(n.participantId)) groups.set(n.participantId, { p: pById.get(n.participantId) || null, comment: isCommentNote(n), notes: [] });
       groups.get(n.participantId).notes.push(n);
     }
     out.push({ number: r.number, topic: r.topic || '', groups: [...groups.values()] });
