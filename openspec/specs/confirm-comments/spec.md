@@ -23,7 +23,7 @@ Tests: `tests/confirm-comments.test.mjs` ("old entries without `kind` are check-
 
 "!" as the first character in the callsign field SHALL change the form to a comment, and the rest of the text SHALL be the text of the comment. The buttons "Check-in" and "Kommentar" (comment) SHALL do the same change. Backspace in an empty comment SHALL go back to the check-in.
 
-Tests: `tests/e2e/confirm.spec.mjs` ("the form switches between check-in and operator comment"). "!" and Backspace: no test.
+Tests: `tests/e2e/confirm.spec.mjs` ("the form switches between …", ""!" in the callsign starts a comment …", "Backspace in an empty comment …"); `tests/commententry.test.mjs`.
 
 #### Scenario: Comment in one go
 
@@ -34,7 +34,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("the form switches between check-in and ope
 
 If the form has input, the tool SHALL NOT change between check-in and comment. It SHALL say what to do (WCAG 2.2 SC 3.3.3). A saved line SHALL stay what it is.
 
-Tests: `tests/e2e/confirm.spec.mjs` ("the form switches between check-in and operator comment").
+Tests: `tests/e2e/confirm.spec.mjs` ("the form switches between check-in and operator comment", ""!" with other input typed is refused and keeps the input").
 
 #### Scenario: Half a check-in
 

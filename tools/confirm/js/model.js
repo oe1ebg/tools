@@ -7,6 +7,7 @@
 
 import { formatMHz } from '../../shared/js/repeaters.js';
 import { newId, nowIso } from '../../shared/js/time.js';
+import { COMMENT_KIND, CAT_FREQ, CAT_HANDOVER, isComment } from '../../shared/js/commententry.js';
 
 // ADIF band plan (MHz), restricted to amateur bands plausible for nets.
 const BANDS = [
@@ -151,19 +152,6 @@ export function lineFrequencies(entry) {
   }
   const f = parseMHz(s.freq);
   return { tx: f, rx: null };
-}
-
-// Entry kinds. A line without `kind` is a check-in (all data from before
-// operator comments existed, and every JSON backup of it); `kind:
-// 'comment'` is an operator comment / log marker: no callsign, no seq, no
-// check-in number, not counted in statistics, the map, KML or ADIF.
-export const COMMENT_KIND = 'comment';
-export const CAT_FREQ = 'Frequenzwechsel';
-export const CAT_HANDOVER = 'Schichtwechsel / Übergabe';
-export const COMMENT_CATEGORIES = [CAT_FREQ, CAT_HANDOVER, 'Unterbrechung', 'Technik', 'Sonstiges'];
-
-export function isComment(e) {
-  return e?.kind === COMMENT_KIND;
 }
 
 // Live (non-deleted) entries in log order: by timestamp, then sequence

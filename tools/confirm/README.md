@@ -194,7 +194,7 @@ export has comments: spec [`confirm-comments`](../../openspec/specs/confirm-comm
 - **Data model.** Comments live in the `entries` store: `{ id, eventId,
   kind: 'comment', ts, text, category, auto, snap, created, updated,
   deleted }`. `kind` is only set on comments; a comment has no `call` and no
-  `seq`. `category` is one of `COMMENT_CATEGORIES` (`js/model.js`) or empty.
+  `seq`. `category` is one of `COMMENT_CATEGORIES` (`../shared/js/commententry.js`) or empty.
   `auto` is `'operator'` or `'repeater'` for automatic markers, otherwise
   `null`.
 - **Counting.** `liveCheckins()` in `js/model.js` is the check-in list;
@@ -585,7 +585,8 @@ What the map shows: spec [`confirm-map`](../../openspec/specs/confirm-map/spec.m
 - `js/db.js`: the IndexedDB schema and migrations, for the shared storage
   layer `tools/shared/js/storage.js`.
 - `js/model.js`: pure helpers (bands, modes, header, check-in numbering,
-  operator comments and automatic header-change markers).
+  operator comments and automatic header-change markers; the comment kind
+  and categories come from `../shared/js/commententry.js`).
 - `js/templates.js`: the template field definitions.
 - `js/export.js`: CSV, ADIF, KML and summary output.
 - `js/paperpdf.js`: the Leerformular's layout (the PDF primitives are `../shared/js/pdf.js`).
@@ -606,8 +607,9 @@ What the map shows: spec [`confirm-map`](../../openspec/specs/confirm-map/spec.m
   `callbook.js` (callsign lookup and suggestions), `repeaters.js` (repeater
   search), `data.js` (loads `tools/shared/data/*.json`, inlined as
   `globalThis.OE1EBG_DATA` in the offline bundle), `storage.js`
-  (IndexedDB/localStorage), `prefs.js` and `dom.js` (DOM and clipboard
-  helpers); the shared styles that Bootstrap lacks are in `tools/shared/css/custom.css`.
+  (IndexedDB/localStorage), `prefs.js`, `commententry.js` (the "!" comment
+  mode of the entry form, its switch and category chips) and `dom.js` (DOM
+  and clipboard helpers); the shared styles that Bootstrap lacks are in `tools/shared/css/custom.css`.
 
 The JS lives in separate files: plain ES modules with no dependencies, so
 the node tests in `oe1ebg/tests/` can import them. Two rules keep the

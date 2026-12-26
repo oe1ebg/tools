@@ -4,9 +4,10 @@ process.env.TZ = 'Europe/Vienna';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  checkinNumbers, previousCheckins, stats, liveSorted, liveCheckins, isComment, headerSnapshot, emptyHeader,
-  newComment, headerChangeMarkers, operatorShifts, COMMENT_CATEGORIES, CAT_FREQ, CAT_HANDOVER,
+  checkinNumbers, previousCheckins, stats, liveSorted, liveCheckins, headerSnapshot, emptyHeader,
+  newComment, headerChangeMarkers, operatorShifts,
 } from '../tools/confirm/js/model.js';
+import { isComment, COMMENT_CATEGORIES, CAT_FREQ, CAT_HANDOVER } from '../tools/shared/js/commententry.js';
 import { toCSV, toADIF, toKML, toSummary } from '../tools/confirm/js/export.js';
 import { stationsForMap } from '../tools/confirm/js/mapdata.js';
 
