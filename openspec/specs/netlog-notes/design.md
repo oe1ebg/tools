@@ -58,9 +58,14 @@ Each jump keeps its origin (session, view, station, open rounds, scroll, focus w
 
 #68 asks that the number of open rounds is configurable. The tool reads `oe1ebg-netlog-expanded` (default 2) but has no control that sets it. The README gives no reason. This is an open point for the owner.
 
+### An operator comment is a note record without a station
+
+#351 asks for lines for the net itself, without a schema change. A comment is a record of the notes store with `participantId: null` and no contribution. One predicate, `isCommentNote()` in `tools/netlog/js/model.js`, decides it; every reader that counts, groups or opens notes asks it, and the ops keep the rule: a comment never gets a station, a response or a task, and a note never loses its station. A `kind` field as in Confirm was rejected: it could disagree with the station. Details: `openspec/changes/archive/2026-12-26-351-netlog-operator-comments/design.md`.
+
 ## Consequences
 
 - A view that shows notes must read the shared records; a new view must not keep its own copy.
 - A change of the order of notes must keep the sequence number; a new sort key would break the place of notes after a correction.
 - The tests of the Continuous Log and of My Turn also test the note records of Live Notes.
 - Until a control exists, only a person who edits the browser storage can change the number of open rounds.
+- A new reader of the notes store must ask `isCommentNote()`: otherwise it counts a comment as a note or shows it under a station "?".
