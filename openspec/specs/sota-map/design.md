@@ -45,6 +45,12 @@ A wide view has tens of thousands of summits, too many for the browser from any 
 
 The dots have the colours that sotl.as uses for the points, because SOTA operators know them.
 
+### The filters of the dots run before the limit
+
+The filters for points, activations and this year (#344) act in the same step that selects the dots in view, before the limit of 800. A summit that a filter removes costs nothing to draw, so a strict filter shows dots where without it only the note is. The filters act only on the dots: alerts, pins and the reference are not in the dots, and a filter for planning must not hide them.
+
+The counts and dates come from the bundled list and are as old as its build; the panel shows the newest date in it. A list from a build before #344 has no counts at all, and each summit would look like "never". So when no record has a count, the filters for activations and this year are disabled and do not act.
+
 ### The last view wins
 
 A fit to the alerts and the own location are for a visitor about whom the tool knows nothing. They must not replace a view that the operator chose. A shared link asks for a certain view, so it wins.

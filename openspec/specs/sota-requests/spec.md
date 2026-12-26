@@ -29,7 +29,7 @@ Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly t
 | `POST overpass-api.de/api/interpreter` | summits with a SOTA reference in OpenStreetMap | "find in view" / "im Ausschnitt suchen" |
 | map tiles from `*.tile.opentopomap.org`, `tile.openstreetmap.org` or `mapsneu.wien.gv.at` | the background of the map | the map on the screen |
 | `GET data/summit-lookup.json` (bundled) | positions of summits | the first summit that is not stored |
-| `GET data/summits.json` (bundled) | "all summits" / "alle Gipfel" | the first use of this button |
+| `GET data/summits.json` (bundled) | "all summits" / "alle Gipfel" | the first use of this button or of a filter for it, a shared link with such a filter |
 
 #### Scenario: Links
 
@@ -310,13 +310,13 @@ Tests: `tests/sota-alerts-api.test.mjs` ("Overpass handles network/CORS failures
 
 ### Requirement: Data of all summits
 
-The tool SHALL load the data for "all summits" / "alle Gipfel" when the operator switches it on for the first time, and only one time in a visit. This function SHALL send no request to the SOTA API. After a failed load the next press SHALL try again.
+The tool SHALL load the data for "all summits" / "alle Gipfel" when it goes on for the first time, and only one time in a visit. It goes on with its button, with a change of one of its filters, or with a shared link that has such a filter. This function SHALL send no request to the SOTA API. After a failed load the next press SHALL try again.
 
 Tests: `tests/sota-alerts.test.mjs` ("lazy: one load for concurrent callers; the fallback is kept, a plain failure retried"). The button: no test.
 
 #### Scenario: Never used
 
-- **WHEN** the operator does not press "all summits"
+- **WHEN** the operator does not press "all summits" and does not change its filters, and no shared link has one
 - **THEN** the tool does not load `data/summits.json`
 
 #### Scenario: On, off and on

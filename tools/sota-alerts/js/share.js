@@ -1,13 +1,23 @@
-// The share link: date range, reference summit, pins and band/mode filter
-// in the query string. Pure, both directions.
+// The share link: date range, reference summit, pins, band/mode filter and
+// the filters of "all summits" in the query string. Pure, both directions.
 //
 // Display preferences (theme, tile layer, time format, own callsigns)
 // deliberately aren't included — those are about how *you* like to look
 // at things, not what's being looked at, and a shared link silently
 // overriding a recipient's own settings would be surprising.
 
-// { from, to, ref, pins, bands, modes } -> query string (without "?")
-export function shareSearch({ from, to, ref, pins = [], bands = [], modes = [] }){
+import { normalizeSummitFilter, normalizeRange, YEAR_CHOICES } from './summits.js';
+
+// A range of the summit filter as written in a link: "6-10", "-3", "6-";
+// an open side stays empty (never "0" for "no limit").
+const rangeText = r => `${r.min ?? ''}-${r.max ?? ''}`;
+function rangeFromText(kind, text){
+  const m = /^(\d*)-(\d*)$/.exec(text || '');
+  return m ? normalizeRange(kind, m[1], m[2]) || undefined : undefined;
+}
+
+// { from, to, ref, pins, bands, modes, summitFilter } -> query string (without "?")
+export function shareSearch({ from, to, ref, pins = [], bands = [], modes = [], summitFilter = null }){
   const params = new URLSearchParams();
   if (from) params.set('from', from);
   if (to) params.set('to', to);
@@ -15,6 +25,10 @@ export function shareSearch({ from, to, ref, pins = [], bands = [], modes = [] }
   if (pins.length) params.set('pins', pins.join(','));
   if (bands.length) params.set('bands', bands.join(','));
   if (modes.length) params.set('modes', modes.join(','));
+  const f = normalizeSummitFilter(summitFilter);
+  if (f.pts) params.set('pts', rangeText(f.pts));
+  if (f.act) params.set('act', rangeText(f.act));
+  if (f.year !== 'any') params.set('year', f.year);
   return params.toString();
 }
 
@@ -55,6 +69,8 @@ export function sharedLinkKeys({ ref, pins }){
 // filter), an array when it does. `ref` and `pins` are validated (see
 // above); `dropped` counts the pins that were malformed, repeated or over
 // the limit, `badRef` is true when a reference was given but malformed.
+// `summitFilter` holds only the valid filters of "all summits" in the link
+// ({} when it has none): each one replaces the kept one, the others stay.
 export function parseShareSearch(search){
   const params = new URLSearchParams(search);
   if (![...params.keys()].length) return null;
@@ -76,5 +92,17 @@ export function parseShareSearch(search){
     modes: params.has('modes') ? list(params.get('modes')) : null,
     dropped,
     badRef: !!rawRef && !ref,
+    summitFilter: summitFilterFromParams(params),
   };
+}
+
+function summitFilterFromParams(params){
+  const out = {};
+  const pts = rangeFromText('pts', params.get('pts'));
+  if (pts) out.pts = pts;
+  const act = rangeFromText('act', params.get('act'));
+  if (act) out.act = act;
+  const year = params.get('year');
+  if (year !== 'any' && YEAR_CHOICES.includes(year)) out.year = year;
+  return out;
 }

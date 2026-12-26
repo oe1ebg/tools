@@ -3,6 +3,7 @@
 // hear about return false when the write didn't stick.
 
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
+import { normalizeSummitFilter } from './summits.js';
 
 const KEY = {
   callsigns: 'sota-alerts-callsigns',
@@ -10,6 +11,7 @@ const KEY = {
   candidates: 'sota-alerts-candidates',
   bands: 'sota-alerts-band-filter',
   modes: 'sota-alerts-mode-filter',
+  summitFilter: 'sota-alerts-summit-filter',
   timeDisplay: 'sota-alerts-time-display',
   baseLayer: 'sota-alerts-base-layer',
   mapView: 'sota-alerts-map-view',
@@ -38,6 +40,10 @@ export const loadBands = () => loadStringSet(KEY.bands);
 export const loadModes = () => loadStringSet(KEY.modes);
 export const saveBands = set => saveStringSet(KEY.bands, set);
 export const saveModes = set => saveStringSet(KEY.modes, set);
+
+// The filters of "all summits" (summits.js); non-essential, like the bands.
+export const loadSummitFilter = () => normalizeSummitFilter(loadJson(KEY.summitFilter, {}));
+export const saveSummitFilter = filter => prefSet(KEY.summitFilter, JSON.stringify(normalizeSummitFilter(filter)));
 
 export const loadOwnCallsigns = () => prefGet(KEY.callsigns, '');
 export const saveOwnCallsigns = raw => prefSetChecked(KEY.callsigns, raw);
