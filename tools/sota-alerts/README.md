@@ -125,8 +125,9 @@ referenced.
 layers control and default marker icon — harmless, since those CSS classes
 are never applied to anything on this page.
 
-The layers: [`sota-map`](../../openspec/specs/sota-map/spec.md); why these three and not
-MapTiler: [design](../../openspec/specs/sota-map/design.md#opentopomap-first-basemapat-for-austria).
+The layers: [`sota-map`](../../openspec/specs/sota-map/spec.md); why these and not
+MapTiler: [design](../../openspec/specs/sota-map/design.md#opentopomap-first-basemapat-for-austria);
+the hiking map: below.
 The tile path of basemap.at is `z/y/x`, not the usual `z/x/y`; a `bounds` on
 the layer stops Leaflet from requests outside Austria.
 
@@ -145,6 +146,82 @@ Leaflet's attribution control, which also carries a note that alert/summit
 data comes from SOTA) and asks that automated/bulk use be avoided — this
 page loads a modest number of tiles per session, no pre-fetching or caching
 of tiles beyond the browser's own HTTP cache.
+
+## The hiking map (Maptoolkit) and MapLibre GL
+
+The layer "Hiking (Maptoolkit)" / "Wandern (Maptoolkit)" (#345) shows the
+style `https://styles.maptoolkit.org/hiking.json`. It has vector tiles only,
+so MapLibre GL draws it inside a Leaflet layer
+(`@maplibre/maplibre-gl-leaflet`). The rules:
+[`sota-map`](../../openspec/specs/sota-map/spec.md) and
+[`sota-requests`](../../openspec/specs/sota-requests/spec.md); the reasons:
+[design](../../openspec/specs/sota-map/design.md#the-hiking-map-of-maptoolkit-as-a-fourth-layer).
+
+In the code (`map.js`): the layer `hiking` in `LAYERS` loads the library with
+`loadMaplibre()` when it is added: first a check for WebGL 2 (without it,
+nothing is requested), then `maplibre-gl.css`, `maplibre-gl-csp.js`, the
+binding and `maplibregl.setWorkerUrl()` for `maplibre-gl-csp-worker.js`. It
+then holds the GL layer and the logo control (`maptoolkitLogo()`) while it is
+on the map. If WebGL 2 is missing, or the library or the style does not load,
+OpenTopoMap takes its place with a warning (`setMapWarning`, app.js); the
+saved choice stays (Leaflet's control fires `baselayerchange` for this too,
+so `fallingBack` keeps it from being saved). After the style has loaded, a
+missing tile is no reason to change the map.
+
+The library is in `vendor/maplibre-gl/` of this tool, not in
+`../shared/vendor/`: a worker follows the Content Security Policy of its own
+address, and only `sota-alerts/` may reach the hosts of the map
+(`deploy/nginx.conf.example`). Under `shared/` the worker gets
+`connect-src 'self'`, and the map shows the terrain without paths, labels and
+contour lines. MapLibre's worker fetches the style's hosts:
+`styles`, `tiles`, `fonts` and `icons.maptoolkit.org` and
+`tiles.mapterhorn.com` (checked on 2026-12-26). They are in the service's
+style, not in our code: if the service adds one, the policy blocks a part of
+the map. The Pages preview sends no policy and cannot show this;
+`tests/e2e/sota-alerts.spec.mjs` checks that the worker loads a tile under
+the example policy.
+
+**Vendored files** (pinned, unmodified except for the removed trailing
+`sourceMappingURL` comment of the two `.js` files of MapLibre, as with
+Bootstrap):
+
+| File | From | Licence |
+| --- | --- | --- |
+| `maplibre-gl-csp.js`, `maplibre-gl-csp-worker.js`, `maplibre-gl.css` | npm `maplibre-gl` 5.24.2, `dist/` | BSD-3-Clause, `LICENSE-maplibre-gl.txt` |
+| `leaflet-maplibre-gl.js` | npm `@maplibre/maplibre-gl-leaflet` 0.1.4 | ISC, `LICENSE-maplibre-gl-leaflet` |
+| `maptoolkit-attribution.png` (227 × 72 px) | `https://www.maptoolkit.org/assets/maptoolkit-attribution.png` | Maptoolkit's logo, shown as its terms require |
+
+npm integrity of the packages:
+```
+maplibre-gl@5.24.2                    sha512-DDk/s+91kHQ7FTz967meLpVdb1+H0g8Sn6izPaT7Mlm2LUcOk+VqcMjiTxoMuWsnvTnrkcIEgDSx7hIVAcqWWQ==
+@maplibre/maplibre-gl-leaflet@0.1.4   sha512-k57wcndZIvq3m08g2je4pjUPGr43ffNW3j+gXbymt8Vi2l1lUERUi1UmdTZcTPN8LuDDYOMWRNBaSLwpAu02ew==
+```
+Checksums of the files (`shasum -a 256`):
+```
+df5c3fcb9ac8521947ab05dcdca47b9569e555ac1e71106d70fabb530dd57978  maplibre-gl-csp.js
+34bd1258118bbe97b1676ff591eaab913703f7f32e1d8f4dea3082e6ddf50bf9  maplibre-gl-csp-worker.js
+ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732  maplibre-gl.css
+1e6cf8cb3eb5fd909879aa1bf36a383fb506c9a5b2dbbfababce65a294dd1fcb  leaflet-maplibre-gl.js
+30905130ac5d754bcfd937c5693e2dbd7dd5cf97dc36e86a229c576bb828162e  maptoolkit-attribution.png
+ee5fc05a0677eaf69601d2c7db0d9ecd6cc27c3abc1d0733bc9ed34707cf8ef2  LICENSE-maplibre-gl.txt
+eaa721ba158cbeff47ad53b1035dfc26ff744df66662c93ff715c9885197ebf3  LICENSE-maplibre-gl-leaflet
+```
+Version 6 of MapLibre has ES modules only; the binding expects the global
+`maplibregl`, so it stays at 5.
+
+**Terms of the free licence** (https://www.maptoolkit.org/tos, read on
+2026-12-26). Each site that uses this bundle must check these terms itself.
+
+- Section 4: free for projects under an OSI licence that are not a
+  commercial service (this project: MIT); not for personal use by consumers.
+- No SLA; the free licence can end with 90 days notice. Then the tool shows
+  OpenTopoMap.
+- The logo (at least 24 px high, with a link to `https://www.maptoolkit.org/`)
+  and the copyright line must always be visible: the logo at the bottom left,
+  the credits at the bottom right.
+- No tiles stored in advance; the tool keeps none.
+- Section 7: the map must not be used in print, PDFs or offline documents.
+  So no manual and no README has a screenshot of it.
 
 ## Geolocation
 
@@ -293,8 +370,8 @@ applies it.
   - `warnings.js` — the `#warnings` box
   - `view.js` — popups, lists, search results, facets, status bar, built
     with `el()` (no HTML strings)
-  - `map.js` — Leaflet: base layers, markers, distance line, "all
-    summits" overlay
+  - `map.js` — Leaflet: base layers (with the hiking map), markers,
+    distance line, "all summits" overlay
 - Tests: `tests/sota-alerts.test.mjs` (node, the pure modules, the
   resolver's order/`force`/pool/budget rules, deadlines, stale-result
   guards, the summit filters), `tests/sota-summits-build.test.mjs` (the
@@ -309,6 +386,8 @@ activation fields of `fetch_summits.py`), `tests/e2e/sota-alerts.spec.mjs` (Play
   the pins, the popups and the list's rows.
 - `../shared/vendor/leaflet/` — vendored Leaflet 1.9.4 (`leaflet.js`,
   `leaflet.css`, `LICENSE`), shared with the confirmation log.
+- `vendor/maplibre-gl/` — MapLibre GL, its binding for Leaflet and the logo
+  of Maptoolkit, for the hiking map only (above).
 
 `scripts/build_site.py` copies this directory into the bundle
 (`site/tools/sota-alerts/`) at build time without its Markdown files, and
@@ -352,5 +431,7 @@ the help says "commit dev".
 
 ## License
 
-Leaflet is BSD-2-Clause (see `../shared/vendor/leaflet/LICENSE`). The rest of this
-page: no external code beyond Leaflet, do whatever you want with it.
+Leaflet is BSD-2-Clause (see `../shared/vendor/leaflet/LICENSE`). MapLibre GL
+is BSD-3-Clause and its binding ISC (`vendor/maplibre-gl/`); the logo is
+Maptoolkit's. The rest of this page is under the MIT licence of the
+repository.

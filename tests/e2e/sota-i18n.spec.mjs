@@ -25,7 +25,8 @@ test('German for a German browser; the switch changes texts, layer names and lis
   await expect(page.locator('#stats')).toHaveText('1 Alerts · 1 Gipfel auf der Karte · 0 eigene');
   await expect(page.locator('#btn-refresh-alerts')).toHaveText('Alerts aktualisieren');
   await expect(page.locator('#alerts-age')).toContainText('Alerts von');
-  await expect(page.locator('.leaflet-control-layers-list')).toContainText('Gelände (OpenTopoMap)');
+  await expect(page.locator('.leaflet-control-layers-base label')).toHaveText(
+    ['Gelände (OpenTopoMap)', 'Wandern (Maptoolkit)', 'Straßen (OpenStreetMap)', 'Österreich (basemap.at)']);
   await expect(page.locator('.leaflet-control-attribution')).toContainText('Kartendaten');
 
   // a base layer chosen in German is saved under its stored name

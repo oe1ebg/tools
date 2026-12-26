@@ -874,6 +874,7 @@ async function init(){
     pin: pinCandidate,
     unpin: unpinCandidate,
     setAllSummitsNote,
+    setMapWarning: text => (text ? warnings.add(text, 'map') : warnings.drop('map')),
     allSummits: loadAllSummits.loaded,
     dotFilter,
     hasActivationData,

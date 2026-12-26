@@ -773,3 +773,167 @@ test('all summits: a list without activation data ignores those filters and says
   // and the popup has no line on activations
   await expect(await dotPopupLine(page, 'ZZ/DT-000')).toHaveCount(0);
 });
+
+/* ---------- the hiking map of Maptoolkit (#345) ---------- */
+
+// Maptoolkit's style and tiles stubbed: a tiny style with one vector source
+// (empty tiles: a valid, empty vector tile), a background and a fill layer,
+// no fonts or symbols. Every host of the layer is stubbed, so a request to
+// one of them is counted, never sent. These tests run under the example
+// policy (serve.py, nginx in CI): the tiles are fetched by MapLibre's worker,
+// so a tile that reaches the stub shows that the policy lets the worker
+// load it (a check of the page alone would not, see the network-policy spec).
+const HIKING_HOSTS = /^https:\/\/((styles|tiles|fonts|icons)\.maptoolkit\.org|tiles\.mapterhorn\.com)\//;
+const HIKING_STYLE = {
+  version: 8,
+  sources: { mtk: { type: 'vector', tiles: ['https://tiles.maptoolkit.org/e2e/{z}/{x}/{y}.pbf'], maxzoom: 14 } },
+  layers: [
+    { id: 'bg', type: 'background', paint: { 'background-color': '#eeeedd' } },
+    { id: 'land', type: 'fill', source: 'mtk', 'source-layer': 'land', paint: { 'fill-color': '#99cc99' } },
+  ],
+};
+const HIKING = 'Hiking (Maptoolkit)';
+const LAYER_KEY = 'sota-alerts-base-layer';
+
+// -> counts of the requests: the style, the tiles, any other hiking host and
+// the vendored library. `seen.styleStatus` is the style's answer (changeable).
+async function stubHiking(page) {
+  const seen = { style: 0, tiles: 0, other: 0, library: 0, styleStatus: 200 };
+  page.on('request', r => { if (r.url().includes('/vendor/maplibre-gl/')) seen.library++; });
+  await page.route(HIKING_HOSTS, route => {
+    const host = new URL(route.request().url()).host;
+    if (host === 'styles.maptoolkit.org') {
+      seen.style++;
+      return seen.styleStatus === 200 ? route.fulfill({ json: HIKING_STYLE }) : route.fulfill({ status: seen.styleStatus, body: '' });
+    }
+    if (host === 'tiles.maptoolkit.org') { seen.tiles++; return route.fulfill({ contentType: 'application/x-protobuf', body: Buffer.alloc(0) }); }
+    seen.other++;
+    return route.fulfill({ status: 404, body: '' });
+  });
+  return seen;
+}
+
+// (a click, not check(): after a fallback the radio is not checked)
+async function chooseLayer(page, label) {
+  await page.locator('.leaflet-control-layers').hover();
+  await page.getByLabel(label).click();
+}
+
+const hikingShown = page => expect(page.locator('#map .leaflet-gl-layer canvas.maplibregl-canvas')).toBeVisible();
+
+test('hiking map: not loaded until chosen; the four layers in order', async ({ page }) => {
+  await stubAll(page);
+  const seen = await stubHiking(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  await expect(page.locator('.leaflet-control-layers-base label')).toHaveText(
+    ['Outdoor (OpenTopoMap)', HIKING, 'Streets (OpenStreetMap)', 'Austria (basemap.at)']);
+  await expect(page.getByLabel('Outdoor (OpenTopoMap)')).toBeChecked();
+  await expect(page.locator('.maptoolkit-logo')).toHaveCount(0);
+  expect(seen).toEqual({ style: 0, tiles: 0, other: 0, library: 0, styleStatus: 200 });
+  expect(await page.evaluate(() => typeof globalThis.maplibregl)).toBe('undefined');
+});
+
+test('hiking map: chosen, drawn by the worker below the markers, with logo and credits; kept for the next visit', async ({ page }) => {
+  await stubAll(page);
+  const seen = await stubHiking(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  await chooseLayer(page, HIKING);
+  await hikingShown(page);
+  await expect.poll(() => seen.tiles, 'vector tiles fetched by the worker under the policy').toBeGreaterThan(0);
+  expect(seen.style).toBe(1);
+  await expect(page.locator('#warnings')).toBeEmpty();
+
+  // the credits (bottom right) and the logo (bottom left, 24 px, linked, named)
+  const credits = page.locator('.leaflet-bottom.leaflet-right .leaflet-control-attribution');
+  await expect(credits.locator('a[href="https://www.maptoolkit.com/copyright/"]')).toHaveText('Maptoolkit');
+  await expect(credits.locator('a[href="https://www.openstreetmap.org/copyright"]')).toHaveText('OpenStreetMap');
+  await expect(credits).toContainText('alert & summit data via SOTA (unofficial)');
+  await expect(credits).not.toContainText('OpenTopoMap');
+  const logo = page.locator('.leaflet-bottom.leaflet-left a.maptoolkit-logo');
+  await expect(logo).toHaveAttribute('href', 'https://www.maptoolkit.org/');
+  await expect(logo).toHaveAccessibleName('Maptoolkit');
+  expect((await logo.locator('img').boundingBox()).height).toBe(24);
+
+  // the markers are above the map: what is at a pin's point is the pin
+  const pin = page.locator('.leaflet-marker-icon[aria-label^="ZZ/TE-001:"]');
+  expect(await pin.evaluate(p => {
+    const r = p.getBoundingClientRect();
+    return p.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 3));
+  })).toBe(true);
+
+  // the next visit: the same layer
+  await page.reload();
+  await expect(page.getByLabel(HIKING)).toBeChecked();
+  await hikingShown(page);
+  // another layer: no logo, no hiking map
+  await chooseLayer(page, 'Outdoor (OpenTopoMap)');
+  await expect(page.locator('.maptoolkit-logo')).toHaveCount(0);
+  await expect(page.locator('#map .leaflet-gl-layer')).toHaveCount(0);
+  expect(await page.evaluate(k => localStorage.getItem(k), LAYER_KEY)).toBe('Outdoor (OpenTopoMap)');
+});
+
+test('hiking map at 320 px: the logo and the credits are visible and not covered', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await stubAll(page);
+  await stubHiking(page);
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [LAYER_KEY, HIKING]);
+  await page.goto('tools/sota-alerts/');
+  await hikingShown(page);
+  const map = await page.locator('#map').boundingBox();
+  for (const sel of ['a.maptoolkit-logo', '.leaflet-control-attribution']) {
+    const box = await page.locator(sel).boundingBox();
+    expect(box.x >= map.x && box.y >= map.y && box.x + box.width <= map.x + map.width + 0.5 && box.y + box.height <= map.y + map.height + 0.5,
+      `${sel} inside the map`).toBe(true);
+    // nothing on top of it, at its corners and its centre
+    expect(await page.locator(sel).evaluate(e => {
+      const r = e.getBoundingClientRect();
+      return [[0.05, 0.1], [0.95, 0.1], [0.5, 0.5], [0.05, 0.9], [0.95, 0.9]]
+        .every(([fx, fy]) => e.contains(document.elementFromPoint(r.x + r.width * fx, r.y + r.height * fy)));
+    }), `${sel} not covered`).toBe(true);
+  }
+});
+
+test('hiking map without WebGL 2: OpenTopoMap and a warning, the library not loaded, the choice kept', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      return type === 'webgl2' ? null : getContext.call(this, type, ...rest);
+    };
+  });
+  await stubAll(page);
+  const seen = await stubHiking(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  await chooseLayer(page, HIKING);
+  await expect(page.locator('#warnings')).toHaveText('⚠ the hiking map is not available, so OpenTopoMap is shown.');
+  await expect(page.getByLabel('Outdoor (OpenTopoMap)')).toBeChecked();
+  await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenTopoMap');
+  await expect(page.locator('.maptoolkit-logo')).toHaveCount(0);
+  expect(seen).toEqual({ style: 0, tiles: 0, other: 0, library: 0, styleStatus: 200 });
+  expect(await page.evaluate(k => localStorage.getItem(k), LAYER_KEY)).toBe(HIKING);
+});
+
+test('hiking map kept, the style answers 503: OpenTopoMap and a warning; the next visit shows the hiking map', async ({ page, browserName, expectConsoleError }) => {
+  if (browserName !== 'firefox') expectConsoleError(/Failed to load resource.*503/);
+  await stubAll(page);
+  const seen = await stubHiking(page);
+  seen.styleStatus = 503;
+  await page.goto('tools/sota-alerts/');
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [LAYER_KEY, HIKING]);
+  await page.reload();
+  await expect(page.locator('#warnings')).toHaveText('⚠ the hiking map is not available, so OpenTopoMap is shown.');
+  await expect(page.getByLabel('Outdoor (OpenTopoMap)')).toBeChecked();
+  await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenTopoMap');
+  await expect(page.locator('.maptoolkit-logo')).toHaveCount(0);
+  await expect(page.locator('#map .leaflet-gl-layer')).toHaveCount(0);
+  expect(seen.style).toBe(1);
+  expect(await page.evaluate(k => localStorage.getItem(k), LAYER_KEY)).toBe(HIKING);
+
+  seen.styleStatus = 200;
+  await page.reload();
+  await hikingShown(page);
+  await expect(page.getByLabel(HIKING)).toBeChecked();
+  await expect(page.locator('#warnings')).toBeEmpty();
+});

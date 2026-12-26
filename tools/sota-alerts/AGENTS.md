@@ -22,7 +22,10 @@ prefer static, build-time or stored sources.
 In the code:
 
 - Requests only in `tools/sota-alerts/js/api.js`; Leaflet makes the tile
-  requests from `map.js`. A new host needs both deployment examples.
+  requests from `map.js`, and MapLibre GL's worker those of the hiking map
+  (the hosts named in Maptoolkit's style). A new host needs both deployment
+  examples. Keep MapLibre and its worker under `tools/sota-alerts/vendor/`:
+  a worker follows the policy of its own address.
 - SOTA calls and bundled JSON use the shared helpers in `request.js`;
   Overpass has its own timeout and cooldown in `api.js`. Keep body reading
   inside the deadlines. Do not replace the manual signal composition with
