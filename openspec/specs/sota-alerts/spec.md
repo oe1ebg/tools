@@ -334,10 +334,16 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; …"; langu
 | pinned summits | `sota-alerts-candidates` |
 | positions of summits | `sota-alerts-summit-cache` |
 | selected bands, modes | `sota-alerts-band-filter`, `sota-alerts-mode-filter` |
+| filters for "all summits" | `sota-alerts-summit-filter` |
 | UTC or local time | `sota-alerts-time-display` |
 | map layer | `sota-alerts-base-layer` |
 | centre and zoom of the map | `sota-alerts-map-view` |
 | language | `oe1ebg-sota-lang` |
+
+#### Scenario: Kept filter for all summits
+
+- **WHEN** a filter for "all summits" is kept and the operator opens the page without a shared link
+- **THEN** the button shows the filter, "all summits" is off, and `data/summits.json` is not loaded
 
 ### Requirement: Storage full or blocked
 

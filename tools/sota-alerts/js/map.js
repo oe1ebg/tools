@@ -42,7 +42,9 @@ function markerIcon(isOwn, isRef, isCandidate){
 }
 
 // app: { state, setReference(key|null), pin(cand, opts), unpin(key),
-//        setAllSummitsNote(text), allSummits() (the loaded overlay data or null) }
+//        setAllSummitsNote(text), allSummits() (the loaded overlay data or null),
+//        dotFilter() (a test for a record of the overlay data, or null for none),
+//        hasActivationData() (the loaded list has activations) }
 export function createMap(container, app){
   const { state } = app;
   let distanceLine = null;   // the polyline+label currently shown between the reference and a hovered/opened summit
@@ -303,7 +305,10 @@ export function createMap(container, app){
     // Skip anything already shown as a "real" pin (alerted, pinned, or the
     // reference) — those already have their own, more prominent marker;
     // showing a second dim dot underneath would just be visual clutter.
-    const inView = data.filter(s => bounds.contains([s.lat, s.lon]) && !state.summitMap.has(s.key));
+    // The filters of the panel act on the dots only, and before the limit:
+    // a summit they remove costs nothing to draw.
+    const passes = app.dotFilter() || (() => true);
+    const inView = data.filter(s => bounds.contains([s.lat, s.lon]) && !state.summitMap.has(s.key) && passes(s));
     if (inView.length > ALL_SUMMITS_MAX_MARKERS){
       app.setAllSummitsNote(tx(`${inView.length} summits in view — zoom in further to show them`, `${inView.length} Gipfel im Ausschnitt — weiter hineinzoomen, um sie zu zeigen`));
       return;
@@ -321,7 +326,7 @@ export function createMap(container, app){
       const cand = () => ({ ...entry, ...splitSummitKey(entry.key) });
       // a function, not a node: re-evaluated on each open so pin/reference state stays current
       marker.bindPopup(() => allSummitPopup(entry,
-        { pinned: state.candidates.has(entry.key), isRef: entry.key === state.referenceKey }, {
+        { pinned: state.candidates.has(entry.key), isRef: entry.key === state.referenceKey, hasActivationData: app.hasActivationData() }, {
           setRef: () => { app.pin(cand(), { asReference: true }); marker.closePopup(); },
           clearRef: () => { app.setReference(null); marker.closePopup(); },
           pin: () => { app.pin(cand()); marker.closePopup(); },

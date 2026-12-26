@@ -7,7 +7,7 @@
 import { el, fill } from '../../shared/js/dom.js';
 import { alertSummitKey, isOwnAlert, sortByOrder } from './alerts.js';
 import { timeDisplayPair, formatAlertsBrief } from './format.js';
-import { summitMetaLine, referenceDiff, referenceDiffText, haversineKm, splitSummitKey, summitLinks } from './summits.js';
+import { summitMetaLine, referenceDiff, referenceDiffText, haversineKm, splitSummitKey, summitLinks, activationLine } from './summits.js';
 import { tx } from '../../shared/js/i18n.js';
 
 const BTN = 'btn btn-sm btn-outline-secondary';
@@ -56,11 +56,14 @@ export function alertPopup(group, summit, ctx, on){
     rows.length ? rows : el('div', { class: 'border-top py-1 text-body-secondary' }, tx('no alerts in the current date range', 'keine Alerts im gewählten Zeitraum')));
 }
 
-// Popup of a dot in the "all summits" overlay.
-export function allSummitPopup(entry, { pinned, isRef }, on){
+// Popup of a dot in the "all summits" overlay; hasActivationData: whether
+// the loaded list has activations at all (summits.js activationLine()).
+export function allSummitPopup(entry, { pinned, isRef, hasActivationData }, on){
   const { assoc, code } = splitSummitKey(entry.key);
+  const activations = activationLine(entry, hasActivationData);
   return el('div', { class: 'sota-popup' },
     popupHead(entry.name, entry.key, summitMetaLine(entry), assoc, code),
+    activations ? el('div', { class: 'activations' }, activations) : null,
     el('div', { class: 'd-flex flex-wrap gap-1 mt-2' }, refButton(isRef, on), pinButton(pinned, on)));
 }
 

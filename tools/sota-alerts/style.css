@@ -45,12 +45,14 @@ html{ height:100%; }
 /* the raised ground and the quiet hairline of the tokens: Bootstrap's
    .bg-body-* read its own rgb copies, and its .border-bottom is as strong as
    a field's frame */
-#toolbar, #search-panel, #bandmode-panel{ background:var(--bg-raised); }
-#toolbar, #statusbar, #search-panel, #bandmode-panel > div{ border-bottom:1px solid var(--line); }
+#toolbar, #search-panel, #bandmode-panel, #summitfilter-panel{ background:var(--bg-raised); }
+#toolbar, #statusbar, #search-panel, #bandmode-panel > div, #summitfilter-panel > div{ border-bottom:1px solid var(--line); }
 /* fields as wide as their usual content (Bootstrap's take the whole line) */
 /* (.input-group: as strong as Bootstrap's width:1% there) */
 .input-group > .iso-date{ width:7.6em; font-variant-numeric:tabular-nums; }
 #callsigns-input, #summit-search{ width:12em; }
+/* a count of activations: a few digits */
+.sf-act{ width:5em; }
 /* aria-invalid is the one state (not Bootstrap's .is-invalid) */
 input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); }
 .icon-calendar{ width:1.1em; height:1.1em; }

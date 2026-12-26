@@ -171,3 +171,96 @@ export function summitLinks(assoc, code){
 export function sotlasMapUrl(lat, lng, zoom){
   return `https://sotl.as/map/coordinates/${lat.toFixed(5)},${lng.toFixed(5)}/${Math.round(zoom * 10) / 10}`;
 }
+
+/* ---------- the filters of "all summits" (#344) ----------
+   The one place that knows what a valid filter is and which dot passes it;
+   store.js, share.js and the panel only go through normalizeSummitFilter().
+   Shape: { pts: {min,max}|null, act: {min,max}|null, year: 'any'|'yes'|'no' };
+   null for a range, and a null side of it, mean "no limit". */
+
+export const POINT_TIERS = [1, 2, 4, 6, 8, 10];
+export const YEAR_CHOICES = ['any', 'yes', 'no'];
+export const EMPTY_SUMMIT_FILTER = Object.freeze({ pts: null, act: null, year: 'any' });
+
+// One side of a range: a number, a string of digits or empty -> the value,
+// null (no limit) or undefined (not valid).
+function rangeBound(kind, v){
+  if (v == null || v === '') return null;
+  const s = String(v).trim();
+  if (s === '') return null;
+  if (!/^\d+$/.test(s)) return undefined;
+  const n = Number(s);
+  if (!Number.isSafeInteger(n)) return undefined;
+  if (kind === 'pts' && !POINT_TIERS.includes(n)) return undefined;
+  return n;
+}
+
+// kind 'pts' | 'act': -> {min, max} (exchanged when the minimum is above
+// the maximum), null for no limit on either side, undefined when a side is
+// not valid.
+export function normalizeRange(kind, min, max){
+  let lo = rangeBound(kind, min), hi = rangeBound(kind, max);
+  if (lo === undefined || hi === undefined) return undefined;
+  if (lo == null && hi == null) return null;
+  if (lo != null && hi != null && lo > hi) [lo, hi] = [hi, lo];
+  return { min: lo, max: hi };
+}
+
+// Anything (a kept value, a part of a link) -> a filter. A part that is not
+// valid counts as not set.
+export function normalizeSummitFilter(raw){
+  const r = isObject(raw) ? raw : {};
+  const range = (kind, v) => (isObject(v) ? normalizeRange(kind, v.min, v.max) ?? null : null);
+  return {
+    pts: range('pts', r.pts),
+    act: range('act', r.act),
+    year: YEAR_CHOICES.includes(r.year) ? r.year : 'any',
+  };
+}
+
+export const countSetFilters = f => (f.pts ? 1 : 0) + (f.act ? 1 : 0) + (f.year !== 'any' ? 1 : 0);
+
+// The newest date of a last activation in the list, or null when no record
+// has an activation (a list from a build before #344: no data).
+export function newestActivation(records){
+  let newest = null, any = false;
+  for (const r of records){
+    if (!r.activations) continue;
+    any = true;
+    if (typeof r.lastActivated === 'string' && (!newest || r.lastActivated > newest)) newest = r.lastActivated;
+  }
+  return any ? (newest || '') : null;
+}
+
+export const utcYear = (now = Date.now()) => new Date(now).getUTCFullYear();
+
+const inRange = (n, { min, max }) => (min == null || n >= min) && (max == null || n <= max);
+
+// filter -> a test for a record of data/summits.json. The bonus does not
+// count; a summit without known points fails a set points filter; a missing
+// count is 0. Without activation data in the list, act and year do not act.
+export function summitFilterPredicate(filter, { year, hasActivationData }){
+  const { pts, act } = filter;
+  const yearChoice = hasActivationData ? filter.year : 'any';
+  const actRange = hasActivationData ? act : null;
+  const prefix = `${year}-`;
+  return entry => {
+    if (pts && (typeof entry.points !== 'number' || !inRange(entry.points, pts))) return false;
+    if (actRange && !inRange(entry.activations || 0, actRange)) return false;
+    if (yearChoice !== 'any'){
+      const thisYear = !!entry.activations && typeof entry.lastActivated === 'string' && entry.lastActivated.startsWith(prefix);
+      if (thisYear !== (yearChoice === 'yes')) return false;
+    }
+    return true;
+  };
+}
+
+// The line of a dot's popup: "80 activations, last 2026-08-26", "never
+// activated", or '' when the list has no activation data.
+export function activationLine(entry, hasActivationData){
+  if (!hasActivationData) return '';
+  const n = entry.activations || 0;
+  if (!n) return tx('never activated', 'noch nie aktiviert');
+  const count = tx(`${n} activation${n === 1 ? '' : 's'}`, `${n} Aktivierung${n === 1 ? '' : 'en'}`);
+  return entry.lastActivated ? count + tx(`, last ${entry.lastActivated}`, `, zuletzt ${entry.lastActivated}`) : count;
+}

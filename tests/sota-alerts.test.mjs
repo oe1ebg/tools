@@ -12,6 +12,7 @@ import { timeDisplayPair, formatAlertsBrief } from '../tools/sota-alerts/js/form
 import {
   splitSummitKey, isLatLon, summitsFromRecords, summitFromApi, candidateFromSearchResult, candidateFromOsmElement, lookupFromRows,
   summitMetaLine, referenceDiff, referenceDiffText, sotlasPointsColor, summitLinks, sotlasMapUrl,
+  normalizeSummitFilter, normalizeRange, countSetFilters, newestActivation, summitFilterPredicate, utcYear, activationLine,
 } from '../tools/sota-alerts/js/summits.js';
 import { shareSearch, parseShareSearch, normalizeSummitRef, sharedLinkKeys, MAX_SHARED_PINS, MAX_SHARED_LIVE_LOOKUPS } from '../tools/sota-alerts/js/share.js';
 import { createSummitResolver, lazy, lazyRetryOnDemand } from '../tools/sota-alerts/js/lookup.js';
@@ -159,11 +160,11 @@ test('share link: round trip, and only what is set', () => {
   const s = { from: '2026-10-07', to: '2026-10-20', ref: 'OE/WI-001', pins: ['OE/WI-001', 'OE/NO-001'], bands: ['2m', '40m'], modes: ['CW'] };
   const search = shareSearch(s);
   assert.equal(search, 'from=2026-10-07&to=2026-10-20&ref=OE%2FWI-001&pins=OE%2FWI-001%2COE%2FNO-001&bands=2m%2C40m&modes=CW');
-  assert.deepEqual(parseShareSearch('?' + search), { ...s, dropped: 0, badRef: false });
+  assert.deepEqual(parseShareSearch('?' + search), { ...s, dropped: 0, badRef: false, summitFilter: {} });
   assert.equal(shareSearch({ from: '', to: '', ref: null }), '');
   assert.equal(parseShareSearch(''), null);
   // bands/modes absent: null (keep the stored filter), not an empty filter
-  assert.deepEqual(parseShareSearch('?ref=OE/WI-001'), { from: null, to: null, ref: 'OE/WI-001', pins: [], bands: null, modes: null, dropped: 0, badRef: false });
+  assert.deepEqual(parseShareSearch('?ref=OE/WI-001'), { from: null, to: null, ref: 'OE/WI-001', pins: [], bands: null, modes: null, dropped: 0, badRef: false, summitFilter: {} });
   assert.deepEqual(parseShareSearch('?bands=&pins=,OE/WI-001,').bands, []);
   assert.deepEqual(parseShareSearch('?bands=&pins=,OE/WI-001,').pins, ['OE/WI-001']);
 });
@@ -498,4 +499,101 @@ test('summit shapes: malformed API, search and OSM data gives null, never a thro
   for (const bad of [null, [], { key: 'A/B-001' }, [...recs.slice(0, 5), null, null, 1, {}, { key: 'A/B-001' }]]) {
     assert.throws(() => summitsFromRecords(bad), /all-summits data/, JSON.stringify(bad));
   }
+});
+
+/* ---------- the filters of "all summits" (#344) ---------- */
+
+const dot = (points, activations, lastActivated) => ({ key: 'ZZ/TE-001', lat: 47, lon: 15, points, activations, lastActivated });
+const passes = (filter, entry, opts = {}) => summitFilterPredicate(normalizeSummitFilter(filter), { year: 2026, hasActivationData: true, ...opts })(entry);
+
+test('summit filter: normalised — point tiers, whole numbers from 0, exchanged limits, open sides', () => {
+  assert.deepEqual(normalizeSummitFilter(undefined), { pts: null, act: null, year: 'any' });
+  assert.deepEqual(normalizeSummitFilter({ pts: { min: 10, max: 4 } }).pts, { min: 4, max: 10 });
+  assert.deepEqual(normalizeSummitFilter({ pts: { min: 6, max: null } }).pts, { min: 6, max: null });
+  assert.equal(normalizeSummitFilter({ pts: { min: 3, max: 10 } }).pts, null); // 3 is no tier
+  assert.equal(normalizeSummitFilter({ pts: { min: null, max: null } }).pts, null);
+  assert.deepEqual(normalizeSummitFilter({ act: { min: 5, max: 2 } }).act, { min: 2, max: 5 });
+  assert.deepEqual(normalizeSummitFilter({ act: { min: 0, max: 0 } }).act, { min: 0, max: 0 });
+  assert.equal(normalizeSummitFilter({ act: { min: -1, max: 3 } }).act, null);
+  assert.equal(normalizeSummitFilter({ act: { min: 1.5 } }).act, null);
+  assert.equal(normalizeSummitFilter({ year: 'maybe' }).year, 'any');
+  assert.equal(normalizeSummitFilter({ year: 'no' }).year, 'no');
+  // the fields: text
+  assert.deepEqual(normalizeRange('act', ' 3 ', ''), { min: 3, max: null });
+  assert.equal(normalizeRange('act', '', ''), null);
+  for (const bad of ['-1', 'abc', '1e3', '2.5']) assert.equal(normalizeRange('act', bad, ''), undefined, bad);
+  assert.equal(countSetFilters(normalizeSummitFilter({ pts: { min: 8 }, year: 'yes' })), 2);
+  assert.equal(countSetFilters(normalizeSummitFilter({})), 0);
+});
+
+test('summit filter: points from 6 to 8, without the bonus; unknown points fail a set filter', () => {
+  const f = { pts: { min: 6, max: 8 } };
+  assert.equal(passes(f, dot(6)), true);
+  assert.equal(passes(f, dot(8)), true);
+  assert.equal(passes(f, dot(4)), false);
+  assert.equal(passes(f, dot(10)), false);
+  assert.equal(passes(f, { ...dot(4), bonusPoints: 3 }), false);
+  assert.equal(passes(f, dot(undefined)), false);
+  assert.equal(passes({}, dot(undefined)), true);
+});
+
+test('summit filter: activations at the limits; a missing count is 0; "never"', () => {
+  const f = { act: { min: 1, max: 3 } };
+  assert.equal(passes(f, dot(2, 1, '2020-01-01')), true);
+  assert.equal(passes(f, dot(2, 3, '2020-01-01')), true);
+  assert.equal(passes(f, dot(2)), false);
+  assert.equal(passes(f, dot(2, 4, '2020-01-01')), false);
+  const never = { act: { min: 0, max: 0 } };
+  assert.equal(passes(never, dot(2)), true);
+  assert.equal(passes(never, dot(2, 1, '2020-01-01')), false);
+});
+
+test('summit filter: this year by anyone, in UTC, at the turn of the year', () => {
+  assert.equal(utcYear(Date.parse('2027-01-01T00:00:00Z')), 2027);
+  assert.equal(utcYear(Date.parse('2026-12-31T23:59:00Z')), 2026);
+  const last = dot(2, 5, '2026-12-31');
+  const at2027 = { year: utcYear(Date.parse('2027-01-01T00:00:00Z')) };
+  assert.equal(passes({ year: 'no' }, last, at2027), true);
+  assert.equal(passes({ year: 'yes' }, last, at2027), false);
+  const at2026 = { year: utcYear(Date.parse('2026-12-31T23:59:00Z')) };
+  assert.equal(passes({ year: 'yes' }, dot(2, 1, '2026-01-01'), at2026), true);
+  // "not activated" includes never activated
+  assert.equal(passes({ year: 'no' }, dot(2), at2026), true);
+});
+
+test('summit filter: all filters together', () => {
+  const f = { pts: { min: 8 }, act: { min: 0, max: 0 } };
+  assert.equal(passes(f, dot(10, 2, '2026-05-01')), false);
+  assert.equal(passes(f, dot(10)), true);
+  assert.equal(passes(f, dot(6)), false);
+  assert.equal(passes({ ...f, year: 'no' }, dot(10)), true);
+});
+
+test('summit filter: a list without activation data — act and year do not act, points do', () => {
+  const opts = { hasActivationData: false };
+  assert.equal(passes({ act: { min: 0, max: 0 } }, dot(2, 5, '2026-01-01'), opts), true);
+  assert.equal(passes({ year: 'yes' }, dot(2), opts), true);
+  assert.equal(passes({ pts: { min: 8 } }, dot(2), opts), false);
+  assert.equal(newestActivation([dot(2), dot(4)]), null);
+  assert.equal(activationLine(dot(2), false), '');
+});
+
+test('summit filter: the newest date of the list and the popup line', () => {
+  assert.equal(newestActivation([dot(2), dot(4, 3, '2026-10-28'), dot(6, 1, '2025-01-01')]), '2026-10-28');
+  assert.equal(activationLine(dot(2, 80, '2026-08-26'), true), '80 activations, last 2026-08-26');
+  assert.equal(activationLine(dot(2, 1, '2026-08-26'), true), '1 activation, last 2026-08-26');
+  assert.equal(activationLine(dot(2), true), 'never activated');
+});
+
+test('share link: the filters of all summits, both ways; invalid ones count as not there', () => {
+  const summitFilter = { pts: { min: 6, max: 10 }, act: { min: null, max: 3 }, year: 'no' };
+  const search = shareSearch({ summitFilter });
+  assert.equal(search, 'pts=6-10&act=-3&year=no');
+  assert.deepEqual(parseShareSearch(`?${search}`).summitFilter, summitFilter);
+  assert.equal(shareSearch({ summitFilter: { pts: { min: 6, max: null } } }), 'pts=6-');
+  assert.equal(shareSearch({ summitFilter: { pts: null, act: null, year: 'any' } }), '');
+  assert.deepEqual(parseShareSearch('?pts=3-99&act=x&year=maybe').summitFilter, {});
+  assert.deepEqual(parseShareSearch('?act=5-2').summitFilter, { act: { min: 2, max: 5 } });
+  assert.deepEqual(parseShareSearch('?act=-&pts=&year=any').summitFilter, {});
+  assert.deepEqual(parseShareSearch('?from=2026-10-07').summitFilter, {});
 });

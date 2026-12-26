@@ -457,7 +457,7 @@ const TAB_ORDER = ['home-link', 'a', 'timeChoice=utc', 'timeChoice=local', 'lang
   'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'btn-help',
   'range-from', 'for=range-from', 'range-to', 'for=range-to', 'btn-today', 'callsigns-input',
   'summit-search', 'btn-summit-search', 'btn-area-search', 'btn-share', 'btn-open-sotlas', 'btn-locate',
-  'btn-refresh-alerts', 'btn-refresh-summits', 'btn-toggle-bandmode', 'btn-toggle-all-summits', 'btn-toggle-list',
+  'btn-refresh-alerts', 'btn-refresh-summits', 'btn-toggle-bandmode', 'btn-toggle-all-summits', 'btn-toggle-summitfilter', 'btn-toggle-list',
   'btn-clear-ref-toolbar', 'setrefCandKey=ZZ/TE-002',
   'band-checks-40m', 'band-checks-2m', 'mode-checks-CW', 'mode-checks-FM', 'btn-clear-bandmode',
   'map', 'toggleRef=', 'removeCandidate=ZZ/TE-002', 'row ZZ/TE-001', 'row OE/WI-001'];
@@ -540,7 +540,7 @@ test('panels: from 768 px the filters are always visible', async ({ page }) => {
   await expect(page.locator('#btn-toggle-toolbar')).toBeVisible();
 });
 
-for (const [name, id, panelId] of [['bands/modes', 'btn-toggle-bandmode', 'bandmode-panel'], ['list', 'btn-toggle-list', 'list-panel']]) {
+for (const [name, id, panelId] of [['bands/modes', 'btn-toggle-bandmode', 'bandmode-panel'], ['summit filter', 'btn-toggle-summitfilter', 'summitfilter-panel'], ['list', 'btn-toggle-list', 'list-panel']]) {
   test(`panels: "${name}" opens and closes in place, the focus stays`, async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 800 });
     await stubAll(page);
@@ -573,12 +573,203 @@ test('reflow: the page, its open panels and the help fit 320 px', async ({ page 
   await expect(page.locator('#toolbar-controls')).toHaveClass(/\bshow\b/);
   await page.locator('#btn-toggle-bandmode').click();
   await expect(page.locator('#bandmode-panel')).toHaveClass(/\bshow\b/);
+  await page.locator('#btn-toggle-summitfilter').click();
+  await expect(page.locator('#summitfilter-panel')).toHaveClass(/\bshow\b/);
   await page.locator('#btn-toggle-list').click();
   await page.locator('#summit-search').fill('test');
   await expect(page.locator('#search-panel')).toContainText('Test Two');
   await expect(page.locator('#list-panel')).toBeVisible();
-  for (const sel of ['html', '#search-panel', '#list-panel']) await fits(sel);
+  for (const sel of ['html', '#search-panel', '#summitfilter-panel', '#list-panel']) await fits(sel);
   await page.locator('#btn-help').click();
   await expect(page.locator('#help-dlg')).toBeVisible();
   await fits('#help-dlg .modal-body');
+});
+
+/* ---------- the filters of "all summits" (#344) ---------- */
+
+// 900 summits in a small square around 47.5/15.5, all in view at zoom 10:
+// the first 40 have 10 points, the rest 2; every third (i % 3 == 0) was
+// never activated, the others i % 3 times, last on 2020-06-01. So 14 have
+// 10 points and no activation, 13 have 10 points and 2 activations.
+const DOTS = Array.from({ length: 900 }, (_, i) => {
+  const r = { key: `ZZ/DT-${String(i).padStart(3, '0')}`, name: `Dot ${i}`, lat: 47.47 + Math.floor(i / 30) * 0.002, lon: 15.47 + (i % 30) * 0.002, altM: 1000, points: i < 40 ? 10 : 2 };
+  if (i % 3) Object.assign(r, { activations: i % 3, lastActivated: '2020-06-01' });
+  return r;
+});
+const VIEW = { lat: 47.5, lng: 15.5, zoom: 10 };
+// an alerted summit and a pinned one, both with 1 point
+const ALERTED = { ...summitJson, name: 'Alerted', points: 1, latitude: 47.505, longitude: 15.505 };
+const PINNED = { key: 'ZZ/TE-002', assoc: 'ZZ', code: 'TE-002', name: 'Pinned', points: 1, lat: 47.495, lon: 15.495 };
+
+// The dots are drawn on a canvas: count the circle markers that are on the
+// map (L.circleMarker wrapped as Leaflet defines L).
+async function stubDots(page, { records = DOTS, keep = null } = {}) {
+  await page.addInitScript(([view, pinned, kept]) => {
+    localStorage.setItem('sota-alerts-map-view', JSON.stringify(view));
+    localStorage.setItem('sota-alerts-candidates', JSON.stringify([pinned]));
+    if (kept) localStorage.setItem('sota-alerts-summit-filter', JSON.stringify(kept));
+    window.__dots = [];
+    Object.defineProperty(window, 'L', {
+      configurable: true,
+      get: () => undefined,
+      set(v) {
+        const make = v.circleMarker;
+        v.circleMarker = (...a) => { const m = make(...a); window.__dots.push(m); return m; };
+        Object.defineProperty(window, 'L', { value: v, writable: true, configurable: true });
+      },
+    });
+  }, [VIEW, PINNED, keep]);
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  const at = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 19);
+  await stubSota(page, {
+    '/api/alerts': route => route.fulfill({ json: [{ id: 1, dateActivated: at, associationCode: 'ZZ', summitCode: 'TE-001', summitDetails: 'Alerted',
+      frequency: '7.032-cw', comments: '', activatingCallsign: 'OE3XYZ', activatorName: '', posterCallsign: 'OE3XYZ' }] }),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: ALERTED }),
+  });
+  const loads = { n: 0 };
+  await page.route('**/data/summits.json', route => { loads.n++; return route.fulfill({ json: records }); });
+  return loads;
+}
+const dotKeys = page => page.evaluate(() => window.__dots.filter(m => m._map).map(m => m.getLatLng()))
+  .then(lls => lls.map(ll => DOTS.find(d => Math.abs(d.lat - ll.lat) < 1e-9 && Math.abs(d.lon - ll.lng) < 1e-9)));
+async function expectDots(page, n) {
+  await expect.poll(async () => (await dotKeys(page)).length).toBe(n);
+}
+// Opens the popup of the dot of `key` and returns its activations line.
+async function dotPopupLine(page, key) {
+  const d = DOTS.find(x => x.key === key);
+  // the one before is closed and gone (Leaflet fades a popup out)
+  await page.evaluate(() => { for (const m of window.__dots) m.closePopup(); });
+  await expect(page.locator('.leaflet-popup')).toHaveCount(0);
+  await page.evaluate(([lat, lon]) => window.__dots.find(m => m._map && m.getLatLng().lat === lat && m.getLatLng().lng === lon).openPopup(), [d.lat, d.lon]);
+  const line = page.locator('.leaflet-popup .sota-popup .activations');
+  await expect(page.locator('.leaflet-popup .popup-title')).toContainText(key);
+  return line;
+}
+
+test('all summits: a filter switches the dots on and acts before the limit; markers stay; "never"; a wrong entry; the popup', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout: the toolbar without the phone toggle');
+  const loads = await stubDots(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
+  expect(loads.n).toBe(0);
+  const allBtn = page.locator('#btn-toggle-all-summits');
+  const button = page.locator('#btn-toggle-summitfilter');
+  await expect(allBtn).toHaveAttribute('aria-pressed', 'false');
+  await button.click();
+  await expect(page.locator('#summitfilter-panel')).toHaveClass(/\bshow\b/);
+
+  // a filter while the dots are off: on, and 40 of 900 without a note
+  await page.locator('#sf-pts-min').selectOption('8');
+  await expect(allBtn).toHaveAttribute('aria-pressed', 'true');
+  await expectDots(page, 40);
+  await expect(page.locator('#all-summits-note')).toHaveText('');
+  expect(loads.n).toBe(1);
+  await expect(page.locator('#sf-status')).toHaveText('activations up to 2020-06-01');
+  // the alerted and the pinned summit (1 point each) keep their markers and rows
+  await expect(page.locator('.leaflet-marker-icon[aria-label^="ZZ/TE-001:"]')).toHaveCount(1);
+  await expect(page.locator('.leaflet-marker-icon[aria-label^="ZZ/TE-002:"]')).toHaveCount(1);
+  await page.locator('#btn-toggle-list').click();
+  await expect(page.locator('#list-items .list-item', { hasText: 'ZZ/TE-001' })).toHaveCount(1);
+  await expect(page.locator('#candidates-items .list-item', { hasText: 'ZZ/TE-002' })).toHaveCount(1);
+
+  // limits in the wrong order: exchanged when the focus leaves the pair, and
+  // the fields show it
+  await page.locator('#sf-pts-min').selectOption('10');
+  await page.locator('#sf-pts-max').selectOption('4');
+  await page.locator('#sf-pts-max').press('Tab');
+  await expect(page.locator('#sf-pts-min')).toHaveValue('4');
+  await expect(page.locator('#sf-pts-max')).toHaveValue('10');
+  await expectDots(page, 40);
+
+  // "never": only summits without an activation; two filters in the button
+  await page.locator('#btn-sf-never').click();
+  await expectDots(page, 14);
+  expect((await dotKeys(page)).every(d => !d.activations)).toBe(true);
+  await expect(button).toHaveText('summit filter (2) ▾');
+  await expect(await dotPopupLine(page, 'ZZ/DT-000')).toHaveText('never activated');
+
+  // after "never", a minimum of 5: it stays in its field while the operator
+  // goes on to "to" (no exchange with the 0 there), and applies on leaving
+  await page.locator('#sf-act-min').fill('5');
+  await page.locator('#sf-act-min').press('Tab');
+  await expect(page.locator('#sf-act-min')).toHaveValue('5');
+  await expect(page.locator('#sf-act-max')).toHaveValue('0');
+  await expectDots(page, 14);
+  await page.locator('#sf-act-max').fill('');
+  await page.locator('#sf-act-max').press('Tab');
+  await expect(page.locator('#sf-act-min')).toHaveValue('5');
+  await expect(page.locator('#sf-act-max')).toHaveValue('');
+  await expectDots(page, 0); // none of them has 5 or more
+  await page.locator('#btn-sf-never').click();
+  await expectDots(page, 14);
+
+  // a wrong entry: the text at the field, and the dots stay
+  for (const wrong of ['-1', 'abc']) {
+    await page.locator('#sf-act-min').fill(wrong);
+    await page.locator('#sf-act-min').press('Enter');
+    await expect(page.locator('#sf-act-error')).toBeVisible();
+    await expect(page.locator('#sf-act-error')).toHaveText('whole number from 0, or empty');
+    await expect(page.locator('#sf-act-min')).toHaveAttribute('aria-invalid', 'true');
+    await expectDots(page, 14);
+  }
+
+  // a valid entry: applied with Enter, the text goes
+  await page.locator('#sf-act-max').fill('2');
+  await page.locator('#sf-act-min').fill('2');
+  await page.locator('#sf-act-min').press('Enter');
+  await expect(page.locator('#sf-act-error')).toBeHidden();
+  await expectDots(page, 13);
+  await expect(await dotPopupLine(page, 'ZZ/DT-002')).toHaveText('2 activations, last 2020-06-01');
+
+  // "clear filter": all 900 again, over the limit
+  await page.locator('#btn-clear-summitfilter').click();
+  await expect(button).toHaveText('summit filter ▾');
+  await expect(page.locator('#all-summits-note')).toHaveText('900 summits in view — zoom in further to show them');
+  await expectDots(page, 0);
+  expect(loads.n).toBe(1);
+});
+
+test('all summits: a kept filter loads nothing; a link sets its filter over the kept one; "share" passes both on', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  const loads = await stubDots(page, { keep: { act: { min: 0, max: 0 } } });
+  // what "share" copies
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__copied = t; return Promise.resolve(); } }, configurable: true });
+  });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
+  await expect(page.locator('#btn-toggle-summitfilter')).toHaveText('summit filter (1) ▾');
+  await expect(page.locator('#btn-toggle-all-summits')).toHaveAttribute('aria-pressed', 'false');
+  expect(loads.n).toBe(0);
+
+  await page.goto('tools/sota-alerts/?pts=8-10');
+  await expect(page.locator('#btn-toggle-all-summits')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#btn-toggle-summitfilter')).toHaveText('summit filter (2) ▾');
+  await expectDots(page, 14);
+  expect(loads.n).toBe(1);
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('sota-alerts-summit-filter'))))
+    .toEqual({ pts: { min: 8, max: 10 }, act: { min: 0, max: 0 }, year: 'any' });
+  await page.locator('#btn-share').click();
+  await expect(page.locator('#share-status')).toHaveText('share link copied to the clipboard');
+  expect(new URL(await page.evaluate(() => window.__copied)).search).toMatch(/[?&]pts=8-10&act=0-0(&|$)/);
+});
+
+test('all summits: a list without activation data ignores those filters and says so', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  const old = DOTS.map(({ activations, lastActivated, ...r }) => r);
+  await stubDots(page, { records: old, keep: { act: { min: 0, max: 0 } } });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
+  await page.locator('#btn-toggle-all-summits').click();
+  // "never" does not act: all 900, over the limit
+  await expect(page.locator('#all-summits-note')).toHaveText('900 summits in view — zoom in further to show them');
+  await page.locator('#btn-toggle-summitfilter').click();
+  await expect(page.locator('#sf-status')).toHaveText('this summit list has no activation data.');
+  for (const id of ['sf-act-min', 'sf-act-max', 'btn-sf-never', 'sf-year-yes']) await expect(page.locator(`#${id}`)).toBeDisabled();
+  // the points still work
+  await page.locator('#sf-pts-min').selectOption('10');
+  await expectDots(page, 40);
+  // and the popup has no line on activations
+  await expect(await dotPopupLine(page, 'ZZ/DT-000')).toHaveCount(0);
 });

@@ -195,8 +195,11 @@ Why the list is made at build time:
 
 `oe1ebg/scripts/fetch_summits.py` downloads the CSV server-side (no CORS
 issue there — it's not a browser request), trims each row to just
-`{key, name, lat, lon, altM, points, bonusPoints}` (the last one omitted
-when zero), drops summits outside their `ValidFrom`/`ValidTo` window, and
+`{key, name, lat, lon, altM, points, bonusPoints, activations,
+lastActivated}` (`bonusPoints` omitted when zero; `activations` from
+`ActivationCount` and `lastActivated` from `ActivationDate` as `YYYY-MM-DD`,
+both only for a summit with at least one activation, so a missing count
+means never activated), drops summits outside their `ValidFrom`/`ValidTo` window, and
 writes the result to `oe1ebg/tools/sota-alerts/data/summits.json` — a
 same-origin static asset shipped with the site. Live-tested: ~182,000 CSV
 rows → 172,121 currently-valid summits → 16.2MB JSON (3.2MB gzipped).
@@ -230,6 +233,18 @@ notebook-fetch pipeline just for that would defeat the point of `serve`
 being the fast path. `just build`/`just preview`/`docker build` all still
 run both.
 
+**Filters** (#344): the "summit filter" panel narrows the dots by points
+(min/max of the tiers 1–10, without the bonus), number of activations
+(min/max, "never") and activation this year by anyone (UTC). What a valid
+filter is and which dot passes it is in `summits.js`
+(`normalizeSummitFilter()`, `summitFilterPredicate()`); `store.js` keeps it
+as `sota-alerts-summit-filter`, `share.js` writes it as `pts`, `act` and
+`year`. `map.js` applies it in `renderAllSummitsOverlay()` before the limit
+of 800. A list in which no summit has `activations` is from an older build:
+then the activation filters do not act and the panel says so. The counts
+and dates are as old as the build of the list; the panel shows the newest
+date. `summit-lookup.json` has no activations.
+
 **Rendering**: filtering the full dataset by the current viewport bounds is a
 plain array `.filter()` — measured at ~3ms for a regional view over the full
 172k-summit set, no spatial index needed. Markers are `L.circleMarker`s
@@ -248,7 +263,9 @@ What a link has and what happens when it is opened:
 [`sota-summits`](../../openspec/specs/sota-summits/spec.md),
 [design](../../openspec/specs/sota-summits/design.md#a-link-is-readable-text); its limits:
 [`sota-requests`](../../openspec/specs/sota-requests/spec.md). `share.js` writes and reads the
-query (`?from=…&to=…&ref=…&pins=…&bands=…&modes=…`); `URLSearchParams`
+query (`?from=…&to=…&ref=…&pins=…&bands=…&modes=…&pts=…&act=…&year=…`;
+the summit filter's ranges as `min-max`, an open side empty: `act=-3`);
+`URLSearchParams`
 encodes the `/` of the references. `applySharedStateFromUrl()` in `app.js`
 applies it.
 
@@ -269,7 +286,7 @@ applies it.
     facets, own callsigns (pure)
   - `format.js` — UTC/local times, the one-line alert summaries (pure)
   - `summits.js` — summit shapes, meta line, distance/elevation to the
-    reference, points colours, links (pure)
+    reference, points colours, links, the filters of "all summits" (pure)
   - `share.js` — the share link's query string, both ways, with the pin
     validation and limits (pure)
   - `store.js` — what's kept in `localStorage` (via `../shared/js/prefs.js`)
@@ -280,7 +297,8 @@ applies it.
     summits" overlay
 - Tests: `tests/sota-alerts.test.mjs` (node, the pure modules, the
   resolver's order/`force`/pool/budget rules, deadlines, stale-result
-  guards), `tests/e2e/sota-alerts.spec.mjs` (Playwright, SOTA API and
+  guards, the summit filters), `tests/sota-summits-build.test.mjs` (the
+activation fields of `fetch_summits.py`), `tests/e2e/sota-alerts.spec.mjs` (Playwright, SOTA API and
   tiles stubbed: also a hung request, a failed refresh, stale searches and
   a shared link over the limits).
 - Look: Bootstrap 5.3 (`../shared/vendor/bootstrap/`, CSS and JS bundle)

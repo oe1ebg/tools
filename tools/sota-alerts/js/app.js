@@ -15,7 +15,10 @@ import {
   matchesBandModeFilter, facetsPresent, BAND_SORT_ORDER, MODE_SORT_ORDER, parseOwnCallsigns, isOwnAlert,
 } from './alerts.js';
 import { formatAlertsBrief, timeDisplayPair } from './format.js';
-import { splitSummitKey, candidateFromSearchResult, candidateFromOsmElement, lookupFromRows, summitsFromRecords } from './summits.js';
+import {
+  splitSummitKey, candidateFromSearchResult, candidateFromOsmElement, lookupFromRows, summitsFromRecords,
+  normalizeSummitFilter, normalizeRange, countSetFilters, newestActivation, summitFilterPredicate, utcYear, EMPTY_SUMMIT_FILTER,
+} from './summits.js';
 import { createSummitResolver, lazy, lazyRetryOnDemand, FALLBACK_LIVE_BUDGET } from './lookup.js';
 import { shareSearch, parseShareSearch, sharedLinkKeys, MAX_SHARED_PINS, MAX_SHARED_LIVE_LOOKUPS } from './share.js';
 import { createLatest, createExclusive, isAbort } from './request.js';
@@ -39,6 +42,7 @@ const state = {
   userLocation: null, // {lat, lon} from the browser's geolocation API, or null if unavailable/denied
   selectedBands: store.loadBands(), // empty set = no band filter (show all)
   selectedModes: store.loadModes(), // empty set = no mode filter (show all)
+  summitFilter: store.loadSummitFilter(), // the filters of the "all summits" dots (summits.js)
   timeDisplay: 'utc', // 'utc' | 'local' — set for real by initTimeDisplay() during init(), before anything renders
   currentGroups: new Map(), // this render's summit key -> {alerts, ...}, used by the pinned-summits list to show "alert: ..." without a separate lookup
 };
@@ -59,7 +63,15 @@ const saveCandidates = () => warnUnless(store.saveCandidates(state.candidates), 
 // only once more per "refresh alerts" click; meanwhile the resolver caps
 // the live lookups (FALLBACK_LIVE_BUDGET) and noteLookupStatus() says so.
 const loadSummitLookup = lazyRetryOnDemand(async () => lookupFromRows(await fetchJson(SUMMIT_LOOKUP_URL)));
-const loadAllSummits = lazy(async () => summitsFromRecords(await fetchJson(ALL_SUMMITS_URL)));
+// The "all summits" list, and once loaded what it says about activations:
+// its newest date (null: a list from a build without activation data).
+let allSummitsInfo = null;
+const loadAllSummits = lazy(async () => {
+  const data = summitsFromRecords(await fetchJson(ALL_SUMMITS_URL));
+  allSummitsInfo = { newest: newestActivation(data) };
+  return data;
+});
+const hasActivationData = () => allSummitsInfo?.newest != null;
 
 const resolveSummits = createSummitResolver({
   loadCache: store.loadSummitCache,
@@ -126,6 +138,7 @@ function relabel(){
   i18nApply();
   labelFilters(panelIsOpen($id('btn-toggle-toolbar')));
   applyTimeDisplayButtons();
+  renderSummitFilterPanel();
   mapView?.relabel();
   renderAll();
 }
@@ -150,6 +163,7 @@ function buildShareUrl(){
     pins: [...state.candidates.keys()],
     bands: [...state.selectedBands],
     modes: [...state.selectedModes],
+    summitFilter: state.summitFilter,
   });
   url.hash = '';
   return url.toString();
@@ -176,6 +190,9 @@ async function applySharedStateFromUrl(){
     state.selectedModes = new Set(shared.modes);
     store.saveModes(state.selectedModes);
   }
+  // only the valid filters of the link, each over the kept one; they switch
+  // "all summits" on, because the sender wants to show these dots
+  if (Object.keys(shared.summitFilter).length) setSummitFilter({ ...state.summitFilter, ...shared.summitFilter });
 
   // ref and pins are validated, deduplicated and capped by parseShareSearch()
   if (shared.dropped){
@@ -605,31 +622,130 @@ function wireFacetGroup(containerId, selected, save){
   });
 }
 
-async function toggleAllSummits(){
+// The one place that switches "all summits" on or off: the button, a change
+// of its filters and a shared link all come here. The first time on loads
+// the list (lazy(): a second call meanwhile waits for the same load).
+async function setAllSummitsOn(on){
   const btn = $id('btn-toggle-all-summits');
-  const setPressed = on => btn.setAttribute('aria-pressed', String(on));
-  const on = btn.getAttribute('aria-pressed') !== 'true';
-  setPressed(on);
+  btn.setAttribute('aria-pressed', String(on));
   mapView.setAllSummits(on);
   if (!on){
-    $id('all-summits-note').textContent = '';
+    setAllSummitsNote('');
     return;
   }
   if (!loadAllSummits.loaded()){
     btn.disabled = true;
-    $id('all-summits-note').textContent = tx('loading…', 'lädt…');
+    setAllSummitsNote(tx('loading…', 'lädt…'));
     try { await loadAllSummits(); warnings.drop('all-summits'); }
     catch (err) {
-      setPressed(false);
+      btn.setAttribute('aria-pressed', 'false');
       mapView.setAllSummits(false);
       warnings.add(tx(`could not load the all-summits data (${err.message}). It's a build-time-generated file — if you're running this locally without having run "just fetch", it won't exist yet.`, `die Daten aller Gipfel ließen sich nicht laden (${err.message}). Die Datei entsteht beim Bauen — lokal ohne „just fetch“ gibt es sie noch nicht.`), 'all-summits');
-      $id('all-summits-note').textContent = '';
-      btn.disabled = false;
+      setAllSummitsNote('');
       return;
     }
-    btn.disabled = false;
+    finally { btn.disabled = false; }
+    renderSummitFilterPanel(); // the age of the data, or the controls it has no data for
   }
   mapView.renderAllSummitsOverlay();
+}
+
+/* ---------- the filters of "all summits" (summits.js) ---------- */
+
+// The test for a dot, or null when no filter is set (map.js).
+function dotFilter(){
+  if (!countSetFilters(state.summitFilter)) return null;
+  return summitFilterPredicate(state.summitFilter, { year: utcYear(), hasActivationData: hasActivationData() });
+}
+
+// Keep a new filter (normalised: limits exchanged, invalid parts dropped)
+// and show it in the panel.
+function keepSummitFilter(next){
+  state.summitFilter = normalizeSummitFilter(next);
+  store.saveSummitFilter(state.summitFilter);
+  renderSummitFilterPanel();
+}
+// A filter set by the operator or a link: without dots it would do nothing.
+function setSummitFilter(next){
+  keepSummitFilter(next);
+  setAllSummitsOn(true);
+}
+
+const ACT_FIELDS = ['sf-act-min', 'sf-act-max'];
+const YEAR_RADIOS = () => document.querySelectorAll('#sf-year input[name="sf-year"]');
+
+function markActField(input, invalid){
+  input.classList.toggle('is-invalid', invalid);
+  if (invalid){ input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', 'sf-act-error'); }
+  else { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }
+}
+
+// The panel and its button from state.summitFilter and the loaded list.
+// The fields show the kept filter again (an entry that was not valid, and
+// so not applied, goes).
+function renderSummitFilterPanel(){
+  const f = state.summitFilter;
+  $id('sf-pts-min').value = String(f.pts?.min ?? '');
+  $id('sf-pts-max').value = String(f.pts?.max ?? '');
+  $id('sf-act-min').value = String(f.act?.min ?? '');
+  $id('sf-act-max').value = String(f.act?.max ?? '');
+  for (const id of ACT_FIELDS) markActField($id(id), false);
+  $id('sf-act-error').hidden = true;
+  for (const r of YEAR_RADIOS()) r.checked = r.value === f.year;
+  // a list without activation data: these filters can't act
+  const noData = !!allSummitsInfo && !hasActivationData();
+  for (const id of [...ACT_FIELDS, 'btn-sf-never']) $id(id).disabled = noData;
+  for (const r of YEAR_RADIOS()) r.disabled = noData;
+  $id('sf-status').textContent = noData
+    ? tx('this summit list has no activation data.', 'diese Gipfelliste hat keine Daten zu Aktivierungen.')
+    : allSummitsInfo?.newest ? tx(`activations up to ${allSummitsInfo.newest}`, `Aktivierungen bis ${allSummitsInfo.newest}`) : '';
+  const n = countSetFilters(f);
+  $id('btn-toggle-summitfilter').textContent = n ? tx(`summit filter (${n}) ▾`, `Gipfelfilter (${n}) ▾`) : tx('summit filter ▾', 'Gipfelfilter ▾');
+}
+
+// A range is a pair of fields (min, max). The fields of the activations take
+// a whole number from 0 or nothing; any other entry is marked, said next to
+// the fields, and changes nothing. A change is applied at once, unless the new
+// limit passes the other one: then what was entered stays in its field while
+// the operator goes on in the pair, and the pair is applied when the focus
+// leaves it (or on Enter), with the limits exchanged if they still cross.
+function wireRange(kind, ids){
+  const fields = ids.map($id);
+  const commit = leaving => {
+    if (kind === 'act'){
+      let bad = false;
+      for (const input of fields){
+        const invalid = normalizeRange('act', input.value, '') === undefined;
+        markActField(input, invalid);
+        bad ||= invalid;
+      }
+      $id('sf-act-error').hidden = !bad;
+      if (bad) return;
+    }
+    const [lo, hi] = fields.map(f => f.value.trim());
+    if (!leaving && lo !== '' && hi !== '' && Number(lo) > Number(hi)) return;
+    const range = normalizeRange(kind, lo, hi) ?? null;
+    const kept = state.summitFilter[kind];
+    if (range?.min === kept?.min && range?.max === kept?.max) return; // Enter, then change: once
+    setSummitFilter({ ...state.summitFilter, [kind]: range });
+  };
+  for (const f of fields){
+    f.addEventListener('change', () => commit(false));
+    f.addEventListener('keydown', e => { if (e.key === 'Enter') commit(true); });
+    f.addEventListener('focusout', e => { if (!fields.includes(e.relatedTarget)) commit(true); });
+  }
+}
+
+function wireSummitFilter(){
+  wireRange('pts', ['sf-pts-min', 'sf-pts-max']);
+  wireRange('act', ACT_FIELDS);
+  $id('btn-sf-never').addEventListener('click', () => setSummitFilter({ ...state.summitFilter, act: { min: 0, max: 0 } }));
+  $id('sf-year').addEventListener('change', e => setSummitFilter({ ...state.summitFilter, year: e.target.value }));
+  // clearing shows all dots again, if they are on; it switches nothing on
+  $id('btn-clear-summitfilter').addEventListener('click', () => {
+    keepSummitFilter(EMPTY_SUMMIT_FILTER);
+    mapView.renderAllSummitsOverlay();
+  });
 }
 
 function wireEvents(){
@@ -689,14 +805,15 @@ function wireEvents(){
     await loadSummits(true);
     renderAll();
   }));
-  // The filters (phone) and the bands/modes are Bootstrap collapses: their
+  // The filters (phone), the bands/modes and the summit filter are Bootstrap collapses: their
   // data-bs-toggle buttons open them and Bootstrap keeps aria-expanded.
   $id('toolbar-controls').addEventListener('show.bs.collapse', () => labelFilters(true));
   $id('toolbar-controls').addEventListener('hide.bs.collapse', () => labelFilters(false));
   // The list stands beside the map: no height to animate, so just hidden.
   trackExpanded($id('btn-toggle-list'), $id('list-panel'));
   $id('btn-toggle-list').addEventListener('click', () => { $id('list-panel').hidden = !$id('list-panel').hidden; });
-  $id('btn-toggle-all-summits').addEventListener('click', toggleAllSummits);
+  $id('btn-toggle-all-summits').addEventListener('click', e => setAllSummitsOn(e.currentTarget.getAttribute('aria-pressed') !== 'true'));
+  wireSummitFilter();
   $id('btn-clear-bandmode').addEventListener('click', () => {
     state.selectedBands.clear();
     state.selectedModes.clear();
@@ -758,9 +875,12 @@ async function init(){
     unpin: unpinCandidate,
     setAllSummitsNote,
     allSummits: loadAllSummits.loaded,
+    dotFilter,
+    hasActivationData,
   });
   $id('callsigns-input').value = store.loadOwnCallsigns();
   wireEvents();
+  renderSummitFilterPanel(); // a kept filter: shown, but no load of the list
   // A returning visitor's restored view (see map.js / store.loadMapView())
   // takes priority over both of these — geolocation and the initial
   // fit-to-alerts are both "we have nothing better to go on" fallbacks

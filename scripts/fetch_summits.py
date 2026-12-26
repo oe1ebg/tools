@@ -114,6 +114,19 @@ def parse_summits(raw: str) -> list[dict]:
                     entry["bonusPoints"] = bonus
             except ValueError:
                 pass
+        # The filters of "all summits" (#344): the number of activations by
+        # anyone and the date of the last one. Only for an activated summit,
+        # so the file stays small: a missing count means 0 (never activated).
+        # A list in which no summit has a count is one from an older build.
+        try:
+            activations = int(row.get("ActivationCount") or 0)
+        except ValueError:
+            activations = 0
+        if activations > 0:
+            entry["activations"] = activations
+            last = parse_date(row.get("ActivationDate"))
+            if last:
+                entry["lastActivated"] = last.strftime("%Y-%m-%d")
         summits.append(entry)
     return summits
 
