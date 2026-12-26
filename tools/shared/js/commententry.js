@@ -46,7 +46,8 @@ export function commentStart(value) {
 //   hasOtherInput()  true when there is check-in input outside `starts`
 //   isEditing()      true while a saved line is edited
 //   refuse(message, input)  show a refusal: `input` is the start field for
-//               "!", null for a switch button; '' clears a refusal (on a successful switch)
+//               "!", null for a switch button; '' clears a refusal (on every
+//               change of mode by the user)
 //   onSet(on), onSwitch(), onCategory()  optional hooks: after every set(),
 //               after a switch by the user, after a category change
 export function commentEntry(opts) {
@@ -80,6 +81,15 @@ export function commentEntry(opts) {
     input.focus();
     if (mode) input.setSelectionRange(input.value.length, input.value.length);
   }
+  // A change of mode by the user (button, "!", Backspace): a refusal shown
+  // before is out of date (issue #356), the tool saves the draft, the focus
+  // goes to the first field.
+  function changeTo(on) {
+    refuse('', null);
+    set(on);
+    onSwitch();
+    focusStart();
+  }
   function switchTo(comment) {
     if (comment === mode) return;
     const warn = isEditing() ? texts.keepKind
@@ -89,10 +99,7 @@ export function commentEntry(opts) {
       refuse(warn, null);
       return;
     }
-    refuse('', null);
-    set(comment);
-    onSwitch();
-    focusStart();
+    changeTo(comment);
   }
   function onStartInput(input) {
     const rest = commentStart(input.value);
@@ -102,12 +109,9 @@ export function commentEntry(opts) {
       refuse(texts.refuseComment, input);
       return;
     }
-    refuse('', null);
     input.value = '';
-    set(true);
     text.value = rest.replace(/^\s+/, '');
-    onSwitch();
-    focusStart();
+    changeTo(true);
   }
 
   for (const b of buttons) b.addEventListener('click', () => switchTo(b.dataset.mode === 'comment'));
@@ -115,9 +119,7 @@ export function commentEntry(opts) {
   text.addEventListener('keydown', ev => {
     if (ev.key === 'Backspace' && !text.value && !isEditing() && !category()) {
       ev.preventDefault();
-      set(false);
-      onSwitch();
-      focusStart();
+      changeTo(false);
     }
   });
 
