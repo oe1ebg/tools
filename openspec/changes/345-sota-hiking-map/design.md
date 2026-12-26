@@ -8,11 +8,15 @@ The decision "OpenTopoMap first, basemap.at for Austria" of `sota-map` rejected 
 
 ### Leaflet stays, MapLibre GL draws only this layer
 
-`@maplibre/maplibre-gl-leaflet` puts a map of MapLibre into a layer of Leaflet. Markers, popups, dots and the line do not change. Alternative: MapLibre for the complete map. Rejected: all of `map.js` would be new, and without WebGL there would be no map at all.
+`@maplibre/maplibre-gl-leaflet` puts a map of MapLibre into a layer of Leaflet. Markers, popups, dots and the line do not change. Alternative: MapLibre for the complete map. Rejected: all of `map.js` would be new, and without WebGL 2 there would be no map at all.
 
 ### MapLibre GL 5, the build for a strict policy
 
 The files `maplibre-gl-csp.js` and `maplibre-gl-csp-worker.js` have a worker from the own address, so the policy needs only `worker-src 'self'`. Alternative: version 6. Rejected: it has only ES modules, and the binding expects the global `maplibregl` when it is loaded as a script. The files are pinned and unmodified, with checksums and licences, like Leaflet.
+
+### The library is under `sota-alerts/`
+
+A worker follows the policy of its own file, not of the page. Under `tools/shared/vendor/`, where Leaflet is, it gets the default policy with `connect-src 'self'`. In the trial this blocked all vector tiles: the terrain was there, but no paths, labels and contour lines. Under `tools/sota-alerts/vendor/maplibre-gl/` it gets the policy of this tool. Alternative: a rule for the worker's file in the two examples. Rejected: the hosts would then be permitted outside `sota-alerts/`.
 
 ### Load on demand
 
@@ -20,22 +24,26 @@ The library has about 1 MB, and its worker 0.5 MB. Only operators who use this l
 
 ### OpenTopoMap when it does not work
 
-WebGL can be off, the service can be down, and it can end with 90 days notice. A map without a background is not useful, so OpenTopoMap comes in its place. The choice stays, because the cause can be gone at the next visit. Alternative: also change the choice. Rejected: one bad line would lose it.
+WebGL 2 can be missing, the service can be down, and it can end with 90 days notice. A map without a background is not useful, so OpenTopoMap comes in its place. The choice stays, because the cause can be gone at the next visit. Alternative: also change the choice. Rejected: one bad line would lose it.
+
+WebGL 1 is not sufficient, although MapLibre GL 5 starts with it: a shader for the layer `water_bathymetry` of the style does not compile, and the map stays empty. So the tool checks for WebGL 2 before it loads the library.
 
 ### The terms of the free licence
 
-It is for non-commercial use, without a promise that the service is available. It forbids to store tiles in advance and to use the map in print. The logo (at least 24 px, with a link) and the copyright line must be visible at all times. The tool does not store tiles and does not print the map. A site with commercial use must check the terms itself; the README says so.
+The terms (https://www.maptoolkit.org/tos, read on 2026-12-26) permit projects with an OSI licence that are not a commercial service. This project has the MIT licence. They also exclude personal use by consumers, so the owner asks Maptoolkit before the release if the tool is permitted. The service comes without a promise that the service is available. It forbids to store tiles in advance and to use the map in print, in PDFs and in offline documents, so no manual has a screenshot of it. The logo (at least 24 px, with a link) and the copyright line must be visible at all times. The tool does not store tiles and does not print the map. Each site that uses the bundle must check the terms itself; the README says so.
+
+The logo is the official file `maptoolkit-attribution.png`, unmodified and in the bundle, in a control of Leaflet at the bottom left. The credits stay at the bottom right, as the terms require. Alternative: `@maptoolkit/leaflet-logo`. Rejected: a dependency for one picture with a link.
 
 ### Hosts
 
-The style asks `styles`, `tiles`, `icons` and `fonts` of `maptoolkit.org`, and `tiles.mapterhorn.com` for the terrain (checked on 2026-12-26). MapLibre loads all of them with `fetch`, so they are in `connect-src`. If the service adds a host, the policy stops a part of the map. `tests/deploy-headers.test.mjs` cannot see this, because the hosts are in the style of the service and not in our code.
+The style asks `styles`, `tiles`, `icons` and `fonts` of `maptoolkit.org`, and `tiles.mapterhorn.com` for the terrain (checked on 2026-12-26, also in the trial). `img-src` does not need `blob:`. MapLibre loads all of them with `fetch`, so they are in `connect-src`. If the service adds a host, the policy stops a part of the map. `tests/deploy-headers.test.mjs` cannot see this, because the hosts are in the style of the service and not in our code.
 
 ## Risks
 
-- MapLibre GL in Leaflet in the oldest supported browsers (Safari 15.4, Firefox 115, Chrome 109) and on slow phones is not proven. So a trial is the first task. If it fails, stop and ask the owner.
-- `img-src` may need `blob:`. The trial shows it. If so, it is permitted only for `sota-alerts/`, and the delta of `network-policy` gets it.
+- The trial of 2026-12-26 (results in #345) showed the complete map in Chrome 109, Firefox 115, and current Chrome and WebKit. A phone and a real Safari 15.4 are not tested. The WebKit 15.4 of the trial had no WebGL 2; without the layer `water_bathymetry` it showed the map.
+- The preview on GitHub Pages sends no policy, so it cannot show a blocked worker. Only the tests with the example policy can.
 
 ## Consequences
 
 - `sota-map/design.md` gets the new decision in place of the rejected alternative.
-- #344 also changes "Complete list of requests" of `sota-requests`. The change that lands second must take the text of the first into its delta before it is archived.
+- The delta of `sota-requests` has the text of #344, which landed first.

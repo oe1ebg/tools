@@ -26,9 +26,9 @@ None.
 
 ## Impact
 
-- Tool: SOTA Alerts. `tools/shared/vendor/` gets MapLibre GL and its binding for Leaflet; no other tool loads them.
+- Tool: SOTA Alerts. `tools/sota-alerts/vendor/maplibre-gl/` gets MapLibre GL, its binding for Leaflet and the logo.
 - The release tarball gets about 1.5 MB more (not compressed).
 - A site that uses its own Content Security Policy must permit the new hosts, or the tool shows OpenTopoMap. The release notes say this.
-- `deploy/**` changes, which the factory may not edit: build this in a local session.
+- `deploy/**` changes. A factory run needs the owner's approval for it.
 
 Out of scope: the hiking map as the default, a winter map, 3D terrain, other tools with a map, a replacement of Leaflet.
