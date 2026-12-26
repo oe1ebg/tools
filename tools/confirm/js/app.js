@@ -1239,9 +1239,15 @@ function onFormInput() {
   scheduleDraft();
 }
 
+// A refused "!" (commentEntry's refuse, before onFormInput in the same
+// input event): its short form wins over the plausibility warning under
+// the callsign, where the operator looks, until the next update (issue #354).
+let callRefusal = '';
+
 function updateCallFeedback() {
   const call = normalizeCall($('#f-call').value);
-  $('#call-warn').textContent = call && !isPlausibleCall(call) ? 'Unbekanntes Rufzeichen' : '';
+  $('#call-warn').textContent = callRefusal || (call && !isPlausibleCall(call) ? 'Unbekanntes Rufzeichen' : '');
+  callRefusal = '';
   renderCallbookInfo(call);
   updateLocationOptions(call);
   updatePlzNote();
@@ -2524,13 +2530,15 @@ function wire() {
       return !!(f.note || Object.values(f.fields).some(v => v) || f.loc || f.rptOverride);
     },
     isEditing: () => !!state.editingId,
-    // Every refusal ("!" and the switch buttons) goes to the status line
-    // above the log: a live region with a fixed place, so the form doesn't
-    // grow. Not #call-warn: updateCallFeedback() rewrites it in the same
-    // input event, and the text would never show (issue #354).
-    refuse: msg => {
+    // Every refusal ("!" and the switch buttons) goes in full to the status
+    // line above the log: a live region with a fixed place, so the form
+    // doesn't grow. A "!" refusal also has a short form under the callsign
+    // (one line in the hint slot), as the status line can be off screen
+    // (issue #354); updateCallFeedback() writes it there.
+    refuse: (msg, input) => {
       if (msg) fill($('#log-status'), el('span', { class: 'mode-warn' }, msg));
       else if ($('#log-status .mode-warn')) $('#log-status').replaceChildren();
+      if (msg && input) callRefusal = 'Erst speichern/verwerfen';
     },
     // the same label in both modes (the switch says which): a longer one
     // would wrap the buttons on a phone and move the log

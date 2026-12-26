@@ -566,11 +566,17 @@ test('"!" with other input typed is refused and keeps the input', async ({ page 
   await expect(page.locator('#f-note')).toHaveValue('schwaches Signal');
   await expect(page.locator('#f-call')).toHaveValue('');
   await expect(page.locator('#f-ctext')).toBeHidden();
-  // the text says why and what to do (issue #354), in the status line
+  // the text says what to do (issue #354): in full in the status line
+  // (read out), short under the callsign, where the operator looks (the
+  // status line is off screen on a phone and with Betrieb open)
   await expect(page.locator('#log-status')).toHaveText('Für einen Kommentar erst diese Zeile speichern oder verwerfen (Esc).');
-  await expect(page.locator('#call-warn')).toHaveText('');
-  // without the other input, "!" switches, and the refusal is gone
+  await expect(page.locator('#call-warn')).toHaveText('Erst speichern/verwerfen');
+  await expect(page.locator('#call-warn')).toBeInViewport();
+  expect(await page.locator('#call-warn').evaluate(n => n.scrollHeight <= n.clientHeight + 1), 'one line, not cut').toBe(true);
+  // the next input replaces the short form; without the other input, "!"
+  // switches, and the refusal is gone
   await page.locator('#f-note').fill('');
+  await expect(page.locator('#call-warn')).toHaveText('');
   await page.locator('#f-call').pressSequentially('!');
   await expect(mode.getByRole('button', { name: 'Kommentar' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#f-ctext')).toBeVisible();
