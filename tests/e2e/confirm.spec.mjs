@@ -553,6 +553,35 @@ test('Backspace in an empty comment goes back to the check-in', async ({ page })
   await expect(page.locator('#f-call')).toHaveValue('');
 });
 
+// Issue #356: going back with Backspace removes a refusal of the switch
+// (the comment it names is gone), but no other message of the status line.
+test('Backspace clears a refusal, not other messages', async ({ page }) => {
+  await openNewLog(page, 'E2E Rücktaste Hinweis');
+  const mode = page.getByRole('group', { name: 'Art der Zeile' });
+  const checkin = mode.getByRole('button', { name: 'Check-in' });
+  const comment = mode.getByRole('button', { name: 'Kommentar' });
+  const status = page.locator('#log-status');
+  await comment.click();
+  await page.locator('#f-ctext').fill('Netz pausiert');
+  await checkin.click();
+  await expect(status).toHaveText('Erst den Kommentar speichern oder verwerfen (Esc).');
+  await expect(comment).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#f-ctext').fill('');
+  await page.locator('#f-ctext').press('Backspace');
+  await expect(checkin).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#f-call')).toBeFocused();
+  await expect(status).toHaveText('');
+
+  await logCall(page, 'OE1ABC');
+  await expect(status).toContainText('OE1ABC gespeichert');
+  const saved = await status.textContent();
+  await page.locator('#f-call').pressSequentially('!');
+  await expect(comment).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Backspace');
+  await expect(checkin).toHaveAttribute('aria-pressed', 'true');
+  await expect(status).toHaveText(saved);
+});
+
 // The change of form hides no input: "!" with a note already typed stays a
 // check-in and keeps the note. (Its refusal text under the callsign is
 // cleared at once by the callsign feedback of the same input event: not
