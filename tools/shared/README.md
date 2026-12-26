@@ -26,11 +26,12 @@ browser loads.
 | `js/storageui.js` | the storage notices in their own box after the page banner: blocked open, connection taken over, moving fallback records into IndexedDB (UI) | confirm, notfunk, netlog |
 | `js/backup-parts.js` | JSON backups in parts, rules and limits in [`backup-parts`](../../openspec/specs/backup-parts/spec.md) (`splitToFit`, `chunkRecord`/`applyChunks` for texts beyond the file limit, `groupParts`, part file names; issue #15) | confirm, notfunk |
 | `js/rowcache.js` | keyed row reuse for big tables (`syncRows`): a re-render creates only rows whose signature changed (confirm log, notfunk book; issue #15) | confirm, notfunk |
-| `js/dom.js` | DOM helpers (`el`, `fill`, `popover`, `revertOnEscape` (Esc puts a text field back to its value from the focus), …); the one module touching the DOM directly, besides the UI modules below | all tools |
+| `js/dom.js` | DOM helpers (`el`, `fill`, `popover`, `revertOnEscape` (Esc puts a text field back to its value from the focus), `radioDigitKey` (digits pick the n-th chip of a radio group, Backspace/Delete clears it), …); the one module touching the DOM directly, besides the UI modules below | all tools |
 | `js/i18n.js` | German and English for the ADIF editor and SOTA Alerts: `tx(en, de)` where a text is built, `data-de*` and `data-lang-only` in the HTML, the DE/EN switch (`#lang-toggle`), the start language from the saved choice or the browser; English in Node | adif (also the shared ADIF parser and validator), sota-alerts |
 | `js/helpdialog.js` | the help dialog (a native `<dialog class="modal">` with Bootstrap's modal markup): `#btn-help` in the header, ? outside text fields (more keys per tool), Esc closes, focus returns | confirm, notfunk, adif, sota-alerts (netlog: own `help.js`, same button and key) |
 | `js/time.js` | ids, "now", ISO UTC timestamps shown/typed in UTC or local time (the device's or a named zone via Intl, incl. the repeated/skipped hour at the DST change), `laterIso()` (a changed record's `updated`, always after the previous one: row caches compare it) | confirm, notfunk, netlog |
 | `js/isodate.js` | ISO dates in text fields: `isoDateFromText()` (pure), and `isoBindDateField()` for a field and its calendar button, which opens the browser's date picker through `showPicker()` on a hidden `<input type="date">` and only takes its value (UI) | adif, sota-alerts, netlog |
+| `js/commententry.js` | operator comments in an entry form: the kind, the five categories and `isComment()` (stored values, pure), `commentStart()` ("!" at the start of a field, pure), and `commentEntry()` for the switch buttons (`aria-pressed`), "!" in one or more start fields, the refusal while other input would be hidden, Backspace in an empty comment and the category chips (UI); the tool passes in all texts and shows the refusals (see *Comment mode*) | confirm |
 | `js/stickyhead.js` | `trackSiteHeaderHeight()`: keeps `--site-header-h` (height of `#site-header`) current so sticky table heads sit below the page header; use with `.sticky-head` (see *Shared UI classes*) | confirm |
 | `js/pdf.js` | minimal PDF writer for paper forms and printouts: `pdfCanvas(page)`, `pdfDocument(page, content, title)`, `pdfOpen(bytes, filename)`, `pdfRuns`/`pdfTextWidth`/`pdfWrap` (font and width of each character), Helvetica plus the embedded Arimo subset from `vendor/arimo/` (see *PDF writer*) | confirm, notfunk, netlog |
 | `js/locmeta.js` | where a resolved location came from and how it was named (`LOC_ORIGINS`, …) | confirm, notfunk |
@@ -321,9 +322,11 @@ and `checkOldInstall()`. The redirects stay.
 ## Rules
 
 - **Plain ES modules, no dependencies, no DOM** (except `dom.js` and the
-  UI modules marked above, which the node tests don't import), so
+  UI modules marked above, which the node tests don't import; `commententry.js`
+  is the exception: it touches the DOM only when `commentEntry()` is called,
+  so the node tests and the tools' models import its pure part), so
   `oe1ebg/tests/` can import them (`location-*.test.mjs`, `adif.test.mjs`, `adif-validate.test.mjs`, `geo.test.mjs`,
-  `utm.test.mjs`, `callbook.test.mjs`, `repeaters.test.mjs`).
+  `utm.test.mjs`, `callbook.test.mjs`, `repeaters.test.mjs`, `commententry.test.mjs`).
 - **Bundler-compatible** (`scripts/single_file.py`): the single-file
   versions (`confirm-offline.html`, `notfunk-offline.html`, `netlog-offline.html`, `adif-editor.html`) concatenate these
   modules with the tool's own. Use only `import { … } from './x.js';` /
@@ -423,6 +426,31 @@ and `checkOldInstall()`. The redirects stay.
   (e.g. `../confirm/js/db.js`). Never change one tool's schema from here.
 - A change here affects every tool listed above: run `just test` and
   check each user.
+
+## Comment mode (`js/commententry.js`, issue #350)
+
+What Confirm does with it: spec [`confirm-comments`](../../openspec/specs/confirm-comments/spec.md).
+`commentEntry(opts)` attaches its listeners when it is created and returns
+`{ on(), set(on), focusStart(), category(), setCategory(v) }`. The tool
+keeps everything else: storage, automatic markers, rows, the draft.
+
+- **Form.** `form` gets the class `comment-mode`; the tool's CSS hides the
+  check-in fields and shows the comment fields from it. `buttons` are the
+  switch buttons with `data-mode="checkin"` / `"comment"`. `set(false)`
+  empties `text` and the category.
+- **Texts.** `texts: { refuseComment, refuseCheckin, keepKind }`; the module
+  has no user-facing text, so a tool can pass the texts of its language.
+- **Refusals.** `refuse(message, input)`: `input` is the start field after a
+  refused "!" (its other text stays, without the "!"), `null` after a
+  refused switch button; an empty message clears a button refusal. The tool
+  decides where the text is shown.
+- **Callbacks.** `hasOtherInput()` (check-in input outside the start
+  fields), `isEditing()` (a saved line keeps its kind), and the optional
+  hooks `onSet(on)`, `onSwitch()` (after a switch by the user: save the
+  draft) and `onCategory()`.
+- **Categories** are optional (`categories: { box, name, labels }`); the
+  stored values are always `COMMENT_CATEGORIES`, `labels` only change the
+  visible text.
 
 ## HTML & interop rules (all tools)
 

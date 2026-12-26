@@ -9,7 +9,7 @@ import { requestPersistence } from '../../shared/js/storage.js';
 import { openStorageWithNotices, offerFallbackMigration } from '../../shared/js/storageui.js';
 import {
   MODES, modeInfo, headerSnapshot, emptyHeader, checkinNumbers, previousCheckins, adifModeText, SIGNALLING,
-  signallingText, lineSnapshot, parseMHz, liveSorted, stats, isComment, COMMENT_CATEGORIES, newComment,
+  signallingText, lineSnapshot, parseMHz, liveSorted, stats, newComment,
   headerChangeMarkers, headerFromRepeater,
 } from './model.js';
 import { newId, nowIso, laterIso, splitUtc, splitTime, zoneLabel, zoneAbbr, parseTimeInput, isoUtc, localZoneAbbrText } from '../../shared/js/time.js';
@@ -21,7 +21,8 @@ import { normalizeCall, isPlausibleCall } from '../../shared/js/callbook.js';
 import { createCallsignService } from '../../shared/js/callsign-service.js';
 import { createCallsignLists } from '../../shared/js/callsignlists.js';
 import { initHelpDialog } from '../../shared/js/helpdialog.js';
-import { $, el, fill, alertState, alertButton, copyToClipboard, popover, focusNext, submitForm, isComposing, rowRoles, tableRoles, revertOnEscape } from '../../shared/js/dom.js';
+import { $, el, fill, alertState, alertButton, copyToClipboard, popover, focusNext, submitForm, isComposing, rowRoles, tableRoles, revertOnEscape, radioDigitKey } from '../../shared/js/dom.js';
+import { isComment, commentEntry } from '../../shared/js/commententry.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
 import { initLocationPanel, loadLocationIndex, setUtmReference, logUtmDigits } from '../../shared/js/locationui.js';
 import { locate } from '../../shared/js/location/index.js';
@@ -69,7 +70,6 @@ const state = {
   stations: new Map(), // call -> { call, loc, at, eventTitle }: last known location per station
   locField: null,     // controller of the template's location field, if any
   lineRpt: null,      // per-line repeater override (entry form)
-  commentMode: false, // entry form holds an operator comment instead of a check-in
   markerBase: null,   // header as of the last automatic-marker check (headerChangeMarkers)
 };
 
@@ -289,7 +289,7 @@ function buildHeaderForm(container, header, onChange) {
         opts.flatMap(([v, l], i) => {
           const r = el('input', { type: 'radio', class: 'btn-check', id: `${name}-${i}`, name, value: v, 'data-hkey': f.key, checked: cur === v });
           r.addEventListener('change', emit);
-          r.addEventListener('keydown', ev => radioKey(ev, [...group.querySelectorAll('input')], emit, false));
+          r.addEventListener('keydown', ev => radioDigitKey(ev, [...group.querySelectorAll('input')], emit, false));
           const m = f.adif ? adifModeText(v) : '';
           return [r, el('label', { class: 'btn', for: r.id, 'data-value': v, title: m || null }, l)];
         }));
@@ -740,9 +740,7 @@ async function openEvent(id) {
 
 // First field of the entry form: the callsign, or the comment text.
 function focusEntryStart() {
-  const input = state.commentMode ? $('#f-ctext') : $('#f-call');
-  input.focus();
-  if (state.commentMode) input.setSelectionRange(input.value.length, input.value.length);
+  commentForm.focusStart();
 }
 
 async function leaveEvent() {
@@ -887,7 +885,7 @@ async function flushMarkers({ openForEdit = true } = {}) {
   // (focus stays there): never switch the form under someone who already
   // moved on to the entry form to log a station.
   const inHeader = $('#log-header').contains(document.activeElement) || document.activeElement === document.body;
-  if (openForEdit && inHeader && !state.editingId && !state.commentMode && formIsEmpty(readForm())) {
+  if (openForEdit && inHeader && !state.editingId && !commentForm.on() && formIsEmpty(readForm())) {
     startEdit(made[made.length - 1].id, { focus: false, scroll: false });
     fill(status, el('span', { class: 'edit-tag' }, `✓ Marker gespeichert (${fmtTime(ts, false)}) – ${what}. Text ergänzen, Shift+Enter; Esc lässt ihn so.`));
   } else {
@@ -959,7 +957,7 @@ function buildEntryFields() {
             else box.querySelectorAll(`input[name="f_${f.key}"]`).forEach(o => { o.dataset.was = o === r ? '1' : ''; });
             onFormInput();
           });
-          r.addEventListener('keydown', ev => radioKey(ev,
+          r.addEventListener('keydown', ev => radioDigitKey(ev,
             [...box.querySelectorAll(`input[name="f_${f.key}"]`)].filter(x => !x.hidden), onFormInput));
           return [r, el('label', { class: 'btn', for: r.id, 'data-value': v }, l)];
         }));
@@ -1079,26 +1077,6 @@ function watchEntryWidth() {
   }));
 }
 
-// Keyboard on a radio group (its visible radios): digits pick the n-th
-// option (grades 1-5 map directly), Backspace/Delete clears the group
-// (unless clearable is false).
-function radioKey(ev, radios, after, clearable = true) {
-  let pick;
-  if (/^[1-9]$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
-    pick = radios[Number(ev.key) - 1];
-    if (!pick) return;
-  } else if (!clearable || (ev.key !== 'Backspace' && ev.key !== 'Delete')) {
-    return;
-  }
-  ev.preventDefault();
-  for (const r of radios) {
-    r.checked = r === pick;
-    r.dataset.was = r.checked ? '1' : '';
-  }
-  (pick || ev.target).focus();
-  after();
-}
-
 function readFields() {
   const tpl = templateFor(state.event.template);
   const out = {};
@@ -1173,11 +1151,11 @@ function updateRepeaterDefault() {
 }
 
 function readForm() {
-  const cat = document.querySelector('#c-cat input:checked');
+  const comment = commentForm.on();
   return {
-    kind: state.commentMode ? 'comment' : 'checkin',
-    text: state.commentMode ? $('#f-ctext').value.trim() : '',
-    category: state.commentMode && cat ? cat.value : '',
+    kind: comment ? 'comment' : 'checkin',
+    text: comment ? $('#f-ctext').value.trim() : '',
+    category: comment ? commentForm.category() : '',
     call: normalizeCall($('#f-call').value),
     fields: readFields(),
     viaRepeater: state.lineRpt ? state.lineRpt.via() : !!state.event?.header?.viaRepeater,
@@ -1188,90 +1166,16 @@ function readForm() {
   };
 }
 
-// Operator comment mode of the entry form: typing "!" in the empty
-// callsign field switches to it (the rest of the typed text becomes the
-// comment); the check-in fields are hidden (CSS .ci-only / .c-only), the
+// Operator comment mode of the entry form (shared/js/commententry.js):
+// "!" in the empty callsign field or the switch above the form (Check-in |
+// Kommentar); the check-in fields are hidden (CSS .ci-only / .c-only), the
 // comment text and a category chip group (digits 1–5) are shown. Backspace
-// in the empty comment text or Esc goes back.
-function setCommentMode(on) {
-  state.commentMode = on;
-  $('#entry-form').classList.toggle('comment-mode', on);
-  document.querySelectorAll('#entry-mode button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.mode === 'comment') === on)));
-  if (!on) {
-    $('#f-ctext').value = '';
-    writeCategory('');
-  }
-  // the same label in both modes (the switch says which): a longer one would
-  // wrap the buttons on a phone and move the log
-  if (!state.editingId) setSaveLabel('Speichern');
-}
-
-function writeCategory(v) {
-  document.querySelectorAll('#c-cat input').forEach(r => {
-    r.checked = r.value === v;
-    r.dataset.was = r.checked ? '1' : '';
-  });
-}
-
-function buildCategoryChips() {
-  const box = $('#c-cat');
-  fill(box, COMMENT_CATEGORIES.flatMap((c, i) => {
-    const r = el('input', { type: 'radio', class: 'btn-check', id: `c_cat-${i}`, name: 'c_cat', value: c });
-    r.addEventListener('click', () => {
-      if (r.dataset.was === '1') { r.checked = false; r.dataset.was = ''; }
-      else box.querySelectorAll('input').forEach(o => { o.dataset.was = o === r ? '1' : ''; });
-      onFormInput();
-    });
-    r.addEventListener('keydown', ev => radioKey(ev, [...box.querySelectorAll('input')], onFormInput));
-    return [r, el('label', { class: 'btn', for: r.id, 'data-value': c }, `${i + 1} ${c}`)];
-  }));
-}
-
-// The switch above the form (Check-in | Kommentar). A line being edited
-// keeps its kind; typed input of the other kind is never thrown away:
-// save or discard it first (as for "!").
-function switchEntryMode(comment) {
-  if (comment === state.commentMode) return;
-  const warn = state.editingId
-    ? 'Eine gespeicherte Zeile bleibt, was sie ist (Check-in oder Kommentar).'
-    : comment ? (hasCheckinInput() ? 'Für einen Kommentar erst diese Zeile speichern oder verwerfen (Esc).' : '')
-      : ($('#f-ctext').value.trim() || readForm().category ? 'Erst den Kommentar speichern oder verwerfen (Esc).' : '');
-  // in the status line above the log (its place is kept): the form doesn't grow
-  if (warn) {
-    fill($('#log-status'), el('span', { class: 'mode-warn' }, warn));
-    return;
-  }
-  if ($('#log-status .mode-warn')) $('#log-status').replaceChildren();
-  setCommentMode(comment);
-  scheduleDraft();
-  focusEntryStart();
-}
-
-function hasCheckinInput() {
-  const f = readForm();
-  return !!($('#f-call').value.trim() || f.note || Object.values(f.fields).some(v => v) || f.loc || f.rptOverride);
-}
-
-// "!" typed into the empty callsign field: switch to comment mode.
-function onCallInput() {
-  const input = $('#f-call');
-  if (!input.value.startsWith('!') || state.editingId || state.commentMode) return;
-  const rest = input.value.slice(1);
-  const f = readForm();
-  if (f.note || Object.values(f.fields).some(v => v) || f.loc || f.rptOverride) {
-    input.value = rest;
-    $('#call-warn').textContent = 'Für einen Kommentar erst diese Zeile speichern oder verwerfen (Esc).';
-    return;
-  }
-  input.value = '';
-  setCommentMode(true);
-  $('#f-ctext').value = rest.replace(/^\s+/, '');
-  focusEntryStart();
-}
+// in the empty comment text or Esc goes back. Created in wire().
+let commentForm = null;
 
 function clearForm() {
   state.editingId = null; // first: the repeater field starts from it
-  setCommentMode(false);
+  commentForm.set(false);
   $('#f-call').value = '';
   $('#f-note').value = '';
   $('#f-time').value = '';
@@ -1703,9 +1607,9 @@ function startEdit(id, { focus = true, scroll = true } = {}) {
   if (isComment(e)) {
     clearForm();
     state.editingId = id;
-    setCommentMode(true);
+    commentForm.set(true);
     $('#f-ctext').value = e.text || '';
-    writeCategory(e.category || '');
+    commentForm.setCategory(e.category || '');
     const { date, time } = splitTime(e.ts, timeMode());
     $('#f-time').value = `${date} ${time}`;
     $('#entry-form').classList.add('editing');
@@ -1719,7 +1623,7 @@ function startEdit(id, { focus = true, scroll = true } = {}) {
     if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  if (state.commentMode) setCommentMode(false);
+  if (commentForm.on()) commentForm.set(false);
   state.editingId = id;
   $('#f-call').value = e.call;
   writeFields(e.fields);
@@ -1807,14 +1711,14 @@ async function flushDraftNow() {
 function applyFormState(form, editingId) {
   if (form.kind === 'comment') {
     if (editingId && state.entries.some(e => e.id === editingId)) startEdit(editingId, { focus: false, scroll: false });
-    else setCommentMode(true);
+    else commentForm.set(true);
     $('#f-ctext').value = form.text || '';
-    writeCategory(form.category || '');
+    commentForm.setCategory(form.category || '');
     $('#f-time').value = form.time || '';
     return;
   }
   if (editingId && state.entries.some(e => e.id === editingId)) startEdit(editingId);
-  else if (state.commentMode) setCommentMode(false);
+  else if (commentForm.on()) commentForm.set(false);
   $('#f-call').value = form.call || '';
   writeFields(form.fields);
   state.locField?.set(form.loc);
@@ -1832,7 +1736,7 @@ function discardForm() {
   const form = readForm();
   const editingId = state.editingId;
   if (!editingId && formIsEmpty(form) && !form.loc && !form.rptOverride) {
-    if (state.commentMode) setCommentMode(false); // empty comment: back to check-in
+    if (commentForm.on()) commentForm.set(false); // empty comment: back to check-in
     $('#f-call').focus();
     return;
   }
@@ -2604,17 +2508,34 @@ function wire() {
   });
   $('#f-call').addEventListener('change', prefillLocation);
   // "!" in the empty callsign field = operator comment (before onFormInput).
-  $('#f-call').addEventListener('input', onCallInput);
-  document.querySelectorAll('#entry-mode button').forEach(b => b.addEventListener('click', () => switchEntryMode(b.dataset.mode === 'comment')));
-  buildCategoryChips();
-  // Backspace in the empty comment text goes back to a check-in.
-  $('#f-ctext').addEventListener('keydown', ev => {
-    if (ev.key === 'Backspace' && !ev.target.value && !state.editingId && !readForm().category) {
-      ev.preventDefault();
-      setCommentMode(false);
-      scheduleDraft();
-      $('#f-call').focus();
-    }
+  commentForm = commentEntry({
+    form,
+    buttons: [...document.querySelectorAll('#entry-mode button')],
+    starts: [$('#f-call')],
+    text: $('#f-ctext'),
+    categories: { box: $('#c-cat'), name: 'c_cat' },
+    texts: {
+      refuseComment: 'Für einen Kommentar erst diese Zeile speichern oder verwerfen (Esc).',
+      refuseCheckin: 'Erst den Kommentar speichern oder verwerfen (Esc).',
+      keepKind: 'Eine gespeicherte Zeile bleibt, was sie ist (Check-in oder Kommentar).',
+    },
+    hasOtherInput: () => {
+      const f = readForm();
+      return !!(f.note || Object.values(f.fields).some(v => v) || f.loc || f.rptOverride);
+    },
+    isEditing: () => !!state.editingId,
+    // "!": under the callsign; a switch button: in the status line above
+    // the log (its place is kept), so the form doesn't grow
+    refuse: (msg, input) => {
+      if (input) $('#call-warn').textContent = msg;
+      else if (msg) fill($('#log-status'), el('span', { class: 'mode-warn' }, msg));
+      else if ($('#log-status .mode-warn')) $('#log-status').replaceChildren();
+    },
+    // the same label in both modes (the switch says which): a longer one
+    // would wrap the buttons on a phone and move the log
+    onSet: () => { if (!state.editingId) setSaveLabel('Speichern'); },
+    onSwitch: scheduleDraft,
+    onCategory: onFormInput,
   });
   // The shared callsign search (lists, partial calls, typos); its dropdown is
   // #call-suggest. Suggestions are guesses: Enter saves what was typed and

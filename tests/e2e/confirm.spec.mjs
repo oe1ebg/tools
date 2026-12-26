@@ -526,6 +526,48 @@ test('the form switches between check-in and operator comment', async ({ page })
   await expect(page.locator('#f-ctext')).toBeHidden();
 });
 
+// "!" as the first character of the callsign starts a comment; the rest is
+// its text (shared/js/commententry.js). Typed key by key: the input events
+// see the "!" first, as for a user.
+test('"!" in the callsign starts a comment, Shift+Enter saves it', async ({ page }) => {
+  await openNewLog(page, 'E2E Ausrufezeichen');
+  const mode = page.getByRole('group', { name: 'Art der Zeile' });
+  await page.locator('#f-call').pressSequentially('!Netz pausiert');
+  await expect(mode.getByRole('button', { name: 'Kommentar' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#f-ctext')).toHaveValue('Netz pausiert');
+  await page.locator('#f-ctext').press('Shift+Enter');
+  await expect(page.locator('#log-body tr.marker')).toContainText('Netz pausiert');
+  await expect(mode.getByRole('button', { name: 'Check-in' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#f-call')).toHaveValue('');
+});
+
+test('Backspace in an empty comment goes back to the check-in', async ({ page }) => {
+  await openNewLog(page, 'E2E Rücktaste');
+  const mode = page.getByRole('group', { name: 'Art der Zeile' });
+  await page.locator('#f-call').pressSequentially('!');
+  await expect(page.locator('#f-ctext')).toBeFocused();
+  await expect(mode.getByRole('button', { name: 'Kommentar' })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Backspace');
+  await expect(mode.getByRole('button', { name: 'Check-in' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#f-call')).toBeFocused();
+  await expect(page.locator('#f-call')).toHaveValue('');
+});
+
+// The change of form hides no input: "!" with a note already typed stays a
+// check-in and keeps the note. (Its refusal text under the callsign is
+// cleared at once by the callsign feedback of the same input event: not
+// checked here.)
+test('"!" with other input typed is refused and keeps the input', async ({ page }) => {
+  await openNewLog(page, 'E2E Abgelehnt');
+  const mode = page.getByRole('group', { name: 'Art der Zeile' });
+  await page.locator('#f-note').fill('schwaches Signal');
+  await page.locator('#f-call').pressSequentially('!');
+  await expect(mode.getByRole('button', { name: 'Check-in' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#f-note')).toHaveValue('schwaches Signal');
+  await expect(page.locator('#f-call')).toHaveValue('');
+  await expect(page.locator('#f-ctext')).toBeHidden();
+});
+
 // The info lines under the fields have a fixed slot: no control of the
 // entry form, the form itself or the status line above the log moves while
 // they appear (page coordinates: focusing a field may scroll).

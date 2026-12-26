@@ -226,6 +226,26 @@ export function focusNext(container, from) {
   return next || null;
 }
 
+// Keyboard on a radio group (its visible radios): digits pick the n-th
+// option (grades 1-5 map directly), Backspace/Delete clears the group
+// (unless clearable is false).
+export function radioDigitKey(ev, radios, after, clearable = true) {
+  let pick;
+  if (/^[1-9]$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    pick = radios[Number(ev.key) - 1];
+    if (!pick) return;
+  } else if (!clearable || (ev.key !== 'Backspace' && ev.key !== 'Delete')) {
+    return;
+  }
+  ev.preventDefault();
+  for (const r of radios) {
+    r.checked = r === pick;
+    r.dataset.was = r.checked ? '1' : '';
+  }
+  (pick || ev.target).focus();
+  after();
+}
+
 // Esc in a text input of `container` puts back the value it had when it got
 // the focus, selects it and calls onRevert(input) so the caller can refresh
 // what depends on it (before any finished change is saved). Nothing happens

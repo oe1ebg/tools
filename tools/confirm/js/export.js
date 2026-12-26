@@ -16,9 +16,10 @@
 // locator, then only as fine as that locator's square.
 
 import {
-  liveSorted, liveCheckins, isComment, checkinNumbers, operatorShifts, lineFrequencies, bandForMHz, modeInfo,
+  liveSorted, liveCheckins, checkinNumbers, operatorShifts, lineFrequencies, bandForMHz, modeInfo,
   stats, signallingText, parseMHz,
 } from './model.js';
+import { isComment } from '../../shared/js/commententry.js';
 import { normalizeCall, isPlausibleCall } from '../../shared/js/callbook.js';
 import { splitUtc, splitTime, zoneLabel } from '../../shared/js/time.js';
 import { locOrigin, locOriginText, locNameType, LOC_NAME_TYPES } from '../../shared/js/locmeta.js';

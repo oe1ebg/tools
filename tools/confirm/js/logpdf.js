@@ -13,7 +13,8 @@
 // own size in every browser. The empty sheet is paperpdf.js.
 
 import { logColumns, chainValues, nameField, templateFor } from './templates.js';
-import { liveSorted, checkinNumbers, isComment, modeInfo, parseMHz, signallingText } from './model.js';
+import { liveSorted, checkinNumbers, modeInfo, parseMHz, signallingText } from './model.js';
+import { isComment } from '../../shared/js/commententry.js';
 import { splitTime, zoneAbbr } from '../../shared/js/time.js';
 import { LOC_ORIGINS, locOrigin, locHints } from '../../shared/js/locmeta.js';
 import { describeLocation } from '../../shared/js/locfield.js';
