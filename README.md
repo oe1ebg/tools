@@ -525,6 +525,12 @@ content in the bundle keeps its own licence:
   and required attribution.
 - **Leaflet:** the vendored copy (`tools/shared/vendor/leaflet/`) is under
   BSD-2-Clause, with its `LICENSE` file next to it.
+- **MapLibre GL** (BSD-3-Clause) and **`@maplibre/maplibre-gl-leaflet`**
+  (ISC), for the hiking map of the SOTA Alerts Map
+  (`tools/sota-alerts/vendor/maplibre-gl/`), with their licence files next to
+  them. The Maptoolkit logo there is Maptoolkit's, shown as its terms require;
+  a site that uses the bundle must check those terms itself
+  (`tools/sota-alerts/README.md`).
 - **Arimo:** the font subset of the PDF writer (`tools/shared/vendor/arimo/`)
   is under the SIL Open Font License 1.1, with its `LICENSE` file next to it.
 

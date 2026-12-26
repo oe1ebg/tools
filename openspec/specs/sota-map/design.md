@@ -37,7 +37,15 @@ One line in the colour of the reference disappears in the browns and greens of O
 
 OpenTopoMap has contour lines and paths, which say more about a summit than a map of streets, and needs no key. basemap.at is the official map of Austria. It is free, needs no key and permits requests from other pages, but has only Austria. So it is a choice and not the default, and the tool does not ask it for tiles outside of Austria.
 
-Alternative: MapTiler, which sotl.as uses. Rejected: the tiles are vector tiles, which Leaflet cannot draw, so it needs another map library. It also needs a key in the public page, with a quota to look after. Consider it again if the two maps are not sufficient.
+Alternative: MapTiler, which sotl.as used. Rejected: it needs a key in the public page, with a quota to look after.
+
+### The hiking map of Maptoolkit as a fourth layer
+
+The owner decided on 2026-12-26 (#345): the hiking map of Maptoolkit, the style of sotl.as, is a fourth layer, and OpenTopoMap stays the default. It needs no key and has no quota for a page like this one. Its tiles are vector tiles, which Leaflet cannot draw, so MapLibre GL draws this one layer inside Leaflet (`@maplibre/maplibre-gl-leaflet`); markers, popups and the line stay as they are. The library (about 1.5 MB) is in the bundle under `tools/sota-alerts/vendor/maplibre-gl/`, because its worker follows the policy of its own address, and it is loaded only when the layer is shown.
+
+WebGL 1 is not sufficient: a shader of the style does not compile there. Without WebGL 2, or when the library or the style does not load, the map shows OpenTopoMap and a warning, and the kept choice stays, so the next visit tries again. The free licence is for non-commercial projects with an OSI licence, has no promise of availability and can end with 90 days notice; the logo and the credits must always be visible, and the map must not be printed or stored. The decisions and the trial are in `openspec/changes/archive/2026-12-26-345-sota-hiking-map/`.
+
+Alternative: MapLibre GL for the whole map. Rejected: all of `map.js` would be new, and without WebGL 2 there would be no map at all.
 
 ### "All summits" from the bundled list, with limits
 

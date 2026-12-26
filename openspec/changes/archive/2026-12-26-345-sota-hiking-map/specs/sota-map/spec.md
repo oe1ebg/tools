@@ -9,7 +9,7 @@
 
 The map SHALL offer four layers: OpenTopoMap, Maptoolkit, OpenStreetMap and basemap.at. OpenTopoMap SHALL be the default. The choice SHALL be kept for the next visit, also after a change of the language.
 
-Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch changes texts, layer names and lists, and is remembered"); `tests/e2e/sota-alerts.spec.mjs` (new, the hiking map).
+Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch changes texts, layer names and lists, and is remembered"); `tests/e2e/sota-alerts.spec.mjs` ("hiking map: not loaded until chosen; …", "hiking map: chosen, drawn by the worker …").
 
 #### Scenario: Names of the layers
 
@@ -37,7 +37,7 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch 
 
 The map SHALL always show the credits of the selected layer and of SOTA. The credits of SOTA, OpenTopoMap and OpenStreetMap SHALL be in the language of the page.
 
-Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch changes texts, layer names and lists, and is remembered"; OpenTopoMap and OpenStreetMap). Maptoolkit: `tests/e2e/sota-alerts.spec.mjs` (new). basemap.at: no test.
+Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch changes texts, layer names and lists, and is remembered"; OpenTopoMap and OpenStreetMap). Maptoolkit: `tests/e2e/sota-alerts.spec.mjs` ("hiking map: chosen, drawn by the worker …"). basemap.at: no test.
 
 #### Scenario: OpenTopoMap
 
@@ -55,7 +55,7 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch 
 
 With the hiking map, the map SHALL show the logo of Maptoolkit, at least 24 px high, with a link to `https://www.maptoolkit.org/`. No control or panel of the tool SHALL cover the logo or the credits. With another layer the logo SHALL NOT be there.
 
-Tests: `tests/e2e/sota-alerts.spec.mjs` (new). A popup above the logo: by hand.
+Tests: `tests/e2e/sota-alerts.spec.mjs` ("hiking map: chosen, drawn by the worker …", "hiking map at 320 px …"). A popup above the logo: by hand.
 
 #### Scenario: Phone
 
@@ -66,7 +66,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` (new). A popup above the logo: by hand.
 
 If the hiking map is selected, and the browser has no WebGL 2 or the library or the style cannot be loaded, the tool SHALL show OpenTopoMap and SHALL warn. The kept choice SHALL stay the hiking map.
 
-Tests: `tests/e2e/sota-alerts.spec.mjs` (new).
+Tests: `tests/e2e/sota-alerts.spec.mjs` ("hiking map without WebGL 2 …", "hiking map kept, the style answers 503 …").
 
 #### Scenario: Style not available
 

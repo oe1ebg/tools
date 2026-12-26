@@ -1,6 +1,7 @@
 // The Leaflet map (global L, ../shared/vendor/leaflet/): base layers, the
 // summit markers with their hover/click popups, the distance line to the
-// reference, and the "all summits" overlay.
+// reference, and the "all summits" overlay. The hiking map draws with
+// MapLibre GL (vendor/maplibre-gl/), loaded when that layer is first shown.
 
 import { alertPopup, allSummitPopup } from './view.js';
 import { isOwnAlert } from './alerts.js';
@@ -15,6 +16,60 @@ const ALL_SUMMITS_MAX_MARKERS = 800;
 const PIN_SVG = '<svg viewBox="0 0 26 34" xmlns="http://www.w3.org/2000/svg">' +
   '<path d="M13 0C5.8 0 0 5.8 0 13c0 9 13 21 13 21s13-12 13-21C26 5.8 20.2 0 13 0z" stroke="#fff" stroke-width="1.5"/>' +
   '<circle cx="13" cy="13" r="5"/></svg>';
+
+// The hiking map of Maptoolkit (#345) has vector tiles only: MapLibre GL
+// draws them, inside a Leaflet layer by @maplibre/maplibre-gl-leaflet. Its
+// files are here, not in ../shared/vendor/: a worker follows the policy of
+// its own address, and only sota-alerts/ may reach the tile hosts
+// (deploy/nginx.conf.example). Relative to index.html, like every asset.
+const MAPLIBRE_DIR = 'vendor/maplibre-gl/';
+const HIKING_STYLE = 'https://styles.maptoolkit.org/hiking.json';
+
+const loadScript = src => new Promise((resolve, reject) => {
+  const s = document.createElement('script');
+  s.src = src;
+  s.onload = resolve;
+  s.onerror = () => reject(new Error(`could not load ${src}`));
+  document.head.append(s);
+});
+
+// MapLibre GL and the binding, once per visit; a failure is not kept, so
+// the next selection of the layer tries again. WebGL 2 is checked first,
+// before any file is requested: MapLibre starts with WebGL 1, but a shader
+// of the hiking style does not compile there and the map stays empty.
+let maplibreLoaded = null;
+function loadMaplibre(){
+  maplibreLoaded ||= (async () => {
+    if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no WebGL 2');
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = MAPLIBRE_DIR + 'maplibre-gl.css';
+    document.head.append(css);
+    await loadScript(MAPLIBRE_DIR + 'maplibre-gl-csp.js');
+    await loadScript(MAPLIBRE_DIR + 'leaflet-maplibre-gl.js');
+    maplibregl.setWorkerUrl(new URL(MAPLIBRE_DIR + 'maplibre-gl-csp-worker.js', document.baseURI).href);
+  })().catch(err => { maplibreLoaded = null; throw err; });
+  return maplibreLoaded;
+}
+
+// Maptoolkit's terms: its logo, at least 24 px high and linked, is always
+// visible with its map. Leaflet has no logo control, so this is one.
+function maptoolkitLogo(){
+  const logo = L.control({ position: 'bottomleft' });
+  logo.onAdd = () => {
+    const a = L.DomUtil.create('a', 'maptoolkit-logo');
+    a.href = 'https://www.maptoolkit.org/';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    const img = L.DomUtil.create('img', '', a);
+    img.src = MAPLIBRE_DIR + 'maptoolkit-attribution.png';
+    img.width = 76;
+    img.height = 24;
+    img.alt = 'Maptoolkit';
+    return a;
+  };
+  return logo;
+}
 
 const sotaCredit = () => tx('alert &amp; summit data via SOTA (unofficial)', 'Alert- und Gipfeldaten über SOTA (inoffiziell)');
 
@@ -42,7 +97,8 @@ function markerIcon(isOwn, isRef, isCandidate){
 }
 
 // app: { state, setReference(key|null), pin(cand, opts), unpin(key),
-//        setAllSummitsNote(text), allSummits() (the loaded overlay data or null),
+//        setAllSummitsNote(text), setMapWarning(text|null) (about the base layer),
+//        allSummits() (the loaded overlay data or null),
 //        dotFilter() (a test for a record of the overlay data, or null for none),
 //        hasActivationData() (the loaded list has activations) }
 export function createMap(container, app){
@@ -61,11 +117,11 @@ export function createMap(container, app){
 
   // OpenTopoMap is the default: a community OSM+SRTM-derived render with
   // contour lines and trails, much more useful for summit/hiking context
-  // than plain OSM streets-and-buildings tiles (sotl.as itself uses a
-  // similar "outdoor" style, via a keyed commercial vector provider —
-  // OpenTopoMap gets a comparable look from free, key-less raster tiles).
-  // OpenTopoMap's required credit: the OSM data, SRTM elevation data and
-  // the map style (CC-BY-SA), see opentopomap.org/about.
+  // than plain OSM streets-and-buildings tiles, and raster tiles that
+  // Leaflet draws itself (the hiking map, the style of sotl.as, needs
+  // MapLibre GL and WebGL 2, below). OpenTopoMap's required credit: the OSM
+  // data, SRTM elevation data and the map style (CC-BY-SA), see
+  // opentopomap.org/about.
   const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
     maxZoom: 17,
     subdomains: 'abc',
@@ -91,12 +147,47 @@ export function createMap(container, app){
     bounds: L.latLngBounds([46.3, 9.4], [49.1, 17.3]),
   });
 
+  // The hiking map (#345): a Leaflet layer that loads MapLibre GL when it is
+  // added, then holds the GL layer and the logo while it is on the map. If
+  // it cannot be shown (no WebGL 2, the library or the style does not load),
+  // OpenTopoMap takes its place with a warning; the saved choice stays, so
+  // the next visit tries again. Once the style is there, a missing tile or
+  // symbol is no reason to leave the map.
+  let fallingBack = false; // OpenTopoMap is put in place of the hiking map, not chosen
+  const hiking = new (L.Layer.extend({
+    onAdd(map){
+      const shown = this._shown = {};
+      loadMaplibre().then(() => new Promise((resolve, reject) => {
+        if (this._shown !== shown) return resolve(); // removed while loading
+        shown.gl = L.maplibreGL({ style: HIKING_STYLE, attributionControl: false }).addTo(map);
+        shown.logo = maptoolkitLogo().addTo(map);
+        const gl = shown.gl.getMaplibreMap();
+        gl.once('styledata', () => { shown.styled = true; resolve(); });
+        gl.on('error', e => { if (!shown.styled) reject(e.error); });
+      })).catch(() => {
+        if (this._shown !== shown) return; // the operator has chosen another layer meanwhile
+        fallingBack = true;
+        map.removeLayer(this);
+        topo.addTo(map);
+        fallingBack = false;
+        app.setMapWarning(tx('the hiking map is not available, so OpenTopoMap is shown.', 'die Wanderkarte ist nicht verfügbar, daher wird OpenTopoMap gezeigt.'));
+      });
+    },
+    onRemove(){
+      this._shown.gl?.remove();
+      this._shown.logo?.remove();
+      this._shown = null;
+    },
+  }))();
+
   // The base layers: the saved choice is the English name (store.js, kept
   // as it was); the control and the credits show the page's language.
   const LAYERS = [
     { name: 'Outdoor (OpenTopoMap)', layer: topo, label: () => tx('Outdoor (OpenTopoMap)', 'Gelände (OpenTopoMap)'),
       credit: () => tx('Map data: ', 'Kartendaten: ') + '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' + tx(' contributors', '-Mitwirkende') + ', SRTM · ' +
         tx('map style: ', 'Kartenstil: ') + '&copy; <a href="https://opentopomap.org/" target="_blank" rel="noopener">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA</a>) · ' + sotaCredit() },
+    { name: 'Hiking (Maptoolkit)', layer: hiking, label: () => tx('Hiking (Maptoolkit)', 'Wandern (Maptoolkit)'),
+      credit: () => '&copy; <a href="https://www.maptoolkit.com/copyright/" target="_blank" rel="noopener">Maptoolkit</a> · &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' + tx(' contributors', '-Mitwirkende') + ' · ' + sotaCredit() },
     { name: 'Streets (OpenStreetMap)', layer: streets, label: () => tx('Streets (OpenStreetMap)', 'Straßen (OpenStreetMap)'),
       credit: () => '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' + tx(' contributors', '-Mitwirkende') + ' · ' + sotaCredit() },
     { name: 'Austria (basemap.at)', layer: basemapAt, label: () => tx('Austria (basemap.at)', 'Österreich (basemap.at)'),
@@ -111,7 +202,14 @@ export function createMap(container, app){
     layerControl = L.control.layers(Object.fromEntries(LAYERS.map(l => [l.label(), l.layer])), null, { position: 'topright' }).addTo(map);
   };
   buildLayerControl();
-  map.on('baselayerchange', e => saveBaseLayer(LAYERS.find(l => l.layer === e.layer)?.name || e.name));
+  // Leaflet's control fires this for every base layer added, also for the
+  // fallback above: that is not the operator's choice and is not saved. A
+  // choice of the operator ends the warning of a fallback.
+  map.on('baselayerchange', e => {
+    if (fallingBack) return;
+    app.setMapWarning(null);
+    saveBaseLayer(LAYERS.find(l => l.layer === e.layer)?.name || e.name);
+  });
   // Leaflet's own control texts (zoom, layers, the popup's close button,
   // the attribution prefix) in the page's language.
   const leafletTexts = () => {

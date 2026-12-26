@@ -202,11 +202,20 @@ test('the SOTA Alerts Map may reach exactly the hosts in its code', () => {
   const api = hosts(read('tools/sota-alerts/js/api.js'), /['`]https:\/\/([^/'`]+)/g);
   const tiles = hosts(read('tools/sota-alerts/js/map.js'), /L\.tileLayer\('https:\/\/([^/']+)/g);
   assert.ok(api.includes('https://api2.sota.org.uk') && tiles.length >= 3, `${api} ${tiles}`);
+  // map.js: the style of the hiking map; MapLibre's worker fetches what the
+  // style names (checked 2026-12-26, #345). Those hosts are in the service's
+  // style, not in our code, so they are listed here.
+  const style = hosts(read('tools/sota-alerts/js/map.js'), /HIKING_STYLE = 'https:\/\/([^/']+)/g);
+  assert.deepEqual(style, ['https://styles.maptoolkit.org']);
+  const hiking = [...style, 'https://tiles.maptoolkit.org', 'https://fonts.maptoolkit.org', 'https://icons.maptoolkit.org', 'https://tiles.mapterhorn.com'];
   const others = name => directive(p, name).filter(s => s.startsWith('https:')).sort();
-  assert.deepEqual(others('connect-src'), api, 'connect-src');
+  assert.deepEqual(others('connect-src'), [...api, ...hiking].sort(), 'connect-src');
   assert.deepEqual(others('img-src'), tiles, 'img-src');
+  assert.ok(!directive(p, 'img-src').includes('blob:'), 'img-src: no blob:');
+  // the worker only from the own address (vendor/maplibre-gl/)
+  assert.deepEqual(directive(p, 'worker-src'), ["'self'"]);
   // nothing of that outside sota-alerts/
-  assert.ok(!CSP.default.includes('https:'));
+  assert.ok(!CSP.default.includes('https:') && !CSP.default.includes('worker-src'));
 });
 
 test('the Wavelog import page may reach any https host (the user types the address); nothing else is widened', () => {

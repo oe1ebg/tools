@@ -108,6 +108,12 @@ input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); 
 .leaflet-control-layers{ background:var(--bg-raised); color:var(--text); }
 .leaflet-control-layers-toggle{ filter:var(--leaflet-layers-icon-filter, none); }
 .leaflet-control-layers-separator{ border-color:var(--line); }
+/* The Maptoolkit logo with the hiking map (js/map.js maptoolkitLogo(); Leaflet
+   has no logo control): its terms want it always visible, so the credits at
+   the bottom right wrap before they reach it (76 px + the margins), for every
+   layer, so they do not move when the layer changes. */
+.maptoolkit-logo img{ display:block; }
+.leaflet-bottom.leaflet-right{ max-width:calc(100% - 96px); }
 .sota-popup{ max-width:20em; font-size:14px; --bs-border-color:var(--line); }
 
 /* ---------- the pins (js/map.js markerIcon()) ---------- */

@@ -76,9 +76,14 @@ Tests: `tests/deploy-headers.test.mjs` ("htaccess.example sends the same headers
 | Page | Requests | Pictures |
 | --- | --- | --- |
 | tools, overview, manuals | none | `data:` |
-| `sota-alerts/` | `api2.sota.org.uk`, `overpass-api.de` | `data:`, `*.tile.opentopomap.org`, `tile.openstreetmap.org`, `mapsneu.wien.gv.at` |
+| `sota-alerts/` | `api2.sota.org.uk`, `overpass-api.de`, `styles.maptoolkit.org`, `tiles.maptoolkit.org`, `fonts.maptoolkit.org`, `icons.maptoolkit.org`, `tiles.mapterhorn.com` | `data:`, `*.tile.opentopomap.org`, `tile.openstreetmap.org`, `mapsneu.wien.gv.at` |
 | `wavelog-import/` | each `https:` host, `http://localhost`, `http://127.0.0.1` | `data:` |
 | the single files, `downloads/notfunk-einfuehrung/` | none | `data:`, `blob:` |
+
+#### Scenario: Worker of the hiking map
+
+- **WHEN** SOTA Alerts shows the hiking map on a server that uses one of the examples
+- **THEN** its worker comes from the own address, under `sota-alerts/`, and can load the tiles with paths and labels, and the policy permits no worker from another address
 
 ### Requirement: Inline scripts
 
