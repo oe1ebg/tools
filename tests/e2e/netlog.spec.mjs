@@ -2855,6 +2855,11 @@ test('"!" in the new-note field of a station: a comment on the net, no note, no 
   await page.keyboard.press('Enter');
   await expect(composer(page)).toHaveValue('!  ');
   expect(await page.evaluate(() => globalThis.NETLOG_APP.sd.notes.length)).toBe(1);
+  // the reason is visible text next to the field; more typing clears it
+  await expect(line).toHaveText('Ein leerer Kommentar wird nicht gespeichert: zuerst den Text eingeben.');
+  await page.keyboard.type('x');
+  await expect(line).toHaveText('Operator-Kommentar zur Runde, keine Notiz für OE0QXB');
+  await page.keyboard.press('Backspace');
   await composer(page).fill('');
   // the comment: a draft through a reload, then saved without the "!"
   await page.keyboard.type('! Relais ausgefallen');

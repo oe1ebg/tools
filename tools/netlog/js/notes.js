@@ -213,7 +213,12 @@ async function saveComposer(app, ta, asQuestion = false) {
   const rest = composerComment(text);
   const comment = rest === null ? null : rest.trim();
   if (comment !== null && asQuestion) return;
-  if (comment === '') { app.announce(t('comment.empty')); return; }
+  if (comment === '') {
+    // as text next to the cause (SC 3.3.1); the line is a live region, so no
+    // second announcement. Typing more calls updateComposerComment: it clears.
+    setText(ta.closest('.composer').querySelector('.composer-comment'), t('comment.empty'));
+    return;
+  }
   const flagged = comment === null && (asQuestion || !!app.ui.composeFlag);
   // this note's id; the next one typed meanwhile gets a new one
   const id = app.composerId(p.id);
