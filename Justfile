@@ -331,9 +331,10 @@ screenshots *args:
     mkdir -p build/manual-img
     if [ "{{container_tool}}" != none ]; then
       image=$(awk '$1 == "FROM" && $4 == "playwright" { print $2 }' tests/e2e/images.Dockerfile)
+      # serve.py needs python3; the Playwright image has none since v1.66
       status=0
       {{container_tool}} run --rm --ipc=host -v "$PWD":/work -w /work/tests/e2e -e SHOTS_OUT=/work/build/manual-img "$image" \
-        bash -c "npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test@{{playwright_version}} >/dev/null 2>&1 && npx playwright test --config shots.config.mjs {{args}}; code=\$?; chmod -R a+rwX /work/build /work/tests/e2e 2>/dev/null; exit \$code" || status=$?
+        bash -c "{ command -v python3 >/dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends python3 >/dev/null; }; } && npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test@{{playwright_version}} >/dev/null 2>&1 && npx playwright test --config shots.config.mjs {{args}}; code=\$?; chmod -R a+rwX /work/build /work/tests/e2e 2>/dev/null; exit \$code" || status=$?
       [ "$status" -eq 0 ] || exit "$status"
     else
       cd tests/e2e
