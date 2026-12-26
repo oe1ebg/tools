@@ -21,4 +21,4 @@ Tests: `tests/deploy-headers.test.mjs` ("htaccess.example sends the same headers
 #### Scenario: Worker of the hiking map
 
 - **WHEN** SOTA Alerts shows the hiking map on a server that uses one of the examples
-- **THEN** its worker comes from the own address, and the policy permits no worker from another address
+- **THEN** its worker comes from the own address, under `sota-alerts/`, and can load the tiles with paths and labels, and the policy permits no worker from another address

@@ -20,7 +20,7 @@ Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly t
 | map tiles from `*.tile.opentopomap.org`, `tile.openstreetmap.org` or `mapsneu.wien.gv.at` | the background of the map | the map on the screen |
 | style, tiles, fonts and symbols from `styles.maptoolkit.org`, `tiles.maptoolkit.org`, `fonts.maptoolkit.org`, `icons.maptoolkit.org` and `tiles.mapterhorn.com` | the hiking map | the map on the screen, with this layer |
 | `GET data/summit-lookup.json` (bundled) | positions of summits | the first summit that is not stored |
-| `GET data/summits.json` (bundled) | "all summits" / "alle Gipfel" | the first use of this button |
+| `GET data/summits.json` (bundled) | "all summits" / "alle Gipfel" | the first use of this button or of a filter for it, a shared link with such a filter |
 
 #### Scenario: Links
 

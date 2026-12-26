@@ -64,7 +64,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` (new). A popup above the logo: by hand.
 
 ### Requirement: Hiking map not available
 
-If the hiking map is selected, and the browser has no WebGL or the library or the style cannot be loaded, the tool SHALL show OpenTopoMap and SHALL warn. The kept choice SHALL stay the hiking map.
+If the hiking map is selected, and the browser has no WebGL 2 or the library or the style cannot be loaded, the tool SHALL show OpenTopoMap and SHALL warn. The kept choice SHALL stay the hiking map.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` (new).
 
@@ -72,6 +72,11 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` (new).
 
 - **WHEN** the hiking map is kept, and `styles.maptoolkit.org` answers with HTTP 503 at the start
 - **THEN** the map shows OpenTopoMap with its credits, and the warning is "the hiking map is not available, so OpenTopoMap is shown." / "die Wanderkarte ist nicht verfügbar, daher wird OpenTopoMap gezeigt."
+
+#### Scenario: Browser without WebGL 2
+
+- **WHEN** the browser has only WebGL 1 and the operator selects the hiking map
+- **THEN** the map shows OpenTopoMap with the same warning, and the browser does not load the library
 
 #### Scenario: Next visit
 
