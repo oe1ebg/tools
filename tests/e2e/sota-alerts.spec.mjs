@@ -714,9 +714,13 @@ test('all summits: a filter switches the dots on and acts before the limit; mark
   expect(loads.n).toBe(1);
 });
 
-test('all summits: a kept filter loads nothing; a link sets its filter over the kept one', async ({ page }) => {
+test('all summits: a kept filter loads nothing; a link sets its filter over the kept one; "share" passes both on', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 800 });
   const loads = await stubDots(page, { keep: { act: { min: 0, max: 0 } } });
+  // what "share" copies
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__copied = t; return Promise.resolve(); } }, configurable: true });
+  });
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
   await expect(page.locator('#btn-toggle-summitfilter')).toHaveText('summit filter (1) ▾');
@@ -730,6 +734,9 @@ test('all summits: a kept filter loads nothing; a link sets its filter over the 
   expect(loads.n).toBe(1);
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('sota-alerts-summit-filter'))))
     .toEqual({ pts: { min: 8, max: 10 }, act: { min: 0, max: 0 }, year: 'any' });
+  await page.locator('#btn-share').click();
+  await expect(page.locator('#share-status')).toHaveText('share link copied to the clipboard');
+  expect(new URL(await page.evaluate(() => window.__copied)).search).toMatch(/[?&]pts=8-10&act=0-0(&|$)/);
 });
 
 test('all summits: a list without activation data ignores those filters and says so', async ({ page }) => {
