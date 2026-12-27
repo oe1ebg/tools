@@ -47,7 +47,7 @@ const state = {
   currentGroups: new Map(), // this render's summit key -> {alerts, ...}, used by the pinned-summits list to show "alert: ..." without a separate lookup
 };
 
-const warnings = createWarnings($id('warnings'));
+const warnings = createWarnings($id('warnings'), { afterLast: $id('map') });
 
 // Event warnings for the saves the user should hear about.
 function warnUnless(ok, key, msg){
@@ -338,24 +338,26 @@ function alertsForSummitInRange(key){
     .filter(a => alertSummitKey(a) === key);
 }
 
+// The identity of a range warning is the range as one item: a closed one
+// comes back when the range changes.
 function checkRangeWarning(from, to, bounds){
   if (!bounds) return;
   if (from < bounds.min || to > bounds.max){
-    warnings.add(tx(`SOTA's public alerts feed currently only covers ${bounds.min} – ${bounds.max}; there's no data outside that window (it's a rolling near-term feed, not a historical archive).`, `Der öffentliche Alert-Feed von SOTA umfasst derzeit nur ${bounds.min} – ${bounds.max}; außerhalb gibt es keine Daten (ein laufender Feed der nächsten Tage, kein Archiv).`));
+    warnings.render('range', [`${from}..${to}`], tx(`SOTA's public alerts feed currently only covers ${bounds.min} – ${bounds.max}; there's no data outside that window (it's a rolling near-term feed, not a historical archive).`, `Der öffentliche Alert-Feed von SOTA umfasst derzeit nur ${bounds.min} – ${bounds.max}; außerhalb gibt es keine Daten (ein laufender Feed der nächsten Tage, kein Archiv).`));
   }
 }
 
 function checkMissingSummits(groups, summitMap){
   const missing = [...groups.values()].filter(g => !summitMap.has(g.key));
   if (missing.length){
-    warnings.add(tx(`${missing.length} alert${missing.length === 1 ? '' : 's'} couldn't be placed on the map (summit lookup failed for: ${missing.map(g => g.key).join(', ')}).`, `${missing.length} Alert(s) ließen sich nicht auf die Karte setzen (Gipfel nicht gefunden: ${missing.map(g => g.key).join(', ')}).`));
+    warnings.render('missing', missing.map(g => g.key), tx(`${missing.length} alert${missing.length === 1 ? '' : 's'} couldn't be placed on the map (summit lookup failed for: ${missing.map(g => g.key).join(', ')}).`, `${missing.length} Alert(s) ließen sich nicht auf die Karte setzen (Gipfel nicht gefunden: ${missing.map(g => g.key).join(', ')}).`));
   }
 }
 
-function checkPastRangeNote(to){
+function checkPastRangeNote(from, to){
   const todayUtc = new Date().toISOString().slice(0, 10);
   if (to && to < todayUtc){
-    warnings.add(tx(`You're viewing a fully past date range — SOTA's alerts feed only shows planned activations, not confirmed ones (and this tool doesn't have a historical archive). For a summit's actual activation history, open its popup and use the "sotadata ↗" or "sotl.as ↗" link.`, `Der Zeitraum liegt ganz in der Vergangenheit — der Alert-Feed von SOTA zeigt nur geplante Aktivierungen, keine bestätigten (und dieses Werkzeug hat kein Archiv). Für die tatsächlichen Aktivierungen eines Gipfels seine Karte öffnen und „sotadata ↗“ oder „sotl.as ↗“ verwenden.`));
+    warnings.render('past-range', [`${from}..${to}`], tx(`You're viewing a fully past date range — SOTA's alerts feed only shows planned activations, not confirmed ones (and this tool doesn't have a historical archive). For a summit's actual activation history, open its popup and use the "sotadata ↗" or "sotl.as ↗" link.`, `Der Zeitraum liegt ganz in der Vergangenheit — der Alert-Feed von SOTA zeigt nur geplante Aktivierungen, keine bestätigten (und dieses Werkzeug hat kein Archiv). Für die tatsächlichen Aktivierungen eines Gipfels seine Karte öffnen und „sotadata ↗“ oder „sotl.as ↗“ verwenden.`));
   }
 }
 
@@ -392,7 +394,7 @@ function renderAllParts(fitView){
   const from = rangeDate('range-from');
   const to = rangeDate('range-to');
   const ownSet = parseOwnCallsigns($id('callsigns-input').value);
-  checkPastRangeNote(to);
+  checkPastRangeNote(from, to);
   const dateFiltered = filterAlertsByRange(state.rawAlerts, from, to);
   checkRangeWarning(from, to, state.bounds);
   // Facet checkboxes are built from the date-filtered set (not yet

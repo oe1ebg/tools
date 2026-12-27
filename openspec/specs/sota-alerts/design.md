@@ -43,3 +43,7 @@ With a reference, the question of the operator is "who is near to this summit?".
 ### UTC first
 
 Amateur radio and SOTA use UTC. The local time is one press away, and the popup shows both. The date range stays in UTC, because the dates of the feed are UTC dates. The form of dates and times is in `date-time-format`.
+
+### A closed warning comes back when it applies anew
+
+The operator can close each warning above the map (#366). The tool keeps this in memory only, so a reload shows all warnings again. A closed warning comes back when it says something new: a position warning when it names another summit, a date-range warning when the range changes, a warning about a failed action when the action fails again. A render that does not show the warning does not reopen it, so a filter that hides a placeholder summit for a while does not bring its warning back. Alternative: reopen on each render or keep closed until the reload. Rejected: the first brings back a warning that the operator knows already, the second hides a new problem.
