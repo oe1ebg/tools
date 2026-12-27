@@ -44,6 +44,9 @@ export function commentStart(value) {
 //               labels default to COMMENT_CATEGORIES
 //   texts       { refuseComment, refuseCheckin, keepKind }: refusal texts
 //   hasOtherInput()  true when there is check-in input outside `starts`
+//   isTyped(input)   optional: a start field holds typed input (default:
+//               not blank; a tool whose form prefills a start field passes
+//               one that does not count its default)
 //   isEditing()      true while a saved line is edited
 //   refuse(message, input)  show a refusal: `input` is the start field for
 //               "!", null for a switch button; '' clears a refusal (on every
@@ -55,6 +58,7 @@ export function commentEntry(opts) {
   const onSet = opts.onSet || (() => {});
   const onSwitch = opts.onSwitch || (() => {});
   const onCategory = opts.onCategory || (() => {});
+  const isTyped = opts.isTyped || (s => !!s.value.trim());
   let mode = false;
   const radios = categories ? buildChips(categories, onCategory) : [];
 
@@ -93,7 +97,7 @@ export function commentEntry(opts) {
   function switchTo(comment) {
     if (comment === mode) return;
     const warn = isEditing() ? texts.keepKind
-      : comment ? (starts.some(s => s.value.trim()) || hasOtherInput() ? texts.refuseComment : '')
+      : comment ? (starts.some(isTyped) || hasOtherInput() ? texts.refuseComment : '')
         : (text.value.trim() || category() ? texts.refuseCheckin : '');
     if (warn) {
       refuse(warn, null);
@@ -104,7 +108,7 @@ export function commentEntry(opts) {
   function onStartInput(input) {
     const rest = commentStart(input.value);
     if (rest === null || isEditing() || mode) return;
-    if (hasOtherInput() || starts.some(s => s !== input && s.value.trim())) {
+    if (hasOtherInput() || starts.some(s => s !== input && isTyped(s))) {
       input.value = rest;
       refuse(texts.refuseComment, input);
       return;
@@ -123,7 +127,7 @@ export function commentEntry(opts) {
     }
   });
 
-  return { on: () => mode, set, focusStart, category, setCategory };
+  return { on: () => mode, set, back: () => changeTo(false), focusStart, category, setCategory };
 }
 
 function buildChips({ box, name, labels = COMMENT_CATEGORIES }, after) {

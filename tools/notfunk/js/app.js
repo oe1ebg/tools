@@ -40,15 +40,17 @@ import { sourceItem, standDate, trackOnline, mapLinks, repoLink } from '../../sh
 import { initOffline, setChip, chipState } from '../../shared/js/offline.js';
 import {
   DIRECTIONS, CHANNELS, MESSAGE_TYPES, PRIORITIES, REF_KINDS, statusLabel, statusEntry, timeLabel, readBackLabel,
-  editMessage, messageFields, softDelete, restoreDeleted, setStatus, addAttempt, currentStatus, filterMessages,
+  editMessage, editComment, entryFields, softDelete, restoreDeleted, setStatus, addAttempt, currentStatus, filterMessages,
   repliesTo, forwardsOf, lastForwarding, awaitsForwarding, channelText, fmtVienna, viennaTime, viennaDate, normFreq, fmtFreq, FORWARD_DEFAULT_FIELDS,
+  splitEntries, liveComments, withComments, matchesComment, entryLabel,
 } from './model.js';
+import { isComment, commentEntry } from '../../shared/js/commententry.js';
 import { normalizePrefix, PREFIX_RE, nextSeq, formatNumber, counterKey } from './numbering.js';
 import { toGeschaeftsbuchCSV, toBackupTexts, checkBackup, combineBackupParts, BACKUP_MAX_BYTES } from './export.js';
 import { groupParts, partFileName, partsTooLarge } from '../../shared/js/backup-parts.js';
-import { saveNewMessage, updateMessage, changedFields, editBaseOf, editTarget, draftEditState, applyBackup, patchOperation, writeDraft, clearDraft } from './ops.js';
+import { saveNewMessage, saveNewComment, updateMessage, changedFields, editBaseOf, editTarget, draftEditState, applyBackup, patchOperation, writeDraft, clearDraft } from './ops.js';
 import {
-  emptyForm, setDirection, followHeader, restoreHeader, formToFields, formIsBlank, messageToForm, replyForm, forwardForm, wayOf, nextStep, statusSteps, bookSummary, partyText,
+  emptyForm, setDirection, followHeader, restoreHeader, formToFields, formToComment, formIsBlank, isTyped, messageToForm, commentToForm, replyForm, forwardForm, wayOf, nextStep, statusSteps, bookSummary, partyText,
   readDateTime, readClock, readBound, normDate, normTime, dateText, clockText, upgradeForm, normalizeRef, refChoices,
 } from './form.js';
 import { blankFormPdf, formPdf } from './paperpdf.js';
@@ -66,10 +68,11 @@ const state = {
   store: null,
   tab: 'active',
   op: null,
-  msgs: [],
+  msgs: [],         // the messages of the operation (numbered), deleted ones too
+  comments: [],     // its operator comments (no number), deleted ones too
   revisions: [],
   counter: null,
-  editing: null, // message being edited (its current version)
+  editing: null, // message or comment being edited (its current version)
   filter: 'all',
   query: '',
   // The callsign lookup (shared/js/callsign-service.js): the Austrian list
@@ -84,6 +87,7 @@ const state = {
   opUndo: {},        // per field this tab stored since the panel was opened: { before, after } ("Rückgängig")
   stationFields: {}, // 'n' / 'e': the location field of "Standort der Station"
   rptSearch: null,
+  callSearches: new Map(), // input -> attachCallSearch() (its hide())
   showErrors: false, // field errors are shown after the first save attempt
   warned: '',        // the warnings already shown once (saving again = save anyway)
   saving: false,
@@ -196,7 +200,7 @@ async function renderOps() {
     .filter(o => (state.tab === 'deleted' ? o.deleted : !o.deleted && (state.tab === 'archived' ? o.archived : !o.archived)))
     .sort((a, b) => (a.created < b.created ? 1 : -1));
   const counts = new Map();
-  for (const m of await state.store.getAll('messages')) if (!m.deleted) counts.set(m.eventId, (counts.get(m.eventId) || 0) + 1);
+  for (const m of splitEntries(await state.store.getAll('messages')).msgs) if (!m.deleted) counts.set(m.eventId, (counts.get(m.eventId) || 0) + 1);
   const list = $('#op-list');
   if (!ops.length) {
     fill(list, el('li', { class: 'text-body-secondary text-center p-4' }, state.tab === 'active' ? 'Noch keine Einsätze. „+ Neuer Einsatz“ legt einen an.' : 'Leer.'));
@@ -685,7 +689,8 @@ async function loadOp() {
     state.store.getByEvent('revisions', state.op.id),
     state.store.get('counters', counterKey(state.op.id, state.op.prefix)),
   ]);
-  state.msgs = msgs;
+  // the one split: everything that numbers, counts, maps or refers reads state.msgs
+  ({ msgs: state.msgs, comments: state.comments } = splitEntries(msgs));
   state.revisions = revisions;
   state.counter = counter;
   renderOpPanel();
@@ -696,6 +701,7 @@ async function leaveOp() {
   await flushDraft();
   state.op = null;
   state.msgs = [];
+  state.comments = [];
   renderExercise();
   setEditing(null);
   // the status line is about this Einsatz (and may offer to forward one of its messages)
@@ -755,7 +761,37 @@ function readForm() {
     replyTo: $('#msg-form').dataset.replyTo || null,
     ...keptTimes(),
     location: state.locField?.get() || null, locationText: v('#m-loc'),
+    kind: commentForm.on() ? 'comment' : 'message', commentText: v('#m-ctext'), category: commentForm.category(),
   };
+}
+
+// The operator comment mode of the form (shared/js/commententry.js): "!"
+// first in Von or Funkstelle, or the switch "Meldung | Kommentar" above the
+// form; the message fields are hidden (CSS .m-only / .c-only), the comment
+// text and the categories (digits 1–5) are shown. Backspace in the empty
+// comment or Esc goes back. Created in initForm().
+let commentForm = null;
+
+// A refused switch (commentEntry's refuse): for "!" under the field it was
+// typed in, for the switch next to it; brought into view with the smallest
+// scroll, the focus stays where it is (as in Confirm, issue #361). '' clears.
+function showModeRefusal(msg, input) {
+  for (const n of document.querySelectorAll('#msg-form .mode-warn')) setText(n, '');
+  if (!msg) return;
+  const slot = input ? $(`#msg-form .mode-warn[data-for="${input.id}"]`) : $('#m-mode-warn');
+  // the field's suggestion list opens below it and would cover the reason
+  state.callSearches.get(input)?.hide();
+  slot.textContent = msg;
+  scrollClearOfSaveRow(slot);
+}
+
+// Brings a part of the form into view with the smallest scroll; on the phone
+// not under the sticky save row.
+function scrollClearOfSaveRow(node) {
+  node.scrollIntoView({ block: 'nearest' });
+  const bar = $('#msg-form .form-actions');
+  const over = getComputedStyle(bar).position === 'sticky' ? node.getBoundingClientRect().bottom - bar.getBoundingClientRect().top : 0;
+  if (over > 0) window.scrollBy(0, over + 4);
 }
 
 // The stored times of an edited message (form.js keeps them while the
@@ -804,6 +840,10 @@ function writeForm(form) {
     set('#m-orig-place', f.origPlace);
   }
   $('#m-more').open = !!(f.ref || f.distribution || f.remarks || f.origStation || f.origPlace || f.origFiled);
+  commentForm.set(f.kind === 'comment');
+  $('#m-ctext').value = f.commentText;
+  commentForm.setCategory(f.category);
+  showModeRefusal('');
   state.rptSearch?.refresh();
   state.showErrors = false;
   state.warned = '';
@@ -816,9 +856,11 @@ function writeForm(form) {
 function renderFormState() {
   const f = readForm();
   const editing = state.editing;
+  const comment = f.kind === 'comment';
   if (!editing && formIsEmpty(f)) clearForwardRefused();
-  setText($('#form-title'), editing ? 'Meldung bearbeiten' : 'Neue Meldung');
-  setText($('#form-number'), editing ? editing.number : `→ ${previewNumber()}`);
+  setText($('#form-title'), comment ? (editing ? 'Kommentar bearbeiten' : 'Neuer Kommentar') : editing ? 'Meldung bearbeiten' : 'Neue Meldung');
+  // a comment takes no number: the next one shown stays where it is
+  setText($('#form-number'), comment ? 'ohne Nummer' : editing ? editing.number : `→ ${previewNumber()}`);
   setText($('#form-station'), state.op.call ? `Station ${state.op.call} · ` : '');
   setText($('#form-op'), state.op.operator || 'Operator fehlt');
   $('#form-op').classList.toggle('text-warning-emphasis', !state.op.operator);
@@ -832,13 +874,13 @@ function renderFormState() {
       el('button', { type: 'button', class: 'btn btn-link p-0', 'aria-label': `Bezug auf ${refNo} entfernen`, onclick: () => { delete $('#msg-form').dataset.replyTo; $('#m-ref').value = ''; onFormChange(); } }, '✕'));
   }
   setText($('#m-ref-info'), !refNo ? '' : refMsg ? `${refMsg.number}: ${refMsg.subject || refMsg.text.slice(0, 50)}` : 'nicht in diesem Einsatz – wird als Text gespeichert');
-  setText($('#btn-save'), editing ? `Änderung speichern ⇧⏎` : `Speichern als ${previewNumber()} ⇧⏎`);
+  setText($('#btn-save'), editing ? `Änderung speichern ⇧⏎` : comment ? 'Kommentar speichern ⇧⏎' : `Speichern als ${previewNumber()} ⇧⏎`);
   for (const n of document.querySelectorAll('#msg-form .lage-only')) n.hidden = f.type !== 'lagemeldung';
   for (const n of document.querySelectorAll('#msg-form .radio-only')) n.hidden = f.channel !== 'funk';
-  $('#msg-form').classList.toggle('urgent', f.priority === 'emergency');
+  $('#msg-form').classList.toggle('urgent', !comment && f.priority === 'emergency');
   $('#msg-form').classList.toggle('editing', !!editing);
   // the words that depend on the direction
-  setText($('#m-time-label'), timeLabel(f.direction));
+  setText($('#m-time-label'), comment ? 'Zeit' : timeLabel(f.direction));
   setText($('#m-readback-label'), readBackLabel(f.direction));
   $('#m-peer').title = f.direction === 'out' ? 'Empfangende Funkstation' : 'Übermittelnde Funkstation';
   renderPartyInfo('#m-peer', '#m-peer-info');
@@ -846,13 +888,15 @@ function renderFormState() {
   if (state.showErrors) showFieldErrors(check(f).fieldErrors);
 }
 
-// The form checked as it would be saved.
+// The form checked as it would be saved (a message or a comment).
 function check(f = readForm()) {
-  return formToFields(f, { now: nowIso(), byNumber: new Map(state.msgs.filter(m => !m.deleted).map(m => [m.number, m])), editing: !!state.editing, keepText: state.editing ? state.editing.text : null });
+  const keepText = state.editing ? state.editing.text : null;
+  if (f.kind === 'comment') return formToComment(f, { now: nowIso(), keepText });
+  return formToFields(f, { now: nowIso(), byNumber: new Map(state.msgs.filter(m => !m.deleted).map(m => [m.number, m])), editing: !!state.editing, keepText });
 }
 
 // Errors at the fields (German), aria-invalid on the inputs.
-const ERROR_INPUTS = { time: '#m-time', from: '#m-from', to: '#m-to', subject: '#m-subject', text: '#m-text', stichzeit: '#m-stichzeit', origFiled: '#m-orig-filed' };
+const ERROR_INPUTS = { time: '#m-time', ctext: '#m-ctext', from: '#m-from', to: '#m-to', subject: '#m-subject', text: '#m-text', stichzeit: '#m-stichzeit', origFiled: '#m-orig-filed' };
 
 function showFieldErrors(errs) {
   for (const [k, sel] of Object.entries(ERROR_INPUTS)) {
@@ -1059,7 +1103,7 @@ function draftConflict(e) {
 // the user has reviewed it (reviewDraft()). A message that is gone: the
 // draft is shown as a new message, and the user is told.
 function applyDraft(d) {
-  const st = draftEditState(d?.editingId ? state.msgs.find(m => m.id === d.editingId) : undefined, d);
+  const st = draftEditState(d?.editingId ? entryById(d.editingId) : undefined, d);
   setEditing(st.editing, st.base);
   writeForm(d?.form || emptyForm(state.op));
   // an older draft's version is unknown: reviewed unless it holds nothing the message doesn't
@@ -1093,13 +1137,14 @@ const FIELD_LABELS = {
   direction: 'Richtung', ts: 'Zeit', channel: 'Übermittlung', radio: 'Frequenz/Relais', peer: 'Funkstelle', type: 'Art', priority: 'Dringlichkeit',
   from: 'Absender', to: 'Adressat', distribution: 'Verteiler', subject: 'Betreff', text: 'Inhalt', stichzeit: 'Stichzeit', origin: 'Ursprung',
   readBack: 'Rücklesen', location: 'Ort', locationText: 'Ort', replyTo: 'Bezug', refKind: 'Bezug', refNumber: 'Bezug', remarks: 'Anmerkungen',
+  category: 'Kategorie',
 };
 
 // The message changed after this (older) edit draft was saved: say which
 // fields differ and let the user choose; nothing is saved before.
 function draftDiff() {
   const { staffRef: _ref, ...mine } = check().fields;
-  return [...new Set(Object.keys(changedFields(mine, messageFields(state.editing))).map(k => FIELD_LABELS[k] || k))];
+  return [...new Set(Object.keys(changedFields(mine, entryFields(state.editing))).map(k => FIELD_LABELS[k] || k))];
 }
 
 function applyStaleDraft() {
@@ -1117,7 +1162,7 @@ function discardStaleDraft() {
 }
 function staleResult() {
   return {
-    message: `Ein älterer Entwurf zu ${state.editing?.number || 'einer Meldung'} wurde noch nicht geprüft, und Sie haben seither etwas geändert; das ist nicht gesichert. Wählen Sie: `,
+    message: `Ein älterer Entwurf zu ${state.editing ? entryLabel(state.editing) : 'einer Meldung'} wurde noch nicht geprüft, und Sie haben seither etwas geändert; das ist nicht gesichert. Wählen Sie: `,
     actions: [
       { label: 'Meinen Text auf die aktuelle Fassung anwenden (wird gesichert)', run: async () => { applyStaleDraft(); await flushDraft(); } },
       { label: 'Entwurf verwerfen, gespeicherte Fassung laden (meine Änderungen gehen verloren)', run: discardStaleDraft },
@@ -1130,7 +1175,7 @@ function reviewDraft() {
   const cur = state.editing;
   const diff = draftDiff();
   state.noticeKey = `review:${cur.id}:${diff.join(',')}`;
-  showNotice(`ENTWURF PRÜFEN – Dieser Entwurf stammt aus einer älteren Version des Werkzeugs; es ist nicht bekannt, auf welcher Fassung von ${cur.number} er beruht (sie kann inzwischen, z. B. in einem anderen Tab, geändert worden sein). Der Entwurf steht im Formular, es wird nichts gespeichert, bevor Sie gewählt haben. Abweichend von der gespeicherten Fassung: ${diff.join(', ') || 'nichts'}. `,
+  showNotice(`ENTWURF PRÜFEN – Dieser Entwurf stammt aus einer älteren Version des Werkzeugs; es ist nicht bekannt, auf welcher Fassung von ${entryLabel(cur)} er beruht (sie kann inzwischen, z. B. in einem anderen Tab, geändert worden sein). Der Entwurf steht im Formular, es wird nichts gespeichert, bevor Sie gewählt haben. Abweichend von der gespeicherten Fassung: ${diff.join(', ') || 'nichts'}. `,
     alertButton('Entwurf auf die aktuelle Fassung anwenden', applyStaleDraft),
     alertButton('Entwurf verwerfen (gespeicherte Fassung laden)', discardStaleDraft));
 }
@@ -1161,6 +1206,8 @@ function resetForm(like = null) {
   // message. The frequency of an edited message is that of its own time: after
   // an edit the header's applies.
   next.channel = prev.channel;
+  // a comment uses none of the choices made for the next message: they stay
+  if (prev.kind === 'comment') for (const k of ['type', 'priority', 'readBack', 'refKind']) next[k] = prev[k];
   if (!state.editing) Object.assign(next, { freq: prev.freq, via: prev.via });
   setEditing(null);
   state.saveKey = null;
@@ -1211,6 +1258,7 @@ async function saveMessageNow(anyway) {
   const operator = state.op.operator || '';
   const op = state.op;
   const wasEdit = !!state.editing;
+  const comment = form.kind === 'comment';
   // The id of a new message stays the same while the form is unchanged, so a
   // retry after a save whose outcome was lost returns the committed message
   // instead of numbering a second one.
@@ -1227,7 +1275,11 @@ async function saveMessageNow(anyway) {
       const base = state.editBase;
       const { staffRef: _ref, ...all } = fields;
       const changes = changedFields(all, base.fields);
-      saved = await updateMessage(state.store, editTarget(state.editing, base), cur => editMessage(cur, changes, { revisionId: newId(), operator, now }));
+      const edit = comment ? editComment : editMessage;
+      saved = await updateMessage(state.store, editTarget(state.editing, base), cur => edit(cur, changes, { revisionId: newId(), operator, now }));
+    } else if (comment) {
+      // no number: no counter, the next number stays
+      saved = await saveNewComment(state.store, { op, fields, commentId: state.saveKey.id, meta: { operator, now } });
     } else {
       // number, message and the "answered" status of a replied-to message: one transaction
       saved = await saveNewMessage(state.store, { op, fields, messageId: state.saveKey.id, meta: { operator, stationCall: op.call || '', now } });
@@ -1246,7 +1298,7 @@ async function saveMessageNow(anyway) {
         state.editing = e.current;
         state.editBase = { ...state.editBase, updated: e.current.updated ?? null };
       }
-      await onConflict(state.editing?.number || 'Die Meldung', true);
+      await onConflict(state.editing ? entryLabel(state.editing) : 'Die Meldung', true);
       return;
     }
     showSaveError(e);
@@ -1278,7 +1330,8 @@ async function saveMessageNow(anyway) {
   }
   // a forwarding marked its original "übergeben" in the same transaction
   const passedOn = !wasEdit && saved.refKind === 'weiterleitung' && state.msgs.find(x => x.id === saved.replyTo && statusEntry(x, 'forwarded')?.note?.includes(saved.number));
-  bookStatus(`${saved.number} ${wasEdit ? 'geändert (vorige Fassung gespeichert)' : 'gespeichert'}: ${saved.subject || saved.text.slice(0, 60)}${passedOn ? ` · ${passedOn.number} als übergeben vermerkt` : ''}`,
+  const what = comment ? [saved.category, saved.text].filter(Boolean).join(': ') : saved.subject || saved.text;
+  bookStatus(`${entryLabel(saved)} ${wasEdit ? 'geändert (vorige Fassung gespeichert)' : 'gespeichert'}: ${what.slice(0, 60)}${passedOn ? ` · ${passedOn.number} als übergeben vermerkt` : ''}`,
     // a new Eingang: passing it on is one click or Alt+W away (Verbindungsstation);
     // the offer lives as long as this status line
     !wasEdit && awaitsForwarding(saved) ? [' ', el('button', {
@@ -1296,7 +1349,7 @@ async function saveMessageNow(anyway) {
         if (offer.isConnected) startForward(state.msgs.find(x => x.id === saved.id) || saved);
       },
     }, 'Jetzt weiterleiten')] : '');
-  if (notes.length) showNotice(`${saved.number} ist gespeichert. `, ...notes, ' ');
+  if (notes.length) showNotice(`${entryLabel(saved)} ist gespeichert. `, ...notes, ' ');
   broadcast({ type: 'msgs', opId: op.id });
   flashRow(saved.id);
   $('#m-from').focus();
@@ -1321,7 +1374,10 @@ async function recentStations() {
 let discardReturn = null;
 
 function askDiscard() {
-  if (formIsEmpty(readForm()) && !state.editing) return;
+  const f = readForm();
+  // an empty comment: back to a message (as Backspace does), whatever the hidden fields hold
+  if (commentForm.on() && !state.editing && !f.commentText.trim() && !f.category) { commentForm.back(); return; }
+  if (formIsEmpty(f) && !state.editing) return;
   if (!$('#discard-bar').hidden) { keepEditing(); return; }
   discardReturn = document.activeElement?.closest('#msg-form') ? document.activeElement : $('#m-from');
   $('#warn-bar').hidden = true;
@@ -1354,9 +1410,14 @@ function discardForm() {
 
 function startEdit(msg) {
   setEditing(msg);
-  writeForm(messageToForm(msg));
+  writeForm(isComment(msg) ? commentToForm(msg) : messageToForm(msg));
   location.hash = `#/e/${state.op.id}`;
-  setTimeout(() => $('#m-subject').focus(), 0);
+  setTimeout(() => $(isComment(msg) ? '#m-ctext' : '#m-subject').focus(), 0);
+}
+
+// A stored message or comment of the open operation by id.
+function entryById(id) {
+  return state.msgs.find(m => m.id === id) || state.comments.find(c => c.id === id);
 }
 
 function startReply(msg) {
@@ -1494,7 +1555,7 @@ function initForm() {
     const row = ev.target.closest('tr[data-id]');
     if (!row || ev.target.closest('a, button, input, select, textarea')) return;
     if (String(globalThis.getSelection?.() || '')) return;
-    const link = row.querySelector('td.num a');
+    const link = row.querySelector('td.num a, a.entry-link');
     if (link) location.hash = link.getAttribute('href');
   });
 
@@ -1522,13 +1583,13 @@ function initForm() {
   for (const key of ['peer', 'orig-station']) {
     const input = $(`#m-${key}`);
     input.addEventListener('focus', refreshRecent);
-    attachCallSearch({
+    state.callSearches.set(input, attachCallSearch({
       input, pop: $(`#m-${key}-pop`),
       // No callbook guesses for the own post ("Stab" is no callsign).
       getCalls: () => (input.value.trim() === state.op?.home ? null : state.calls),
       recent: () => (input.value.trim() === state.op?.home ? [] : recent),
       onPick: onFormChange,
-    });
+    }));
   }
   state.rptSearch = attachRepeaterSearch({
     input: $('#m-via'), pop: $('#m-via-pop'), info: $('#m-via-info'),
@@ -1544,6 +1605,33 @@ function initForm() {
     input: $('#m-orig-place'), chip: $('#m-orig-place-info'), results: $('#m-orig-place-pop'), onChange: onFormChange, places: state.places,
   });
   attachRefSearch();
+  // "!" first in Von or Funkstelle = operator comment (before onFormChange,
+  // which runs on the form for the same input event)
+  commentForm = commentEntry({
+    form,
+    buttons: [...document.querySelectorAll('#m-mode button')],
+    starts: [$('#m-from'), $('#m-peer')],
+    text: $('#m-ctext'),
+    categories: { box: $('#m-ccat'), name: 'm-ccat' },
+    texts: {
+      refuseComment: 'Für einen Kommentar erst diese Meldung speichern oder verwerfen (Esc).',
+      refuseCheckin: 'Erst den Kommentar speichern oder verwerfen (Esc).',
+      keepKind: 'Ein gespeicherter Eintrag bleibt, was er ist (Meldung oder Kommentar).',
+    },
+    // input of the message other than the two start fields (their defaults don't count)
+    hasOtherInput: () => !formIsEmpty({ ...readForm(), from: '', peer: '' }),
+    // the own post that Ausgang puts into Von is not typed input
+    isTyped: s => isTyped(readForm(), s === $('#m-from') ? 'from' : 'peer', state.op),
+    isEditing: () => !!state.editing,
+    refuse: showModeRefusal,
+    // the fields stay; the own post that "!" was typed over comes back; a discard question goes
+    onSwitch: () => {
+      const f = readForm();
+      writeForm({ ...f, from: f.from || setDirection(emptyForm(state.op), f.direction, state.op).from });
+      scheduleDraft();
+    },
+    onCategory: () => onFormChange({ target: $('#m-ccat') }), // (a digit: no event; the message is begun)
+  });
   initHelpDialog({ keys: ['F1'] }); // "? Hilfe" in the header, F1, ? outside text fields
 }
 
@@ -1582,13 +1670,7 @@ function attachRefSearch() {
         el('span', { class: 'alt' }, m.subject || m.text.slice(0, 50)))),
     ]);
     ctl.update();
-    // the opened list in view; on the phone not under the sticky save row
-    if (wasHidden && !pop.hidden) {
-      pop.scrollIntoView({ block: 'nearest' });
-      const bar = $('#msg-form .form-actions');
-      const over = getComputedStyle(bar).position === 'sticky' ? pop.getBoundingClientRect().bottom - bar.getBoundingClientRect().top : 0;
-      if (over > 0) window.scrollBy(0, over + 4);
-    }
+    if (wasHidden && !pop.hidden) scrollClearOfSaveRow(pop);
   };
   // only while typing, or with ↓: an open list never covers the fields
   // under it when the field just gets the focus
@@ -1641,7 +1723,7 @@ async function storeMsg(msg, change, text) {
   try {
     await updateMessage(state.store, msg, cur => ({ next: change(cur) }));
   } catch (e) {
-    if (e instanceof ConflictError) await onConflict(msg.number, false);
+    if (e instanceof ConflictError) await onConflict(entryLabel(msg), false);
     else showSaveError(e);
     return false;
   }
@@ -1707,13 +1789,17 @@ function renderBook() {
   const f = FILTERS[state.filter];
   let list = filterMessages(state.msgs, { ...f, urgent: undefined, query: state.query });
   if (f.urgent) list = list.filter(m => m.priority !== 'routine');
+  // the map and "Auf der Karte" get the messages alone
+  state.bookList = [...list].reverse();
+  notfunkRefreshMap(mapContext(state.bookList));
+  // operator comments at their time, with "alle" only (they have no direction or status)
+  const q = state.query.trim().toLowerCase();
+  if (state.filter === 'all') list = withComments(list, liveComments(state.comments).filter(c => matchesComment(c, q)));
   list.reverse(); // newest first
-  state.bookList = list;
-  notfunkRefreshMap(mapContext(list));
   const body = $('#book-body');
   if (!list.length) {
     resetRows(bookRows);
-    fill(body, rowRoles(el('tr', {}, el('td', { colspan: '6', class: 'empty text-body-secondary text-center p-4' }, state.msgs.some(m => !m.deleted) ? 'Keine Meldung passt zum Filter.' : 'Noch keine Meldungen. Die erste oben eintragen.'))));
+    fill(body, rowRoles(el('tr', {}, el('td', { colspan: '6', class: 'empty text-body-secondary text-center p-4' }, [...state.msgs, ...state.comments].some(m => !m.deleted) ? 'Keine Meldung passt zum Filter.' : 'Noch keine Meldungen. Die erste oben eintragen.'))));
   } else {
     // Rows are kept between renders (keyed by message id, signature = the
     // message's `updated` token): a new or changed message builds one row,
@@ -1727,7 +1813,10 @@ function renderBook() {
     // Stelle", which the form fills in); shown only where a message differs
     const home = usualOwnSide(state.msgs) || state.op.home || '';
     const numberOf = new Map(state.msgs.map(x => [x.id, x.number]));
-    syncRows(body, bookRows, list, { key: m => m.id, sig: m => `${m.updated}|${m.deleted || ''}|${m.status.length}|${dateOf(m.ts)}|${dateOf(m.status[m.status.length - 1].at)}|${home}|${numberOf.get(m.replyTo) || ''}`, build: m => {
+    const sig = m => (isComment(m) ? `c|${m.updated}|${dateOf(m.ts)}|${state.op.operator || ''}`
+      : `${m.updated}|${m.deleted || ''}|${m.status.length}|${dateOf(m.ts)}|${dateOf(m.status[m.status.length - 1].at)}|${home}|${numberOf.get(m.replyTo) || ''}`);
+    syncRows(body, bookRows, list, { key: m => m.id, sig, build: m => {
+      if (isComment(m)) return commentRow(m, dateOf);
       const step = nextStep(m);
       const last = m.status[m.status.length - 1];
       const dated = (iso, text) => {
@@ -1768,12 +1857,30 @@ function renderBook() {
   renderTrash();
 }
 
+// An operator comment in the book: one cell over the whole row (a band),
+// "Kommentar" in text, the category, the text; the operator where it is not
+// the one of the header. The time is the link that opens it.
+function commentRow(c, dateOf) {
+  const d = dateOf(c.ts);
+  return rowRoles(el('tr', { 'data-id': c.id, class: 'comment-row' },
+    el('td', { colspan: '6' },
+      el('div', { class: 'd-flex flex-wrap align-items-baseline column-gap-2 row-gap-1' },
+        el('a', { class: 'entry-link font-monospace fw-semibold text-decoration-none', href: `#/e/${state.op.id}/m/${c.id}`, title: fmtVienna(c.ts) },
+          el('span', { class: 'visually-hidden' }, 'Kommentar '), d ? `${d} ` : '', viennaTime(c.ts)),
+        el('span', { class: 'kind badge border text-body-secondary text-uppercase', 'aria-hidden': 'true' }, 'Kommentar'),
+        c.category ? el('b', {}, c.category) : null,
+        el('span', { class: 'ctext' }, c.text),
+        c.operator && c.operator !== state.op.operator ? el('span', { class: 'sub' }, c.operator) : null))));
+}
+
 function renderTrash() {
   const gone = state.msgs.filter(m => m.deleted).sort((a, b) => a.seq - b.seq);
-  $('#trash-panel').hidden = !gone.length;
-  fill($('#trash-list'), gone.map(m => el('li', { class: 'my-1' },
-    el('span', { class: 'font-monospace' }, m.number), ` ${m.subject || m.text.slice(0, 40)} – gelöscht ${fmtVienna(m.deleted)}${m.deletedBy ? ` von ${m.deletedBy}` : ''} `,
-    el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', onclick: () => restoreMsg(m) }, 'Wiederherstellen'))));
+  const goneComments = state.comments.filter(c => c.deleted).sort((a, b) => (a.deleted < b.deleted ? -1 : 1));
+  $('#trash-panel').hidden = !gone.length && !goneComments.length;
+  const item = (x, what) => el('li', { class: 'my-1' },
+    el('span', { class: 'font-monospace' }, isComment(x) ? `Kommentar ${viennaTime(x.ts)}` : x.number), ` ${what.slice(0, 40)} – gelöscht ${fmtVienna(x.deleted)}${x.deletedBy ? ` von ${x.deletedBy}` : ''} `,
+    el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', onclick: () => restoreMsg(x) }, 'Wiederherstellen'));
+  fill($('#trash-list'), gone.map(m => item(m, m.subject || m.text)), goneComments.map(c => item(c, [c.category, c.text].filter(Boolean).join(': '))));
 }
 
 function flashRow(id) {
@@ -1784,15 +1891,17 @@ function flashRow(id) {
 }
 
 async function deleteMsg(m) {
-  if (!confirm(`${m.number} löschen? Die Nummer bleibt vergeben, die Meldung kommt in „Gelöschte Meldungen“ und kann wiederhergestellt werden.`)) return;
+  const comment = isComment(m);
+  if (!confirm(comment ? `${entryLabel(m)} löschen? Er kommt in „Gelöschte Meldungen“ und kann wiederhergestellt werden.`
+    : `${m.number} löschen? Die Nummer bleibt vergeben, die Meldung kommt in „Gelöschte Meldungen“ und kann wiederhergestellt werden.`)) return;
   const operator = state.op.operator || '';
   const now = nowIso();
-  await storeMsg(m, cur => softDelete(cur, { operator, now }), `${m.number} gelöscht (Nummer bleibt vergeben)`);
+  await storeMsg(m, cur => softDelete(cur, { operator, now }), comment ? `${entryLabel(m)} gelöscht` : `${m.number} gelöscht (Nummer bleibt vergeben)`);
 }
 
 async function restoreMsg(m) {
   const now = nowIso();
-  await storeMsg(m, cur => restoreDeleted(cur, { now }), `${m.number} wiederhergestellt`);
+  await storeMsg(m, cur => restoreDeleted(cur, { now }), `${entryLabel(m)} wiederhergestellt`);
 }
 
 /* ---------------------------------------------------------------- one message */
@@ -2034,9 +2143,41 @@ function staffRefCard(m) {
     el('p', { class: 'hint mb-0' }, `Nur zum Zuordnen: die Nummer, unter der die Meldesammelstelle die Meldung führt. Nicht die Notfunk-Nr. ${m.number}.`));
 }
 
+// The view of one operator comment: time, category, text, who took it, its
+// versions, and Bearbeiten / Löschen / Wiederherstellen (no reply, forwarding,
+// handover or printout: it is no message).
+function renderCommentDetail(c) {
+  $('#msg-title').textContent = 'Kommentar';
+  const revs = state.revisions.filter(r => r.messageId === c.id).sort((a, b) => (a.at < b.at ? 1 : -1));
+  fill($('#msg-detail'), el('article', { class: 'd-flex flex-column gap-3 comment-detail' },
+    el('div', { class: 'detail-tags d-flex flex-wrap align-items-center gap-2' },
+      c.deleted ? pill('', 'gelöscht') : null,
+      el('span', { class: 'kind badge border text-body-secondary text-uppercase' }, 'Kommentar'),
+      el('span', { class: 'font-monospace text-body-secondary' }, fmtVienna(c.ts)),
+      el('span', { class: 'text-body-secondary' }, '· ohne Nummer')),
+    c.category ? el('h3', { class: 'fs-5 mb-0' }, c.category) : null,
+    c.text ? el('p', { class: 'mb-0 ctext' }, c.text) : null,
+    el('div', { class: 'd-flex flex-wrap gap-2' },
+      c.deleted ? null : el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => startEdit(c) }, 'Bearbeiten'),
+      c.deleted
+        ? el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => restoreMsg(c) }, 'Wiederherstellen')
+        : el('button', { type: 'button', class: 'btn btn-outline-secondary danger', onclick: () => deleteMsg(c) }, 'Löschen')),
+    el('section', { class: 'border-top pt-3', 'aria-label': 'Fassungen' },
+      el('h3', { class: CAPTION }, 'Fassungen'),
+      revs.length ? el('ul', { class: 'list-unstyled mb-1' }, revs.map(r => el('li', {},
+        el('details', {},
+          el('summary', {}, el('span', { class: 'font-monospace' }, `${fmtVienna(r.at)} ${r.by || ''}`), ' geändert; vorher:'),
+          el('div', { class: 'sub' }, el('span', { class: 'font-monospace' }, fmtVienna(r.old.ts)), ' ', r.old.category ? el('b', {}, r.old.category) : null, ' ', r.old.text))))) : null,
+      el('p', { class: 'sub mb-1' }, el('span', { class: 'font-monospace' }, `${fmtVienna(c.created)} ${c.operator || ''}`), ' erfasst'),
+      c.editedBy ? el('p', { class: 'sub mb-1' }, `zuletzt geändert von ${c.editedBy}`) : null,
+      el('p', { class: 'hint mb-0' }, 'Jede Änderung behält die vorige Fassung. Ein Kommentar bekommt keine Nummer.'))));
+}
+
 function renderDetail(id) {
   const m = state.msgs.find(x => x.id === id);
   const box = $('#msg-detail');
+  const comment = !m && state.comments.find(x => x.id === id);
+  if (comment) { renderCommentDetail(comment); return; }
   if (!m) {
     $('#msg-title').textContent = 'Meldung';
     fill(box, el('p', { class: 'text-body-secondary text-center p-4' }, 'Diese Meldung gibt es in diesem Einsatz nicht.'));
@@ -2151,7 +2292,7 @@ function printBook() {
     return;
   }
   status.textContent = '';
-  pdfOpen(bookPdf(state.msgs, state.op, { now, fromIso, toIso }), `${fileStem()}_Meldebuch.pdf`);
+  pdfOpen(bookPdf(state.msgs, state.op, { now, fromIso, toIso, comments: state.comments }), `${fileStem()}_Meldebuch.pdf`);
 }
 
 async function exportBackup() {
@@ -2170,7 +2311,7 @@ async function exportBackup() {
   } catch (e) {
     console.warn('Sicherung aus dem Speicher des Tabs', e);
     fromMemory = true;
-    data = { operation: state.op, messages: state.msgs, revisions: state.revisions, counters: state.counter ? [state.counter] : [] };
+    data = { operation: state.op, messages: [...state.msgs, ...state.comments], revisions: state.revisions, counters: state.counter ? [state.counter] : [] };
   }
   const now = nowIso();
   // one file, or - beyond what an import accepts (50 MB, 200000 records) -
@@ -2199,18 +2340,22 @@ async function exportBackup() {
 }
 
 // How current the last backup (JSON) of the open operation is: messages
-// saved or changed since then. A click downloads a new one.
+// and comments saved or changed since then. A click downloads a new one.
 function renderBackupChip() {
   const chip = $('#st-backup');
   if (!state.op || $('#view-ops').hidden === false) { chip.hidden = true; return; }
   const at = state.op.backupAt;
-  const since = state.msgs.filter(m => !at || m.updated > at).length;
-  chip.hidden = !at && !since;
+  const newer = list => list.filter(m => !at || m.updated > at).length;
+  const since = newer(state.msgs), notes = newer(state.comments);
+  chip.hidden = !at && !since && !notes;
   // no green "ok": a started download is not a verified backup
-  chipState(chip, since ? 'warn' : '');
+  chipState(chip, since || notes ? 'warn' : '');
+  const msgCount = since && `${since} ${since === 1 ? 'Meldung' : 'Meldungen'}`;
+  const noteCount = notes && `${notes} ${notes === 1 ? 'Kommentar' : 'Kommentare'}`;
+  const counts = [msgCount, noteCount].filter(Boolean);
   setText(chip, at
-    ? `Sicherung gestartet ${viennaTime(at)}${since ? ` · ${since} ${since === 1 ? 'Meldung' : 'Meldungen'} ungesichert` : ' · nichts ungesichert'}`
-    : `Noch keine Sicherung · ${since} ${since === 1 ? 'Meldung' : 'Meldungen'}`);
+    ? `Sicherung gestartet ${viennaTime(at)}${counts.length ? ` · ${counts.join(', ')} ungesichert` : ' · nichts ungesichert'}`
+    : ['Noch keine Sicherung', ...counts].join(' · '));
 }
 
 // kind: ok, warn or err (alertState())
@@ -2282,7 +2427,7 @@ async function restore(backup) {
   const left = backup.dropped || [];
   return {
     cls: r.conflicts.length || r.unlinked.length || left.length ? 'warn' : 'ok',
-    content: [`„${backup.operation.name}“: ${r.added} Meldungen neu, ${r.updated} aktualisiert. `,
+    content: [`„${backup.operation.name}“: ${r.added} Meldungen neu, ${r.updated} aktualisiert${r.commentsAdded || r.commentsUpdated ? ` · ${r.commentsAdded} Kommentare neu, ${r.commentsUpdated} aktualisiert` : ''}. `,
       r.forwardDefault ? 'Standard-Leitstelle aus der Sicherung übernommen. ' : null,
       r.conflicts.length ? el('strong', {}, `Nicht übernommen (Nummer oder ID schon mit anderer Meldung belegt): ${r.conflicts.join(', ')}. `) : null,
       r.unlinked.length ? el('strong', {}, `Nicht übernommen (Bezug auf eine Meldung, die fehlt oder nicht übernommen wurde): ${r.unlinked.join(', ')}. `) : null,
@@ -2406,7 +2551,8 @@ function wire() {
   });
   $('#btn-csv').addEventListener('click', () => {
     const csvStats = { guarded: 0 };
-    download(toGeschaeftsbuchCSV(state.msgs, ';', csvStats, state.op), `${fileStem()}.csv`, 'text/csv');
+    // operator comments only when asked for (the box is off on every load)
+    download(toGeschaeftsbuchCSV(state.msgs, ';', csvStats, state.op, { comments: $('#csv-comments').checked ? state.comments : [] }), `${fileStem()}.csv`, 'text/csv');
     // Cells that started like a formula got a leading ' (../shared/js/csv.js).
     bookStatus('Geschäftsbuch (CSV) heruntergeladen', csvStats.guarded
       ? ` · ${csvStats.guarded} ${csvStats.guarded === 1 ? 'Wert' : 'Werte'} mit vorangestelltem ' (Anfang =, +, -, @ oder Steuerzeichen: Schutz vor Formeln im Tabellenprogramm; die JSON-Sicherung bleibt unverändert)`

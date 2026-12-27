@@ -28,6 +28,10 @@ banner and draft labels wherever the tool is listed.
   `draftEditState()`. Preserve conflict handling and `changedFields()`:
   send only the user's changes when applying an edit to the current record.
   Older drafts without a base require review before applying them.
+- Operator comments are records of the `messages` store with
+  `kind: 'comment'` and no number. Separate them only through
+  `splitEntries()` in `tools/notfunk/js/model.js`; code that numbers, counts,
+  maps, refers or forwards reads the messages it returns.
 - Soft-delete messages and retain revisions and the full message text,
   including inner whitespace and line breaks, under the model's existing
   normalization contract (`notfunk-form`, "The Inhalt stays verbatim"). Notfunk number and
@@ -83,6 +87,7 @@ Use the root verification matrix and the relevant coverage below:
 | Behaviour | Coverage |
 | --- | --- |
 | Numbering/retries | `tests/notfunk-numbering.test.mjs`, `tests/notfunk-integrity.test.mjs` |
+| Operator comments | `tests/notfunk-comments.test.mjs`, `tests/e2e/notfunk.spec.mjs` ("comment: …") |
 | Model, status, replies, time | `tests/notfunk-model.test.mjs`, `tests/notfunk-times.test.mjs` |
 | Draft/conflict/backup recovery | Integrity tests, storage tests, `tests/backup-parts.test.mjs`, `tests/e2e/notfunk.spec.mjs` |
 | Form/print/exports | `tests/notfunk-form.test.mjs`, `tests/notfunk-paperpdf.test.mjs` (form, Vordruck, book PDFs), `tests/pdf.test.mjs`, Notfunk browser specs; row reuse also needs `tests/rowcache.test.mjs` |

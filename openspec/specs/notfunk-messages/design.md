@@ -58,6 +58,10 @@ A Verbindungsstation nearly always passes on to the same Leitstelle. So a forwar
 
 A forwarding never replaces typed input: it does nothing and says to save or discard first, because an undo that the save of the forwarding clears loses the typed message. After a forwarding is saved, the next form is on the receiving side again (the direction and the way of the forwarded Eingang).
 
+### An operator comment is a record of the messages store
+
+A comment (`kind: 'comment'`) is stored with the messages, so it has their transactions, revisions, drafts, trash and backup with no schema change. It has no prefix, seq or number, so it never takes or blocks a number. The cost: each reader of the store must split the kinds. `splitEntries()` in `js/model.js` is the one place; the page keeps `state.msgs` and `state.comments` apart (#352).
+
 ## Consequences
 
 - A wrong step stays in the log. The operator can correct it only with a remark.

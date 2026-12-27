@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join as pathJoin } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect, downloadText, offlineSettled, closeWhileOpening } from './fixtures.mjs';
+import { AXE, chromiumForcedColors, requireAxe } from './axe.mjs';
 
 // invented places only: the real lists are private (issue #181)
 const PLACES_CSV = fileURLToPath(new URL('../fixtures/places/orte-erfunden.csv', import.meta.url));
@@ -2015,3 +2016,410 @@ test('callsign lists: the Stationsrufzeichen of the Einsatz has the same callsig
   await expect(page.locator('#e-call-pop')).toContainText('Rufzeichenlisten');
   await expect(page.locator('#e-call-pop')).toContainText('Anna Privat');
 });
+
+// ---------------------------------------------------------------- operator comments (issue #352)
+
+const band = page => page.locator('#book-body tr.comment-row');
+
+// "!" first in a field, then the rest of the text: typed key by key, as an operator does
+async function addComment(page, text, category = null) {
+  await page.locator('#m-from').pressSequentially(`!${text}`);
+  await expect(page.locator('#msg-form')).toHaveClass(/comment-mode/);
+  if (category) {
+    // the category group; WebKit skips radios with Tab by default
+    await page.locator('#m-ccat input').first().focus();
+    await page.keyboard.press(String(category));
+  }
+  await page.keyboard.press('Shift+Enter');
+  await expect(band(page).filter({ hasText: text })).toHaveCount(1);
+}
+
+test('comment: "!" in Von and Funkstelle, the switch, refusal and Backspace; no number taken', async ({ page }) => {
+  await openNewOp(page, 'E2E Kommentar', 'k1');
+  await addMessage(page, 'Lichtinsel 3', 'Wasser');
+  await expect(page.locator('#form-number')).toHaveText('→ K1-002');
+  // "!" in Von: a comment, the rest of the text kept, the focus in the comment
+  await page.locator('#m-from').pressSequentially('!Notstrom läuft');
+  const form = page.locator('#msg-form');
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-ctext')).toHaveValue('Notstrom läuft');
+  await expect(page.locator('#m-ctext')).toBeFocused();
+  await expect(page.locator('#m-from')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Kommentar', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#form-title')).toHaveText('Neuer Kommentar');
+  await expect(page.locator('#form-number')).toHaveText('ohne Nummer');
+  await expect(page.locator('#btn-save')).toHaveText('Kommentar speichern ⇧⏎');
+  // a category by its digit (4 = Technik), then save
+  // the category group; WebKit skips radios with Tab by default
+  await page.locator('#m-ccat input').first().focus();
+  await page.keyboard.press('4');
+  await expect(page.locator('#m-ccat input[value="Technik"]')).toBeChecked();
+  await page.keyboard.press('Shift+Enter');
+  await expect(band(page)).toHaveCount(1);
+  await expect(band(page)).toContainText('Kommentar');
+  await expect(band(page)).toContainText('Technik');
+  await expect(band(page)).toContainText('Notstrom läuft');
+  // back to a message; the next number is unchanged
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-from')).toBeFocused();
+  await expect(page.locator('#form-number')).toHaveText('→ K1-002');
+  await expect(page.locator('#btn-save')).toHaveText('Speichern als K1-002 ⇧⏎');
+  await addMessage(page, 'Lichtinsel 4', 'Strom');
+  expect(await numbers(page)).toEqual(['K1-002', 'K1-001']);
+  await expect(page.locator('#book-summary')).toContainText('2 Meldungen');
+  await expect(page.locator('#book-summary')).not.toContainText('Lücke');
+  // the comment is between the two messages, in its place in time
+  expect(await page.locator('#book-body tr[data-id]').evaluateAll(rows => rows.map(r => (r.classList.contains('comment-row') ? 'Kommentar' : r.querySelector('td.num a').textContent)))).toEqual(['K1-002', 'Kommentar', 'K1-001']);
+
+  // "!" in Funkstelle; Backspace in the empty comment goes back
+  await page.locator('#m-peer').pressSequentially('!');
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-ctext')).toHaveValue('');
+  await page.keyboard.press('Backspace');
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-from')).toBeFocused();
+
+  // refused with other input: nothing hidden, the reason next to the field, the focus stays
+  await page.locator('#m-subject').fill('Diesel');
+  // the field just above the bottom edge, or on the phone above the sticky
+  // save row: the reason below it must still come into view
+  await page.locator('#m-from').focus();
+  await page.locator('#m-from').evaluate(n => {
+    const bar = document.querySelector('#msg-form .form-actions');
+    const row = getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
+    window.scrollBy({ top: n.getBoundingClientRect().bottom - (innerHeight - row - 4), behavior: 'instant' });
+  });
+  await page.keyboard.type('!');
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-from')).toHaveValue('');
+  await expect(page.locator('#m-from')).toBeFocused();
+  const hint = page.locator('.mode-warn[data-for="m-from"]');
+  await expect(hint).toHaveText('Für einen Kommentar erst diese Meldung speichern oder verwerfen (Esc).');
+  await expect(hint).toBeInViewport();
+  // not only in view: nothing covers it (the element at its centre is the hint)
+  const onTop = loc => loc.evaluate(n => {
+    const r = n.getBoundingClientRect();
+    return n.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+  });
+  expect(await onTop(hint)).toBe(true);
+  await expect(page.locator('#m-subject')).toHaveValue('Diesel');
+  // in Funkstelle too: its list of stations used before (OE1ABC) opens on
+  // focus and would cover the reason, so a refusal closes it
+  await page.locator('#m-peer').click();
+  await expect(page.locator('#m-peer-pop')).toBeVisible();
+  // the field half under the sticky page header: the reason comes out below it
+  await page.locator('#m-peer').evaluate(n => window.scrollBy({
+    top: n.getBoundingClientRect().bottom - document.querySelector('#site-header').offsetHeight / 2, behavior: 'instant' }));
+  await page.keyboard.type('!');
+  const peerHint = page.locator('.mode-warn[data-for="m-peer"]');
+  await expect(peerHint).toHaveText('Für einen Kommentar erst diese Meldung speichern oder verwerfen (Esc).');
+  await expect(hint).toBeEmpty();
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-peer')).toBeFocused();
+  await page.waitForTimeout(300); // a suggestion pending from the key would reopen the list
+  await expect(page.locator('#m-peer-pop')).toBeHidden();
+  await expect(peerHint).toBeInViewport();
+  expect(await onTop(peerHint)).toBe(true);
+  // the switch button: refused too, the reason next to it
+  await page.getByRole('button', { name: 'Kommentar', exact: true }).click();
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-mode-warn')).toHaveText('Für einen Kommentar erst diese Meldung speichern oder verwerfen (Esc).');
+  await page.locator('#m-subject').fill('');
+  // empty form: the button switches; typed comment text refuses the way back
+  await page.getByRole('button', { name: 'Kommentar', exact: true }).click();
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-mode-warn')).toBeHidden();
+  await page.keyboard.type('Pause');
+  await page.getByRole('button', { name: 'Meldung', exact: true }).click();
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-mode-warn')).toHaveText('Erst den Kommentar speichern oder verwerfen (Esc).');
+  await expect(page.locator('#m-ctext')).toHaveValue('Pause');
+  // Esc asks, Verwerfen: back to a message
+  await page.locator('#m-ctext').press('Escape');
+  await page.locator('#btn-discard-yes').click();
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(page.locator('#form-number')).toHaveText('→ K1-003');
+
+  // filter "alle" only; the search finds it; not on the map's list or in the Bezug list
+  await page.locator('[data-filter="open"]').click();
+  await expect(band(page)).toHaveCount(0);
+  await page.locator('[data-filter="all"]').click();
+  await expect(band(page)).toHaveCount(1);
+  await page.locator('#book-search').fill('notstrom');
+  await expect(band(page)).toHaveCount(1);
+  await expect(page.locator('#book-body td.num a')).toHaveCount(0);
+  await page.locator('#book-search').fill('');
+  await expect(page.locator('#book-body td.num a')).toHaveCount(2);
+  await page.locator('#m-more > summary').click();
+  await page.locator('#m-ref').press('ArrowDown');
+  await expect(page.locator('#m-ref-pop .ref-item')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+});
+
+// Ausgang puts the own post ("Für Stelle") into Von: that default is no
+// typed input, so the switch, "!" in Funkstelle and "!" over it all work.
+test('comment: on an Ausgang with the own post in Von the switch and "!" work', async ({ page }) => {
+  await openNewOp(page, 'E2E Kommentar Ausgang', 'k6');
+  const form = page.locator('#msg-form');
+  const from = page.locator('#m-from');
+  const toOut = async () => {
+    await page.locator('label[for="m-dir-out"]').click();
+    await expect(from).toHaveValue('Stab');
+  };
+  await toOut();
+  // (a) the button
+  await page.getByRole('button', { name: 'Kommentar', exact: true }).click();
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-ctext')).toHaveValue('');
+  await expect(page.locator('#m-mode-warn')).toBeEmpty();
+  await page.keyboard.press('Backspace');
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(from).toHaveValue('Stab');
+  // (b) "!x" in Funkstelle
+  await page.locator('#m-peer').pressSequentially('!x');
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-ctext')).toHaveValue('x');
+  await page.keyboard.press('Shift+Enter');
+  await expect(band(page).filter({ hasText: 'x' })).toHaveCount(1);
+  await expect(form).not.toHaveClass(/comment-mode/);
+  // (c) "!" typed over the default in Von (the form stays Ausgang after a save)
+  await expect(page.locator('#m-dir-out')).toBeChecked();
+  await expect(from).toHaveValue('Stab');
+  await from.selectText();
+  await page.keyboard.type('!Pause');
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-ctext')).toHaveValue('Pause');
+  await expect(page.locator('.mode-warn[data-for="m-from"]')).toBeEmpty();
+  await page.keyboard.press('Shift+Enter');
+  await expect(band(page).filter({ hasText: 'Pause' })).toHaveCount(1);
+  await expect(band(page).filter({ hasText: 'Stab' })).toHaveCount(0);
+  await expect(page.locator('#form-number')).toHaveText('→ K6-001');
+});
+
+// What was chosen for the next message is not part of the comment: a missing
+// "Notfall" after it would go out unnoticed.
+test('comment: the priority and the other choices for the next message survive it', async ({ page }) => {
+  await openNewOp(page, 'E2E Kommentar Wahl', 'k7');
+  const form = page.locator('#msg-form');
+  const prio = v => page.locator(`#m-prio input[value="${v}"]`);
+  const kept = async () => {
+    await expect(form).not.toHaveClass(/comment-mode/);
+    await expect(prio('emergency')).toBeChecked();
+    await expect(form).toHaveClass(/urgent/);
+    await expect(page.locator('#m-dir-out')).toBeChecked();
+    await expect(page.locator('#m-from')).toHaveValue('Stab');
+    await expect(page.locator('#m-type')).toHaveValue('lagemeldung');
+    await expect(page.locator('#m-readback')).toBeChecked();
+  };
+  await page.locator('label[for="m-dir-out"]').click();
+  await page.locator('#m-type').selectOption('lagemeldung');
+  await page.locator('#m-readback').check();
+  await prio('emergency').focus();
+  await page.keyboard.press('Space');
+  await kept();
+  // saved
+  await page.locator('#m-peer').pressSequentially('!Strom');
+  await page.keyboard.press('Shift+Enter');
+  await expect(band(page)).toHaveCount(1);
+  await kept();
+  // Backspace, also after "!" over the own post
+  await page.locator('#m-from').selectText();
+  await page.keyboard.type('!');
+  await expect(form).toHaveClass(/comment-mode/);
+  await page.keyboard.press('Backspace');
+  await kept();
+  // typed text: Esc asks, Verwerfen
+  await page.locator('#m-peer').pressSequentially('!Pause');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#discard-bar')).toBeVisible();
+  await page.locator('#btn-discard-yes').click();
+  await kept();
+  // a saved message still resets them (the direction stays)
+  await page.locator('#m-type').selectOption('meldung');
+  await page.locator('#m-to').fill('Lichtinsel 3');
+  await page.locator('#m-peer').fill('OE1ABC');
+  await page.locator('#m-subject').fill('Strom');
+  await page.locator('#m-text').fill('Strom aus.');
+  await page.locator('#btn-save').click();
+  await expect(page.locator('#book-body')).toContainText('Strom aus.');
+  await expect(prio('routine')).toBeChecked();
+  await expect(page.locator('#m-readback')).not.toBeChecked();
+});
+
+test('comment: Esc in an empty comment goes back without a question, also on an Ausgang', async ({ page }) => {
+  await openNewOp(page, 'E2E Kommentar Esc', 'k8');
+  const form = page.locator('#msg-form');
+  await page.locator('label[for="m-dir-out"]').click();
+  await expect(page.locator('#m-from')).toHaveValue('Stab');
+  await page.getByRole('button', { name: 'Kommentar', exact: true }).click();
+  // a refused save: the empty message is not checked for it
+  await page.keyboard.press('Shift+Enter');
+  await expect(page.locator('#m-ctext-err')).not.toBeEmpty();
+  await page.locator('#m-ctext').press('Escape');
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(page.locator('#discard-bar')).toBeHidden();
+  await expect(page.locator('#m-from')).toBeFocused();
+  await expect(page.locator('#m-from')).toHaveValue('Stab');
+  await expect(page.locator('#m-dir-out')).toBeChecked();
+  await expect(page.locator('#m-subject')).not.toHaveAttribute('aria-invalid', 'true');
+  // a category alone is input: Esc asks
+  await page.getByRole('button', { name: 'Kommentar', exact: true }).click();
+  await page.locator('#m-ccat input').first().focus();
+  await page.keyboard.press('4');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#discard-bar')).toBeVisible();
+  await expect(form).toHaveClass(/comment-mode/);
+});
+
+test('comment: edit keeps a version, delete and restore, a draft after a reload', async ({ page }) => {
+  await openNewOp(page, 'E2E Kommentar 2', 'k2');
+  await addComment(page, 'Pause');
+  // open it from its row, edit
+  await band(page).locator('a.entry-link').click();
+  await expect(page.locator('#msg-title')).toHaveText('Kommentar');
+  await expect(page.locator('#msg-detail')).toContainText('ohne Nummer');
+  await expect(page.locator('#msg-detail')).not.toContainText('Antwort erfassen');
+  await page.getByRole('button', { name: 'Bearbeiten' }).click();
+  await expect(page.locator('#form-title')).toHaveText('Kommentar bearbeiten');
+  await expect(page.locator('#m-ctext')).toHaveValue('Pause');
+  await expect(page.locator('#m-ctext')).toBeFocused();
+  // a saved entry keeps its kind
+  await page.getByRole('button', { name: 'Meldung', exact: true }).click();
+  await expect(page.locator('#m-mode-warn')).toHaveText('Ein gespeicherter Eintrag bleibt, was er ist (Meldung oder Kommentar).');
+  await page.locator('#m-ctext').fill('Pause bis 15:00');
+  await page.locator('#btn-save').click();
+  await expect(page.locator('#book-status')).toContainText('geändert (vorige Fassung gespeichert)');
+  await expect(band(page)).toContainText('Pause bis 15:00');
+  await expect(page.locator('#form-number')).toHaveText('→ K2-001');
+  await band(page).locator('a.entry-link').click();
+  await page.locator('#msg-detail summary', { hasText: 'geändert; vorher' }).click();
+  await expect(page.locator('#msg-detail details')).toContainText('Pause');
+  // delete: into the trash, restored from there
+  page.once('dialog', d => d.accept());
+  await page.getByRole('button', { name: 'Löschen' }).click();
+  await expect(page.locator('#msg-detail')).toContainText('gelöscht');
+  await page.getByRole('button', { name: '← Meldebuch' }).click();
+  await expect(band(page)).toHaveCount(0);
+  await page.locator('#trash-panel > summary').click();
+  await expect(page.locator('#trash-list')).toContainText('Kommentar');
+  await page.locator('#trash-list').getByRole('button', { name: 'Wiederherstellen' }).click();
+  await expect(band(page)).toContainText('Pause bis 15:00');
+  await expect(page.locator('#trash-panel')).toBeHidden();
+  // a comment being typed comes back after a reload
+  await page.getByRole('button', { name: 'Kommentar', exact: true }).click();
+  await page.keyboard.type('Funkstille');
+  await expect(page.locator('#draft-status')).toContainText('Entwurf gesichert');
+  await page.reload();
+  await expect(page.locator('#view-book')).toBeVisible();
+  await expect(page.locator('#msg-form')).toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-ctext')).toHaveValue('Funkstille');
+  await expect(page.locator('#form-number')).toHaveText('ohne Nummer');
+});
+
+test('two tabs: a comment changed in the other tab is not overwritten', async ({ page, context }) => {
+  await openNewOp(page, 'E2E Kommentar Tabs', 'k3');
+  await addComment(page, 'Pause');
+  await band(page).locator('a.entry-link').click();
+  const detailUrl = page.url();
+  await page.getByRole('button', { name: 'Bearbeiten' }).click();
+  await page.locator('#m-ctext').fill('Pause A');
+  const b = await context.newPage();
+  await b.goto(detailUrl);
+  await expect.poll(() => b.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
+  await b.getByRole('button', { name: 'Bearbeiten' }).click();
+  await b.locator('#m-ctext').fill('Pause B');
+  await b.locator('#btn-save').click();
+  await expect(b.locator('#book-body tr.comment-row')).toContainText('Pause B');
+  await expect(band(page)).toContainText('Pause B');
+  await page.locator('#btn-save').click();
+  await expect(page.locator('#banner')).toContainText('NICHT GESPEICHERT');
+  await expect(page.locator('#m-ctext')).toHaveValue('Pause A');
+  await expect(band(page)).toContainText('Pause B');
+  await b.close();
+});
+
+test('comment: CSV only with the box, printed book, backup version 2 restored in a fresh profile', async ({ page, browser, baseURL }) => {
+  await openNewOp(page, 'E2E Kommentar Export', 'k4');
+  await addMessage(page, 'Lichtinsel 3', 'Wasser');
+  await addComment(page, 'Notstrom läuft', 4);
+  await expect(page.locator('#st-backup')).toHaveText('Noch keine Sicherung · 1 Meldung · 1 Kommentar');
+  const csvOf = async () => {
+    const dl = page.waitForEvent('download');
+    await page.locator('#btn-csv').click();
+    return downloadText(await dl);
+  };
+  expect(await csvOf()).not.toContain('Notstrom läuft');
+  await expect(page.locator('#csv-comments')).not.toBeChecked();
+  await page.locator('#csv-comments').check();
+  const csv = await csvOf();
+  expect(csv).toContain(';Technik;Notstrom läuft;Kommentar;');
+  // the printed book has the band (the app hands the comments to the print)
+  await capturePdfs(page);
+  await page.locator('#btn-print-book').click();
+  await page.locator('#print-range.show').waitFor();
+  await page.getByRole('button', { name: 'Meldebuch als PDF' }).click();
+  const book = pdfTexts((await lastPdf(page)).text);
+  expect(book).toContain('KOMMENTAR');
+  expect(book.join(' ')).toContain('Notstrom läuft');
+  // the backup: version 2 with the comment
+  const dl = page.waitForEvent('download');
+  await page.locator('#btn-backup').click();
+  const text = await downloadText(await dl);
+  const backup = JSON.parse(text);
+  expect(backup.version).toBe(2);
+  expect(backup.messages.filter(m => m.kind === 'comment').map(m => m.text)).toEqual(['Notstrom läuft']);
+  await expect(page.locator('#st-backup')).toContainText('nichts ungesichert');
+  await addComment(page, 'Pause');
+  await expect(page.locator('#st-backup')).toContainText(' · 1 Kommentar ungesichert');
+  // a fresh profile: restored, the band shown, the next number unchanged
+  const ctx = await browser.newContext({ baseURL });
+  const p2 = await ctx.newPage();
+  await p2.goto('tools/notfunk/');
+  await expect.poll(() => p2.evaluate(() => globalThis.NOTFUNK_READY === true)).toBe(true);
+  await p2.locator('#import-file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+  await expect(p2.locator('#import-msg')).toContainText('1 Meldungen neu, 0 aktualisiert · 1 Kommentare neu, 0 aktualisiert');
+  await p2.locator('#op-list').getByText('E2E Kommentar Export').first().click();
+  await expect(p2.locator('#book-body tr.comment-row')).toContainText('Notstrom läuft');
+  await expect(p2.locator('#form-number')).toHaveText('→ K4-002');
+  await ctx.close();
+});
+
+for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark', 'none'], ['forced colours', 'light', 'active']]) {
+  test(`comment: axe-core WCAG 2.2 A/AA on the form, the book, the comment and the trash, ${label}`, async ({ page, browserName }) => {
+    requireAxe(test);
+    chromiumForcedColors(test, forced, browserName);
+    await page.emulateMedia({ colorScheme: theme, forcedColors: forced });
+    await page.addInitScript({ content: AXE }); // an init script is not subject to the page's CSP
+    await openNewOp(page, 'E2E Kommentar axe', 'k5');
+    await addMessage(page, 'Lichtinsel 3', 'Wasser');
+    await addComment(page, 'Notstrom läuft', 4);
+    await addComment(page, 'Pause');
+    const axe = () => page.evaluate(async () => {
+      await Promise.all(document.getAnimations().map(x => x.finished.catch(() => {})));
+      // On the phone the page header and the save row are sticky: target-size
+      // counts what is under them at this scroll position as covered, though
+      // the user scrolls it free. Measure without them, then put them back.
+      const sticky = [...document.querySelectorAll('body *')].filter(e => getComputedStyle(e).position === 'sticky');
+      for (const e of sticky) e.style.setProperty('position', 'static', 'important');
+      const r = await globalThis.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
+      for (const e of sticky) e.style.removeProperty('position');
+      return r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+    });
+    // the form in comment mode with a refusal shown, the book with the bands
+    await page.getByRole('button', { name: 'Kommentar', exact: true }).click();
+    await page.keyboard.type('Funkstille');
+    await page.getByRole('button', { name: 'Meldung', exact: true }).click();
+    await expect(page.locator('#m-mode-warn')).not.toBeEmpty();
+    expect(await axe()).toEqual([]);
+    // a deleted comment: its view, then the trash
+    await band(page).filter({ hasText: 'Pause' }).locator('a.entry-link').click();
+    page.once('dialog', d => d.accept());
+    await page.getByRole('button', { name: 'Löschen' }).click();
+    await expect(page.locator('#msg-detail')).toContainText('gelöscht');
+    expect(await axe()).toEqual([]);
+    await page.getByRole('button', { name: '← Meldebuch' }).click();
+    await page.locator('#trash-panel > summary').click();
+    await expect(page.locator('#trash-list')).toContainText('Kommentar');
+    expect(await axe()).toEqual([]);
+  });
+}

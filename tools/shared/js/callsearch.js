@@ -75,4 +75,12 @@ export function attachCallSearch({ input, pop, getCalls, recent, onPick, enterPi
     timer = setTimeout(suggest, 100);
   });
   input.addEventListener('focus', suggest);
+  // hide(): close the list, also a suggestion still pending from the last
+  // key (Notfunk: a refusal under the field must not be covered by it)
+  return {
+    hide() {
+      clearTimeout(timer);
+      dd.hide();
+    },
+  };
 }

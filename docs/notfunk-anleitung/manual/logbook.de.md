@@ -49,6 +49,30 @@ bestätigt“ die **Referenz der Meldesammelstelle**, wenn sie genannt wird.
 Meldung gespeichert wird. „Übergeben“ entsteht von selbst, wenn ein Eingang
 weitergeleitet wird (siehe unten).
 
+## Operator-Kommentare
+
+Für den Betrieb selbst („Pause“, „Betrieb aufgenommen“, „Notstrom läuft“)
+gibt es den **Operator-Kommentar**. Er ist keine Meldung und bekommt **keine
+Nummer**: Die nächste Nummer im Formular bleibt, und es entsteht keine Lücke.
+
+- **Eingeben:** im leeren Formular ein **!** als erstes Zeichen in „Von“ oder
+  „Funkstelle“ tippen, oder oben im Formular **„Kommentar“** wählen. Der Text
+  nach dem „!“ bleibt stehen. Steht schon etwas anderes im Formular, wechselt
+  es nicht und sagt neben dem Feld, warum: erst speichern oder verwerfen.
+- **Kategorie** (optional): Frequenzwechsel, Schichtwechsel / Übergabe,
+  Unterbrechung, Technik, Sonstiges; mit den Ziffern **1**–**5**, ⌫ leert.
+  Ein Kommentar braucht einen Text, eine Kategorie oder beides.
+- Mit ⇧+Enter speichern. ⌫ im leeren Kommentar oder Esc führt zurück zur
+  Meldung.
+- Im Meldebuch steht er als **Band „Kommentar“** über die ganze Zeile, an
+  seiner Zeit, nur unter dem Filter „alle“; die Suche findet ihn. Ein Klick
+  auf seine Zeit öffnet ihn: Bearbeiten (die vorige Fassung bleibt), Löschen
+  und Wiederherstellen wie bei einer Meldung.
+- Er zählt nicht in der Zusammenfassung, steht nicht auf der Karte, nicht in
+  der Bezug-Liste und nicht in einer Weiterleitung. Im gedruckten Meldebuch
+  steht er als graues Band; im Geschäftsbuch (CSV) nur mit dem Kästchen
+  „mit Operator-Kommentaren“.
+
 ## Die Karte
 
 ![Karte der Meldungen](../../img/notfunk-karte.png)

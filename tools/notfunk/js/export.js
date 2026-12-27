@@ -11,19 +11,32 @@
 //   the offset (2026-10-05T14:07:00+02:00), unambiguous for programs.
 //   The last column "Übung" (ja / nein) says whether the Einsatz is flagged
 //   as an exercise; it is last so the earlier columns keep their places.
+//   Operator comments only on request (`comments`): a row at their time,
+//   "Kommentar" in "Art", the category in "Betreff", the text in "Inhalt".
 // - toBackup() / parseBackup() / mergeBackup(): the full JSON backup of an
 //   operation (messages incl. deleted ones, revisions, counters). A restore
 //   only adds or updates records and never lowers a counter, so no message
 //   number is ever handed out twice (numbering.counterAfterImport()).
+//   A backup with an operator comment is version 2 (backupVersion()), so an
+//   older version of the tool refuses it ("neueren Version") instead of
+//   misreading the comment as a message; one without comments stays version 1.
 
-import { DIRECTIONS, CHANNELS, MESSAGE_TYPES, PRIORITIES, REF_KINDS, STATUS_FLOW, validateMessage, messageFields, statusLabel, statusEntry, currentStatus, liveMessages, viennaDate, isoVienna, isoTimeVienna, fmtFreq, FORWARD_DEFAULT_FIELDS } from './model.js';
+import { DIRECTIONS, CHANNELS, MESSAGE_TYPES, PRIORITIES, REF_KINDS, STATUS_FLOW, validateMessage, messageFields, validateComment, commentFields, splitEntries, liveComments, withComments, entryLabel, statusLabel, statusEntry, currentStatus, liveMessages, viennaDate, isoVienna, isoTimeVienna, fmtFreq, FORWARD_DEFAULT_FIELDS } from './model.js';
+import { isComment, COMMENT_CATEGORIES } from '../../shared/js/commententry.js';
 import { counterAfterImport, counterKey, PREFIX_RE, formatNumber } from './numbering.js';
 import { csvSafeRows } from '../../shared/js/csv.js';
 import { laterIso } from '../../shared/js/time.js';
 import { splitToFit, partsTooManyRecords, backupTooLargeMessage, chunkRecord, applyChunks } from '../../shared/js/backup-parts.js';
 
 export const BACKUP_FORMAT = 'oe1ebg-notfunk-backup';
-export const BACKUP_VERSION = 1;
+// the highest version this tool reads
+export const BACKUP_VERSION = 2;
+
+// The version a backup of these messages is written as: 2 with an operator
+// comment (an older version must refuse the file), else 1 (it reads as before).
+export function backupVersion(messages) {
+  return messages.some(isComment) ? 2 : 1;
+}
 
 // Resource limits (issue #15): a file beyond these is refused as a whole
 // (message, nothing written). 50 MB is ~10x a 5000-message operation with its
@@ -47,11 +60,20 @@ export const GB_COLUMNS = [
 // stats (optional object): .guarded = number of cells that got a leading '
 // because they started like a spreadsheet formula (../../shared/js/csv.js).
 // op (optional): the Einsatz; op.exercise fills the column "Übung".
-export function toGeschaeftsbuchCSV(msgs, sep = ';', stats, op = null) {
+// comments (optional): the operator comments to add, at their time.
+export function toGeschaeftsbuchCSV(msgs, sep = ';', stats, op = null, { comments = [] } = {}) {
   const exercise = op?.exercise ? 'ja' : 'nein';
   const byId = new Map(msgs.map(m => [m.id, m]));
   const rows = [GB_COLUMNS];
-  for (const m of liveMessages(msgs)) {
+  for (const m of withComments(liveMessages(msgs), liveComments(comments))) {
+    if (isComment(m)) {
+      const cells = {
+        Datum: viennaDate(m.ts), Uhrzeit: isoTimeVienna(m.ts), 'Zeitstempel (ISO 8601)': isoVienna(m.ts), Betreff: m.category, Inhalt: m.text,
+        Art: 'Kommentar', 'Aufgenommen von': m.operator || '', Erfasst: isoVienna(m.created), Übung: exercise,
+      };
+      rows.push(GB_COLUMNS.map(k => cells[k] ?? ''));
+      continue;
+    }
     const fwd = statusEntry(m, 'forwarded');
     const ack = statusEntry(m, 'acknowledged');
     const ref = m.replyTo ? byId.get(m.replyTo)?.number || m.refNumber || '' : m.refNumber || '';
@@ -70,9 +92,10 @@ export function toGeschaeftsbuchCSV(msgs, sep = ';', stats, op = null) {
   return '\ufeff' + csvSafeRows(rows, sep, stats) + '\r\n';
 }
 
-export function toBackup({ operation, messages, revisions, counters, chunks }, now, part) {
+// version: that of the whole backup (toBackupTexts() gives every part the same).
+export function toBackup({ operation, messages, revisions, counters, chunks }, now, part, version = backupVersion(messages)) {
   return JSON.stringify({
-    format: BACKUP_FORMAT, version: BACKUP_VERSION, exported: now, ...(part ? { part } : {}),
+    format: BACKUP_FORMAT, version, exported: now, ...(part ? { part } : {}),
     operation, messages, revisions, counters, ...(chunks?.length ? { chunks } : {}),
   }, null, 1);
 }
@@ -80,10 +103,13 @@ export function toBackup({ operation, messages, revisions, counters, chunks }, n
 // The texts of the files of a backup: one (as toBackup(), no `part`) when it
 // fits the import limits, else several parts with `part: { set, n, of }`, each
 // within them: messages first, then the revisions, every part with the
-// operation and the counters. The parts restore only together.
+// operation and the counters. The parts restore only together. Every part
+// has the version of the whole backup: an older version that refuses one
+// part refuses all of them.
 export function toBackupTexts({ operation, messages, revisions, counters }, now, setId, limits) {
+  const version = backupVersion(messages);
   const items = [...messages.map(m => ({ m })), ...revisions.map(r => ({ r }))];
-  const build = (slice, part) => toBackup({ operation, messages: slice.filter(x => x.m).map(x => x.m), revisions: slice.filter(x => x.r).map(x => x.r), counters, chunks: slice.filter(x => x.chunk).map(x => x.chunk) }, now, part);
+  const build = (slice, part) => toBackup({ operation, messages: slice.filter(x => x.m).map(x => x.m), revisions: slice.filter(x => x.r).map(x => x.r), counters, chunks: slice.filter(x => x.chunk).map(x => x.chunk) }, now, part, version);
   // a text beyond the chunk size is written as chunks (chunkRecord) in the parts
   // and put together again by combineBackupParts()
   const expand = list => list.flatMap(it => {
@@ -144,6 +170,26 @@ function messageProblem(m) {
   return errs.length ? errs.join(', ') : '';
 }
 
+// Identity problems of a stored comment, or '': a file with one is refused.
+// A comment has no number (else two of them would count as one number).
+function commentIdentityProblem(c, opId) {
+  if (typeof c.id !== 'string' || !ID_RE.test(c.id)) return 'ungültige ID';
+  if (c.eventId !== opId) return 'gehört zu einem anderen Einsatz';
+  if (c.prefix != null || c.seq != null || c.number != null) return 'Kommentar mit Nummer';
+  return '';
+}
+
+// Other problems of a stored comment, or '': it is left out and counted.
+function commentProblem(c) {
+  if (!isIso(c.ts)) return 'ungültige Zeit';
+  if (!isIso(c.created) || !isIso(c.updated)) return 'ungültiger Zeitstempel (erfasst/geändert)';
+  if (c.deleted != null && !isIso(c.deleted)) return 'ungültiger Zeitstempel (gelöscht)';
+  if (typeof c.text !== 'string') return 'Text fehlt';
+  if (typeof c.category !== 'string' || (c.category && !COMMENT_CATEGORIES.includes(c.category))) return 'ungültige Kategorie';
+  if (c.operator != null && typeof c.operator !== 'string') return 'ungültiger Operator';
+  return validateComment(commentFields(c), { lenient: true }).join(', ');
+}
+
 // Parsed backup or an Error message (German) for the UI. Identity and
 // ownership are checked hard, the file is refused as a whole: format,
 // version, operation, a record of another operation, an id or a number
@@ -151,7 +197,9 @@ function messageProblem(m) {
 // problem (shape, timestamp, a revision without its message, a counter that
 // doesn't fit) is left out, never the whole backup: `dropped` lists them
 // ({ what, why }); `droppedSeqs` are the numbers of left-out messages (they
-// still count for the counters).
+// still count for the counters). Operator comments are checked apart (no
+// number); a file of version 1 may hold them too (written by a version from
+// before comments, from a database that a newer one had written them to).
 export function parseBackup(json) {
   let d;
   try {
@@ -189,7 +237,8 @@ export function checkBackup(d, opts = {}) {
   const dropped = [];
   const droppedSeqs = [];
   const ids = new Set(), seqs = new Set();
-  for (const [i, m] of d.messages.entries()) {
+  const split = splitEntries(d.messages);
+  for (const [i, m] of split.msgs.entries()) {
     const what = `Meldung ${isObj(m) && typeof m.number === 'string' ? m.number : i + 1}`;
     const why = identityProblem(m, op.id);
     if (why) throw bad(what, why);
@@ -198,8 +247,15 @@ export function checkBackup(d, opts = {}) {
     ids.add(m.id);
     seqs.add(seqKey(m));
   }
+  for (const c of split.comments) {
+    const what = 'Kommentar';
+    const why = commentIdentityProblem(c, op.id);
+    if (why) throw bad(what, why);
+    if (ids.has(c.id)) throw bad(what, 'ID doppelt');
+    ids.add(c.id);
+  }
   const messages = [];
-  for (const m of d.messages) {
+  for (const m of split.msgs) {
     const why = messageProblem(m);
     if (why) {
       dropped.push({ what: `Meldung ${m.number}`, why });
@@ -208,8 +264,14 @@ export function checkBackup(d, opts = {}) {
       messages.push(m);
     }
   }
-  d.messages = messages;
-  const kept = new Set(messages.map(m => m.id));
+  const comments = [];
+  for (const c of split.comments) {
+    const why = commentProblem(c);
+    if (why) dropped.push({ what: isIso(c.ts) ? entryLabel(c) : 'Kommentar', why });
+    else comments.push(c);
+  }
+  d.messages = [...messages, ...comments];
+  const kept = new Set(d.messages.map(m => m.id));
   const revIds = new Set();
   const revisions = [];
   for (const [i, r] of d.revisions.entries()) {
@@ -258,13 +320,19 @@ export function checkBackup(d, opts = {}) {
 // operation; allMessages / allRevisions (optional): every record of the
 // store, for the global ids. Decide and write in ONE atomic() (ops.js
 // applyBackup()), or the stored state may have moved on.
-// Returns { ops: [{ store, put }], added, updated, conflicts: [number], unlinked: [number], forwardDefault }.
+// Operator comments are merged by id alone (no number, no counter, no
+// Bezug): a new one is added, a newer version replaces the stored one, an id
+// of another operation or of a message is a clash ("Kommentar <time>").
+// Returns { ops: [{ store, put }], added, updated, conflicts: [number], unlinked: [number], forwardDefault, commentsAdded, commentsUpdated }.
 export function mergeBackup(backup, existing) {
   const opId = backup.operation.id;
   const ops = [];
-  const have = new Map(existing.messages.map(m => [m.id, m]));
+  const inFile = splitEntries(backup.messages);
+  const inStore = splitEntries(existing.messages);
+  const have = new Map(inStore.msgs.map(m => [m.id, m]));
+  const haveComment = new Map(inStore.comments.map(c => [c.id, c]));
   const owner = new Map((existing.allMessages || existing.messages).map(m => [m.id, m.eventId]));
-  const taken = new Set(existing.messages.map(seqKey));
+  const taken = new Set(inStore.msgs.map(seqKey));
   const seen = new Set();
   const added_ = [];
   let added = 0, updated = 0;
@@ -277,13 +345,13 @@ export function mergeBackup(backup, existing) {
     const filled = Object.fromEntries(FORWARD_DEFAULT_FIELDS.map(k => [k, backup.operation[k] || '']));
     ops.push({ store: 'operations', put: { ...stored, ...filled, updated: laterIso(stored.updated, stored.updated) } });
   }
-  for (const m of backup.messages) {
+  for (const m of inFile.msgs) {
     if (m.eventId !== opId) continue;
     if (seen.has(m.id)) { conflicts.push(m.number); continue; }
     seen.add(m.id);
     const old = have.get(m.id);
     if (!old) {
-      if ((owner.has(m.id) && owner.get(m.id) !== opId) || taken.has(seqKey(m))) { conflicts.push(m.number); continue; }
+      if ((owner.has(m.id) && owner.get(m.id) !== opId) || taken.has(seqKey(m)) || haveComment.has(m.id)) { conflicts.push(m.number); continue; }
       ops.push({ store: 'messages', put: m });
       added_.push(m);
       taken.add(seqKey(m));
@@ -324,18 +392,34 @@ export function mergeBackup(backup, existing) {
     updated--;
     unlinked.push(op.put.number);
   }
+  let commentsAdded = 0, commentsUpdated = 0;
+  for (const c of inFile.comments) {
+    if (c.eventId !== opId) continue;
+    if (seen.has(c.id)) { conflicts.push(entryLabel(c)); continue; }
+    seen.add(c.id);
+    const old = haveComment.get(c.id);
+    if (!old) {
+      if ((owner.has(c.id) && owner.get(c.id) !== opId) || have.has(c.id)) { conflicts.push(entryLabel(c)); continue; }
+      ops.push({ store: 'messages', put: c });
+      haveComment.set(c.id, c);
+      commentsAdded++;
+    } else if ((c.updated || '') > (old.updated || '')) {
+      ops.push({ store: 'messages', put: c });
+      commentsUpdated++;
+    }
+  }
   const revOwner = new Map((existing.allRevisions || existing.revisions).map(r => [r.id, r.eventId]));
   for (const r of backup.revisions) {
-    if (r.eventId !== opId || revOwner.has(r.id) || !have.has(r.messageId)) continue;
+    if (r.eventId !== opId || revOwner.has(r.id) || !(have.has(r.messageId) || haveComment.has(r.messageId))) continue;
     revOwner.set(r.id, opId);
     ops.push({ store: 'revisions', put: r });
   }
-  const counters = counterAfterImport(existing.counters, [...existing.messages, ...added_, ...lostMsgs, ...(backup.droppedSeqs || []).map(x => ({ ...x, eventId: opId }))], opId);
+  const counters = counterAfterImport(existing.counters, [...inStore.msgs, ...added_, ...lostMsgs, ...(backup.droppedSeqs || []).map(x => ({ ...x, eventId: opId }))], opId);
   const incoming = backup.counters.filter(c => c.eventId === opId && PREFIX_RE.test(c.prefix) && Number.isSafeInteger(c.last) && c.last >= 0 && c.last <= MAX_SEQ);
   for (const c of counterAfterImport(counters, incoming.map(c => ({ eventId: c.eventId, prefix: c.prefix, seq: c.last })), opId)) {
     ops.push({ store: 'counters', put: c });
   }
-  return { ops, added, updated, conflicts, unlinked, forwardDefault };
+  return { ops, added, updated, conflicts, unlinked, forwardDefault, commentsAdded, commentsUpdated };
 }
 
 // The parts of one set (parsed JSON, in order) as one backup, checked like a

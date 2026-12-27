@@ -9,7 +9,7 @@
 // (`op.home`, e.g. "Stab") is the default recipient of incoming and the
 // default sender of outgoing messages.
 
-import { STATUS_FLOW, statusLabel, currentStatus, nextHandover, messageFields, validateMessage, liveMessages, matchesQuery, normFreq, fmtFreq, ZONE } from './model.js';
+import { STATUS_FLOW, statusLabel, currentStatus, nextHandover, messageFields, validateMessage, commentFields, validateComment, liveMessages, matchesQuery, normFreq, fmtFreq, ZONE } from './model.js';
 import { numberGaps, parseNumber, formatNumber } from './numbering.js';
 import { normalizeCall, isPlausibleCall } from '../../shared/js/callbook.js';
 import { wallClock, wallToInstants, closestTo } from '../../shared/js/time.js';
@@ -22,6 +22,9 @@ export const FORM_DEFAULTS = {
   // the stored times of an edited message: kept as they are (seconds
   // included) as long as the fields still show them
   ts: null, stichzeitTs: null, origFiledTs: null,
+  // what is typed: a message, or an operator comment (its text and category;
+  // date and time are shared). Drafts from before comments are messages.
+  kind: 'message', commentText: '', category: '',
 };
 
 // A fresh form for an operation: its default frequency/relay and own post.
@@ -209,6 +212,21 @@ export function upgradeForm(f) {
 
 const isBlankText = v => !String(v ?? '').trim();
 
+// The time of the form (message or comment): { ts } or { ts: null, error }.
+// An edited record keeps its stored time while the fields still show it.
+function formTime(form, now) {
+  const keptTs = form.ts && form.date === dateText(form.ts) && form.time === clockText(form.ts) ? form.ts : null;
+  const ts = keptTs || readDateTime(form.date, form.time, now);
+  if (ts) return { ts };
+  const error = normDate(form.date) === null ? 'Datum als JJJJ-MM-TT, z. B. 2026-10-08'
+    : isBlankText(form.time) ? 'Uhrzeit fehlt'
+      : normTime(form.time) === null ? 'Uhrzeit als HH:MM, z. B. 14:05'
+        : wallToInstants(normDate(form.date) || dateText(now), '12:00', ZONE).length
+          ? `Diese Uhrzeit gibt es nicht: bei der Zeitumstellung springt die Uhr von 02:00 auf 03:00. Bitte 03:00 oder später (oder 01:59 oder früher) eintragen`
+          : 'Datum gibt es nicht. Bitte als JJJJ-MM-TT eintragen, z. B. 2026-10-08';
+  return { ts: null, error };
+}
+
 // Form -> { fields, errors, fieldErrors, warnings, fieldWarnings }: fields for
 // model.newMessage()/editMessage(); fieldErrors (German, by form field:
 // time, from, to, subject, text, stichzeit, origFiled) block saving and are
@@ -220,23 +238,14 @@ const isBlankText = v => !String(v ?? '').trim();
 // Inhalt, which passes the length limit while unchanged.
 export function formToFields(form, { now, byNumber = new Map(), editing = false, keepText = null }) {
   const fieldErrors = {};
-  // an edited message keeps its stored times while the fields still show them
-  const keptTs = form.ts && form.date === dateText(form.ts) && form.time === clockText(form.ts) ? form.ts : null;
-  const ts = keptTs || readDateTime(form.date, form.time, now);
+  const { ts, error } = formTime(form, now);
+  if (error) fieldErrors.time = error;
   // Stichzeit/Aufgabezeit show no date: the stored one is kept only while the
   // message's own date and time are the stored ones too (a moved message
   // would keep a time of the old day); otherwise it is read again against
   // the new message time.
   const sameMessageTime = !!form.ts && ts === form.ts;
   const keep = (stored, time) => (stored && sameMessageTime && time === clockText(stored) ? stored : null);
-  if (!ts) {
-    fieldErrors.time = normDate(form.date) === null ? 'Datum als JJJJ-MM-TT, z. B. 2026-10-08'
-      : isBlankText(form.time) ? 'Uhrzeit fehlt'
-        : normTime(form.time) === null ? 'Uhrzeit als HH:MM, z. B. 14:05'
-          : wallToInstants(normDate(form.date) || dateText(now), '12:00', ZONE).length
-            ? `Diese Uhrzeit gibt es nicht: bei der Zeitumstellung springt die Uhr von 02:00 auf 03:00. Bitte 03:00 oder später (oder 01:59 oder früher) eintragen`
-            : 'Datum gibt es nicht. Bitte als JJJJ-MM-TT eintragen, z. B. 2026-10-08';
-  }
   if (isBlankText(form.from)) fieldErrors.from = 'Absender fehlt: wer gibt die Meldung auf?';
   if (isBlankText(form.to)) fieldErrors.to = 'Adressat fehlt: für wen ist die Meldung?';
   if (isBlankText(form.subject)) fieldErrors.subject = 'Betreff fehlt';
@@ -293,12 +302,39 @@ export function formToFields(form, { now, byNumber = new Map(), editing = false,
   return { fields, errors, fieldErrors, warnings: Object.values(fieldWarnings), fieldWarnings };
 }
 
+// An operator comment form -> the same shape as formToFields(): fields for
+// model.newComment()/editComment(), fieldErrors at time and ctext (the
+// comment text); no warnings. keepText: the stored text of an edited comment.
+export function formToComment(form, { now, keepText = null }) {
+  const fieldErrors = {};
+  const { ts, error } = formTime(form, now);
+  if (error) fieldErrors.time = error;
+  const fields = commentFields({ ts: ts || now, text: form.commentText, category: form.category });
+  const errs = validateComment(fields, { keepText });
+  if (errs.length) fieldErrors.ctext = errs.join(', ');
+  return { fields, errors: Object.values(fieldErrors), fieldErrors, warnings: [], fieldWarnings: {} };
+}
+
+// A stored comment back into the form (editing).
+export function commentToForm(c) {
+  return { ...FORM_DEFAULTS, kind: 'comment', date: dateText(c.ts), time: clockText(c.ts), ts: c.ts, commentText: c.text, category: c.category || '' };
+}
+
 // Has anything of the message been typed yet? (The time is prefilled at
-// the first keystroke.) Defaults from the operation don't count.
+// the first keystroke.) Defaults from the operation don't count; nor does
+// the comment mode alone (an empty comment).
 export function formIsBlank(f, op) {
   const def = emptyForm(op);
-  return ['from', 'to', 'peer', 'subject', 'text', 'remarks', 'distribution', 'locationText', 'ref', 'origStation', 'origPlace', 'origFiled', 'stichzeit']
+  return ['from', 'to', 'peer', 'subject', 'text', 'remarks', 'distribution', 'locationText', 'ref', 'origStation', 'origPlace', 'origFiled', 'stichzeit', 'commentText', 'category']
     .every(k => isBlankText(f[k]) || f[k] === def[k]) && !f.replyTo;
+}
+
+// Field k holds typed input for the comment switch: not blank, and not the
+// default of a fresh form of its direction (the own post is in An for
+// Eingang, in Von for Ausgang). Esc is stricter: for formIsBlank() only the
+// own post in An is empty, so an Ausgang with it still asks.
+export function isTyped(f, k, op) {
+  return !isBlankText(f[k]) && f[k] !== setDirection(emptyForm(op), f.direction, op)[k];
 }
 
 // The way of a stored message (Übermittlung) as form fields: channel,

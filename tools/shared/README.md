@@ -37,7 +37,7 @@ browser loads.
 | `js/locmeta.js` | where a resolved location came from and how it was named (`LOC_ORIGINS`, …) | confirm, notfunk |
 | `js/prefs.js` | `prefGet`/`prefSet`/`prefRemove`: per-browser settings in localStorage, errors swallowed | confirm, notfunk, netlog |
 | `js/theme.js` | light/auto/dark theme (classic script, first in every page's `<head>`) | all tools |
-| `js/callsearch.js` | callsign completion for an input (UI) | confirm, notfunk |
+| `js/callsearch.js` | callsign completion for an input (UI); returns `{ hide }` | confirm, notfunk |
 | `js/repeaterui.js` | repeater completion and description (UI) | confirm, notfunk |
 | `js/basemap.js` | the offline base map of Vienna on Leaflet (districts, water, roads, Locator/UTM grids, layer control; `vienna-map.json`, no tiles); each tool draws its pins on it | confirm, notfunk |
 | `js/mapgrid.js` | the Maidenhead and UTM grid lines and labels for the map (pure) | confirm, notfunk |
@@ -431,7 +431,7 @@ and `checkOldInstall()`. The redirects stay.
 
 What Confirm does with it: spec [`confirm-comments`](../../openspec/specs/confirm-comments/spec.md).
 `commentEntry(opts)` attaches its listeners when it is created and returns
-`{ on(), set(on), focusStart(), category(), setCategory(v) }`. The tool
+`{ on(), set(on), back(), focusStart(), category(), setCategory(v) }`. The tool
 keeps everything else: storage, automatic markers, rows, the draft.
 
 - **Form.** `form` gets the class `comment-mode`; the tool's CSS hides the
@@ -445,8 +445,10 @@ keeps everything else: storage, automatic markers, rows, the draft.
   refused switch button; an empty message clears a button refusal. The tool
   decides where the text is shown.
 - **Callbacks.** `hasOtherInput()` (check-in input outside the start
-  fields), `isEditing()` (a saved line keeps its kind), and the optional
-  hooks `onSet(on)`, `onSwitch()` (after a switch by the user: save the
+  fields), `isEditing()` (a saved line keeps its kind), the optional
+  `isTyped(input)` (a start field holds typed input; default: not blank;
+  Notfunk passes one, because Ausgang puts the own post into Von), and the
+  optional hooks `onSet(on)`, `onSwitch()` (after a switch by the user: save the
   draft) and `onCategory()`.
 - **Categories** are optional (`categories: { box, name, labels }`); the
   stored values are always `COMMENT_CATEGORIES`, `labels` only change the

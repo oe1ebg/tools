@@ -11,15 +11,17 @@
 //    blankFormSheet(): the same form empty, to print a stack of for working
 //    without a device.
 // 2. bookSheet(): the message book for a time range, the Geschäftsbuch
-//    columns (one row per message, deleted ones left out).
+//    columns (one row per message, deleted ones left out), with the operator
+//    comments of that range as rows of their own (`comment: true`).
 //
 // `exercise` of every sheet: the Einsatz is flagged "Übung" (op.exercise; a
 // missing field = not flagged); the PDFs then mark every page "ÜBUNG".
 
 import {
   DIRECTIONS, CHANNELS, MESSAGE_TYPES, PRIORITIES, REF_KINDS, statusLabel, statusEntry, timeLabel, readBackLabel,
-  currentStatus, liveMessages, fmtVienna, viennaDate, viennaTime, fmtFreq,
+  currentStatus, liveMessages, liveComments, withComments, fmtVienna, viennaDate, viennaTime, fmtFreq,
 } from './model.js';
+import { isComment } from '../../shared/js/commententry.js';
 import { partyText } from './form.js';
 
 // Every field of the Einsatz header ("Einsatz" panel), labelled, for the
@@ -146,7 +148,10 @@ function printPartyName(p) {
 // reference, the message it answers), the other party with the direction
 // (`own`: the own side, only where it differs from the usual one), type /
 // priority / subject / text, and the status with its time and operator.
-export function bookSheet(msgs, op, { now, fromIso = null, toIso = null }) {
+// comments: the operator comments; those in the range are rows at their time
+// ({ comment: true, date, time, category, text, operator }). The range shown
+// is that of the messages: comments do not widen it.
+export function bookSheet(msgs, op, { now, fromIso = null, toIso = null, comments = [] }) {
   const live = liveMessages(msgs);
   const numberOf = new Map(msgs.map(m => [m.id, m.number]));
   const count = new Map();
@@ -155,15 +160,17 @@ export function bookSheet(msgs, op, { now, fromIso = null, toIso = null }) {
     if (own) count.set(own, (count.get(own) || 0) + 1);
   }
   const home = [...count].sort((a, b) => b[1] - a[1])[0]?.[0] || op?.home || '';
-  const chosen = live.filter(m => (!fromIso || m.ts >= fromIso) && (!toIso || m.ts <= toIso));
+  const inRange = m => (!fromIso || m.ts >= fromIso) && (!toIso || m.ts <= toIso);
+  const chosen = live.filter(inRange);
   // the range as dates and times: the chosen bounds, else the first and the
   // last message's time; "(gesamter Einsatz)" when no bound was chosen
   const times = chosen.map(m => m.ts).sort();
   const from = fromIso || times[0], to = toIso || times.at(-1);
   const range = from && to ? `${fmtVienna(from)} bis ${fmtVienna(to)}${fromIso || toIso ? '' : ' (gesamter Einsatz)'}`
     : fromIso || toIso ? `${fromIso ? fmtVienna(fromIso) : 'Beginn'} bis ${toIso ? fmtVienna(toIso) : 'jetzt'}` : 'gesamter Einsatz';
-  const rows = chosen
+  const rows = withComments(chosen, liveComments(comments).filter(inRange))
     .map(m => {
+      if (isComment(m)) return { comment: true, date: viennaDate(m.ts), time: viennaTime(m.ts), category: m.category || '', text: m.text, operator: m.operator || '' };
       const inbound = m.direction === 'in';
       const own = printPartyName(inbound ? m.to : m.from);
       const last = m.status[m.status.length - 1];

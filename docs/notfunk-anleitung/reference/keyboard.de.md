@@ -11,6 +11,9 @@
 | <kbd>⇧</kbd>+<kbd>Tab</kbd> | vorheriges Feld |
 | <kbd>1</kbd> – <kbd>7</kbd>, <kbd>←</kbd> <kbd>→</kbd> | Auswahl in Richtung, Übermittlung, Dringlichkeit |
 | <kbd>↓</kbd> <kbd>↑</kbd>, <kbd>Enter</kbd> | Vorschläge durchgehen und übernehmen (Funkstelle, Relais, Orte, Ursprung, Bezug) |
+| <kbd>!</kbd> | als erstes Zeichen in „Von“ oder „Funkstelle“: Operator-Kommentar |
+| <kbd>1</kbd> – <kbd>5</kbd>, <kbd>⌫</kbd> | Kategorie eines Kommentars wählen, leeren |
+| <kbd>⌫</kbd> im leeren Kommentar | zurück zur Meldung |
 | <kbd>Leertaste</kbd> | Kästchen setzen (Rücklesen) |
 | <kbd>⇧</kbd>+<kbd>Enter</kbd>, <kbd>Strg</kbd>+<kbd>Enter</kbd> | speichern |
 | <kbd>Esc</kbd> | Vorschläge schließen, dann „Eingabe verwerfen?“; noch einmal = weiter erfassen |

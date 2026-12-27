@@ -54,7 +54,8 @@ Folgeseiten weiter; es wird nichts abgeschnitten.
 und Uhrzeit; nur ein Datum = der ganze Tag), dann **„Meldebuch als PDF“**.
 Das PDF (A4 quer) hat die Spalten des Meldebuchs, den ganzen Inhalt jeder
 Meldung und auf jeder Seite Einsatz, Zeitraum und „Seite n von N“. Notfall
-und Dringend sind auch schwarzweiß gedruckt erkennbar.
+und Dringend sind auch schwarzweiß gedruckt erkennbar. Operator-Kommentare
+des Zeitraums stehen als graues Band mit „KOMMENTAR“ an ihrer Zeit.
 
 ## Zeichen auf dem Ausdruck
 

@@ -8,7 +8,7 @@
 // node tests run them on the real storage layer.
 
 import { saveNumbered } from './numbering.js';
-import { newMessage, setStatus, currentStatus, messageFields, markForwarded, STATUS_FLOW } from './model.js';
+import { newMessage, newComment, setStatus, currentStatus, entryFields, markForwarded, splitEntries, STATUS_FLOW } from './model.js';
 import { mergeBackup } from './export.js';
 
 // The compare-and-set token of a record is its `updated`. A wall clock is not
@@ -22,12 +22,12 @@ export function bumpUpdated(prev, now) {
 }
 
 // What an edit is based on (state of the form page, also kept in the draft):
-// base = { id, updated, fields }: the message as it was opened (its token and
-// field values). Restoring a draft rebuilds the message from storage, but the
+// base = { id, updated, fields }: the message or comment as it was opened (its
+// token and field values). Restoring a draft rebuilds the message from storage, but the
 // token and the fields stay those of the opened version, so a change made
 // meanwhile (another tab) is a conflict, not silently reverted.
 export function editBaseOf(msg, saved = null) {
-  return saved && saved.id === msg.id ? saved : { id: msg.id, updated: msg.updated ?? null, fields: messageFields(msg) };
+  return saved && saved.id === msg.id ? saved : { id: msg.id, updated: msg.updated ?? null, fields: entryFields(msg) };
 }
 
 // What a stored edit draft is an edit of, given the message it names (as
@@ -83,6 +83,25 @@ export function saveNewMessage(store, { op, fields, messageId, meta }) {
     });
 }
 
+// A new operator comment (model.newComment(): no number, so no counter is
+// read or written). Idempotent by commentId like saveNewMessage(): a retry
+// returns the committed comment. The operator comes from the header, so it
+// must still be the stored one (ConflictError as for a message).
+// meta: { operator, now }.
+export function saveNewComment(store, { op, fields, commentId, meta }) {
+  return store.atomic(['messages', 'operations'], async ({ get, getUnchanged, put }) => {
+    const prior = await get('messages', commentId);
+    if (prior) {
+      if (prior.eventId !== op.id) throw new Error('Die ID gehört zu einem anderen Einsatz');
+      return prior;
+    }
+    await getUnchanged('operations', op.id, op.updated ?? null);
+    const c = newComment(fields, { id: commentId, opId: op.id, ...meta });
+    put('messages', c);
+    return c;
+  });
+}
+
 // Changes a stored message that the caller has read as msg: change(cur)
 // gets the message as stored (equal to msg, or the call throws) and returns
 // { next, revision? } (editMessage() shape; a revision holds the actual
@@ -130,14 +149,14 @@ export function applyBackup(store, backup) {
 // of the patch are written, on the operation as stored now, so another tab's
 // change to other fields stays. patch: the fields, or a function that makes
 // them from the stored operation. The station code is the first part of every
-// number: once a message is stored (a deleted one counts) a new one is left
-// out of the patch, which the caller sees from the `prefix` it gets back.
+// number: once a message is stored (a deleted one counts; a comment has no
+// number and does not) a new one is left out of the patch, which the caller sees from the `prefix` it gets back.
 export function patchOperation(store, opId, patch, now) {
   return store.atomic(['operations', 'messages'], async ({ get, getByEvent, put }) => {
     const cur = await get('operations', opId);
     if (!cur) throw new Error('Einsatz nicht gefunden');
     const next = { ...cur, ...(typeof patch === 'function' ? patch(cur) : patch), updated: bumpUpdated(cur.updated, now) };
-    if (next.prefix !== cur.prefix && (await getByEvent('messages', opId)).length) next.prefix = cur.prefix;
+    if (next.prefix !== cur.prefix && splitEntries(await getByEvent('messages', opId)).msgs.length) next.prefix = cur.prefix;
     put('operations', next);
     return next;
   });
