@@ -19,10 +19,10 @@ The colours are from a checked palette, not chosen by eye. A check with simulate
 | reference | yellow | `#eda100` | `#c98500` | `--route` |
 | pinned | magenta | `#e87ba4` | `#d55181` | `--candidate` |
 
-- The first pair, violet and blue, failed in the dark theme (ΔE 1.9 with protanopia and 9.8 with normal vision; the limits are 6 and 15).
+- The first pair, violet and blue, failed in the dark theme (ΔE 1.9 with protanopia and 9.8 with normal vision, and the limits are 6 and 15).
 - Violet, aqua, orange and red each fail against blue, green or yellow in at least one theme. So this set is the only one of the palette with eight colours that passes.
 - Yellow is the reference, because it is easier to see than magenta, and there is only one.
-- Two warnings stay. Yellow and magenta have little contrast to a flat light ground; the white outline of the marker helps. Green and yellow are near each other for some operators in the dark theme; the size of the reference and the popup help.
+- Two warnings stay. Yellow and magenta have little contrast to a flat light ground. The white outline of the marker helps. Green and yellow are near each other for some operators in the dark theme. The size of the reference and the popup help.
 - `--pin-default` is not `--accent`: a change of the markers must not change the buttons.
 
 ### The popup opens with the pointer, a click keeps it
@@ -41,9 +41,9 @@ Alternative: MapTiler, which sotl.as used. Rejected: it needs a key in the publi
 
 ### The hiking map of Maptoolkit as a fourth layer
 
-The owner decided on 2026-12-26 (#345): the hiking map of Maptoolkit, the style of sotl.as, is a fourth layer, and OpenTopoMap stays the default. It needs no key and has no quota for a page like this one. Its tiles are vector tiles, which Leaflet cannot draw, so MapLibre GL draws this one layer inside Leaflet (`@maplibre/maplibre-gl-leaflet`); markers, popups and the line stay as they are. The library (about 1.5 MB) is in the bundle under `tools/sota-alerts/vendor/maplibre-gl/`, because its worker follows the policy of its own address, and it is loaded only when the layer is shown.
+The owner decided on 2026-12-26 (#345): the hiking map of Maptoolkit, the style of sotl.as, is a fourth layer, and OpenTopoMap stays the default. It needs no key and has no quota for a page like this one. Its tiles are vector tiles, which Leaflet cannot draw, so MapLibre GL draws this one layer inside Leaflet (`@maplibre/maplibre-gl-leaflet`). Markers, popups and the line stay as they are. The library (about 1.5 MB) is in the bundle under `tools/sota-alerts/vendor/maplibre-gl/`, because its worker follows the policy of its own address. The tool loads the library only when the layer is shown.
 
-WebGL 1 is not sufficient: a shader of the style does not compile there. Without WebGL 2, or when the library or the style does not load, the map shows OpenTopoMap and a warning, and the kept choice stays, so the next visit tries again. The free licence is for non-commercial projects with an OSI licence, has no promise of availability and can end with 90 days notice; the logo and the credits must always be visible, and the map must not be printed or stored. The decisions and the trial are in `openspec/changes/archive/2026-12-26-345-sota-hiking-map/`.
+WebGL 1 is not sufficient: a shader of the style does not compile there. Without WebGL 2, or when the library or the style does not load, the map shows OpenTopoMap and a warning. The kept choice stays, so the next visit tries again. The free licence is for non-commercial projects with an OSI licence, has no promise of availability and can end with 90 days notice. Under this licence the logo and the credits must always be visible, and the map must not be printed or stored. The decisions and the trial are in `openspec/changes/archive/2026-12-26-345-sota-hiking-map/`.
 
 Alternative: MapLibre GL for the whole map. Rejected: all of `map.js` would be new, and without WebGL 2 there would be no map at all.
 
@@ -55,9 +55,9 @@ The dots have the colours that sotl.as uses for the points, because SOTA operato
 
 ### The filters of the dots run before the limit
 
-The filters for points, activations and this year (#344) act in the same step that selects the dots in view, before the limit of 800. A summit that a filter removes costs nothing to draw, so a strict filter shows dots where without it only the note is. The filters act only on the dots: alerts, pins and the reference are not in the dots, and a filter for planning must not hide them.
+The filters for points, activations and this year (#344) act in the same step that selects the dots in view, before the limit of 800. A summit that a filter removes costs nothing to draw, so a strict filter shows dots where without it only the note is. The filters act only on the dots. Alerts, pins and the reference are not in the dots, and a filter for planning must not hide them.
 
-The counts and dates come from the bundled list and are as old as its build; the panel shows the newest date in it. A list from a build before #344 has no counts at all, and each summit would look like "never". So when no record has a count, the filters for activations and this year are disabled and do not act.
+The counts and dates come from the bundled list and are as old as its build. The panel shows the newest date in the list. A list from a build before #344 has no counts at all, and each summit would look like "never". So when no record has a count, the tool disables the filters for activations and this year, and they do not act.
 
 ### The last view wins
 
@@ -75,5 +75,5 @@ sotl.as has more data on summits. The button opens the same area there. The addr
 
 ## Consequences
 
-- There is no grouping of near markers. With tens to some hundreds of summits this works; with many more it must be looked at again.
+- There is no grouping of near markers. With tens to some hundreds of summits this works. With many more it must be looked at again.
 - A change of the palette needs the check of all pairs again.

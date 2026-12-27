@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lines in the log that are not contacts: what the operator writes about the net, and markers that the tool writes when the operator, the frequency or the repeater changes. A reader can see later who was at the station, on which frequency, and why there was a break.
+This capability covers the lines in the log that are not contacts. The operator writes such lines about the net. The tool writes such lines as markers when the operator, the frequency or the repeater changes. A reader can see later who was at the station, on which frequency, and why there was a break.
 
 Scope: Confirm. The Betrieb is in [confirm-logs](../confirm-logs/spec.md), the form in [confirm-entry](../confirm-entry/spec.md). The reasons for the design are in `design.md` of this capability.
 
@@ -21,7 +21,7 @@ Tests: `tests/confirm-comments.test.mjs` ("old entries without `kind` are check-
 
 ### Requirement: Start a comment with "!"
 
-"!" as the first character in the callsign field SHALL change the form to a comment, and the rest of the text SHALL be the text of the comment. The buttons "Check-in" and "Kommentar" (comment) SHALL do the same change. Backspace in an empty comment SHALL go back to the check-in.
+"!" as the first character in the callsign field SHALL change the form to a comment. The rest of the text SHALL be the text of the comment. The buttons "Check-in" and "Kommentar" (comment) SHALL do the same change. Backspace in an empty comment SHALL go back to the check-in.
 
 Tests: `tests/e2e/confirm.spec.mjs` ("the form switches between …", ""!" in the callsign starts a comment …", "Backspace in an empty comment …"); `tests/commententry.test.mjs`.
 
@@ -48,7 +48,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("the form switches between check-in and ope
 
 ### Requirement: Category of a comment
 
-A comment SHALL have at most one category: "Frequenzwechsel" (change of frequency), "Schichtwechsel / Übergabe" (change of operator), "Unterbrechung" (break), "Technik" (equipment), "Sonstiges" (other). The digits 1 to 5 SHALL choose it. A comment with neither text nor category SHALL NOT be saved.
+A comment SHALL have at most one category: "Frequenzwechsel" (change of frequency), "Schichtwechsel / Übergabe" (change of operator), "Unterbrechung" (break), "Technik" (equipment), "Sonstiges" (other). The digits 1 to 5 SHALL choose it. The tool SHALL NOT save a comment with neither text nor category.
 
 Tests: no test.
 
@@ -75,7 +75,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("an edit made at an unchanged clock time st
 
 ### Requirement: Marker for a change of operator
 
-When the operator in the Betrieb changes and the log has lines, the tool SHALL write a comment with the category "Schichtwechsel / Übergabe" by itself, with the time of the change.
+When the operator in the Betrieb changes and the log has lines, the tool SHALL write a comment by itself. The comment SHALL have the category "Schichtwechsel / Übergabe" and the time of the change.
 
 Tests: `tests/confirm-comments.test.mjs` ("headerChangeMarkers: operator change -> handover marker").
 
@@ -86,7 +86,11 @@ Tests: `tests/confirm-comments.test.mjs` ("headerChangeMarkers: operator change 
 
 ### Requirement: Marker for a change of frequency
 
-When the repeater in the Betrieb changes, or is switched on or off, or the direct frequency changes while no repeater is used, and the log has lines, the tool SHALL write a comment with the category "Frequenzwechsel" by itself.
+The tool SHALL write a comment with the category "Frequenzwechsel" by itself when the log has lines and one of these changes occurs:
+
+- the repeater in the Betrieb changes
+- the operator switches the repeater on or off
+- the direct frequency changes while the Betrieb uses no repeater
 
 Tests: `tests/confirm-comments.test.mjs` ("headerChangeMarkers: repeater change, repeater off, direct frequency change").
 
@@ -114,22 +118,22 @@ Tests: `tests/confirm-comments.test.mjs` ("headerChangeMarkers: both at once, ha
 #### Scenario: Repeater not named yet
 
 - **WHEN** the operator chooses "über Relais" (over a repeater) and has not entered a repeater
-- **THEN** there is no marker until the repeater is entered
+- **THEN** there is no marker until the operator enters the repeater
 
 ### Requirement: Add text to a marker
 
-A new marker SHALL open in the entry form only if the form is empty and the focus is still in the Betrieb; the focus SHALL stay there. If not, the form SHALL stay as it is, and the line of messages SHALL offer "Text ergänzen" (add text). Esc SHALL leave the marker as it is.
+A new marker SHALL open in the entry form only if the form is empty and the focus is still in the Betrieb. When the marker opens in the form, the focus SHALL stay in the Betrieb. If not, the form SHALL stay as it is, and the line of messages SHALL offer "Text ergänzen" (add text). Esc SHALL leave the marker as it is.
 
 Tests: no test.
 
 #### Scenario: Operator is logging
 
-- **WHEN** a check-in is half typed and a marker is written
+- **WHEN** a check-in is half typed and the tool writes a marker
 - **THEN** the form keeps the check-in
 
 ### Requirement: Comments in exports
 
-Comments SHALL NOT be in ADIF, in KML or on the map. The CSV SHALL have them only with the option "mit Operator-Kommentaren" (with comments of the operator), which is off at first and is remembered. The summary, the printed log and the JSON backup SHALL always have them.
+Comments SHALL NOT be in ADIF, in KML or on the map. The CSV SHALL have them only with the option "mit Operator-Kommentaren" (with comments of the operator), which is off at first and which the tool remembers. The summary, the printed log and the JSON backup SHALL always have them.
 
 Tests: `tests/confirm-comments.test.mjs` ("ADIF excludes comments", "KML excludes comments", "map leaves comments out", "CSV leaves comments out by default (no typ column)", "summary includes comments …").
 

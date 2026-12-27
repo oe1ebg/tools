@@ -4,7 +4,7 @@
 
 The tools come as a bundle of static files that works on each web server, also without internet. Confirm, Notfunk and Netlog must work in the field without a network, and the page must say truly if they are ready for that. An update must never replace a working tool by a broken one, and must never lose input.
 
-Scope: all tools; the offline copy only for Confirm, Notfunk and Netlog. What is stored is in [local-storage-recovery](../local-storage-recovery/spec.md), the requests to other servers in [network-policy](../network-policy/spec.md). How to build and install the bundle is in the root `README.md`; the code and the rules for modules are in `tools/shared/README.md`, "Rules". The reasons for the design are in `design.md` of this capability.
+Scope: all tools. The offline copy is only for Confirm, Notfunk and Netlog. What is stored is in [local-storage-recovery](../local-storage-recovery/spec.md), the requests to other servers in [network-policy](../network-policy/spec.md). How to build and install the bundle is in the root `README.md`. The code and the rules for modules are in `tools/shared/README.md`, "Rules". The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -55,7 +55,7 @@ Tests: `tests/sw-core.test.mjs` ("a valid manifest installs the cache and report
 #### Scenario: Texts of the chip
 
 - **WHEN** the tool is in one of these states
-- **THEN** the chip has this text (Confirm and Notfunk; Netlog has German and English):
+- **THEN** the chip has this text (Confirm and Notfunk: German. Netlog: German and English):
 
 | State | German | English |
 | --- | --- | --- |
@@ -80,7 +80,14 @@ Tests: `tests/sw-core.test.mjs` ("broken manifest …", "a broken worker …"); 
 
 ### Requirement: When the page looks for an update
 
-With a network, the page SHALL look for a new version when it opens, when the network comes back, when the operator returns to it, and each hour, but not more than one time in 60 s. If the check fails, the page SHALL say "Update-Prüfung fehlgeschlagen" ("update check failed").
+With a network, the page SHALL look for a new version at these times:
+
+- when it opens
+- when the network comes back
+- when the operator returns to it
+- each hour
+
+The page SHALL NOT look more than one time in 60 s. If the check fails, the page SHALL say "Update-Prüfung fehlgeschlagen" ("update check failed").
 
 Tests: `tests/e2e/offline-update.spec.mjs` ("a resumed tab offers the update it missed", "a failed update check is shown, not silent"). The hour and the 60 s: no test.
 
@@ -108,7 +115,7 @@ Tests: `tests/sw-core.test.mjs` ("save hook …"); `tests/e2e/offline-update.spe
 
 #### Scenario: The storage is full
 
-- **WHEN** the operator presses "Jetzt verwenden" and the draft cannot be stored
+- **WHEN** the operator presses "Jetzt verwenden" and the tool cannot store the draft
 - **THEN** the page keeps the input and the old version, and says "Die laufende Eingabe konnte nicht gesichert werden." ("the current input could not be saved") with the two buttons
 
 #### Scenario: Update from another tab
@@ -129,7 +136,7 @@ Tests: `tests/e2e/offline-update.spec.mjs` ("an update the new worker never take
 
 ### Requirement: An incomplete copy is repaired
 
-If files of the offline copy are missing and there is a network, the page SHALL get only the missing files, but only if the server still has the same version. If not, it SHALL write nothing. An offline copy SHALL NOT have files of two versions.
+If files of the offline copy are missing and there is a network, the page SHALL get only the missing files. The page SHALL get them only if the server still has the same version. If not, it SHALL write nothing. An offline copy SHALL NOT have files of two versions.
 
 Tests: `tests/sw-core.test.mjs` ("repair fetches only the …", "repair is refused …", "a deployment that …"); `tests/e2e/offline-update.spec.mjs` ("an emptied cache …", "a release change during …").
 
@@ -141,7 +148,7 @@ Tests: `tests/sw-core.test.mjs` ("repair fetches only the …", "repair is refus
 #### Scenario: The server has another version
 
 - **WHEN** files are missing and the server has a new version, or gets one during the repair
-- **THEN** nothing is written, and the page says "Neue Version auf dem Server – bitte aktualisieren" ("new version on the server – please update")
+- **THEN** the page writes nothing and says "Neue Version auf dem Server – bitte aktualisieren" ("new version on the server – please update")
 
 ### Requirement: Each tool has its own offline copy
 

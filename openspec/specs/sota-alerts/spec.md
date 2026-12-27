@@ -2,11 +2,14 @@
 
 ## Purpose
 
-Planned activations of summits ("alerts") from the feed of Summits On The Air (SOTA), on a map and in a list. An operator sees who is on a summit in the next days, on which band and in which mode, and finds the own alerts.
+The tool shows planned activations of summits ("alerts") from the feed of Summits On The Air (SOTA), on a map and in a list. An operator sees who is on a summit in the next days, on which band and in which mode, and finds the own alerts.
 
-Scope: SOTA Alerts, which needs a network and has no offline file. The requests and their limits are in [sota-requests](../sota-requests/spec.md), one summit and the comparison of two in [sota-summits](../sota-summits/spec.md), the map in [sota-map](../sota-map/spec.md), the panels in [sota-panels](../sota-panels/spec.md), typed dates in [date-time-format](../date-time-format/spec.md). The reasons for the design are in `design.md` of this capability.
+Scope: SOTA Alerts, which needs a network and has no offline file. The requests and their limits are in [sota-requests](../sota-requests/spec.md). One summit and the comparison of two are in [sota-summits](../sota-summits/spec.md). The map is in [sota-map](../sota-map/spec.md), the panels are in [sota-panels](../sota-panels/spec.md), and typed dates are in [date-time-format](../date-time-format/spec.md). The reasons for the design are in `design.md` of this capability.
 
-Open, not a rule of this spec (conflicts 8 and 9 of the change `246-baseline-sota-wavelog`): an empty or incomplete first date also gives the note about dates outside of the feed; a date of the feed without a time zone is read as local time and not as UTC.
+Open, not a rule of this spec (conflicts 8 and 9 of the change `246-baseline-sota-wavelog`):
+
+- An empty or incomplete first date also gives the note about dates outside of the feed.
+- The tool reads a date of the feed without a time zone as local time and not as UTC.
 
 ## Requirements
 
@@ -50,7 +53,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("a failed refresh keeps the last-known 
 
 ### Requirement: First load fails
 
-When no alerts were loaded before, a failed load SHALL leave the map without alerts and SHALL give a warning with the reason and the advice to press "refresh alerts". The pinned summits SHALL be shown.
+When no alerts were loaded before, a failed load SHALL leave the map without alerts. In this case the tool SHALL give a warning with the reason and the advice to press "refresh alerts". The tool SHALL show the pinned summits.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("a hung alerts request runs into the deadline; refresh works afterwards"). Pinned summits: no test.
 
@@ -88,7 +91,7 @@ Tests: `tests/sota-alerts.test.mjs` ("date window: bounds, inclusive filter, 14-
 
 ### Requirement: Range at the start
 
-When a field of the range is empty after a load, the tool SHALL fill it: the first date with the first date of the feed; the last date with the 14th day from there, but not later than the last date of the feed. A refresh SHALL NOT change a field that has a text.
+When a field of the range is empty after a load, the tool SHALL fill it. An empty first date SHALL get the first date of the feed. An empty last date SHALL get the 14th day from there, but not later than the last date of the feed. A refresh SHALL NOT change a field that has a text.
 
 Tests: `tests/sota-alerts.test.mjs` ("date window: bounds, inclusive filter, 14-day default capped at the data"); `tests/e2e/sota-alerts.spec.mjs` ("the date range is typed as ISO dates, …"). The refresh: no test.
 
@@ -110,7 +113,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("the date range is typed as ISO dates, 
 
 ### Requirement: Range without data
 
-If the range starts before the first or ends after the last date of the feed, a note SHALL name the dates of the feed. If the range ends before today (UTC), a note SHALL say that the feed has only planned activations and that the links of a summit lead to its history.
+If the range starts before the first or ends after the last date of the feed, a note SHALL name the dates of the feed. If the range ends before today (UTC), a note SHALL say that the feed has only planned activations. This note SHALL also say that the links of a summit lead to its history.
 
 Tests: no test.
 
@@ -121,7 +124,7 @@ Tests: no test.
 
 ### Requirement: UTC or local time
 
-A switch in the header SHALL select UTC or the local time zone for all times of alerts. UTC SHALL be the default, and the choice SHALL be kept. The local choice SHALL name the zone and its offset. The date range SHALL stay in UTC.
+A switch in the header SHALL select UTC or the local time zone for all times of alerts. UTC SHALL be the default, and the tool SHALL keep the choice. The local choice SHALL name the zone and its offset. The date range SHALL stay in UTC.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("the local time choice names the zone and its offset", "the date range is typed as ISO dates, …"); `tests/sota-alerts.test.mjs` ("time display: UTC primary by default, local as the other zone"). The kept choice: no test.
 
@@ -200,7 +203,7 @@ Tests: `tests/sota-alerts.test.mjs` ("band/mode filter: empty sets show all, oth
 
 ### Requirement: Filter by band and mode
 
-Without a selection the tool SHALL show all alerts. With bands selected it SHALL show the alerts that have one of them, with modes selected the same. With both, both SHALL match. Pinned summits SHALL stay on the map.
+Without a selection the tool SHALL show all alerts. With bands selected it SHALL show the alerts that have one of them. With modes selected it SHALL show the alerts that have one of the modes. With both, both SHALL match. Pinned summits SHALL stay on the map.
 
 Tests: `tests/sota-alerts.test.mjs` ("band/mode filter: empty sets show all, otherwise both must match"); `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link"). Pinned summits: no test.
 
@@ -211,7 +214,7 @@ Tests: `tests/sota-alerts.test.mjs` ("band/mode filter: empty sets show all, oth
 
 ### Requirement: Filter stays visible and kept
 
-The filter SHALL be kept for the next visit. The button SHALL show the number of selected bands and modes, also when the date range does not offer them. "clear filter" / "Filter löschen" SHALL remove all of them.
+The tool SHALL keep the filter for the next visit. The button SHALL show the number of selected bands and modes, also when the date range does not offer them. "clear filter" / "Filter löschen" SHALL remove all of them.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link"). The next visit: no test.
 
@@ -222,7 +225,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 
 ### Requirement: Own callsigns
 
-The operator SHALL be able to enter own callsigns, with commas between them. The tool SHALL compare only the longest part between the slashes, without a difference between capital and small letters. The field SHALL be kept for the next visit.
+The operator SHALL be able to enter own callsigns, with commas between them. The tool SHALL compare only the longest part between the slashes, without a difference between capital and small letters. The tool SHALL keep the field for the next visit.
 
 Tests: `tests/sota-alerts.test.mjs` ("own callsigns: base call, portable prefixes and suffixes"); `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link").
 
@@ -238,14 +241,15 @@ Tests: `tests/sota-alerts.test.mjs` ("own callsigns: base call, portable prefixe
 
 ### Requirement: Order of the list
 
-The list SHALL have the own alerts first. Inside the own and inside the other alerts it SHALL have the nearest to the reference first, if there is a reference with a position; otherwise the earliest first. With a reference, a line above SHALL name the order.
+The list SHALL have the own alerts first. Inside the own and inside the other alerts it SHALL have the nearest to the reference first, if there is a reference with a position. Without such a reference it SHALL have the earliest first. With a reference, a line above SHALL name the order.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link"; the line). The order: no test.
 
 #### Scenario: Reference selected
 
 - **WHEN** Hermannskogel is the reference
-- **THEN** the line says "sorted by distance to Hermannskogel" / "nach Entfernung zu Hermannskogel sortiert", and after the own alerts the first alert is the one on Hermannskogel itself, if there is one, then the nearest summit
+- **THEN** the line says "sorted by distance to Hermannskogel" / "nach Entfernung zu Hermannskogel sortiert"
+- **AND** after the own alerts the first alert is the one on Hermannskogel itself, if there is one, then the nearest summit
 
 ### Requirement: Row of an alert
 
@@ -260,7 +264,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 
 ### Requirement: Counts
 
-The status bar SHALL show the number of alerts after all filters, the number of summits on the map with the pinned ones, and the number of own alerts.
+The status bar SHALL show the number of alerts after all filters. It SHALL also show the number of summits on the map with the pinned ones, and the number of own alerts.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link"); `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; …").
 
@@ -310,7 +314,8 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch 
 #### Scenario: Warning on the screen
 
 - **WHEN** a warning about a failed refresh is on the screen and the operator changes the language
-- **THEN** this warning stays in the old language; warnings about the range and positions change
+- **THEN** this warning stays in the old language
+- **AND** warnings about the range and positions change
 
 #### Scenario: Search results on the screen
 
@@ -319,7 +324,7 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch 
 
 ### Requirement: What stays in this browser
 
-The tool SHALL keep only the values below in this browser, and the colour theme that all tools share. The reference, the date range, the alerts and the search results SHALL NOT be kept.
+The tool SHALL keep only the values below in this browser, and the colour theme that all tools share. The tool SHALL NOT keep the reference, the date range, the alerts and the search results.
 
 Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; …"; language and layer); `tests/e2e/sota-alerts.spec.mjs` ("the built-in summit list fails: …"; positions). Others: no test.
 
@@ -347,7 +352,7 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; …"; langu
 
 ### Requirement: Storage full or blocked
 
-If the own callsigns, the pinned summits or the positions cannot be saved, the tool SHALL continue and SHALL warn, and the warning SHALL say what is lost. For the other values it SHALL NOT warn.
+If the tool cannot save the own callsigns, the pinned summits or the positions, it SHALL continue and SHALL warn. The warning SHALL say what is lost. For the other values it SHALL NOT warn.
 
 Tests: no test.
 
@@ -358,7 +363,7 @@ Tests: no test.
 
 ### Requirement: Close a warning
 
-Each warning above the map SHALL have its own close button "dismiss warning" / "Hinweis schließen" that works with the mouse, touch and the keyboard, at least 24×24 CSS px, about 44 px on touch (WCAG 2.2 SC 2.1.1, 2.5.8). A closed warning SHALL go away; the other warnings SHALL stay and SHALL NOT be announced again (SC 4.1.3). (Issue #366.)
+Each warning above the map SHALL have its own close button "dismiss warning" / "Hinweis schließen" that works with the mouse, touch and the keyboard. The button SHALL be at least 24×24 CSS px, about 44 px on touch (WCAG 2.2 SC 2.1.1, 2.5.8). A closed warning SHALL go away. The other warnings SHALL stay and SHALL NOT be announced again (SC 4.1.3). (Issue #366.)
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("closing one of two warnings …": the other row stays the same node). A screen reader: no test.
 
@@ -374,7 +379,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("closing one of two warnings …": the 
 
 ### Requirement: The focus after a close
 
-After a warning is closed, the focus SHALL go to the close button of the next warning, and to the map when no warning is left (WCAG 2.2 SC 2.4.3). (Issue #366.)
+After the operator closes a warning, the focus SHALL go to the close button of the next warning. When no warning is left, the focus SHALL go to the map (WCAG 2.2 SC 2.4.3). (Issue #366.)
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("a closed position warning …", "closing one of two warnings …", "a closed warning about a failed refresh …").
 
@@ -396,7 +401,8 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("a closed position warning …", "closi
 
 #### Scenario: Position warning after other actions
 
-- **WHEN** the operator closed the warning "summit lookup failed for: W6/ND-XXX" and then changes a band filter, changes the language, or presses "refresh alerts" and the feed has the same alerts
+- **WHEN** the operator closed the warning "summit lookup failed for: W6/ND-XXX"
+- **AND** the operator then changes a band filter, changes the language, or presses "refresh alerts" and the feed has the same alerts
 - **THEN** the warning stays closed
 
 #### Scenario: A summit is added
@@ -407,12 +413,15 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("a closed position warning …", "closi
 #### Scenario: Range warning
 
 - **WHEN** the operator closed the warning that the feed covers only some dates, and then changes a band filter
-- **THEN** the warning stays closed; when the operator changes the date range and the new range is also outside the feed, it comes back
+- **THEN** the warning stays closed
+- **AND** when the operator changes the date range and the new range is also outside the feed, the warning comes back
 
 #### Scenario: Failed refresh again
 
 - **WHEN** the operator closed the warning about a failed refresh
-- **THEN** the status line still says "(refresh failed)" / "(Aktualisieren fehlgeschlagen)"; when the next refresh fails, the warning comes back; when a refresh succeeds, it is gone
+- **THEN** the status line still says "(refresh failed)" / "(Aktualisieren fehlgeschlagen)"
+- **AND** when the next refresh fails, the warning comes back
+- **AND** when a refresh succeeds, the warning is gone
 
 #### Scenario: Reload
 

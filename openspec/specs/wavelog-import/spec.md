@@ -2,24 +2,28 @@
 
 ## Purpose
 
-To bring the QSOs of one Wavelog logbook into this browser, so that Netlog can offer name, QTH, grid and "already worked" without a network. The operator starts each request. Nothing in Wavelog changes.
+The page brings the QSOs of one Wavelog logbook into this browser, so that Netlog can offer name, QTH, grid and "already worked" without a network. The operator starts each request. Nothing in Wavelog changes.
 
-Scope: the page `tools/wavelog-import/`, which needs a network. The callsign lists and their dialog are in [callsign-store](../callsign-store/spec.md); the fields of the Wavelog API are in `tools/wavelog-import/README.md`. The reasons for the design are in `design.md` of this capability.
+Scope: the page `tools/wavelog-import/`, which needs a network. The callsign lists and their dialog are in [callsign-store](../callsign-store/spec.md). The fields of the Wavelog API are in `tools/wavelog-import/README.md`. The reasons for the design are in `design.md` of this capability.
 
-Open, not a rule of this spec (conflicts 30 to 32 of the change `246-baseline-sota-wavelog`): "Cancel" or the time limit, while an answer arrives, gives the message of a wrong answer; "Cancel" during a wait after HTTP 429 works only after the wait; "Import" does not check the token again, so after a complete import it sends a request without a token.
+Open, not a rule of this spec (conflicts 30 to 32 of the change `246-baseline-sota-wavelog`):
+
+- "Cancel" or the time limit, while an answer arrives, gives the message of a wrong answer
+- "Cancel" during a wait after HTTP 429 works only after the wait
+- "Import" does not check the token again, so after a complete import it sends a request without a token
 
 ## Requirements
 
 ### Requirement: Requests only after a click
 
-The page SHALL send requests to a Wavelog instance only after a press of "Load logbooks" / "Logbücher laden" (or Enter in its form) or "Import" / "Importieren", only to the address that the operator entered, and only to read. It SHALL NOT change anything in Wavelog. A new request SHALL need a change of this spec.
+The page SHALL send requests to a Wavelog instance only after a press of "Load logbooks" / "Logbücher laden" (or Enter in its form) or "Import" / "Importieren". It SHALL send only to the address that the operator entered, and only to read. It SHALL NOT change anything in Wavelog. A new request SHALL need a change of this spec.
 
 Tests: `tests/deploy-headers.test.mjs` ("the Wavelog import page may reach any https host …"); `tests/e2e/wavelog-import.spec.mjs` ("the token must be a v2 token …").
 
 #### Scenario: Open the page
 
 - **WHEN** the address is kept from the visit before and the operator opens the page
-- **THEN** nothing is sent to the instance
+- **THEN** the page sends nothing to the instance
 
 #### Scenario: All requests
 
@@ -53,7 +57,7 @@ Tests: `tests/wavelog-import.test.mjs` ("wavelogBase: https, localhost http, …
 
 ### Requirement: The address is kept
 
-A valid address SHALL be kept in this browser when the operator leaves the field. It SHALL be the address that Netlog opens with its "Wavelog" link at a station (stored as `oe1ebg-netlog-wavelog`). An empty field SHALL remove it.
+The page SHALL keep a valid address in this browser when the operator leaves the field. It SHALL be the address that Netlog opens with its "Wavelog" link at a station (stored as `oe1ebg-netlog-wavelog`). An empty field SHALL remove it.
 
 Tests: `tests/e2e/wavelog-import.spec.mjs` ("the address is saved on this page …"). To remove it: no test.
 
@@ -71,17 +75,18 @@ Tests: `tests/e2e/wavelog-import.spec.mjs` ("the token must be a v2 token (wl2_�
 #### Scenario: Old key
 
 - **WHEN** the operator enters a v1 key and presses "Load logbooks"
-- **THEN** nothing is sent, and the error is "That is not an API v2 token: v2 tokens start with wl2_…" / "Das ist kein API-v2-Token: v2-Token beginnen mit wl2_…"
+- **THEN** the page sends nothing, and the error is "That is not an API v2 token: v2 tokens start with wl2_…" / "Das ist kein API-v2-Token: v2-Token beginnen mit wl2_…"
 
 #### Scenario: No token
 
 - **WHEN** the token field is empty and the operator presses "Load logbooks"
-- **THEN** nothing is sent, and the browser shows its own message for a required field, in its own language; the page adds no text
+- **THEN** the page sends nothing, and the browser shows its own message for a required field, in its own language
+- **AND** the page adds no text
 
 #### Scenario: Only blanks
 
 - **WHEN** the token field has only blanks
-- **THEN** nothing is sent, and the error is "Enter the API v2 token." / "Das API-v2-Token eintragen."
+- **THEN** the page sends nothing, and the error is "Enter the API v2 token." / "Das API-v2-Token eintragen."
 
 ### Requirement: The token is not stored
 
@@ -107,7 +112,7 @@ Tests: `tests/e2e/wavelog-import.spec.mjs` ("import a logbook page by page; toke
 
 ### Requirement: Scopes of the token
 
-After the logbooks the page SHALL read the scopes of the token. It SHALL name a missing `logbook:read` or `qso:read`, and scopes to write or delete as not necessary. If the scopes cannot be read, the page SHALL continue without a message.
+After the logbooks the page SHALL read the scopes of the token. It SHALL name a missing `logbook:read` or `qso:read`, and scopes to write or delete as not necessary. If the page cannot read the scopes, it SHALL continue without a message.
 
 Tests: `tests/e2e/wavelog-import.spec.mjs` ("the token must be a v2 token …"); `tests/wavelog-import.test.mjs` ("logbooks and token scopes"). A missing `qso:read`: no test.
 
@@ -205,18 +210,18 @@ Tests: `tests/wavelog-import.test.mjs` ("store: re-import upserts by Wavelog id,
 
 ### Requirement: Stored data of a QSO
 
-For each QSO the page SHALL store the callsign, the date and time in UTC, the band, the mode, the name, the QTH and the grid. The mode SHALL be the submode if there is one. A QSO without an ID or a callsign SHALL be left out.
+For each QSO the page SHALL store the callsign, the date and time in UTC, the band, the mode, the name, the QTH and the grid. The mode SHALL be the submode if there is one. The page SHALL leave out a QSO without an ID or a callsign.
 
 Tests: `tests/wavelog-import.test.mjs` ("QSO mapping: id, call, date/time, submode wins, grid upper case, unusable ones refused").
 
 #### Scenario: SSB with a submode
 
 - **WHEN** a QSO has the mode SSB and the submode USB
-- **THEN** USB is stored
+- **THEN** the page stores USB
 
 ### Requirement: Summary for each callsign
 
-Each callsign, without additions such as `/P`, SHALL have one entry in the callsign lists: the newest name, QTH and grid that are not empty, and a note with the number of QSOs and the date of the last one. Netlog SHALL show it without a network.
+Each callsign, without additions such as `/P`, SHALL have one entry in the callsign lists. The entry has the newest name, QTH and grid that are not empty. The entry also has a note with the number of QSOs and the date of the last one. Netlog SHALL show it without a network.
 
 Tests: `tests/wavelog-import.test.mjs` ("summary: count, last date, latest non-empty name/QTH/grid"); `tests/e2e/wavelog-import.spec.mjs` ("import a logbook page by page; …").
 

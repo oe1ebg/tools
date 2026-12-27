@@ -2,15 +2,15 @@
 
 ## Purpose
 
-The table and the tools around it in the ADIF editor: how operators change a log cell by cell, find and filter QSOs, read the statistics, and start or clear a log. Operators use it to correct a log before an upload, often with the keyboard only and with logs of tens of thousands of QSOs.
+This spec covers the table and the tools around it in the ADIF editor. It says how operators change a log cell by cell, find and filter QSOs, read the statistics, and start or clear a log. Operators use it to correct a log before an upload, often with the keyboard only and with logs of tens of thousands of QSOs.
 
-Scope: ADIF editor, also as the single file `adif-editor.html`. How files load, how they are checked and how they are saved is in [adif-import](../adif-import/spec.md), [adif-validation](../adif-validation/spec.md) and [adif-export](../adif-export/spec.md). The panel "Werkzeuge" / "tools" as a control is in [adif-panels](../adif-panels/spec.md), the format of dates and times in [date-time-format](../date-time-format/spec.md). The reasons for the design are in `design.md` of this capability.
+Scope: ADIF editor, also as the single file `adif-editor.html`. How the editor loads, checks and saves files is in [adif-import](../adif-import/spec.md), [adif-validation](../adif-validation/spec.md) and [adif-export](../adif-export/spec.md). The panel "Werkzeuge" / "tools" as a control is in [adif-panels](../adif-panels/spec.md), and the format of dates and times is in [date-time-format](../date-time-format/spec.md). The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
 ### Requirement: Cells are edited in place
 
-A cell SHALL take plain text only, and its value SHALL be stored when the focus leaves the cell. The keyboard SHALL reach and change each cell. To go through cells without a change SHALL NOT change a value. (WCAG 2.1.1, 2.1.2, 2.4.3.)
+A cell SHALL take plain text only, and the editor SHALL store its value when the focus leaves the cell. The keyboard SHALL reach and change each cell. To go through cells without a change SHALL NOT change a value. (WCAG 2.1.1, 2.1.2, 2.4.3.)
 
 Tests: `tests/e2e/adif.spec.mjs` ("enumeration cells are selects: …", "stored values are kept …", "a large log loads fast, …", "remove a row or a column: after a no, …": Shift+Tab to "×"). Shift+Tab to the row above: no test.
 
@@ -21,10 +21,10 @@ Tests: `tests/e2e/adif.spec.mjs` ("enumeration cells are selects: …", "stored 
 
 | Key | Effect |
 | --- | --- |
-| Enter | stores the value and goes one row down; in the last row it only leaves the cell |
+| Enter | stores the value and goes one row down. In the last row it only leaves the cell |
 | Esc | restores the value from before the change and leaves the cell |
-| Tab | stores the value and goes to the next field; at the end of a row to the first field of the next row |
-| Shift+Tab | stores the value and goes to the field before; at the first field of a row to the button "×" ("delete row N" / "Zeile N löschen") of the same row, and from there to the last field of the row above |
+| Tab | stores the value and goes to the next field, or at the end of a row to the first field of the next row |
+| Shift+Tab | stores the value and goes to the field before. At the first field of a row it goes to the button "×" ("delete row N" / "Zeile N löschen") of the same row. From there it goes to the last field of the row above |
 
 Enter on this button opens the question of "Rows and columns can be removed".
 
@@ -41,7 +41,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("a value of 30 characters is not cut by its co
 
 ### Requirement: Selection lists for enumerated fields
 
-A field that accepts only the values of an ADIF enumeration (such as BAND, MODE, DXCC and the QSL fields) SHALL be a selection list, and also a user-defined field of type E with values. The first option SHALL be empty and SHALL remove the field from the QSO. Import-only values SHALL NOT be offered. (ADIF 3.1.8 II.B, III.B.)
+A field that accepts only the values of an ADIF enumeration (such as BAND, MODE, DXCC and the QSL fields) SHALL be a selection list. A user-defined field of type E with values SHALL also be a selection list. The first option SHALL be empty and SHALL remove the field from the QSO. The list SHALL NOT offer import-only values. (ADIF 3.1.8 II.B, III.B.)
 
 Tests: `tests/adif-enum-options.test.mjs`; `tests/e2e/adif.spec.mjs` ("enumeration cells are selects: …").
 
@@ -90,7 +90,7 @@ Tests: `tests/adif-enum-options.test.mjs` ("scoped lists: …"); `tests/e2e/adif
 
 ### Requirement: Suggestions for CONTEST_ID and SUBMODE
 
-CONTEST_ID and SUBMODE SHALL be text cells with a list of suggestions, because ADIF also accepts other values there. SUBMODE SHALL offer only submodes of the MODE of the row: none for a mode without submodes, all when there is no MODE or an unknown one. (ADIF 3.1.8 III.B.5, III.B.25.)
+CONTEST_ID and SUBMODE SHALL be text cells with a list of suggestions, because ADIF also accepts other values there. SUBMODE SHALL offer only submodes of the MODE of the row, and none for a mode without submodes. It SHALL offer all submodes when the row has no MODE or an unknown one. (ADIF 3.1.8 III.B.5, III.B.25.)
 
 Tests: `tests/adif-enum-options.test.mjs` ("suggestions: …"); `tests/e2e/adif.spec.mjs` ("CONTEST_ID and SUBMODE: …").
 
@@ -117,9 +117,9 @@ Tests: `tests/adif-enum-options.test.mjs` ("suggestions: …"); `tests/e2e/adif.
 
 | Key | Effect |
 | --- | --- |
-| ↓ | opens the list; ↑ and ↓ move in it, and the value is announced with its position ("ARRL-10, 1 of 3" / "ARRL-10, 1 von 3") |
+| ↓ | opens the list. ↑ and ↓ move in it, and the value is announced with its position ("ARRL-10, 1 of 3" / "ARRL-10, 1 von 3") |
 | Enter | takes the marked value, or the typed text when nothing is marked, and goes down |
-| Esc | closes the list; a second Esc restores the value |
+| Esc | closes the list. A second Esc restores the value |
 | Tab | closes the list and goes on |
 
 #### Scenario: Many contests
@@ -129,7 +129,7 @@ Tests: `tests/adif-enum-options.test.mjs` ("suggestions: …"); `tests/e2e/adif.
 
 ### Requirement: Dates and times in the table
 
-The date fields of ADIF, TIME_ON, TIME_OFF, and user-defined and application-defined fields of type D or T SHALL show ISO 8601 and SHALL store the ADIF form. Other text SHALL be stored as typed, and the check reports it. (ADIF 3.1.8 III.A; [date-time-format](../date-time-format/spec.md).)
+The date fields of ADIF, TIME_ON and TIME_OFF SHALL show ISO 8601 and SHALL store the ADIF form. User-defined and application-defined fields of type D or T SHALL do the same. The editor SHALL store other text as typed, and the check reports it. (ADIF 3.1.8 III.A; [date-time-format](../date-time-format/spec.md).)
 
 Tests: `tests/adif-datetime.test.mjs`; `tests/e2e/adif.spec.mjs` ("date and time cells show and take ISO, …").
 
@@ -157,7 +157,7 @@ Tests: `tests/adif-datetime.test.mjs`; `tests/e2e/adif.spec.mjs` ("date and time
 
 ### Requirement: Calendar in a date cell
 
-A date cell with the focus SHALL have a calendar button, which is not a Tab stop; Alt+↓ SHALL do the same. A date that the operator picks SHALL be stored at once. Browsers without a calendar are in [date-time-format](../date-time-format/spec.md).
+A date cell with the focus SHALL have a calendar button, which is not a Tab stop. Alt+↓ SHALL do the same. The editor SHALL store at once a date that the operator picks. Browsers without a calendar are in [date-time-format](../date-time-format/spec.md).
 
 Tests: `tests/e2e/adif.spec.mjs` ("a date cell has a calendar button; …").
 
@@ -175,7 +175,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("CONTEST_ID and SUBMODE: …", "new: …": a n
 #### Scenario: Wrong name of a field
 
 - **WHEN** the operator types `MY-FIELD` and presses "+ field" / "+ Feld"
-- **THEN** no column is added, and a message says ""MY-FIELD" is no valid ADIF field name (letters, digits and _ only)." / "„MY-FIELD“ ist kein gültiger ADIF-Feldname (nur Buchstaben, Ziffern und _)."
+- **THEN** the editor adds no column, and a message says ""MY-FIELD" is no valid ADIF field name (letters, digits and _ only)." / "„MY-FIELD“ ist kein gültiger ADIF-Feldname (nur Buchstaben, Ziffern und _)."
 
 ### Requirement: Rows and columns can be removed
 
@@ -220,7 +220,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("remove …"); `tests/adif-userdef.test.mjs` (
 
 ### Requirement: The table can be sorted
 
-A click on the name of a column SHALL sort the log by this field, and a second click SHALL reverse the order. Numbers in their short form SHALL be sorted as numbers, other values as text. The header SHALL have the direction in `aria-sort`. To sort SHALL NOT count as a change of the log. (WCAG 1.3.1, 4.1.2.)
+A click on the name of a column SHALL sort the log by this field, and a second click SHALL reverse the order. The editor SHALL sort numbers in their short form as numbers, and other values as text. The header SHALL have the direction in `aria-sort`. To sort SHALL NOT count as a change of the log. (WCAG 1.3.1, 4.1.2.)
 
 Tests: `tests/e2e/adif-adx.spec.mjs` ("colliding APP identities …"). Order, numbers, `aria-sort`: no test.
 
@@ -232,7 +232,7 @@ Tests: `tests/e2e/adif-adx.spec.mjs` ("colliding APP identities …"). Order, nu
 #### Scenario: Numbers with additional zeros
 
 - **WHEN** FREQ has `7.100` and `14.200` and the operator clicks FREQ
-- **THEN** the rows are in the order `14.200`, `7.100`, because these values are compared as text (see the proposal of change 245, conflict 18)
+- **THEN** the rows are in the order `14.200`, `7.100`, because the editor compares these values as text (see the proposal of change 245, conflict 18)
 
 ### Requirement: Core fields first
 
@@ -252,7 +252,7 @@ Tests: `tests/adif-columns.test.mjs`; `tests/e2e/adif.spec.mjs` ("core fields fi
 
 ### Requirement: A new log
 
-"new" / "neu" SHALL start a log with the columns CALL, QSO_DATE, TIME_ON, BAND, FREQ, MODE, RST_SENT and RST_RCVD, one empty row, the focus on CALL and the file name `new.adi`. When the log has QSOs and changes that are not exported, the editor SHALL ask first. (WCAG 3.3.4.)
+"new" / "neu" SHALL start a log with the columns CALL, QSO_DATE, TIME_ON, BAND, FREQ, MODE, RST_SENT and RST_RCVD. The new log SHALL have one empty row, the focus on CALL and the file name `new.adi`. When the log has QSOs and changes that are not exported, the editor SHALL ask first. (WCAG 3.3.4.)
 
 Tests: `tests/e2e/adif.spec.mjs` ("new: an empty log at once, …").
 
@@ -263,7 +263,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("new: an empty log at once, …").
 
 ### Requirement: Clear the editor
 
-"clear…" / "leeren…" SHALL always ask first. The question SHALL give the number of QSOs and SHALL say when changes are not exported. After a yes the log, its files, definitions, filters, messages and the sort order SHALL be gone, the file name SHALL be `export.adi`, and the focus SHALL be on "add file(s)…". In an empty editor the button SHALL be disabled. (WCAG 3.3.4.)
+"clear…" / "leeren…" SHALL always ask first. The question SHALL give the number of QSOs and SHALL say when changes are not exported. After a yes the log, its files, definitions, filters, messages and the sort order SHALL be gone. The file name SHALL then be `export.adi`, and the focus SHALL be on "add file(s)…". In an empty editor the button SHALL be disabled. (WCAG 3.3.4.)
 
 Tests: `tests/e2e/adif.spec.mjs` ("clear: asks every time; …").
 
@@ -274,7 +274,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("clear: asks every time; …").
 
 ### Requirement: The questions are safe by default
 
-In each question (new log, clear, remove a row or a column) "Cancel" / "Abbrechen" SHALL have the focus, Esc SHALL mean no, and after a no the focus SHALL go back to the button, also when the table was drawn again. The second click or tap of a double click SHALL NOT mean yes. The questions SHALL also work in a frame of another page. (WCAG 2.4.3.)
+In each question (new log, clear, remove a row or a column) "Cancel" / "Abbrechen" SHALL have the focus, and Esc SHALL mean no. After a no the focus SHALL go back to the button, also when the table was drawn again. The second click or tap of a double click SHALL NOT mean yes. The questions SHALL also work in a frame of another page. (WCAG 2.4.3.)
 
 Tests: `tests/e2e/adif.spec.mjs` ("new: …", "clear: …", "remove …"), `tests/e2e/deploy.spec.mjs` ("… embedded …").
 
@@ -285,7 +285,8 @@ Tests: `tests/e2e/adif.spec.mjs` ("new: …", "clear: …", "remove …"), `test
 
 #### Scenario: Double click on ×
 
-- **WHEN** the operator double-clicks or double-taps "×" of a column, and the button "Remove" / "Entfernen" of the question opens at that place or just beside it
+- **WHEN** the operator double-clicks or double-taps "×" of a column
+- **AND** the button "Remove" / "Entfernen" of the question opens at that place or just beside it
 - **THEN** the question stays open with the focus on "Cancel" / "Abbrechen", and the column is at its place
 
 ### Requirement: Changes that are not exported
@@ -312,7 +313,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("tools panel: the template fills the blank COM
 
 ### Requirement: Search and filters change only the view
 
-The filters SHALL change only which QSOs the table shows, not the log. A QSO SHALL show only when it agrees with all active filters. Text SHALL be compared with the stored value, without regard to upper and lower case; thus a date is found as `20260901`. "clear filters" / "Filter löschen" SHALL remove all filters.
+The filters SHALL change only which QSOs the table shows, not the log. A QSO SHALL show only when it agrees with all active filters. The filters SHALL compare text with the stored value, without regard to upper and lower case. Thus a date is found as `20260901`. "clear filters" / "Filter löschen" SHALL remove all filters.
 
 Tests: `tests/adif-filter.test.mjs`; `tests/e2e/adif.spec.mjs` ("search finds a callsign, …", "status and file filters; …", "filters the large official log; …").
 
@@ -366,7 +367,11 @@ Tests: `tests/adif-datetime.test.mjs` ("filter dates are …"); `tests/adif-filt
 
 ### Requirement: Summary of the log
 
-With a log, the page SHALL show a summary of the whole log, also when a filter is active: the number of QSOs and loaded files, the first and the last valid QSO_DATE, and the number of different callsigns, bands and modes.
+With a log, the page SHALL show a summary of the whole log, also when a filter is active. The summary SHALL have:
+
+- the number of QSOs and loaded files
+- the first and the last valid QSO_DATE
+- the number of different callsigns, bands and modes
 
 Tests: `tests/adif-statistics.test.mjs`; `tests/e2e/adif.spec.mjs` ("statistics update …", "official overview …").
 
@@ -377,7 +382,7 @@ Tests: `tests/adif-statistics.test.mjs`; `tests/e2e/adif.spec.mjs` ("statistics 
 
 ### Requirement: Statistics of the log
 
-"Log statistics" / "Log-Statistik" SHALL show the number and the percentage of QSOs for each band, mode, submode with its MODE, and DXCC entity, for "Whole log" / "Ganzes Log" or "Shown QSOs" / "Angezeigte QSOs". Percentages SHALL be of all QSOs in this scope, with one decimal. The statistics SHALL follow each change.
+"Log statistics" / "Log-Statistik" SHALL show the number and the percentage of QSOs for each band, mode, submode with its MODE, and DXCC entity. It SHALL show them for "Whole log" / "Ganzes Log" or "Shown QSOs" / "Angezeigte QSOs". Percentages SHALL be of all QSOs in this scope, with one decimal. The statistics SHALL follow each change.
 
 Tests: `tests/adif-statistics.test.mjs`; `tests/e2e/adif.spec.mjs` ("statistics update …", "official overview …").
 
@@ -400,7 +405,7 @@ Tests: `tests/adif-statistics.test.mjs`; `tests/e2e/adif-adx.spec.mjs` ("… equ
 #### Scenario: Wrong values
 
 - **WHEN** a log has the BAND `11m` and an unknown SUBMODE
-- **THEN** the band is counted as "(invalid)" / "(ungültig)", and the submode as "(unrecognized)" / "(unbekannt)"
+- **THEN** the statistics count the band as "(invalid)" / "(ungültig)", and the submode as "(unrecognized)" / "(unbekannt)"
 
 #### Scenario: Completeness
 
@@ -425,7 +430,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("the parts above the table fold away …", "a 
 
 ### Requirement: Large logs stay usable
 
-The editor SHALL open, change, filter, check and export logs up to the limits in [adif-import](../adif-import/spec.md), and the page SHALL accept input while it loads, checks or exports a log. Tab and Enter SHALL reach each row, also one that was not visible. (Issue #15.)
+The editor SHALL open, change, filter, check and export logs up to the limits in [adif-import](../adif-import/spec.md). The page SHALL accept input while it loads, checks or exports a log. Tab and Enter SHALL reach each row, also one that was not visible. (Issue #15.)
 
 Tests: `tests/e2e/adif.spec.mjs` ("a large log loads fast, …"); `tests/adif-chunked.test.mjs` ("chunkedRun hands the thread back …").
 
@@ -437,12 +442,12 @@ Tests: `tests/e2e/adif.spec.mjs` ("a large log loads fast, …"); `tests/adif-ch
 #### Scenario: Scroll during a change
 
 - **WHEN** the operator types in a cell and then scrolls its row out of the view
-- **THEN** the value is stored
+- **THEN** the editor stores the value
 
 #### Scenario: Large ADX file
 
 - **WHEN** the browser parses the XML of a large ADX file
-- **THEN** the page can stop for this one step; it accepts input before and after it
+- **THEN** the page can stop for this one step, but it accepts input before and after it
 
 ### Requirement: German and English
 
@@ -491,7 +496,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("the loaded page …"); `tests/e2e/offline.spe
 #### Scenario: Load the page again without a network
 
 - **WHEN** the operator loads the page on the web server again without a network
-- **THEN** the page does not open, because the editor has no service worker; the single file does
+- **THEN** the page does not open, because the editor has no service worker. The single file does
 
 ### Requirement: Narrow screens
 
@@ -506,7 +511,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("reflow: the page, its panels and dialogs fit 
 
 ### Requirement: The focus stays in the table after a removal
 
-After a row or a column is removed, the focus SHALL be on the "×" that is now at that place, or on the last one. A status message SHALL say what was removed and SHALL NOT move the focus. (WCAG 2.4.3, 4.1.3; issue #281.)
+After the operator removes a row or a column, the focus SHALL be on the "×" now at that place, or on the last one. A status message SHALL say what was removed and SHALL NOT move the focus. (WCAG 2.4.3, 4.1.3; issue #281.)
 
 Tests: `tests/e2e/adif.spec.mjs` ("remove with an active filter: …", "remove after a yes: …", "remove the last column: …"); `tests/e2e/adif-i18n.spec.mjs` ("the questions before a row or a column is removed, …").
 
@@ -536,7 +541,8 @@ Tests: `tests/adif.test.mjs` ("editor single-file bundle …"); `tests/e2e/offli
 
 #### Scenario: Open the licence text with the keyboard
 
-- **WHEN** the operator opens the saved `adif-editor.html` from a disk without a network, opens the help with "?", goes to the licence text with Tab and presses Enter
+- **WHEN** the operator opens the saved `adif-editor.html` from a disk without a network and opens the help with "?"
+- **AND** the operator goes to the licence text with Tab and presses Enter
 - **THEN** the full licence text of Bootstrap is visible
 
 #### Scenario: Editor in a frame
@@ -562,16 +568,18 @@ Tests: `tests/adif.test.mjs` ("editor single-file bundle …"); `tests/e2e/offli
 
 ### Requirement: Row number and × are shown in full
 
-Each row SHALL show its full number and its "×", for each length of the log, with and without an issue in the row, also when the columns are wider than the window. The "×" SHALL be at least 24×24 CSS px. (WCAG 2.5.8; issue #272.)
+Each row SHALL show its full number and its "×", for each length of the log, with and without an issue in the row. Each row SHALL also show them when the columns are wider than the window. The "×" SHALL be at least 24×24 CSS px. (WCAG 2.5.8; issue #272.)
 
 Tests: `tests/e2e/adif.spec.mjs` ("the row number and its × are not cut …").
 
 #### Scenario: Log wider than the window
 
-- **WHEN** the operator opens a log of 9, 60 or 600 QSOs that is wider than the window, with an invalid date in each second QSO, and scrolls to its end
+- **WHEN** the operator opens a log of 9, 60 or 600 QSOs that is wider than the window, and scrolls to its end
+- **AND** the log has an invalid date in each second QSO
 - **THEN** each row shows its full number and its "×"
 
 #### Scenario: Added rows need one more digit
 
-- **WHEN** the operator opens a log of 9 QSOs that is wider than the window, and adds rows with "+ row" / "+ Zeile" up to row 100
+- **WHEN** the operator opens a log of 9 QSOs that is wider than the window
+- **AND** the operator adds rows with "+ row" / "+ Zeile" up to row 100
 - **THEN** row 100 shows its full number and its "×"

@@ -2,11 +2,11 @@
 
 ## Purpose
 
-The files and the text that leave Confirm: CSV for spreadsheets, ADIF 3.1.7 for log programs, KML for maps, and a summary for a report. Other people and programs work with them, so CSV and ADIF have all check-ins, and each export says where a value comes from and does not look more exact than the data is.
+This capability covers the files and the text that leave Confirm. These are CSV for spreadsheets, ADIF 3.1.7 for log programs, KML for maps, and a summary for a report. Other people and programs work with them, so CSV and ADIF have all check-ins. Each export says where a value comes from and does not look more exact than the data is.
 
-Scope: Confirm. The menu is in [confirm-menus](../confirm-menus/spec.md), comments in exports are in [confirm-comments](../confirm-comments/spec.md), the JSON backup is in [confirm-persistence](../confirm-persistence/spec.md), paper in [confirm-print](../confirm-print/spec.md).
+Scope: Confirm. The menu is in [confirm-menus](../confirm-menus/spec.md), and comments in exports are in [confirm-comments](../confirm-comments/spec.md). The JSON backup is in [confirm-persistence](../confirm-persistence/spec.md), and paper is in [confirm-print](../confirm-print/spec.md).
 
-Open, not a rule of this spec (conflict 20 of the change `242-baseline-confirm`): the German date in the origin "früheres Log". The reasons for the design are in `design.md` of this capability.
+This point is open and is not a rule of this spec (conflict 20 of the change `242-baseline-confirm`): the German date in the origin "früheres Log". The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -45,7 +45,7 @@ Tests: `tests/csv-export.test.mjs` ("confirmation log CSV: formula cells guarded
 
 ### Requirement: Columns of the CSV
 
-The CSV SHALL have fixed columns in a fixed order with German names, so that a spreadsheet works with the file of the next net also. Cells without a value SHALL be empty.
+The CSV SHALL have fixed columns in a fixed order with German names. So a spreadsheet works with the file of the next net also. Cells without a value SHALL be empty.
 
 Tests: `tests/confirm-export.test.mjs` ("CSV has BOM, header …", "location field: resolved location in CSV columns …", "UTMREF in CSV …", "per-line repeater override …"); `tests/confirm-comments.test.mjs` ("CSV leaves comments out …").
 
@@ -71,7 +71,7 @@ Tests: `tests/confirm-export.test.mjs` ("CSV has BOM, header …", "location fie
 
 ### Requirement: ADIF file
 
-The ADIF export SHALL be an ADI file after ADIF 3.1.7 with one record for each check-in, `ADIF_VER` 3.1.7, the program and the time of the export. It SHALL have only ASCII characters: ä becomes ae, ß becomes ss. (ADIF 3.1.7 IV.A.)
+The ADIF export SHALL be an ADI file after ADIF 3.1.7 with one record for each check-in. The file SHALL have `ADIF_VER` 3.1.7, the program and the time of the export. It SHALL have only ASCII characters: ä becomes ae, and ß becomes ss. (ADIF 3.1.7 IV.A.)
 
 Tests: `tests/confirm-adif-spec.test.mjs` ("every template exports spec-conformant ADIF"); `tests/confirm-export.test.mjs` ("ADIF: valid lengths …"); `tests/adif-crosscheck.test.mjs`.
 
@@ -82,7 +82,7 @@ Tests: `tests/confirm-adif-spec.test.mjs` ("every template exports spec-conforma
 
 ### Requirement: Station, time and mode in ADIF
 
-A record SHALL have the callsign, the UTC date and time, the operator, the station, the frequency with its band, the mode, the own locator and the own place. Without a station, `STATION_CALLSIGN` SHALL be the operator. (ADIF 3.1.7 II.B, III.B.)
+A record SHALL have the callsign, the UTC date and time, the operator and the station. It SHALL also have the frequency with its band, the mode, the own locator and the own place. Without a station, `STATION_CALLSIGN` SHALL be the operator. (ADIF 3.1.7 II.B, III.B.)
 
 Tests: `tests/confirm-export.test.mjs` ("ADIF: valid lengths, operator/station, repeater marking, APP fields"); `tests/confirm-adif-spec.test.mjs` ("every header mode maps to a MODE/SUBMODE pair …").
 
@@ -98,7 +98,7 @@ Tests: `tests/confirm-export.test.mjs` ("ADIF: valid lengths, operator/station, 
 
 ### Requirement: Contact over a repeater in ADIF
 
-For a line over a repeater the record SHALL have `PROP_MODE` `RPT` and, with a known output, the output plus the shift as `FREQ` and the output as `FREQ_RX`. The callsign of the repeater and the signalling SHALL be in application fields and in `COMMENT`. (ADIF 3.1.7 II.B, III.B.)
+For a line over a repeater the record SHALL have `PROP_MODE` `RPT`. With a known output, the record of such a line SHALL also have the output plus the shift as `FREQ` and the output as `FREQ_RX`. The callsign of the repeater and the signalling SHALL be in application fields and in `COMMENT`. (ADIF 3.1.7 II.B, III.B.)
 
 Tests: `tests/confirm-export.test.mjs` ("ADIF: valid lengths, operator/station, repeater marking, APP fields", "signalling goes into CSV and ADIF, for repeater and direct lines").
 
@@ -131,7 +131,7 @@ Tests: `tests/confirm-export.test.mjs` ("location field: …", "location origin 
 
 ### Requirement: Values that do not fit an ADIF field
 
-An operator or station that is not a callsign, and a locator that is not valid, SHALL go into `COMMENT` and not into the field, because log programs refuse such a record.
+An operator or station that is not a callsign, and a locator that is not valid, SHALL go into `COMMENT` and not into the field. Log programs refuse a record that has such a value in the field.
 
 Tests: `tests/confirm-adif-spec.test.mjs` ("header values that are no callsign/locator go into COMMENT, not into the callsign fields").
 
@@ -142,14 +142,14 @@ Tests: `tests/confirm-adif-spec.test.mjs` ("header values that are no callsign/l
 
 ### Requirement: Warning before an incomplete ADIF
 
-If lines have no frequency, or values that log programs refuse, the tool SHALL say which ones before the download and SHALL offer "Trotzdem exportieren" (export anyway) and "Betrieb bearbeiten" (edit the operation data).
+If lines have no frequency, or values that log programs refuse, the tool SHALL say which ones before the download. The tool SHALL then offer "Trotzdem exportieren" (export anyway) and "Betrieb bearbeiten" (edit the operation data).
 
 Tests: `tests/confirm-adif-spec.test.mjs` ("adifIssues lists what logbook programs would reject"); `tests/e2e/confirm.spec.mjs` ("ADIF export names a line …", "logs a check-in and exports CSV and ADIF"). "Betrieb bearbeiten": no test.
 
 #### Scenario: No frequency
 
 - **WHEN** lines have neither a frequency nor a band
-- **THEN** the message says "ADIF: N Zeile(n) unvollständig." (N lines incomplete), and no file is written before the operator chooses
+- **THEN** the message says "ADIF: N Zeile(n) unvollständig." (N lines incomplete), and the tool writes no file before the operator chooses
 
 ### Requirement: No ADIF without check-ins
 
@@ -164,7 +164,7 @@ Tests: no test.
 
 ### Requirement: KML file
 
-The KML SHALL have one placemark for each station with a found place, at its last check-in that has one: the same stations as the map. Stations without a place SHALL NOT be in it. A placemark SHALL have the times in UTC, repeaters, place, locator, UTMREF, confidence and origin. The document SHALL have the title, date, operator, station and own position.
+The KML SHALL have one placemark for each station with a found place, at its last check-in that has one. These are the same stations as the map. Stations without a place SHALL NOT be in it. A placemark SHALL have the times in UTC, repeaters, place, locator, UTMREF, confidence and origin. The document SHALL have the title, date, operator, station and own position.
 
 Tests: `tests/confirm-export.test.mjs` ("KML: same stations as the map, escaped, lon,lat, metadata on <Document>").
 
@@ -175,7 +175,18 @@ Tests: `tests/confirm-export.test.mjs` ("KML: same stations as the map, escaped,
 
 ### Requirement: Summary as text
 
-"Zusammenfassung" (summary) SHALL show a text that the operator can copy: title, operator and station, the period in the zone of the display, the number of stations and check-ins, all callsigns, the comments, the places as UTMREF, and the stations for each repeater. For the test alarm it SHALL add statistics.
+"Zusammenfassung" (summary) SHALL show a text that the operator can copy:
+
+- title
+- operator and station
+- the period in the zone of the display
+- the number of stations and check-ins
+- all callsigns
+- the comments
+- the places as UTMREF
+- the stations for each repeater
+
+For the test alarm it SHALL add statistics.
 
 Tests: `tests/confirm-export.test.mjs` ("summary counts unique stations and latest answers per station"); `tests/e2e/confirm.spec.mjs` ("Zusammenfassung: …").
 
@@ -191,7 +202,7 @@ Tests: `tests/confirm-export.test.mjs` ("summary counts unique stations and late
 
 ### Requirement: Statistics of the test alarm
 
-The summary of a "Zivilschutz-Probealarm" SHALL give the mean grade and the number of each grade for each of the three siren questions, how many received the AT-Alert, the missing alerts for each platform and version, and a line for each PLZ.
+The summary of a "Zivilschutz-Probealarm" SHALL give the mean grade and the number of each grade for each of the three siren questions. It SHALL also give how many received the AT-Alert, the missing alerts for each platform and version, and a line for each PLZ.
 
 Tests: `tests/confirm-export.test.mjs` ("summary counts unique stations and latest answers per station").
 
@@ -202,7 +213,7 @@ Tests: `tests/confirm-export.test.mjs` ("summary counts unique stations and late
 
 ### Requirement: The own position is not too exact
 
-The own position in an export SHALL be the place of "Eigener QTH" if the tool found it with the confidence "hoch" (high) or better, or else the centre of "Eigener Locator". From a locator the UTMREF SHALL be only as fine as the square of the locator.
+The own position in an export SHALL be the place of "Eigener QTH" if the tool found it with the confidence "hoch" (high) or better. If not, the own position SHALL be the centre of "Eigener Locator". From a locator the UTMREF SHALL be only as fine as the square of the locator.
 
 Tests: `tests/confirm-export.test.mjs` ("UTMREF in CSV (station and own position), KML and summary"); `tests/confirm-map.test.mjs` ("ownPosition: …").
 
@@ -213,7 +224,7 @@ Tests: `tests/confirm-export.test.mjs` ("UTMREF in CSV (station and own position
 
 ### Requirement: Repeater without a known output
 
-A line over a repeater without an output SHALL have no frequency and no band in CSV and ADIF, and SHALL NOT get the direct frequency. The ADIF record SHALL still have `PROP_MODE` `RPT` and the callsign of the repeater. The warning before the ADIF export SHALL name the line (issue #286).
+A line over a repeater without an output SHALL have no frequency and no band in CSV and ADIF. Such a line SHALL NOT get the direct frequency. The ADIF record SHALL still have `PROP_MODE` `RPT` and the callsign of the repeater. The warning before the ADIF export SHALL name the line (issue #286).
 
 Tests: `tests/confirm-export.test.mjs` ("repeater without an output: …"); `tests/confirm-adif-spec.test.mjs` ("adifIssues lists …"); `tests/e2e/confirm.spec.mjs` ("ADIF export names a line …").
 
@@ -225,4 +236,4 @@ Tests: `tests/confirm-export.test.mjs` ("repeater without an output: …"); `tes
 #### Scenario: Warning names the line
 
 - **WHEN** this line is number 1 with the callsign OE1ABC and the operator chooses the ADIF export
-- **THEN** the message has "Nr. 1 OE1ABC: keine Frequenz" (no frequency), and no file is written before the operator chooses
+- **THEN** the message has "Nr. 1 OE1ABC: keine Frequenz" (no frequency), and the tool writes no file before the operator chooses

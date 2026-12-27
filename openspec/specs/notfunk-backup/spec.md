@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Backup and restore of an operation of the Notfunk-Meldebuch as JSON files. The data is only in this browser, so a backup is the way to keep it, to move it to another device, and to bring the logs of several stations together. A restore must never take away something that is stored.
+This capability covers the backup and restore of an operation of the Notfunk-Meldebuch as JSON files. The data is only in this browser. So a backup is the way to keep the data, to move it to another device, and to bring the logs of several stations together. A restore must never take away something that is stored.
 
-Scope: Notfunk, also as the single file `notfunk-offline.html`. The rules for backups in parts are the same in Confirm and Notfunk: [backup-parts](../backup-parts/spec.md); the format of the file is in `tools/notfunk/README.md`. Numbers after a restore are in [notfunk-numbering](../notfunk-numbering/spec.md). The reasons for the design are in `design.md` of this capability.
+Scope: Notfunk, also as the single file `notfunk-offline.html`. The rules for backups in parts are the same in Confirm and Notfunk: [backup-parts](../backup-parts/spec.md). The format of the file is in `tools/notfunk/README.md`. Numbers after a restore are in [notfunk-numbering](../notfunk-numbering/spec.md). The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -32,18 +32,19 @@ Tests: no test.
 
 ### Requirement: The page does not say that a backup is safe
 
-After a backup the page SHALL say that a download started ("Download der Sicherung (JSON) gestartet"), because the browser does not report if the file arrived. The button in the header SHALL give the time of the last started backup and the number of messages changed since then, in words and never as "ok". It SHALL start a backup. (SC 1.4.1.)
+After a backup the page SHALL say that a download started ("Download der Sicherung (JSON) gestartet"), because the browser does not report if the file arrived. The button in the header SHALL give the time of the last started backup and the number of messages changed since then. The button SHALL give them in words and never as "ok". It SHALL start a backup. (SC 1.4.1.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("a backup beyond the import limit …", "Noch keine Sicherung" only). Other texts: no test.
 
 #### Scenario: Texts of the button
 
 - **WHEN** an operation is open
-- **THEN** the button says "Noch keine Sicherung · 3 Meldungen" ("no backup yet"), "Sicherung gestartet 14:40 · 3 Meldungen ungesichert" ("backup started, 3 messages not in it") or "Sicherung gestartet 14:40 · nichts ungesichert" ("nothing missing"); without a message and a backup it is hidden
+- **THEN** the button says "Noch keine Sicherung · 3 Meldungen" ("no backup yet"), "Sicherung gestartet 14:40 · 3 Meldungen ungesichert" ("backup started, 3 messages not in it") or "Sicherung gestartet 14:40 · nichts ungesichert" ("nothing missing")
+- **AND** without a message and a backup the button is hidden
 
 ### Requirement: The whole file is checked first
 
-A restore SHALL check the file before it writes. A file that is no Notfunk backup, has a newer format version or has a problem with its identity SHALL be refused as a whole, with a German text that says why, and nothing SHALL be written. (SC 3.3.1.)
+A restore SHALL check the file before it writes. A file that is no Notfunk backup, has a newer format version or has a problem with its identity SHALL be refused as a whole. The refusal SHALL have a German text that says why, and nothing SHALL be written. (SC 3.3.1.)
 
 Tests: `tests/notfunk-integrity.test.mjs` ("parseBackup refuses a file …", "Übung flag: …", "default Leitstelle: …").
 
@@ -94,7 +95,7 @@ Tests: `tests/notfunk-model.test.mjs` ("backup round trip and merge: …").
 
 ### Requirement: Clashes are reported and not written
 
-A message whose number is taken by another message, or whose ID belongs to another operation, SHALL NOT be written, and SHALL be named in the result. A reply whose message is not there after the restore SHALL NOT be written either, and SHALL be named. No message SHALL get a new number.
+A message whose number is taken by another message, or whose ID belongs to another operation, SHALL NOT be written. Such a message SHALL be named in the result. A reply whose message is not there after the restore SHALL NOT be written either, and SHALL be named. No message SHALL get a new number.
 
 Tests: `tests/notfunk-integrity.test.mjs` ("mergeBackup: …", "applyBackup: …").
 
@@ -105,7 +106,7 @@ Tests: `tests/notfunk-integrity.test.mjs` ("mergeBackup: …", "applyBackup: …
 
 ### Requirement: The header of a stored operation stays
 
-A restore SHALL add messages to an operation that is stored already, and SHALL keep the header, the exercise mark, the archive and the trash of the stored operation. Only an operation that is not stored SHALL take the header of the backup. The one exception is "A missing default Leitstelle is filled in".
+A restore SHALL add messages to an operation that is stored already. The restore SHALL keep the header, the exercise mark, the archive and the trash of the stored operation. Only an operation that is not stored SHALL take the header of the backup. The one exception is "A missing default Leitstelle is filled in".
 
 Tests: `tests/notfunk-integrity.test.mjs` ("Übung flag: …"). Archive and trash: no test.
 
@@ -121,7 +122,7 @@ Tests: `tests/notfunk-integrity.test.mjs` ("Übung flag: …"). Archive and tras
 
 ### Requirement: Older backups can be restored
 
-Each backup that an older version of the tool wrote SHALL be restored, also without fields that came later, for example the exercise mark and the default Leitstelle. A text SHALL NOT be refused for its length. The format version is 1 for a backup without operator comments and 2 for one with them. (Issues #15, #186, #326, #352.)
+Each backup that an older version of the tool wrote SHALL be restored, also without fields that came later. Examples of such fields are the exercise mark and the default Leitstelle. A text SHALL NOT be refused for its length. The format version is 1 for a backup without operator comments and 2 for one with them. (Issues #15, #186, #326, #352.)
 
 Tests: `tests/notfunk-integrity.test.mjs`; `tests/notfunk-comments.test.mjs`; `tests/resource-limits.test.mjs`; `tests/demo-backups.test.mjs`.
 
@@ -160,11 +161,13 @@ Tests: `tests/backup-parts.test.mjs`; `tests/e2e/notfunk.spec.mjs` ("a backup be
 #### Scenario: Backup in two parts
 
 - **WHEN** an operation has 1,100 messages with 50,000 characters each
-- **THEN** the files together have all messages, the page names the number of files, and the button in the header still counts the messages without a backup
+- **THEN** the files together have all messages
+- **AND** the page names the number of files
+- **AND** the button in the header still counts the messages without a backup
 
 ### Requirement: Parts are restored only together
 
-The operator SHALL select all parts of a backup at once. A set with a missing, doubled or damaged part, or with parts of other operations, SHALL be refused as a whole, and nothing SHALL be written. A complete set SHALL restore the same data as one file, in one step. (Issue #15.)
+The operator SHALL select all parts of a backup at once. A set with a missing, doubled or damaged part, or with parts of other operations, SHALL be refused as a whole. In that case nothing SHALL be written. A complete set SHALL restore the same data as one file, in one step. (Issue #15.)
 
 Tests: `tests/backup-parts.test.mjs`; `tests/e2e/notfunk.spec.mjs` ("a backup beyond the import limit …").
 
@@ -186,7 +189,7 @@ Tests: `tests/backup-parts.test.mjs` ("part files: …", "a set of parts is refu
 
 ### Requirement: A missing default Leitstelle is filled in
 
-If the stored operation never had a default Leitstelle and the backup has one, a restore SHALL take all its fields from the backup, and the page SHALL say "Standard-Leitstelle aus der Sicherung übernommen." ("default Leitstelle taken from the backup"). A default that was set or cleared on the device SHALL stay. (Issue #326.)
+If the stored operation never had a default Leitstelle and the backup has one, a restore SHALL take all its fields from the backup. The page SHALL then say "Standard-Leitstelle aus der Sicherung übernommen." ("default Leitstelle taken from the backup"). A default that was set or cleared on the device SHALL stay. (Issue #326.)
 
 Tests: `tests/notfunk-integrity.test.mjs` ("default Leitstelle: …"); `tests/e2e/notfunk.spec.mjs` ("Standard-Leitstelle: …").
 
@@ -207,7 +210,7 @@ Tests: `tests/notfunk-integrity.test.mjs` ("default Leitstelle: …"); `tests/e2
 
 ### Requirement: A backup with a comment is version 2
 
-A backup with an operator comment, also a deleted one, SHALL have the format version 2; in a backup in parts, every part SHALL have it. A backup without a comment SHALL stay version 1. Thus an older version of the tool refuses a backup with comments as a whole ("Sicherung stammt von einer neueren Version des Werkzeugs") and never reads a comment as a message. (Issue #352.)
+A backup with an operator comment, also a deleted one, SHALL have the format version 2. In a backup in parts, every part SHALL have the format version 2. A backup without a comment SHALL stay version 1. Thus an older version of the tool refuses a backup with comments as a whole ("Sicherung stammt von einer neueren Version des Werkzeugs") and never reads a comment as a message. (Issue #352.)
 
 Tests: `tests/notfunk-comments.test.mjs`; `tests/e2e/notfunk.spec.mjs` ("comment: CSV only …").
 
@@ -223,7 +226,7 @@ Tests: `tests/notfunk-comments.test.mjs`; `tests/e2e/notfunk.spec.mjs` ("comment
 
 ### Requirement: Comments in a backup are checked
 
-A comment in a backup with a number, of another operation, with a bad ID, or with an ID that another record of the file has SHALL make the restore refuse the whole file. A comment with a bad time, a category that is not in the list, or no text and no category SHALL be left out and named as "Kommentar" with its time and the reason; the rest SHALL be restored. (Issue #352; SC 3.3.1.)
+A restore SHALL refuse the whole file for a comment with a number, of another operation, with a bad ID, or with an ID that another record of the file has. A comment with a bad time, a category that is not in the list, or no text and no category SHALL be left out. Each SHALL be named as "Kommentar" with its time and the reason. The rest SHALL be restored. (Issue #352; SC 3.3.1.)
 
 Tests: `tests/notfunk-comments.test.mjs` ("a version 1 file with comments …").
 
@@ -234,7 +237,7 @@ Tests: `tests/notfunk-comments.test.mjs` ("a version 1 file with comments …").
 
 ### Requirement: Comments are restored by their ID
 
-A restore SHALL add a comment that is not stored, and SHALL replace a stored comment only by a version with a later time of change. A comment whose ID belongs to another operation or to a message SHALL NOT be written and SHALL be named as "Kommentar" with its time. Comments SHALL NOT change a counter. The page SHALL give the number of new and updated comments. (Issue #352.)
+A restore SHALL add a comment that is not stored. A restore SHALL replace a stored comment only by a version with a later time of change. A comment whose ID belongs to another operation or to a message SHALL NOT be written and SHALL be named as "Kommentar" with its time. Comments SHALL NOT change a counter. The page SHALL give the number of new and updated comments. (Issue #352.)
 
 Tests: `tests/notfunk-comments.test.mjs` ("merge: …"); `tests/e2e/notfunk.spec.mjs` ("comment: CSV only …").
 
@@ -257,4 +260,5 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("comment: CSV only with the box, …").
 #### Scenario: Comments in the texts of the button
 
 - **WHEN** one message and two comments were saved after the backup of 14:40
-- **THEN** the button says "Sicherung gestartet 14:40 · 1 Meldung, 2 Kommentare ungesichert"; without a backup it says "Noch keine Sicherung · 1 Meldung · 2 Kommentare", and with comments only "Noch keine Sicherung · 2 Kommentare"
+- **THEN** the button says "Sicherung gestartet 14:40 · 1 Meldung, 2 Kommentare ungesichert"
+- **AND** without a backup it says "Noch keine Sicherung · 1 Meldung · 2 Kommentare", and with comments only "Noch keine Sicherung · 2 Kommentare"

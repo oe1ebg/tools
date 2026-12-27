@@ -2,15 +2,15 @@
 
 ## Purpose
 
-The frame of Netlog: its two languages, the words it uses, how it shows times, the parts of the page and the help. Operators in Austria use it mostly in German, guests in English; radio data is in UTC, but a net is run in local time. The operator must see at one place in which mode the keys are and whether the work is saved, and must find each workflow also on a phone.
+The frame of Netlog: its two languages, the words it uses, how it shows times, the parts of the page and the help. Operators in Austria use Netlog mostly in German, and guests use it in English. Radio data is in UTC, but operators run a net in local time. The operator must see at one place in which mode the keys are and whether the work is saved. The operator must also find each workflow on a phone.
 
-Scope: Netlog. The forms and the status panel are in [netlog-panels](../netlog-panels/spec.md); the texts of the save chip are in [netlog-saving](../netlog-saving/spec.md); the keys and the mode chip are in [netlog-keyboard](../netlog-keyboard/spec.md). The formats of dates and times are in [date-time-format](../date-time-format/spec.md); the offline chip, the update and the offline file are in [offline-bundle](../offline-bundle/spec.md). The header, `?`, the first language, 320 px reflow and touch sizes of all tools are in [accessible-ui](../accessible-ui/spec.md). Open, not a rule of this spec: conflicts 2, 3, 8 and 9 of the change `244-baseline-netlog`. The reasons for the design are in `design.md` of this capability.
+Scope: Netlog. The forms and the status panel are in [netlog-panels](../netlog-panels/spec.md). The texts of the save chip are in [netlog-saving](../netlog-saving/spec.md). The keys and the mode chip are in [netlog-keyboard](../netlog-keyboard/spec.md). The formats of dates and times are in [date-time-format](../date-time-format/spec.md). The offline chip, the update and the offline file are in [offline-bundle](../offline-bundle/spec.md). The header, `?`, the first language, 320 px reflow and touch sizes of all tools are in [accessible-ui](../accessible-ui/spec.md). Open, not a rule of this spec: conflicts 2, 3, 8 and 9 of the change `244-baseline-netlog`. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
 ### Requirement: Two languages with the same content
 
-Each text of the interface SHALL be in German and in English, with the same keys and the same placeholders, also the accessible names, messages, empty states and the help. A key that the code or the page uses SHALL exist in both. (Issue #68.)
+Each text of the interface SHALL be in German and in English, with the same keys and the same placeholders. This SHALL include the accessible names, messages, empty states and the help. A key that the code or the page uses SHALL exist in both. (Issue #68.)
 
 Tests: `tests/netlog-i18n.test.mjs` ("German and English have the same keys and placeholders", "every literal key in the code and the page exists", "t(): placeholders, …").
 
@@ -21,7 +21,7 @@ Tests: `tests/netlog-i18n.test.mjs` ("German and English have the same keys and 
 
 ### Requirement: The first language
 
-The saved choice SHALL be the language. Without a saved choice, Netlog SHALL start in German when the first language of the browser is `de` or starts with `de-`, and in English for all others. (Issue #68.)
+The saved choice SHALL be the language. Without a saved choice, Netlog SHALL start in German when the first language of the browser is `de` or starts with `de-`. Without a saved choice, Netlog SHALL start in English for all other first languages. (Issue #68.)
 
 Tests: `tests/netlog-i18n.test.mjs` ("first use: German browser -> German, anything else -> English; a saved choice wins"); `tests/e2e/netlog.spec.mjs` ("starts in German, …").
 
@@ -37,7 +37,7 @@ Tests: `tests/netlog-i18n.test.mjs` ("first use: German browser -> German, anyth
 
 ### Requirement: The language switch keeps the work
 
-The switch "DE" / "EN" in the header SHALL change every text at once, also the offline and update texts, without a reload. It SHALL keep the typed input, the data and the focus on the switch, mark the language with `aria-pressed` and keep the choice on this device (`oe1ebg-netlog-lang`). (WCAG 2.2 SC 3.1.1, 4.1.3; issue #68.)
+The switch "DE" / "EN" in the header SHALL change every text at once, also the offline and update texts, without a reload. It SHALL keep the typed input, the data and the focus on the switch. It SHALL mark the language with `aria-pressed` and keep the choice on this device (`oe1ebg-netlog-lang`). (WCAG 2.2 SC 3.1.1, 4.1.3; issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("starts in German, switches to English and back, keeping the input").
 
@@ -88,7 +88,7 @@ Tests: `tests/netlog-i18n.test.mjs` ("terminology from the specification", for "
 
 ### Requirement: UTC or local time
 
-A switch next to the clock SHALL show times in "UTC" (the default) or in local time ("Ortszeit" / "local"), and SHALL keep the choice on this device (`oe1ebg-netlog-time`). The local choice SHALL name the zone of the device and its short name in the interface language, or the offset where the zone has no name. (Issue #68.)
+A switch next to the clock SHALL show times in "UTC" (the default) or in local time ("Ortszeit" / "local"), and SHALL keep the choice on this device (`oe1ebg-netlog-time`). The local choice SHALL name the device zone and its short name in the interface language, or the offset where the zone has no name. (Issue #68.)
 
 Tests: `tests/netlog-clock.test.mjs` ("UTC by default, with its zone", "local zone short names …"); `tests/e2e/netlog.spec.mjs` ("times in UTC or local time, …").
 
@@ -105,7 +105,7 @@ Tests: `tests/netlog-clock.test.mjs` ("UTC by default, with its zone", "local zo
 
 ### Requirement: The zone of each instant
 
-In local time, each time SHALL have the zone name of its own instant, so a time from before a change of the clocks keeps its name. The clock, the chips and the times in My Turn and in a station head SHALL show their zone. A note SHALL start with its time and "UTC" in UTC mode, and with no zone name in local time. (Issue #68.)
+In local time, each time SHALL have the zone name of its own instant. Thus a time from before a clock change keeps its name. The clock, the chips and the times in My Turn and in a station head SHALL show their zone. A note SHALL start with its time and "UTC" in UTC mode, and with no zone name in local time. (Issue #68.)
 
 Tests: `tests/netlog-clock.test.mjs` ("local zone short names per language and per instant (Europe/Vienna)"); `tests/e2e/netlog.spec.mjs` ("times in UTC or local time, …").
 
@@ -121,7 +121,7 @@ Tests: `tests/netlog-clock.test.mjs` ("local zone short names per language and p
 
 ### Requirement: Stored always in UTC
 
-Netlog SHALL store each time in UTC, in both modes. A handover time SHALL be typed in the shown zone, and its field SHALL name that zone, for example "Zeit (MESZ)" / "Time (CEST)". A typed text that is not a time SHALL be marked invalid and SHALL NOT be stored. (Issue #68.)
+Netlog SHALL store each time in UTC, in both modes. A handover time SHALL be typed in the shown zone, and its field SHALL name that zone, for example "Zeit (MESZ)" / "Time (CEST)". Netlog SHALL mark a typed text that is not a time as invalid and SHALL NOT store it. (Issue #68.)
 
 Tests: `tests/netlog-clock.test.mjs` ("local time: the device zone, labelled; typed times in that zone"); `tests/e2e/netlog.spec.mjs` ("times in UTC or local time, … a handover typed in local time is stored in UTC").
 
@@ -137,7 +137,7 @@ Tests: `tests/netlog-clock.test.mjs` ("local time: the device zone, labelled; ty
 
 ### Requirement: The parts of a session
 
-In a session, the list of participants SHALL be the left column of each view, and above the view on a narrow screen. On top of the view SHALL be the tabs "Notizen" / "Notes", "Fortlaufendes Log" / "Continuous Log" and "Rundenleitung" / "Net Control", the active one with `aria-current="page"`, then the round and who is on air or next for me. (Issue #68.)
+In a session, the list of participants SHALL be the left column of each view, and above the view on a narrow screen. On top of the view SHALL be the tabs "Notizen" / "Notes", "Fortlaufendes Log" / "Continuous Log" and "Rundenleitung" / "Net Control". The active tab SHALL have `aria-current="page"`. Then SHALL come the round and who is on air or next for me. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("running a round: …", '"." moves the net on; … the panel and tabs keep their size').
 
@@ -153,7 +153,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("running a round: …", '"." moves the net o
 
 ### Requirement: Notes or My Turn in one tab
 
-The tab "Notizen" / "Notes" SHALL show My Turn when my own station is selected, and the notes of the selected station for each other station, for a click and for `j` and `k` alike. The number of open responses SHALL follow the name of the tab, for example "Notes · 2". (Issue #68.)
+The tab "Notizen" / "Notes" SHALL show My Turn when my own station is selected. For each other station, the tab SHALL show the notes of the selected station. Both rules SHALL apply for a click and for `j` and `k` alike. The number of open responses SHALL follow the name of the tab, for example "Notes · 2". (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("my own station shows My Turn for a click and for j/k alike; …", "My Turn: Enter opens the source, …").
 
@@ -182,7 +182,17 @@ Tests: `tests/e2e/header-layout.spec.mjs` ("back link first, help last …"); `t
 #### Scenario: The parts
 
 - **WHEN** a session is open
-- **THEN** the header has, in this order: "← Alle Tools" / "← All tools", ↺ and ↻, the mode chip, the save chip, one status chip, "Neue Version verwenden" / "Use the new version" when an update waits, the clock with the switch UTC / local, the switch DE / EN, the colour scheme, and "Hilfe" / "Help"
+- **THEN** the header has these parts, in this order:
+  1. "← Alle Tools" / "← All tools"
+  2. ↺ and ↻
+  3. the mode chip
+  4. the save chip
+  5. one status chip
+  6. "Neue Version verwenden" / "Use the new version" when an update waits
+  7. the clock with the switch UTC / local
+  8. the switch DE / EN
+  9. the colour scheme
+  10. "Hilfe" / "Help"
 
 #### Scenario: A desktop window
 
@@ -198,7 +208,17 @@ Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: ? (help)"); `tests/e2e/header-lay
 #### Scenario: The parts of the help
 
 - **WHEN** the operator opens the help
-- **THEN** it has, in this order: what Netlog does, the table of navigation keys, the table of editing keys, the speaking orders, the history of a station, the statistics of a series, how data is kept, one writing tab, the time display, and that example callsigns are made up
+- **THEN** it has these parts, in this order:
+  1. what Netlog does
+  2. the table of navigation keys
+  3. the table of editing keys
+  4. the speaking orders
+  5. the history of a station
+  6. the statistics of a series
+  7. how data is kept
+  8. one writing tab
+  9. the time display
+  10. that example callsigns are made up
 
 #### Scenario: Times in the help
 
@@ -218,7 +238,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("reflow: every view and panel fits 320 px"; 
 
 ### Requirement: A compact station heading
 
-On a desktop screen, the status controls of the selected station and the net-control button SHALL be on the line of its callsign, its details and lookup links on one line below, and its notes SHALL start within 90 px below the callsign. A phone MAY wrap these lines. (Issue #68.)
+On a desktop screen, the status controls of the selected station and the net-control button SHALL be on the line of its callsign. On a desktop screen, the details and lookup links of the station SHALL be on one line below. On a desktop screen, the notes of the station SHALL start within 90 px below the callsign. A phone MAY wrap these lines. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("the station heading stays compact: …").
 

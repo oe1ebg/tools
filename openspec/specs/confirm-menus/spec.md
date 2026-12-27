@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The menus "Exportieren" (in a log) and "Leerformular" (in the list of logs) of Confirm. Operators use them during or after a net, often with the keyboard and one hand on the microphone, so the menus must work with the keyboard and give the focus back. Scope: Confirm.
+This capability covers the menus "Exportieren" (in a log) and "Leerformular" (in the list of logs) of Confirm. Operators use them during or after a net, often with the keyboard and one hand on the microphone. So the menus must work with the keyboard and give the focus back. Scope: Confirm.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("Exportieren menu: …").
 
 ### Requirement: Menus close outside and after a choice
 
-A click outside an open menu SHALL close it. Choosing an entry SHALL close the menu and start the action of the entry. In "Exportieren", a change of the CSV options ("Trennzeichen", "mit Operator-Kommentaren") SHALL NOT close the menu, and ↑/↓ in "Trennzeichen" SHALL change the separator and SHALL NOT move the focus. (Issue #252.)
+A click outside an open menu SHALL close it. Choosing an entry SHALL close the menu and start the action of the entry. In "Exportieren", a change of the CSV options ("Trennzeichen", "mit Operator-Kommentaren") SHALL NOT close the menu. In "Exportieren", ↑/↓ in "Trennzeichen" SHALL change the separator and SHALL NOT move the focus. (Issue #252.)
 
 Tests: `tests/e2e/confirm.spec.mjs` ("Exportieren menu: …"; the export tests choose entries from the menu).
 
@@ -61,7 +61,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("Exportieren menu: …"; the export tests c
 
 ### Requirement: Focus after a choice
 
-Choosing an entry SHALL put the focus on the button of its menu before the action of the entry starts. When the action moves the focus (a dialog, a warning), that focus SHALL stay; when the dialog closes, the focus SHALL be on the button again. (WCAG 2.4.3; WAI-ARIA APG Dialog (Modal); issue #260.)
+Choosing an entry SHALL put the focus on the button of its menu before the action of the entry starts. When the action moves the focus (a dialog, a warning), that focus SHALL stay. When the dialog closes, the focus SHALL be on the button again. (WCAG 2.4.3; WAI-ARIA APG Dialog (Modal); issue #260.)
 
 Tests: `tests/e2e/confirm.spec.mjs` ("Zusammenfassung: …"; "the empty form (Leerformular) …").
 

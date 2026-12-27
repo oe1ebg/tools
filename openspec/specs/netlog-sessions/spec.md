@@ -2,11 +2,11 @@
 
 ## Purpose
 
-The sessions and series of Netlog. A session is one net on one day. A series is a net that comes again, for example every Wednesday, with its usual repeater, frequency, mode and net control. The operator must be able to start logging at once, also when the net is already running, and must never lose or rewrite earlier sessions when a series changes later.
+This capability covers the sessions and series of Netlog. A session is one net on one day. A series is a net that comes again, for example every Wednesday, with its usual repeater, frequency, mode and net control. The operator must be able to start logging at once, also when the net is already running. The operator must never lose or rewrite earlier sessions when a series changes later.
 
 The screen "Sitzungen & Serien" ("Sessions & series") shows the series as cards with their sessions. The fields of the open session are in "Diese Sitzung" ("This session") in Net Control.
 
-Scope: Netlog. The forms "+ Neue Sitzung" and "+ Neue Serie" open in place by [netlog-panels](../netlog-panels/spec.md). The buttons "Sichern (JSON)" and "Wiederherstellen…" of a series card and of a session row are in [netlog-backup](../netlog-backup/spec.md). The speaking order of a session and the usual net control that takes over at its check-in are in [netlog-rounds](../netlog-rounds/spec.md). The statistics of a series are in [netlog-statistics](../netlog-statistics/spec.md). The erasure of a session is in [netlog-stations](../netlog-stations/spec.md). Dates and times follow [date-time-format](../date-time-format/spec.md); a soft delete follows [local-storage-recovery](../local-storage-recovery/spec.md). The reasons for the design are in `design.md` of this capability.
+Scope: Netlog. The forms "+ Neue Sitzung" and "+ Neue Serie" open in place by [netlog-panels](../netlog-panels/spec.md). The buttons "Sichern (JSON)" and "Wiederherstellen…" of a series card and of a session row are in [netlog-backup](../netlog-backup/spec.md). The speaking order of a session and the usual net control that takes over at its check-in are in [netlog-rounds](../netlog-rounds/spec.md). The statistics of a series are in [netlog-statistics](../netlog-statistics/spec.md). The erasure of a session is in [netlog-stations](../netlog-stations/spec.md). Dates and times follow [date-time-format](../date-time-format/spec.md). A soft delete follows [local-storage-recovery](../local-storage-recovery/spec.md). The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -80,7 +80,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("series and session fields: …", "panels: a
 
 ### Requirement: The next session number is a suggestion
 
-For a series with "suggest the next number", the form SHALL suggest one above the highest number of the live sessions of that series; for the first session 1. Missed dates and deleted sessions SHALL NOT count. The number SHALL stay editable, and an empty number SHALL give a session without a number. A series with "no numbers" SHALL suggest none. (Issue #68.)
+For a series with "suggest the next number", the form SHALL suggest one above the highest number of the live sessions of that series. For the first session it SHALL suggest 1. Missed dates and deleted sessions SHALL NOT count. The number SHALL stay editable, and an empty number SHALL give a session without a number. A series with "no numbers" SHALL suggest none. (Issue #68.)
 
 Tests: `tests/netlog-model.test.mjs` ("session numbers: …"); `tests/netlog-ops.test.mjs` ("series: number suggested …").
 
@@ -118,7 +118,7 @@ Tests: `tests/netlog-ops.test.mjs` ("series: number suggested, …"); `tests/e2e
 
 ### Requirement: A session out of its series keeps a title
 
-When the operator moves a session out of its series ("(keine Serie, spontan)" / "(no series, ad hoc)"), a session without a name of its own SHALL get the name of the series as its title. A session with its own name SHALL keep it. The number SHALL stay. (Issue #68 follow-up, commit 652027a8.)
+A session without its own name that the operator moves out of its series ("(keine Serie, spontan)" / "(no series, ad hoc)") SHALL get the name of the series as its title. A session with its own name SHALL keep it. The number SHALL stay. (Issue #68 follow-up, commit 652027a8.)
 
 Tests: `tests/netlog-ops.test.mjs` ("a session moved out of its series into ad hoc keeps the series name as its title").
 
@@ -151,7 +151,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("series cards: collapsed with a summary, rem
 
 ### Requirement: A series card shows a summary line
 
-Each card SHALL always show a summary of its live sessions: the number of sessions, the date range, the average number of stations per session, the number of different stations, the notes and the open follow-ups. A station SHALL count once: by its station profile, else by its complete base callsign. A partial callsign SHALL NOT count as a station. (Netlog README, "Series cards".)
+Each card SHALL always show a summary of its live sessions. It SHALL have the number of sessions, the date range and the average number of stations per session. It SHALL have the number of different stations, the notes and the open follow-ups. A station SHALL count once: by its station profile, else by its complete base callsign. A partial callsign SHALL NOT count as a station. (Netlog README, "Series cards".)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("series cards: collapsed with a summary, …").
 
@@ -226,7 +226,7 @@ Tests: `tests/netlog-export.test.mjs` ("repeater/frequency text: …", "frequenc
 
 ### Requirement: The fields of "This session"
 
-"Diese Sitzung" ("This session") in Net Control SHALL show and save "My callsign", the name, repeater, frequency, mode and speaking order. Each field SHALL save on its own when it changes or with Enter; a save SHALL NOT bring back an older value of another field. A read-only tab SHALL disable the fields. (Issue #68.)
+"Diese Sitzung" ("This session") in Net Control SHALL show and save "My callsign", the name, repeater, frequency, mode and speaking order. Each field SHALL save on its own when it changes or with Enter. A save SHALL NOT bring back an older value of another field. A read-only tab SHALL disable the fields. (Issue #68.)
 
 Tests: `tests/netlog-ops.test.mjs` ("session radio fields merge: …"); `tests/e2e/netlog.spec.mjs` ("my own callsign: …", "series and session fields: …").
 
@@ -242,7 +242,7 @@ Tests: `tests/netlog-ops.test.mjs` ("session radio fields merge: …"); `tests/e
 
 ### Requirement: The callsign fields suggest stations
 
-The fields "Mein Rufzeichen" ("My callsign") and "Übliche Rundenleitung (nur Vorschlag)" ("Usual net control (only a suggestion)") SHALL suggest callsigns from the station profiles, the earlier sessions and the callsign lists, like the check-in. Only a pick SHALL fill the field; Enter SHALL keep the typed text. (Issue #68 follow-up, commit 652027a8.)
+The fields "Mein Rufzeichen" ("My callsign") and "Übliche Rundenleitung (nur Vorschlag)" ("Usual net control (only a suggestion)") SHALL suggest callsigns from the station profiles, the earlier sessions and the callsign lists, like the check-in. Only a pick SHALL fill the field. Enter SHALL keep the typed text. (Issue #68 follow-up, commit 652027a8.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("series and session fields: repeater search and callsign completion").
 
@@ -253,7 +253,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("series and session fields: repeater search 
 
 ### Requirement: A session moved into a series gets the number of a new session
 
-A session moved into another series SHALL get the number that a new session of that series gets, also when it had a number before: the next number, or none for a series with "no numbers". A number given in the same step SHALL be kept. (Issue #315.)
+A session moved into another series SHALL get the number that a new session of that series gets, also when it had a number before. This number SHALL be the next number, or none for a series with "no numbers". A number given in the same step SHALL be kept. (Issue #315.)
 
 Tests: `tests/netlog-ops.test.mjs` ("series: a session moved into a series with no numbers gets none; …"); `tests/netlog-model.test.mjs` ("session numbers in a series: …").
 

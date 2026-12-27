@@ -24,7 +24,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("panels: …").
 
 ### Requirement: Cancel returns the focus
 
-"Abbrechen" / "Cancel" and Esc in one of the two forms SHALL close it and return the focus to the button of that form, also while the form still opens. (WCAG 2.4.3; issue #237.)
+"Abbrechen" / "Cancel" and Esc in one of the two forms SHALL close it and return the focus to the button of that form. They SHALL also do this while the form still opens. (WCAG 2.4.3; issue #237.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("panels: …").
 
@@ -99,7 +99,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("panels: …").
 
 ### Requirement: Status panel opens from its chip
 
-The status chip in the header ("✓ OK", "⚠ …") SHALL open and close the panel "Offline, Speicher und Sicherung" / "Offline, storage and backup". The chip SHALL keep the focus and state with `aria-expanded` if the panel is open. ↑ and ↓ on the chip SHALL move in the list of participants and SHALL NOT open the panel. (WAI-ARIA APG disclosure; WCAG 2.1.1, 4.1.2; issues #68 and #237.)
+The status chip in the header ("✓ OK", "⚠ …") SHALL open and close the panel "Offline, Speicher und Sicherung" / "Offline, storage and backup". The chip SHALL keep the focus and state with `aria-expanded` if the panel is open. The keys ↑ and ↓ on the chip SHALL move in the list of participants and SHALL NOT open the panel. (WAI-ARIA APG disclosure; WCAG 2.1.1, 4.1.2; issues #68 and #237.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("status panel: …").
 

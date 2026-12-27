@@ -2,17 +2,17 @@
 
 ## Purpose
 
-How the operator enters, corrects and reads the lines of a log. This happens during a live net, with one hand at the microphone and while stations call, so the form works with the keyboard, asks for the callsign only, and never changes what the operator typed.
+This capability covers how the operator enters, corrects and reads the lines of a log. This happens during a live net, with one hand at the microphone and while stations call. So the form works with the keyboard, asks for the callsign only, and never changes what the operator typed.
 
-Scope: Confirm. The location field is in [confirm-location](../confirm-location/spec.md), comments are in [confirm-comments](../confirm-comments/spec.md), drafts and storage in [confirm-persistence](../confirm-persistence/spec.md), the cards on a phone in [confirm-log-cards](../confirm-log-cards/spec.md), the format of times in [date-time-format](../date-time-format/spec.md).
+Scope: Confirm. The location field is in [confirm-location](../confirm-location/spec.md), and comments are in [confirm-comments](../confirm-comments/spec.md). Drafts and storage are in [confirm-persistence](../confirm-persistence/spec.md). The cards on a phone are in [confirm-log-cards](../confirm-log-cards/spec.md), and the format of times is in [date-time-format](../date-time-format/spec.md).
 
-Open, not a rule of this spec (conflicts 20 and 27 of the change `242-baseline-confirm`): in the repeater field, Esc does nothing while the field has the repeater that it started with, and discards the whole line when the field is empty; the date of the callsign list is not in the ISO format. The reasons for the design are in `design.md` of this capability.
+These points are open and are not rules of this spec (conflicts 20 and 27 of the change `242-baseline-confirm`). In the repeater field, Esc does nothing while the field has the repeater that it started with. In the empty repeater field, Esc discards the whole line. The date of the callsign list is not in the ISO format. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
 ### Requirement: A line needs only a callsign
 
-The tool SHALL save a check-in if it has a callsign; all other fields are optional. It SHALL write the callsign in capital letters and SHALL remove all characters except A to Z, 0 to 9 and "/". A callsign with an unusual form SHALL get a hint only and SHALL NOT stop the save.
+The tool SHALL save a check-in if it has a callsign. All other fields are optional. It SHALL write the callsign in capital letters and SHALL remove all characters except A to Z, 0 to 9 and "/". A callsign with an unusual form SHALL get a hint only and SHALL NOT stop the save.
 
 Tests: `tests/confirm-model.test.mjs` ("normalizeCall uppercases and strips junk", "isPlausibleCall"); `tests/e2e/confirm.spec.mjs` ("an odd callsign says …").
 
@@ -77,7 +77,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("callsign lists: the call field uses the sh
 
 ### Requirement: Fields that depend on another field
 
-A field that depends on an answer SHALL be visible only if that answer is set, also over more than one step. A hidden field SHALL NOT go into the log view or an export. A version that does not fit the chosen platform SHALL be cleared.
+A field that depends on an answer SHALL be visible only if that answer is set, also over more than one step. A hidden field SHALL NOT go into the log view or an export. The tool SHALL clear a version that does not fit the chosen platform.
 
 Tests: `tests/confirm-model.test.mjs` ("templates: transitive visibility …"); `tests/confirm-export.test.mjs` ("CSV has BOM, header, check-in numbers …"); `tests/e2e/confirm.spec.mjs` ("the fields an AT-Alert answer shows go under it …").
 
@@ -114,7 +114,7 @@ Tests: `tests/confirm-model.test.mjs` ("typed corrections are interpreted in the
 
 ### Requirement: Local time or UTC
 
-A switch in the page header SHALL choose between "Lokal" (local, the default) and "UTC" for all times on the screen, in the summary and in the printed log. The button for local time SHALL name the zone. The tool SHALL remember the choice and SHALL convert a time that is half typed. CSV, ADIF and KML stay in UTC.
+A switch in the page header SHALL choose between "Lokal" (local, the default) and "UTC". It SHALL apply to all times on the screen, in the summary and in the printed log. The button for local time SHALL name the zone. The tool SHALL remember the choice and SHALL convert a half-typed time. CSV, ADIF and KML stay in UTC.
 
 Tests: `tests/confirm-model.test.mjs` ("time display modes; storage stays ISO UTC"); `tests/e2e/confirm.spec.mjs` ("the local time choice names the zone and its short name").
 
@@ -125,7 +125,7 @@ Tests: `tests/confirm-model.test.mjs` ("time display modes; storage stays ISO UT
 
 ### Requirement: Line numbers
 
-Each check-in SHALL get the next number of its log when it is saved. The tool SHALL NOT give a number two times, also after a deletion, after a double press, or when two tabs save. An edit SHALL keep the number.
+Each check-in SHALL get the next number of its log when the tool saves it. The tool SHALL NOT give a number two times, also after a deletion, after a double press, or when two tabs save. An edit SHALL keep the number.
 
 Tests: `tests/e2e/confirm.spec.mjs` ("two immediate submits create one line with number 1", "a header write from a tab with a stale counter never lowers nextSeq", "an out-of-range stored counter is repaired by the next save"); `tests/storage.test.mjs`.
 
@@ -136,7 +136,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("two immediate submits create one line with
 
 ### Requirement: A station that checks in again
 
-The tool SHALL show when a station is in the log already: a box lists its earlier check-ins with time and answers while the operator types, and the line in the log has the count, for example "2×". The count SHALL follow the time of the lines, not the order of entry, and SHALL skip deleted lines. A button SHALL take the answers of the last check-in into the form.
+The tool SHALL show when a station is in the log already. While the operator types, a box SHALL list its earlier check-ins with time and answers. The log line SHALL have the count, such as "2×". The count SHALL follow the time of the lines, not the order of entry, and SHALL skip deleted lines. A button SHALL take the answers of the last check-in into the form.
 
 Tests: `tests/confirm-model.test.mjs` ("checkin numbers follow time order and skip deleted lines"). The box and the button: no test.
 
@@ -147,7 +147,7 @@ Tests: `tests/confirm-model.test.mjs` ("checkin numbers follow time order and sk
 
 ### Requirement: Name and place from the callsign lists
 
-Under the callsign the tool SHALL show the name and the place from the callsign lists that are switched on (issue #81), and SHALL name the list if it is not the Austrian one. A form such as OE1ABC/P SHALL be looked up by its base callsign. The tool SHALL fill a name field only if it is empty or still has a value that the tool filled.
+Under the callsign the tool SHALL show the name and the place from the callsign lists that are switched on (issue #81). The tool SHALL name the list if it is not the Austrian one. The tool SHALL look up a form such as OE1ABC/P by its base callsign. The tool SHALL fill a name field only if it is empty or still has a value that the tool filled.
 
 Tests: `tests/e2e/confirm.spec.mjs` ("callsign lists: own lists answer …"); `tests/callbook.test.mjs` ("lookupCall").
 
@@ -174,7 +174,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("callsign lists: own lists answer in the in
 
 ### Requirement: Repeater of a line
 
-The repeater field of a new line SHALL start with the repeater of the Betrieb, or empty for direct operation. An empty field SHALL mean that the station came in direct, as the word "direkt" in the field says. The operator can enter another repeater by callsign, place or frequency; it SHALL apply to this line only.
+The repeater field of a new line SHALL start with the repeater of the Betrieb, or empty for direct operation. An empty field SHALL mean that the station came in direct, as the word "direkt" in the field says. The operator can enter another repeater by callsign, place or frequency. This repeater SHALL apply to this line only.
 
 Tests: `tests/confirm-export.test.mjs` ("per-line repeater override: …"). The two scenarios: no test.
 
@@ -190,7 +190,7 @@ Tests: `tests/confirm-export.test.mjs` ("per-line repeater override: …"). The 
 
 ### Requirement: Repeater of an edited line
 
-When a saved line is edited, the repeater field SHALL start with the repeater of that line. A save without a change of the field SHALL keep it, whatever the Betrieb has by now. A chosen repeater SHALL be stored, also the one of the Betrieb (issue #285).
+When the operator edits a saved line, the repeater field SHALL start with the repeater of that line. A save without a change of the field SHALL keep it, whatever the Betrieb has by now. The tool SHALL store a chosen repeater, also the one of the Betrieb (issue #285).
 
 Tests: `tests/confirm-model.test.mjs` ("lineSnapshot: …", "sameRepeater: …"); `tests/e2e/confirm.spec.mjs` ("repeater of an edited line: …").
 
@@ -226,7 +226,7 @@ Tests: `tests/confirm-model.test.mjs` ("lineSnapshot: …", "sameRepeater: …")
 
 ### Requirement: Discard with undo
 
-Esc or "Verwerfen" (discard) SHALL clear all that was typed for the line, and "Rückgängig" (undo) SHALL bring it back (WCAG 2.2 SC 3.3.4). While a saved line is edited, it SHALL end the edit and keep the line. In the repeater field Esc SHALL put back the repeater that the field started with, if the field has another one.
+Esc or "Verwerfen" (discard) SHALL clear all that was typed for the line, and "Rückgängig" (undo) SHALL bring it back (WCAG 2.2 SC 3.3.4). While the operator edits a saved line, Esc or "Verwerfen" SHALL end the edit and keep the line. In the repeater field Esc SHALL put back the repeater that the field started with, if the field has another one.
 
 Tests: `tests/e2e/confirm.spec.mjs` ("Esc in the repeater field …"). "Esc by mistake": no test.
 
@@ -242,7 +242,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("Esc in the repeater field …"). "Esc by m
 
 ### Requirement: Edit a saved line
 
-"Bearbeiten" (edit) SHALL open a line in the form. The save SHALL keep the old version, the number and the Betrieb of the line. If the time is not changed, the line SHALL keep its exact time, so lines of the same second keep their order.
+"Bearbeiten" (edit) SHALL open a line in the form. The save SHALL keep the old version, the number and the Betrieb of the line. If the operator does not change the time, the line SHALL keep its exact time, so lines of the same second keep their order.
 
 Tests: `tests/e2e/confirm.spec.mjs` ("editing a line and deleting one keep the other rows", "an edit made at an unchanged clock time still replaces the row …"). Old version and time: no test.
 
@@ -264,7 +264,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("editing a line and deleting one …"); `te
 
 ### Requirement: The log under the form
 
-The log SHALL show the lines with the newest first: number, time, callsign with the count of check-ins, the fields of the template, repeater, note. The header SHALL show the number of stations and of check-ins. While the operator types a callsign, the lines of that station SHALL be marked.
+The log SHALL show the lines with the newest first: number, time, callsign with the count of check-ins, the fields of the template, repeater, note. The header SHALL show the number of stations and of check-ins. While the operator types a callsign, the tool SHALL mark the lines of that station.
 
 Tests: `tests/e2e/confirm.spec.mjs` ("typing marks the rows of the call without rebuilding the table, a save adds one row").
 
@@ -275,7 +275,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("typing marks the rows of the call without 
 
 ### Requirement: Differences from the Betrieb are visible
 
-The repeater of a line SHALL have a dashed frame if the line has its own repeater, or if it came in direct while the Betrieb uses a repeater, or the opposite. A line SHALL name its operator and station only if they are different from the Betrieb of now.
+The repeater of a line SHALL have a dashed frame if the line has its own repeater. It SHALL also have a dashed frame if the line came in direct while the Betrieb uses a repeater, or the opposite. A line SHALL name its operator and station only if they are different from the Betrieb of now.
 
 Tests: no test. The printed log has its own rule in `confirm-print`.
 
@@ -286,7 +286,7 @@ Tests: no test. The printed log has its own rule in `confirm-print`.
 
 ### Requirement: The form does not move
 
-Messages about a callsign or a place SHALL appear in space that is always there, so that no field moves while the operator types. Long messages SHALL be cut, with the full text in the tooltip. The form SHALL keep its height when it changes between check-in and comment.
+Messages about a callsign or a place SHALL appear in space that is always there, so that no field moves while the operator types. The tool SHALL cut long messages and SHALL put the full text in the tooltip. The form SHALL keep its height when it changes between check-in and comment.
 
 Tests: `tests/e2e/confirm.spec.mjs` ("the entry form does not move while its info lines appear", "the form switches between check-in and operator comment").
 

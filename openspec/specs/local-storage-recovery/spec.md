@@ -2,9 +2,9 @@
 
 ## Purpose
 
-The log of an operator is only in the browser. What the tool calls saved must be there after a crash, after an update and with two open tabs, and nothing that was stored or exported may become unreadable.
+The log of an operator is only in the browser. What the tool calls saved must be there after a crash, after an update and with two open tabs. Nothing that was stored or exported may become unreadable.
 
-Scope: the stored data of all tools. The names apply to all tools; the fallback to localStorage only to Confirm and Notfunk. What each tool stores, and its limits and texts, are in the specs of the tools, for example [confirm-persistence](../confirm-persistence/spec.md) and [notfunk-backup](../notfunk-backup/spec.md); Netlog: `tools/netlog/README.md`. Large backups are in [backup-parts](../backup-parts/spec.md). The API is in `tools/shared/README.md`, "Storage contract". The reasons for the design are in `design.md` of this capability.
+Scope: the stored data of all tools. The names apply to all tools. The fallback to localStorage applies only to Confirm and Notfunk. What each tool stores, and its limits and texts, are in the specs of the tools, for example [confirm-persistence](../confirm-persistence/spec.md) and [notfunk-backup](../notfunk-backup/spec.md). For Netlog, they are in `tools/netlog/README.md`. Large backups are in [backup-parts](../backup-parts/spec.md). The API is in `tools/shared/README.md`, "Storage contract". The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -21,7 +21,7 @@ Tests: `tests/storage.test.mjs` ("a quota error in the middle of a batch leaves 
 
 ### Requirement: A change is written completely or not at all
 
-All records of one change, for example a message and its number, SHALL be written together. If one of them cannot be written, none SHALL be changed. This SHALL hold in IndexedDB and in localStorage, also if the tab or the browser stops during the write.
+The tool SHALL write all records of one change, for example a message and its number, together. If the tool cannot write one of them, the tool SHALL change none. This SHALL hold in IndexedDB and in localStorage, also if the tab or the browser stops during the write.
 
 Tests: `tests/storage.test.mjs` ("a record without its key fails the whole batch …", "a quota error in the middle of a batch leaves …", "a batch a dead tab left half-written is rolled …").
 
@@ -32,7 +32,7 @@ Tests: `tests/storage.test.mjs` ("a record without its key fails the whole batch
 
 ### Requirement: Two tabs do not overwrite each other
 
-Writes of two tabs SHALL run one after the other. If another tab changed a record after this tab read it, a tool that checks this SHALL write nothing, and the record of the other tab SHALL stay. What the page then offers is in the spec of the tool.
+Writes of two tabs SHALL run one after the other. If another tab changed a record after this tab read it, a tool that checks this SHALL write nothing. The record of the other tab SHALL stay. What the page then offers is in the spec of the tool.
 
 Tests: `tests/storage.test.mjs` ("two instances on one storage (two tabs) never take the same number", "compare-and-set: getUnchanged() in atomic(), ConflictError, nothing written", "without Web Locks a journal of another tab is never overwritten").
 
@@ -44,7 +44,7 @@ Tests: `tests/storage.test.mjs` ("two instances on one storage (two tabs) never 
 #### Scenario: Another tab is writing
 
 - **WHEN** the tool uses localStorage, the browser cannot lock it, and another tab writes without a pause
-- **THEN** the write is refused with "Speicher wird gerade von einem anderen Tab benutzt – bitte gleich noch einmal versuchen" ("the storage is in use by another tab – please try again in a moment")
+- **THEN** the tool refuses the write with "Speicher wird gerade von einem anderen Tab benutzt – bitte gleich noch einmal versuchen" ("the storage is in use by another tab – please try again in a moment")
 
 ### Requirement: Known limit without locks
 
@@ -59,7 +59,7 @@ Tests: `tests/storage.test.mjs` ("without a shared lock the per-instance queue d
 
 ### Requirement: When IndexedDB does not work
 
-Confirm and Notfunk SHALL then use localStorage and SHALL say that it is smaller and that frequent exports or backups are necessary. The other tools with stored records SHALL NOT use localStorage for records: Netlog SHALL keep the session in memory and SHALL say that nothing is stored; the callsign lists and the place lists are then not available.
+Confirm and Notfunk SHALL then use localStorage and SHALL say that it is smaller and that frequent exports or backups are necessary. The other tools with stored records SHALL NOT use localStorage for records. Netlog SHALL keep the session in memory and SHALL say that nothing is stored. The callsign lists and the place lists are then not available.
 
 Tests: `tests/storage.test.mjs` ("fallback: false …"); `tests/e2e/netlog.spec.mjs` ("without …"). The texts of Confirm and Notfunk: no test.
 
@@ -70,8 +70,8 @@ Tests: `tests/storage.test.mjs` ("fallback: false …"); `tests/e2e/netlog.spec.
 
 | Tool | Text | English meaning |
 | --- | --- | --- |
-| Confirm | "IndexedDB nicht verfügbar – Daten liegen im kleineren localStorage. Häufig exportieren." | IndexedDB is not available; the data is in the smaller localStorage. Export often. |
-| Notfunk | "Achtung: IndexedDB ist nicht verfügbar, die Daten liegen im kleineren Ersatzspeicher (localStorage). Häufig sichern." | Caution: IndexedDB is not available; the data is in the smaller fallback storage. Make backups often. |
+| Confirm | "IndexedDB nicht verfügbar – Daten liegen im kleineren localStorage. Häufig exportieren." | IndexedDB is not available, and the data is in the smaller localStorage. Export often. |
+| Notfunk | "Achtung: IndexedDB ist nicht verfügbar, die Daten liegen im kleineren Ersatzspeicher (localStorage). Häufig sichern." | Caution: IndexedDB is not available, and the data is in the smaller fallback storage. Make backups often. |
 | Netlog | that nothing is stored and everything is lost when the window closes, in German or English | |
 
 #### Scenario: The browser does not answer
@@ -88,7 +88,8 @@ Tests: `tests/e2e/storage.spec.mjs` ("a blocked upgrade waits for the other tab 
 #### Scenario: An old tab is open
 
 - **WHEN** a new version of the tool opens while a tab with the old version is open
-- **THEN** it shows "Warte auf die Datenbank: ein anderer Tab dieses Werkzeugs hat noch eine ältere Version offen. Bitte jenen Tab schließen oder neu laden, dann geht es hier von selbst weiter." ("Waiting for the database: another tab of this tool still has an older version open. Close or reload that tab, then this page continues by itself."; Netlog has German and English)
+- **THEN** it shows "Warte auf die Datenbank: ein anderer Tab dieses Werkzeugs hat noch eine ältere Version offen. Bitte jenen Tab schließen oder neu laden, dann geht es hier von selbst weiter." ("Waiting for the database: another tab of this tool still has an older version open. Close or reload that tab, then this page continues by itself.")
+- **AND** Netlog has this text in German and English
 
 ### Requirement: A tab that lost the database says so
 
@@ -103,7 +104,7 @@ Tests: `tests/e2e/storage.spec.mjs` ("an open connection gives way to a newer ve
 
 ### Requirement: Records from localStorage can move into IndexedDB
 
-If IndexedDB works again, Confirm and Notfunk SHALL offer to move the records that a session left in localStorage ("In IndexedDB übernehmen", "move into IndexedDB"). They SHALL move only after the press. A move SHALL NOT overwrite a record and SHALL NOT give a new number. If it fails, nothing SHALL be changed.
+If IndexedDB works again, Confirm and Notfunk SHALL offer to move the records that a session left in localStorage ("In IndexedDB übernehmen", "move into IndexedDB"). They SHALL move only after the press. A move SHALL NOT overwrite a record and SHALL NOT give a new number. If the move fails, the tool SHALL change nothing.
 
 Tests: `tests/e2e/storage.spec.mjs` ("fallback records are found …", "Notfunk: fallback notices …"); `tests/storage.test.mjs` ("migration plan: a taken …").
 
@@ -125,7 +126,7 @@ Tests: `tests/e2e/storage.spec.mjs` ("Notfunk migration: a taken message number 
 
 ### Requirement: Names that never change
 
-The names of the stores, the settings, the channels, the locks, the backup formats and the ADIF fields SHALL stay as they are, because a tool with another name cannot find the data of the operator. The version of a database can increase; its name cannot change.
+The names of the stores, the settings, the channels, the locks, the backup formats and the ADIF fields SHALL stay as they are. A tool with another name cannot find the data of the operator. The version of a database can increase, but its name cannot change.
 
 Tests: `tests/callsign-store.test.mjs` ("schema: stable name, every store created"); `tests/places.test.mjs` ("store: stable name; lists, replace with undo, soft delete, erase"). The other names: no test that names the rule.
 
@@ -163,7 +164,7 @@ Tests: `tests/callsign-store.test.mjs` ("schema: stable name, every store create
 
 ### Requirement: A deletion can be undone
 
-"Löschen" ("delete") of a record in Confirm, Notfunk or Netlog, of a callsign list or of a place list SHALL only mark it as deleted, and the operator SHALL be able to restore it. "Endgültig löschen" ("erase") and "Alle Netlog-Daten endgültig löschen…" remove data for good and SHALL ask first (WCAG 2.2 SC 3.3.4).
+"Löschen" ("delete") of a record in Confirm, Notfunk or Netlog, of a callsign list or of a place list SHALL only mark it as deleted. The operator SHALL be able to restore it. "Endgültig löschen" ("erase") and "Alle Netlog-Daten endgültig löschen…" remove data for good and SHALL ask first (WCAG 2.2 SC 3.3.4).
 
 Tests: `tests/callsign-store.test.mjs` ("soft delete hides …"); `tests/places.test.mjs` ("store: stable …"). Confirm and Notfunk: see their specs.
 
@@ -174,18 +175,24 @@ Tests: `tests/callsign-store.test.mjs` ("soft delete hides …"); `tests/places.
 
 ### Requirement: A limit does not lock data out
 
-A limit for the size of a file, a list or a text SHALL be checked before anything is written, and SHALL refuse with a text that names the limit. Data that the tool already has, or that it exported, SHALL stay usable: it can be opened, edited and restored also if a new limit is smaller. The numbers are in the specs of the tools.
+The tool SHALL check a limit for the size of a file, a list or a text before it writes anything. A refusal SHALL have a text that names the limit. Data that the tool already has, or that it exported, SHALL stay usable. The operator can open, edit and restore it also if a new limit is smaller. The numbers are in the specs of the tools.
 
 Tests: `tests/resource-limits.test.mjs` ("confirm: too many records …", "notfunk: too many records are …", "notfunk: the form …", "notfunk: a restored long …").
 
 #### Scenario: Long text from an earlier version
 
 - **WHEN** a stored message has an Inhalt that is longer than the form accepts now, and the operator changes only its priority
-- **THEN** the change is saved and the Inhalt stays complete
+- **THEN** the tool saves the change, and the Inhalt stays complete
 
 ### Requirement: The storage is not protected from others
 
-The root `README.md`, "Trust, storage and backups", SHALL say what the storage does not protect: the data is plain text, other pages of the same origin can read it, and a person with access to the device or to a backup can change it. A tool SHALL NOT say that its records are signed or proof against changes.
+The root `README.md`, "Trust, storage and backups", SHALL say what the storage does not protect:
+
+- the data is plain text
+- other pages of the same origin can read the data
+- a person with access to the device or to a backup can change the data
+
+A tool SHALL NOT say that its records are signed or proof against changes.
 
 Tests: no test.
 

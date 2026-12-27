@@ -2,19 +2,19 @@
 
 ## Purpose
 
-The form for a message ("Meldung") of the Notfunk-Meldebuch: its fields, its times, and how the operator fills it in with the keyboard while a station speaks. The fields follow the Austrian staff form "Meldeaufnahmeformular" (SKKM-Richtlinie 4.10.1, ÖBFV Info E-31).
+This capability covers the form for a message ("Meldung") of the Notfunk-Meldebuch. It covers the fields of the form, its times, and how the operator fills it in with the keyboard while a station speaks. The fields follow the Austrian staff form "Meldeaufnahmeformular" (SKKM-Richtlinie 4.10.1, ÖBFV Info E-31).
 
-**This format is provisional.** The Notfunkreferat Wien has not confirmed it. Fields, words and choices can change; the open questions are in `tools/notfunk/README.md`. This spec says what the form is today and does not decide that it is right.
+**This format is provisional.** The Notfunkreferat Wien has not confirmed it. Fields, words and choices can change. The open questions are in `tools/notfunk/README.md`. This spec says what the form is today and does not decide that it is right.
 
-Scope: Notfunk, also as the single file `notfunk-offline.html`. The page is only in German; this spec gives the English meaning of its words. What happens to a message after the save is in [notfunk-messages](../notfunk-messages/spec.md), its number in [notfunk-numbering](../notfunk-numbering/spec.md), the paper form in [notfunk-print](../notfunk-print/spec.md). The reasons for the design are in `design.md` of this capability.
+Scope: Notfunk, also as the single file `notfunk-offline.html`. The page is only in German. This spec gives the English meaning of its words. What happens to a message after the save is in [notfunk-messages](../notfunk-messages/spec.md), its number in [notfunk-numbering](../notfunk-numbering/spec.md), the paper form in [notfunk-print](../notfunk-print/spec.md). The reasons for the design are in `design.md` of this capability.
 
-Times: [date-time-format](../date-time-format/spec.md) says that message times are in UTC with their zone, and that short dates are completed. Notfunk shows and accepts Austrian local time and refuses short dates. This spec follows the tool; which of the two is right is open.
+Times: [date-time-format](../date-time-format/spec.md) says that message times are in UTC with their zone, and that short dates are completed. Notfunk shows and accepts Austrian local time and refuses short dates. This spec follows the tool. Which of the two is right is open.
 
 ## Requirements
 
 ### Requirement: The page says that it is a draft
 
-The page SHALL show the banner "Entwurf." ("draft") on each load. It says that the format is not agreed with the Notfunkreferat Wien and the Krisenstab, that fields can change, and that the tool is meant for exercises. "✕" SHALL hide the banner only until the next load of the page.
+The page SHALL show the banner "Entwurf." ("draft") on each load. The banner says that the format is not agreed with the Notfunkreferat Wien and the Krisenstab. It also says that fields can change, and that the tool is meant for exercises. "✕" SHALL hide the banner only until the next load of the page.
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("loads and shows the operations"). "✕": no test.
 
@@ -25,7 +25,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("loads and shows the operations"). "✕": n
 
 ### Requirement: Fields of a message (provisional)
 
-The form SHALL have the fields in the table below. "Funkstelle", "Frequenz MHz" and "Relais" SHALL be visible only for the channel "Funk", "Stichzeit" only for the type "Lagemeldung". (SKKM 4.10.1; E-31; ÖVSV Notfunk-Konzept § 6.7.)
+The form SHALL have the fields in the table below. "Funkstelle", "Frequenz MHz" and "Relais" SHALL be visible only for the channel "Funk". "Stichzeit" SHALL be visible only for the type "Lagemeldung". (SKKM 4.10.1; E-31; ÖVSV Notfunk-Konzept § 6.7.)
 
 Tests: `tests/notfunk-form.test.mjs` ("message -> form -> message round trip", "form -> message: …"); `tests/notfunk-model.test.mjs` ("newMessage: …").
 
@@ -84,7 +84,7 @@ Tests: `tests/notfunk-form.test.mjs` ("form errors at the fields: …"); `tests/
 
 ### Requirement: Warnings ask once
 
-A missing Funkstelle for the channel "Funk", a time more than 5 minutes in the future, and a time more than 60 minutes in the past SHALL be a warning at the field and in "Vor dem Speichern prüfen" ("check before saving"). A second save without a change SHALL save. A change of the form SHALL close the question. An edit has no warning for the time.
+A missing Funkstelle for the channel "Funk" SHALL be a warning at the field and in "Vor dem Speichern prüfen" ("check before saving"). The same SHALL apply to a time over 5 minutes in the future or over 60 minutes in the past. A second save without a change SHALL save. A change of the form SHALL close the question. An edit has no warning for the time.
 
 Tests: `tests/notfunk-form.test.mjs` ("warnings ask, they do not block: …"); `tests/e2e/notfunk.spec.mjs` ("keyboard: Shift+Enter saves, …").
 
@@ -133,7 +133,7 @@ Tests: `tests/resource-limits.test.mjs` ("notfunk: the form refuses …", "notfu
 
 ### Requirement: Times are Austrian local time
 
-The page SHALL show and accept all times in Austrian local time (`Europe/Vienna`), also on a device with another time zone, as `YYYY-MM-DD` and 24-hour `HH:MM`. A stored time SHALL be an instant in UTC. The form and the rows of the book show no zone; the column head of the book says "Ortszeit Wien" in its tooltip. (Issue #153; SC 3.3.2.)
+The page SHALL show and accept all times in Austrian local time (`Europe/Vienna`), also on a device with another time zone, as `YYYY-MM-DD` and 24-hour `HH:MM`. A stored time SHALL be an instant in UTC. The form and the rows of the book show no zone. The column head of the book says "Ortszeit Wien" in its tooltip. (Issue #153; SC 3.3.2.)
 
 Tests: `tests/notfunk-times.test.mjs`; `tests/notfunk-model.test.mjs` ("time formats: …"); `tests/e2e/notfunk.spec.mjs` ("time: …").
 
@@ -144,7 +144,7 @@ Tests: `tests/notfunk-times.test.mjs`; `tests/notfunk-model.test.mjs` ("time for
 
 ### Requirement: Typed dates and times
 
-A date SHALL be read as `YYYY-MM-DD` or `YYYYMMDD`, a time as `HH:MM`, `HHMM` or `HH.MM`, with one or two digits for the hour. When the operator leaves the field, it SHALL show `YYYY-MM-DD` or `HH:MM`. Other text SHALL stay as typed and SHALL block the save with an example of the correct form.
+A date SHALL be read as `YYYY-MM-DD` or `YYYYMMDD`, a time as `HH:MM`, `HHMM` or `HH.MM`, with one or two digits for the hour. When the operator leaves the field, the field SHALL show `YYYY-MM-DD` or `HH:MM`. Other text SHALL stay as typed and SHALL block the save with an example of the correct form.
 
 Tests: `tests/notfunk-form.test.mjs` ("dates and times are typed in one fixed format: …"); `tests/e2e/notfunk.spec.mjs` ("draft restore keeps a Stichzeit typed as 1405").
 
@@ -161,11 +161,13 @@ Tests: `tests/notfunk-form.test.mjs` ("dates and times are typed in one fixed fo
 #### Scenario: Parts left empty
 
 - **WHEN** the operator saves with an empty date and the time 14:05
-- **THEN** the date is today; with both fields empty the time is the time of the save; with a date but no time the save is refused with "Uhrzeit fehlt" ("time is missing")
+- **THEN** the date is today
+- **AND** with both fields empty the time is the time of the save
+- **AND** with a date but no time the save is refused with "Uhrzeit fehlt" ("time is missing")
 
 ### Requirement: The time runs until the message is begun
 
-The date and the time of a new message SHALL show the current time and SHALL run with the clock until the operator types in another field. Then both SHALL stay at that moment. A value typed or picked in one of the two fields SHALL stop both. The operator can correct them at any time.
+The date and the time of a new message SHALL show the current time. They SHALL run with the clock until the operator types in another field. Then both SHALL stay at that moment. A value typed or picked in one of the two fields SHALL stop both. The operator can correct them at any time.
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("keyboard: Shift+Enter saves, …"); `tests/notfunk-form.test.mjs` ("time prefill: …").
 
@@ -192,14 +194,16 @@ Tests: `tests/notfunk-times.test.mjs` ("October: …"); `tests/notfunk-form.test
 
 ### Requirement: The hour that does not exist in March
 
-A typed time between 02:00 and 02:59 on the day when summer time starts SHALL be refused, with a text that says why and which times are possible. (SC 3.3.3; issue #153.)
+A typed time between 02:00 and 02:59 on the day when summer time starts SHALL be refused. The refusal SHALL have a text that says why and which times are possible. (SC 3.3.3; issue #153.)
 
 Tests: `tests/notfunk-times.test.mjs` ("March: …"); `tests/e2e/notfunk.spec.mjs` ("time: …").
 
 #### Scenario: 02:30 on the day of the change
 
 - **WHEN** the operator types 2026-03-29 and 02:30 and saves
-- **THEN** nothing is saved, and the field says that this time does not exist, that the clock goes from 02:00 to 03:00, and asks for 03:00 or later, or 01:59 or earlier
+- **THEN** nothing is saved
+- **AND** the field says that this time does not exist, and that the clock goes from 02:00 to 03:00
+- **AND** the field asks for 03:00 or later, or 01:59 or earlier
 
 ### Requirement: Times of day without a date
 
@@ -225,7 +229,7 @@ Tests: `tests/notfunk-form.test.mjs` ("edit keeps the stored time to the second 
 
 ### Requirement: Calendar and time grid
 
-A click in a date or time field, or on the button next to it, SHALL open a calendar (week from Monday) or a grid of hours 00–23 and minutes in steps of 5. They SHALL write `YYYY-MM-DD` and `HH:MM` in each browser and SHALL offer "Heute" ("today") and "Jetzt" ("now"). ↓ goes into an open one, Esc closes it. The buttons are no Tab stops; the keyboard way is to type.
+A click in a date or time field or on its button SHALL open a calendar (week from Monday) or a time grid. It has hours 00–23 and minutes in steps of 5. They SHALL write `YYYY-MM-DD` and `HH:MM` in each browser and SHALL offer "Heute" ("today") and "Jetzt" ("now"). ↓ goes into an open one, Esc closes it. The buttons are no Tab stops. The keyboard way is to type.
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("pickers: …"); `tests/notfunk-form.test.mjs` ("date picker: …"). ↓ and the arrow keys: no test.
 
@@ -247,7 +251,7 @@ Tests: `tests/notfunk-form.test.mjs` ("parties: …").
 
 ### Requirement: The own post changes its side
 
-The own post ("Für Stelle") SHALL be the addressee of a new incoming message. When the operator changes the direction, it SHALL move to the other side, if it is still where the default put it and the other side is empty. Otherwise Von and An SHALL stay.
+The own post ("Für Stelle") SHALL be the addressee of a new incoming message. When the operator changes the direction, the own post SHALL move to the other side if two conditions are true. The own post is still where the default put it, and the other side is empty. Otherwise Von and An SHALL stay.
 
 Tests: `tests/notfunk-form.test.mjs` ("empty form: …", "direction switch …").
 
@@ -279,7 +283,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("callsign lists: completion names the list;
 
 ### Requirement: Reference to another message
 
-"Bezug" SHALL offer the messages of this operation, the newest first, at most 50, without deleted ones and without the message that is edited. Typed text filters like the search of the book; the message with the typed number is first. A number of this operation links the message; other text SHALL stay as text. (Issue #184; SC 4.1.2.)
+"Bezug" SHALL offer the messages of this operation, the newest first, at most 50, without deleted ones and without the message that is edited. Typed text filters like the search of the book. The message with the typed number is first. A number of this operation links the message. Other text SHALL stay as text. (Issue #184; SC 4.1.2.)
 
 Tests: `tests/notfunk-form.test.mjs` ("Bezug: …", "Bezug list: …"); `tests/e2e/notfunk.spec.mjs` ("Bezug: search by number …").
 
@@ -343,10 +347,10 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("keyboard: Shift+Enter saves, …", "help: 
 
 | Key | Effect |
 | --- | --- |
-| Tab, Enter | next field; Enter in the Inhalt is a new line |
+| Tab, Enter | next field, but Enter in the Inhalt is a new line |
 | 1–9 | in Richtung, Übermittlung, Dringlichkeit: choose the option with this number |
 | ↓, Enter | in a field with suggestions: go into the list, take a suggestion |
-| Shift+Enter, Ctrl+Enter, ⌘+Enter | save from each field; with a warning on screen: save anyway |
+| Shift+Enter, Ctrl+Enter, ⌘+Enter | save from each field, and with a warning on screen: save anyway |
 | Esc | see "Esc closes one thing at a time" |
 | Alt+W (⌥W on a Mac) | after the save of an Eingang, while the status line offers it: "Jetzt weiterleiten" ("forward now") |
 | F1 | open the help, also from a text field |
@@ -359,7 +363,13 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("keyboard: Shift+Enter saves, …", "help: 
 
 ### Requirement: Esc closes one thing at a time
 
-Esc SHALL act in this order: close an open list, calendar or time grid; close the question about warnings; ask "Eingabe verwerfen?" ("discard the input?"). Esc on that question SHALL keep the input and return the focus to the field. In an empty form for a new message Esc SHALL do nothing. (SC 3.3.4.)
+Esc SHALL act in this order:
+
+1. Close an open list, calendar or time grid.
+2. Close the question about warnings.
+3. Ask "Eingabe verwerfen?" ("discard the input?").
+
+Esc on that question SHALL keep the input and return the focus to the field. In an empty form for a new message Esc SHALL do nothing. (SC 3.3.4.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("keyboard: Shift+Enter saves, …", "Bezug: search by number …"). Esc on the question about warnings: no test.
 
@@ -370,7 +380,8 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("keyboard: Shift+Enter saves, …", "Bezug:
 
 #### Scenario: Outgoing form with only the own post
 
-- **WHEN** the form for a new Ausgang has only the own post in "Von", as after the save of an Ausgang, and the operator presses Esc
+- **WHEN** the form for a new Ausgang has only the own post in "Von", as after the save of an Ausgang
+- **AND** the operator presses Esc
 - **THEN** the question appears, because only an own post in "An" counts as empty
 
 ### Requirement: Discarded input can come back
@@ -402,7 +413,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("two tabs: typed text …", "after an edit,
 
 ### Requirement: After a forwarding, the receiving side
 
-After the save of a forwarding, the form for the next message SHALL be an Eingang with the channel, the frequency and the relay of the forwarded Eingang, and the own post in "An". A Verbindungsstation then takes the next message without a switch. (Issue #201; SC 3.3.7.)
+After the save of a forwarding, the form for the next message SHALL be an Eingang. This Eingang SHALL have the channel, the frequency and the relay of the forwarded Eingang, and the own post in "An". A Verbindungsstation then takes the next message without a switch. (Issue #201; SC 3.3.7.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("forward from the status line …").
 
@@ -424,7 +435,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("320 px: …"); `tests/e2e/cards.spec.mjs` 
 
 ### Requirement: The form changes to a comment
 
-"!" as the first character in "Von" ("from") or "Funkstelle" ("radio station") of a new message SHALL change the form to an operator comment and SHALL keep the text after the "!" as the comment text. The switch "Meldung | Kommentar" above the form SHALL do the same and show which one is on. The focus SHALL go to the comment text. After a save the form SHALL be a message again. (Issue #352; SC 4.1.2.)
+"!" as the first character in "Von" ("from") or "Funkstelle" ("radio station") of a new message SHALL change the form to an operator comment. The form SHALL keep the text after the "!" as the comment text. The switch "Meldung | Kommentar" above the form SHALL do the same and show which one is on. The focus SHALL go to the comment text. After a save the form SHALL be a message again. (Issue #352; SC 4.1.2.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von …", "comment: on an Ausgang …").
 
@@ -440,19 +451,21 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von …", "comment: on an 
 
 #### Scenario: Ausgang with the own post
 
-- **WHEN** the form is a new Ausgang with only the own post "Stab" in "Von", and the operator activates "Kommentar", types `!x` in "Funkstelle", or types `!` over "Stab"
+- **WHEN** the form is a new Ausgang with only the own post "Stab" in "Von"
+- **AND** the operator activates "Kommentar", types `!x` in "Funkstelle", or types `!` over "Stab"
 - **THEN** the form is a comment each time, and "Stab" is not in the comment text
 
 ### Requirement: A comment keeps the choices for the next message
 
-The choices made for the message before the comment (direction, transmission, type, priority, read-back, kind of reference) and the own post SHALL stay for the next message, after the comment is saved and after a change back. (Issue #352.)
+The choices made for the message before the comment (direction, transmission, type, priority, read-back, kind of reference) and the own post SHALL stay for the next message. They SHALL stay after the comment is saved and after a change back. (Issue #352.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("comment: the priority and the other choices …").
 
 #### Scenario: Priority chosen before a comment
 
 - **WHEN** the operator selects "Notfall" ("emergency"), types `!Strom` in "Von" and saves the comment, or goes back without a save
-- **THEN** the form is a message with "Notfall" selected; after the next message is saved, the priority is "Routine"
+- **THEN** the form is a message with "Notfall" selected
+- **AND** after the next message is saved, the priority is "Routine"
 
 ### Requirement: The fields of a comment form
 
@@ -467,14 +480,15 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von and Funkstelle, …").
 
 ### Requirement: A change of the form never hides input
 
-A change between message and comment SHALL be refused while the form has input of the other kind. The refusal SHALL say why next to the field where "!" was typed, or next to the switch, and SHALL be brought into view; the focus SHALL stay. A refused "!" SHALL be removed and the text after it SHALL stay. (Issue #352; SC 3.3.1, 4.1.3.)
+A change between message and comment SHALL be refused while the form has input of the other kind. The refusal SHALL say why next to the field where "!" was typed, or next to the switch. The page SHALL bring the refusal into view, and the focus SHALL stay. A refused "!" SHALL be removed and the text after it SHALL stay. (Issue #352; SC 3.3.1, 4.1.3.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von and Funkstelle, …").
 
 #### Scenario: A subject is typed
 
 - **WHEN** the subject is "Diesel" and the operator types `!` in "Von"
-- **THEN** the form stays a message, "Von" is empty, the subject is "Diesel", the refusal is under "Von" and in view, and the focus is in "Von"
+- **THEN** the form stays a message, "Von" is empty, and the subject is "Diesel"
+- **AND** the refusal is under "Von" and in view, and the focus is in "Von"
 
 #### Scenario: Funkstelle with its list of stations
 
@@ -483,7 +497,9 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von and Funkstelle, …").
 
 #### Scenario: Field at the edge of the screen
 
-- **WHEN** the subject is "Diesel", the field is just above the save row that stays at the bottom of a phone screen, or partly under the page header, and the operator types `!` in the field
+- **WHEN** the subject is "Diesel"
+- **AND** the field is just above the save row that stays at the bottom of a phone screen, or partly under the page header
+- **AND** the operator types `!` in the field
 - **THEN** the page scrolls until the save row and the page header do not cover the refusal, and the focus stays in the field
 
 #### Scenario: Texts of the refusal
@@ -498,7 +514,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von and Funkstelle, …").
 
 ### Requirement: Back from an empty comment
 
-Backspace in the empty comment text with no category, and Esc in an empty comment, SHALL change the form back to a message with the focus in "Von". Esc SHALL NOT ask then, also when the message has a direction, a priority or an own post. A comment with input SHALL be discarded as a message is: Esc asks first. (Issue #352.)
+Backspace in the empty comment text with no category SHALL change the form back to a message with the focus in "Von". Esc in an empty comment SHALL do the same. Esc SHALL NOT ask then, also when the message has a direction, a priority or an own post. A comment with input SHALL be discarded as a message is: Esc asks first. (Issue #352.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von and Funkstelle, …", "comment: Esc in an empty comment …").
 
@@ -525,7 +541,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von and Funkstelle, …").
 
 ### Requirement: A comment needs a text or a category
 
-A comment without a text and without a category SHALL NOT be saved; the form SHALL say "Kommentartext oder Kategorie fehlt" ("comment text or category is missing") at the comment text. A time that cannot be read SHALL be refused as for a message. The text SHALL be kept verbatim, as the Inhalt of a message, with the same length limit. (Issue #352; SC 3.3.1.)
+A comment without a text and without a category SHALL NOT be saved. The form SHALL then say "Kommentartext oder Kategorie fehlt" ("comment text or category is missing") at the comment text. A time that cannot be read SHALL be refused as for a message. The text SHALL be kept verbatim, as the Inhalt of a message, with the same length limit. (Issue #352; SC 3.3.1.)
 
 Tests: `tests/notfunk-comments.test.mjs` ("a comment: …", "the comment form: …").
 

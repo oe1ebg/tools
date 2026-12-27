@@ -2,7 +2,7 @@
 
 ## Context
 
-ADX (#24) is XML with strict rules. The editor must read it without a server and without libraries, also in the single file, and must not load anything from the network that a file names.
+ADX (#24) is XML with strict rules. The editor must read it without a server and without libraries, also in the single file. The editor must not load anything from the network that a file names.
 
 ## Decisions
 
@@ -12,7 +12,7 @@ It exists in each supported browser and knows all rules of XML. Alternatives: an
 
 ### A broken file is refused, a broken field is an issue
 
-XML has no rule to go on after a syntax error, so a file with an error in its structure is not loaded at all. An error in the content of a field or a declaration can be shown and corrected in the table. ADI is different: there a broken QSO is reported and the next ones are read.
+XML has no rule to go on after a syntax error. Thus the editor does not load a file with an error in its structure at all. The table can show an error in the content of a field or a declaration, and the operator can correct it there. ADI is different: there the editor reports a broken QSO and reads the next ones.
 
 ### No schema check in the browser
 
@@ -24,7 +24,7 @@ Both official schemas of 3.1.8 use a look-ahead in one regular expression, which
 
 ### An own column for fields with the same joined name
 
-`X_Y` + `Z` and `X` + `Y_Z` have the same joined name. The field whose program name has no underscore (`X` + `Y_Z`) keeps it, because ADI reads the joined name in this way; without such a field, the first one in sorted order keeps it. The other field gets a column with a longer name, and the original names stay with the QSO. Alternative: let the last one win, as ADI does. Rejected: a value would be lost at the load, without a question.
+`X_Y` + `Z` and `X` + `Y_Z` have the same joined name. The field whose program name has no underscore (`X` + `Y_Z`) keeps it, because ADI reads the joined name in this way. Without such a field, the first one in sorted order keeps the joined name. The other field gets a column with a longer name, and the original names stay with the QSO. Alternative: let the last one win, as ADI does. Rejected: a value would be lost at the load, without a question.
 
 ## Consequences
 

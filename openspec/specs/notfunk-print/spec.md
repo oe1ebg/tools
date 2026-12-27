@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The three printouts of the Notfunk-Meldebuch: the filled Meldeaufnahmeformular of one message, the same form empty ("Vordruck"), and the message book for a time range. The staff works with paper, so a printout must be the same on each device, be readable without colour, and say when something is shortened.
+This capability covers the three printouts of the Notfunk-Meldebuch. They are the filled Meldeaufnahmeformular of one message, the same form empty ("Vordruck"), and the message book for a time range. The staff works with paper, so a printout must be the same on each device, be readable without colour, and say when something is shortened.
 
 The layout of the form follows the message format, which is **provisional**, see [notfunk-form](../notfunk-form/spec.md).
 
@@ -12,7 +12,7 @@ Scope: Notfunk, also as the single file `notfunk-offline.html`. How the panel fo
 
 ### Requirement: Each printout is a PDF of the tool
 
-Each printout SHALL be a PDF that the tool writes without a network, not a print of the page. It SHALL open in a new tab; if the browser blocks the tab, the file SHALL be downloaded. The operator prints it and selects the number of copies in the PDF viewer.
+Each printout SHALL be a PDF that the tool writes without a network, not a print of the page. The PDF SHALL open in a new tab. If the browser blocks the tab, the file SHALL be downloaded. The operator prints it and selects the number of copies in the PDF viewer.
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("print: …"); `tests/notfunk-paperpdf.test.mjs`. The download: no test.
 
@@ -30,7 +30,20 @@ Tests: `tests/notfunk-form.test.mjs` ("Meldeaufnahmeformular: …"); `tests/notf
 #### Scenario: Order on the page
 
 - **WHEN** the operator prints a message
-- **THEN** the page has from top to bottom: direction and number; the header of the operation; the block of the Meldesammelstelle; time and priority; channel; type; Von and An with Funkstelle and Verteiler; Betreff, Ort and Bezug; the Inhalt; read-back, Stichzeit and origin; "Aufgenommen von" and remarks; the handover (Eingang) or the transmission (Ausgang)
+- **THEN** the page has these parts from top to bottom:
+
+1. direction and number
+2. the header of the operation
+3. the block of the Meldesammelstelle
+4. time and priority
+5. channel
+6. type
+7. Von and An with Funkstelle and Verteiler
+8. Betreff, Ort and Bezug
+9. the Inhalt
+10. read-back, Stichzeit and origin
+11. "Aufgenommen von" and remarks
+12. the handover (Eingang) or the transmission (Ausgang)
 
 #### Scenario: Message that was edited once
 
@@ -40,7 +53,9 @@ Tests: `tests/notfunk-form.test.mjs` ("Meldeaufnahmeformular: …"); `tests/notf
 #### Scenario: Header after a change of shift
 
 - **WHEN** OE1EBG saved a message, the operator of the operation is now OE3XYZ, and the message is printed
-- **THEN** the head has OE3XYZ, because it is the header of the operation at the time of the print, and "Aufgenommen von" ("taken by") has OE1EBG; the frequency and the relay of the message itself are not on the form
+- **THEN** the head has OE3XYZ, because it is the header of the operation at the time of the print
+- **AND** "Aufgenommen von" ("taken by") has OE1EBG
+- **AND** the frequency and the relay of the message itself are not on the form
 
 #### Scenario: Channel Fax
 
@@ -54,7 +69,7 @@ Tests: `tests/notfunk-form.test.mjs` ("Meldeaufnahmeformular: …"); `tests/notf
 
 ### Requirement: Chosen options are readable without colour
 
-The form SHALL be white with thin black lines and no filled areas except the chosen circles. A chosen option SHALL be a filled circle with a bold word. The chosen direction SHALL have a thick frame and a cross, the other one SHALL be pale. The read-back and the confirmed takeover are squares with a cross. (SC 1.4.1.)
+The form SHALL be white with thin black lines and no filled areas except the chosen circles. A chosen option SHALL be a filled circle with a bold word. The chosen direction SHALL have a thick frame and a cross, and the other one SHALL be pale. The read-back and the confirmed takeover are squares with a cross. (SC 1.4.1.)
 
 Tests: `tests/notfunk-paperpdf.test.mjs` ("formPdf: values in the cells, …", "formPdf: outgoing message, …").
 
@@ -87,7 +102,7 @@ Tests: `tests/notfunk-paperpdf.test.mjs` ("formPdf: a long text …").
 
 ### Requirement: Shortened values are given in full
 
-A value of the message that does not fit its cell SHALL be set smaller, then shortened with "…", and SHALL be given in full on the last page under "Vollständige Angaben (auf Seite 1 gekürzt)" ("full values"). This does not hold for the header of the operation: its name is shortened without a repeat, and a very long location runs over the edge of the page.
+A value of the message that does not fit its cell SHALL be set smaller, then shortened with "…". Such a value SHALL be given in full on the last page under "Vollständige Angaben (auf Seite 1 gekürzt)" ("full values"). This does not hold for the header of the operation. Its name is shortened without a repeat, and a very long location runs over the edge of the page.
 
 Tests: `tests/notfunk-paperpdf.test.mjs` ("formPdf: single-line values …"). The header of the operation: no test.
 
@@ -109,7 +124,7 @@ Tests: `tests/notfunk-paperpdf.test.mjs` ("blankFormPdf: …"); `tests/notfunk-f
 
 ### Requirement: Characters on a printout
 
-A printout SHALL print WinAnsi (German letters, `Š`, `œ`, "„", "–", "€") in Helvetica, and Latin Extended-A, -B and Additional (`č`, `Ł`, `ő`) in a font in the PDF. Text SHALL wrap at the printed widths. A decomposed letter prints composed; several blanks become one; the stored text does not change. (Issue #283.)
+A printout SHALL print WinAnsi (German letters, `Š`, `œ`, "„", "–", "€") in Helvetica, and Latin Extended-A, -B and Additional (`č`, `Ł`, `ő`) in a font in the PDF. Text SHALL wrap at the printed widths. A decomposed letter prints composed, and several blanks become one. The stored text does not change. (Issue #283.)
 
 Tests: `tests/pdf.test.mjs` ("pdfRuns: …", "pdfWrap: …"); `tests/notfunk-paperpdf.test.mjs` ("formPdf and bookPdf: names …"); manual check: rendered PDFs (PR of #283).
 
@@ -142,7 +157,9 @@ Tests: `tests/notfunk-paperpdf.test.mjs` ("bookPdf: …"); `tests/notfunk-form.t
 #### Scenario: Emergency in the book
 
 - **WHEN** a message has the priority Notfall or Dringend
-- **THEN** its row has the word as a coloured label and a frame, thick for Notfall and thinner for Dringend; the row of a Notfall also has a tint. The word and the frame say it without colour
+- **THEN** its row has the word as a coloured label and a frame, thick for Notfall and thinner for Dringend
+- **AND** the row of a Notfall also has a tint
+- **AND** the word and the frame say it without colour
 
 #### Scenario: Time of the status
 
@@ -167,7 +184,8 @@ Tests: `tests/notfunk-form.test.mjs` ("printed range: …", "Meldebuch printout:
 
 #### Scenario: End of the range with a time
 
-- **WHEN** "Bis" ("to") is 14:07, one message was typed with 14:07, and another one was saved at 14:07:30 with both time fields empty
+- **WHEN** "Bis" ("to") is 14:07
+- **AND** one message was typed with 14:07, and another one was saved at 14:07:30 with both time fields empty
 - **THEN** the PDF has the first one and not the second one
 
 #### Scenario: Time that does not exist
@@ -188,7 +206,7 @@ Tests: `tests/notfunk-times.test.mjs` ("messages stored in the repeated hour …
 
 ### Requirement: Exercises are marked on each page
 
-Each page of the form, the empty form and the book SHALL have "ÜBUNG" ("exercise") in a frame in its head and in its footer, if the operation is marked as an exercise at the time of the print. The text of the message SHALL stay as it is stored. (Issue #186.)
+Each page of a printout SHALL have "ÜBUNG" ("exercise") in its head and in its footer, if the operation is marked as an exercise. "ÜBUNG" SHALL be in a frame. The mark at the time of the print counts. This applies to the form, the empty form and the book. The text of the message SHALL stay as it is stored. (Issue #186.)
 
 Tests: `tests/notfunk-paperpdf.test.mjs` ("Übung: …"); `tests/e2e/notfunk.spec.mjs` ("Übung: header mark and reminder; …").
 
@@ -206,7 +224,8 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("numbers, status, reply, edit, delete and C
 #### Scenario: Names
 
 - **WHEN** the operator downloads files on 2026-10-05 in an operation with the code `W1`
-- **THEN** they are `meldebuch-W1-2026-10-05_W1-007.pdf` (form), `…_Meldebuch.pdf` (book), `…_Vordruck.pdf` (empty form), `meldebuch-W1-2026-10-05.csv` and `…-sicherung.json` (backup); the empty form without an operation is `Notfunk_Vordruck.pdf`
+- **THEN** they are `meldebuch-W1-2026-10-05_W1-007.pdf` (form), `…_Meldebuch.pdf` (book), `…_Vordruck.pdf` (empty form), `meldebuch-W1-2026-10-05.csv` and `…-sicherung.json` (backup)
+- **AND** the empty form without an operation is `Notfunk_Vordruck.pdf`
 
 #### Scenario: Shortly after midnight
 
@@ -226,7 +245,7 @@ Tests: `tests/pdf.test.mjs` ("pdfRuns: a character with no glyph prints as its c
 
 ### Requirement: Comments in the printed book
 
-The printed book SHALL have the operator comments of the chosen range at their time, without deleted ones. Each comment SHALL be a light grey band over the columns after the first one, with "KOMMENTAR" ("comment"), the date and the time in the first column, and the category, the whole text and the operator in the band. The comments SHALL NOT change the range that the page shows. (Issue #352.)
+The printed book SHALL have the operator comments of the chosen range at their time, without deleted ones. Each comment SHALL be a light grey band over the columns after the first one. The first column SHALL have "KOMMENTAR" ("comment"), the date and the time. The band SHALL have the category, the whole text and the operator. The comments SHALL NOT change the range that the page shows. (Issue #352.)
 
 Tests: `tests/notfunk-comments.test.mjs`; `tests/e2e/notfunk.spec.mjs` ("comment: CSV only …").
 

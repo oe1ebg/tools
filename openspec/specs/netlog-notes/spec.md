@@ -2,19 +2,19 @@
 
 ## Purpose
 
-The notes of Netlog: Live Notes ("Live-Notizen"), where the operator writes one item for each observation about the selected station, and the Continuous Log ("Fortlaufendes Log"), which shows the same notes of all stations in recorded order. A note can carry an on-air response (a reminder to answer on air, with an optional prepared reply) and a separate after-net task. The operator writes notes while listening to the net, often with one hand, so a note must save with one key, never move after a correction, and never get lost through a switch, a collapse or a reload.
+The notes of Netlog. In Live Notes ("Live-Notizen") the operator writes one item for each observation about the selected station. The Continuous Log ("Fortlaufendes Log") shows the same notes of all stations in recorded order. A note can carry an on-air response (a reminder to answer on air, with an optional prepared reply) and a separate after-net task. The operator writes notes while listening to the net, often with one hand. So a note must save with one key, never move after a correction, and never get lost through a switch, a collapse or a reload.
 
-The notes are one set of records. Live Notes, the Continuous Log, My Turn and the search show these records and never keep copies. A note can be moved to another station or round, and the operator can jump from a link to the source of a note and come back with Back.
+The notes are one set of records. Live Notes, the Continuous Log, My Turn and the search show these records and never keep copies. The operator can move a note to another station or round. The operator can also jump from a link to the source of a note and come back with Back.
 
-Scope: Netlog. My Turn and its queue of open responses are in [netlog-my-turn](../netlog-my-turn/spec.md). The key table, the navigation and editing modes, the configurable editing commands and the row focus are in [netlog-keyboard](../netlog-keyboard/spec.md). Rounds, speaking turns (contributions), the Next button, Close the net and the status lines are in [netlog-rounds](../netlog-rounds/spec.md) and [netlog-roster](../netlog-roster/spec.md). The search is in [netlog-search](../netlog-search/spec.md). The PDF of the Continuous Log and the notes CSV are in [netlog-export](../netlog-export/spec.md). The save chip, failed writes, undo and redo are in [netlog-saving](../netlog-saving/spec.md). Open follow-ups of earlier sessions, the station history and the permanent erasure are in [netlog-stations](../netlog-stations/spec.md). Times follow [date-time-format](../date-time-format/spec.md); soft deletes follow [local-storage-recovery](../local-storage-recovery/spec.md).
+Scope: Netlog. My Turn and its queue of open responses are in [netlog-my-turn](../netlog-my-turn/spec.md). The key table, the navigation and editing modes, the configurable editing commands and the row focus are in [netlog-keyboard](../netlog-keyboard/spec.md). Rounds, speaking turns (contributions), the Next button, Close the net and the status lines are in [netlog-rounds](../netlog-rounds/spec.md) and [netlog-roster](../netlog-roster/spec.md). The search is in [netlog-search](../netlog-search/spec.md). The PDF of the Continuous Log and the notes CSV are in [netlog-export](../netlog-export/spec.md). The save chip, failed writes, undo and redo are in [netlog-saving](../netlog-saving/spec.md). Open follow-ups of earlier sessions, the station history and the permanent erasure are in [netlog-stations](../netlog-stations/spec.md). Times follow [date-time-format](../date-time-format/spec.md), and soft deletes follow [local-storage-recovery](../local-storage-recovery/spec.md).
 
-Open, not a rule of this spec: issue #68 asks that the number of open rounds is configurable; the tool reads a stored preference but has no control for it. The reasons for the design are in `design.md` of this capability.
+Open, not a rule of this spec: issue #68 asks that the number of open rounds is configurable. The tool reads a stored preference but has no control for it. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
 ### Requirement: Round sections of a station
 
-Live Notes SHALL show the notes of the selected station in one section for each round, the newest round first. The heading SHALL give the round, current or previous, the topic, and the number of notes and of open on-air responses of this station, also when closed. A click on the heading SHALL open or close the section (`aria-expanded`). (Issue #68.)
+Live Notes SHALL show the notes of the selected station in one section for each round, the newest round first. The heading SHALL give the round, current or previous, the topic, and the number of notes and of open on-air responses of this station. It SHALL give them also when closed. A click on the heading SHALL open or close the section (`aria-expanded`). (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("notes: Enter saves and goes on, …"); `tests/netlog-model.test.mjs` ("My Turn queue: …").
 
@@ -30,7 +30,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("notes: Enter saves and goes on, …"); `tes
 
 ### Requirement: Rounds open by default
 
-Until the operator opens or closes a section, the newest rounds up to the current one SHALL be open and the others closed. The number of open rounds SHALL be 2, or a whole number from 0 to 99 in the stored preference `oe1ebg-netlog-expanded`; other values SHALL be ignored. The tool has no control that sets the preference. (Issue #68.)
+Until the operator opens or closes a section, the newest rounds up to the current one SHALL be open and the others closed. The number of open rounds SHALL be 2, or a whole number from 0 to 99 in the stored preference `oe1ebg-netlog-expanded`. The tool SHALL ignore other values. The tool has no control that sets the preference. (Issue #68.)
 
 Tests: no test.
 
@@ -51,7 +51,7 @@ Tests: no test.
 
 ### Requirement: The composer
 
-The new-note field SHALL be at the end of the current round of the selected station, and only there. Under it SHALL be a button to save, a button to save as a question, the Next button, and the hints for a line break and for Esc. Each button SHALL show its keys. (Issue #68.)
+The new-note field SHALL be at the end of the current round of the selected station, and only there. Under it SHALL be a button to save, a button to save as a question and the Next button. The hints for a line break and for Esc SHALL also be under it. Each button SHALL show its keys. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: the Tab order of Live Notes, …").
 
@@ -62,7 +62,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: the Tab order of Live Notes, …"
 
 ### Requirement: Enter saves a new note
 
-In the composer, Enter SHALL save the text as a new note of the station of the composer. The field SHALL become empty at once and keep the focus, so the next note can be typed during the save. Spaces at the end SHALL be removed. An Enter in an empty field, or a field with only spaces, SHALL save nothing. If the save fails, the text SHALL come back into the empty field. (Issue #68.)
+In the composer, Enter SHALL save the text as a new note of the station of the composer. The field SHALL become empty at once and keep the focus, so the next note can be typed during the save. The tool SHALL remove spaces at the end. An Enter in an empty field, or a field with only spaces, SHALL save nothing. If the save fails, the text SHALL come back into the empty field. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("notes: Enter saves and goes on, …"). A failed save: see netlog-saving.
 
@@ -89,7 +89,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("notes: Enter saves and goes on, empty and I
 
 ### Requirement: Other keys in the composer
 
-In the composer, Shift+Enter SHALL insert a line break. Ctrl+Enter or ⌘+Enter SHALL save the note and then hand over to the next station like the Next button; with an empty field it SHALL only hand over. Ctrl+Shift+Enter or ⌘+Shift+Enter SHALL save the note flagged for an on-air response and SHALL keep the station. (Issue #68.)
+In the composer, Shift+Enter SHALL insert a line break. Ctrl+Enter or ⌘+Enter SHALL save the note and then hand over to the next station like the Next button. With an empty field it SHALL only hand over. Ctrl+Shift+Enter or ⌘+Shift+Enter SHALL save the note flagged for an on-air response and SHALL keep the station. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("Ctrl+Enter in the new-note field saves the note and hands over …"). Ctrl+Enter in an empty field: no test.
 
@@ -122,7 +122,7 @@ Tests: `tests/netlog-ops.test.mjs` ("rounds start only explicitly; notes go into
 
 ### Requirement: Recorded order of notes
 
-Notes and speaking turns of a session SHALL share one sequence number; the next one SHALL be one above the highest, deleted records included. Live Notes and the Continuous Log SHALL show notes in this order. An edit, a move or a change of a display order SHALL NOT change the number. (Issue #68.)
+Notes and speaking turns of a session SHALL share one sequence number. The next number SHALL be one above the highest, deleted records included. Live Notes and the Continuous Log SHALL show notes in this order. An edit, a move or a change of a display order SHALL NOT change the number. (Issue #68.)
 
 Tests: `tests/netlog-model.test.mjs` ("one sequence for notes and contributions, …"); `tests/e2e/netlog.spec.mjs` ("notes: Enter saves and goes on, …").
 
@@ -149,7 +149,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: i (insert)", "keyboard: n (newNot
 
 ### Requirement: Typing a note puts its station on air
 
-The first character that is not a space in the new-note field SHALL record one speaking turn of its station and tell a screen reader "{call} auf Sendung" ("{call} on air"), also in free-form. Not for my own station, the station on air, a station that is not active or unconfirmed, or a text that starts with "!" (#351). (Issues #68, #91.)
+The first character that is not a space in the new-note field SHALL record one speaking turn of its station, also in free-form. It SHALL tell a screen reader "{call} auf Sendung" ("{call} on air"). This excludes my own station, the station on air, a station that is not active or unconfirmed, and a text that starts with "!" (#351). (Issues #68, #91.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: Ctrl+Enter outside a text field hands over, …", "free-form: …", ""!" in the new-note field …").
 
@@ -165,7 +165,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: Ctrl+Enter outside a text field h
 
 ### Requirement: No new note for a skipped station
 
-When the selected station is paused, monitoring or checked out, the new-note field and its two save buttons SHALL be disabled, and the field SHALL say how to make the station active again. (Issue #68.)
+When the selected station is paused, monitoring or checked out, the new-note field and its two save buttons SHALL be disabled. The field SHALL then say how to make the station active again. (Issue #68.)
 
 Tests: no test.
 
@@ -176,7 +176,7 @@ Tests: no test.
 
 ### Requirement: Editing a saved note in place
 
-A saved note SHALL be edited in its own field; Shift+Enter SHALL insert a line break, and Enter or leaving the field SHALL save. The note SHALL keep its place, sequence number, time and creation time. After Enter the focus SHALL go to the new-note field in Live Notes, and to the note row in the Continuous Log. (Issue #68.)
+A saved note SHALL be edited in its own field. There Shift+Enter SHALL insert a line break, and Enter or leaving the field SHALL save. The note SHALL keep its place, sequence number, time and creation time. After Enter the focus SHALL go to the new-note field in Live Notes, and to the note row in the Continuous Log. (Issue #68.)
 
 Tests: `tests/netlog-ops.test.mjs` ("rounds start only explicitly; …"); `tests/e2e/netlog.spec.mjs` ("notes: Enter saves …", "Continuous Log: the same notes, …").
 
@@ -236,7 +236,7 @@ Tests: `tests/netlog-model.test.mjs` ("mentions: only @ and a callsign, as typed
 
 ### Requirement: Station of a mention
 
-A mention SHALL stand for the checked-in station with the same base callsign: the exact spelling first, else the first in roster order. A removed station or an unresolved callsign SHALL NOT be a target. The station SHALL be looked up each time the note is shown. A mention without a target SHALL be plain text. (Issue #208.)
+A mention SHALL stand for the checked-in station with the same base callsign: the exact spelling first, else the first in roster order. A removed station or an unresolved callsign SHALL NOT be a target. The tool SHALL look up the station each time it shows the note. A mention without a target SHALL be plain text. (Issue #208.)
 
 Tests: `tests/netlog-model.test.mjs` ("mentions: the station is found by its base callsign, …"); `tests/e2e/netlog.spec.mjs` ("@CALLSIGN mentions: a bold pill …").
 
@@ -252,7 +252,7 @@ Tests: `tests/netlog-model.test.mjs` ("mentions: the station is found by its bas
 
 ### Requirement: A mention is a link
 
-In Live Notes and the Continuous Log, a mention with a target SHALL be a bold pill button. A click or Enter SHALL open the notes of that station, or My Turn for my own station; Back SHALL return. While the field of the note has the focus, it SHALL show the plain text for editing. (Issue #208; WCAG 2.2 SC 2.1.1, 4.1.2.)
+In Live Notes and the Continuous Log, a mention with a target SHALL be a bold pill button. A click or Enter SHALL open the notes of that station, or My Turn for my own station, and Back SHALL return. While the field of the note has the focus, it SHALL show the plain text for editing. (Issue #208; WCAG 2.2 SC 2.1.1, 4.1.2.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("@CALLSIGN mentions: a bold pill …", "@CALLSIGN mentions: Tab after an edit …", "@CALLSIGN mentions: axe-core …").
 
@@ -263,7 +263,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("@CALLSIGN mentions: a bold pill …", "@CAL
 
 ### Requirement: A mention during the turn of its station
 
-While the mentioned station is on air and is not my own, its mentions SHALL show "●" in red with a thicker border and add "spricht gerade" ("speaking now") to their name. Its Live Notes SHALL list the notes of other stations that mention it, in recorded order, with UTC time, round and a link that opens the note. (Issue #208; WCAG 2.2 SC 1.4.1.)
+While the mentioned station is on air and is not my own, its mentions SHALL show "●" in red with a thicker border. They SHALL add "spricht gerade" ("speaking now") to their name. Its Live Notes SHALL list the notes of other stations that mention it, in recorded order, with UTC time, round and a link that opens the note. (Issue #208; WCAG 2.2 SC 1.4.1.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("@CALLSIGN mentions: a bold pill …"); `tests/netlog-model.test.mjs` ("mentions: notes of other stations …").
 
@@ -290,7 +290,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("@CALLSIGN mentions: a bold pill …"). Expo
 
 ### Requirement: Flag a note for an on-air response
 
-The flag button of a note (`aria-pressed`), `r` on the focused note row, or Ctrl+Shift+Enter in its field (configurable) SHALL flag the note for an on-air response, and the same SHALL unflag it. A flagged note SHALL show its state in text, not only by colour, and a field for the prepared reply. (Issue #68; WCAG 2.2 SC 1.4.1, 4.1.2.)
+The flag button of a note (`aria-pressed`), `r` on the focused note row, or Ctrl+Shift+Enter in its field (configurable) SHALL flag the note for an on-air response. The same controls SHALL unflag it. A flagged note SHALL show its state in text, not only by colour, and a field for the prepared reply. (Issue #68; WCAG 2.2 SC 1.4.1, 4.1.2.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: r (flag)", "Ctrl+Enter in the new-note field …"); `tests/netlog-ops.test.mjs` ("response flag: …").
 
@@ -317,7 +317,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("My Turn: round 1 response above the round 4
 
 ### Requirement: One response item for each note
 
-Each note SHALL have at most one response item. Unflagging SHALL only take the item out of the queue; the note and the reply SHALL stay. Flagging again SHALL use the same item with its reply, also after it was completed (it opens again), and SHALL put it at the top of the My Turn order. (Issue #68.)
+Each note SHALL have at most one response item. Unflagging SHALL only take the item out of the queue, and the note and the reply SHALL stay. Flagging again SHALL use the same item with its reply, also after it was completed (it opens again). Flagging again SHALL put the item at the top of the My Turn order. (Issue #68.)
 
 Tests: `tests/netlog-ops.test.mjs` ("response flag: one item per note, unflag keeps the note, reflag reuses the item and its reply").
 
@@ -339,7 +339,7 @@ Tests: `tests/netlog-ops.test.mjs` ("after-net task and response of one note are
 
 ### Requirement: List of after-net tasks in Net Control
 
-Net Control SHALL list the after-net tasks of the session: the tasks of live notes and free tasks without a note, each with a check box. A form SHALL add a free task. The list SHALL say that the tasks do not appear in My Turn. (Issue #68.)
+Net Control SHALL list the after-net tasks of the session: the tasks of live notes and free tasks without a note. Each task SHALL have a check box. A form SHALL add a free task. The list SHALL say that the tasks do not appear in My Turn. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("open follow-ups from earlier sessions: …", "keyboard: the Tab order of …"). Adding a free task: no test.
 
@@ -361,7 +361,7 @@ Tests: `tests/netlog-ops.test.mjs` ("deleting a note takes its response out of t
 
 ### Requirement: Continuous Log
 
-The Continuous Log SHALL show all live notes of the session in recorded order, in one section for each round, the first round first, each note with its time and a link to its station. Its notes SHALL be the same records as in Live Notes: edit, flag, task, move and delete SHALL work the same. (Issue #68.)
+The Continuous Log SHALL show all live notes of the session in recorded order, in one section for each round, the first round first. Each note SHALL have its time and a link to its station. Its notes SHALL be the same records as in Live Notes: edit, flag, task, move and delete SHALL work the same. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("Continuous Log: the same notes, in order; edits show in Live Notes; …").
 
@@ -377,7 +377,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("Continuous Log: the same notes, in order; e
 
 ### Requirement: Open rounds of the Continuous Log
 
-In the Continuous Log the current round SHALL be open, and the other rounds open or closed by the rule of Live Notes. Opening or closing a section of the log SHALL NOT change Live Notes. One button SHALL open all sections, and when all are open it SHALL close them; its text SHALL say what a click does. Without rounds it SHALL be disabled. (Issue #68.)
+In the Continuous Log the current round SHALL be open, and the other rounds open or closed by the rule of Live Notes. Opening or closing a section of the log SHALL NOT change Live Notes. One button SHALL open all sections, and when all are open it SHALL close them. Its text SHALL say what a click does. Without rounds it SHALL be disabled. (Issue #68.)
 
 Tests: no test.
 
@@ -388,7 +388,7 @@ Tests: no test.
 
 ### Requirement: Lines among the notes of the log
 
-The Continuous Log SHALL show the check-ins, status changes and net control changes of each round as timed lines among the notes, with the station in front, and the general line of Close the net. (Issue #68.)
+The Continuous Log SHALL show the check-ins, status changes and net control changes of each round as timed lines among the notes. These lines SHALL have the station in front. The log SHALL also show the general line of Close the net. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("running a round: …; status lines in the log", "Close the net: …").
 
@@ -421,7 +421,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("Continuous Log: …; bulk move and undo").
 
 ### Requirement: Moving notes keeps them whole
 
-Moved notes SHALL keep their ids, times and sequence numbers; their responses and tasks SHALL follow them. A note SHALL keep its speaking turn only when the turn has the new station and round. Counts and summaries SHALL follow at once. The move SHALL be one undo step, and the tool SHALL say how many notes moved. (Issue #68.)
+Moved notes SHALL keep their ids, times and sequence numbers, and their responses and tasks SHALL follow them. A note SHALL keep its speaking turn only when the turn has the new station and round. Counts and summaries SHALL follow at once. The move SHALL be one undo step, and the tool SHALL say how many notes moved. (Issue #68.)
 
 Tests: `tests/netlog-ops.test.mjs` ("moving notes keeps ids, times, order and responses; …"); `tests/e2e/netlog.spec.mjs` ("Continuous Log: …; bulk move and undo").
 
@@ -437,7 +437,7 @@ Tests: `tests/netlog-ops.test.mjs` ("moving notes keeps ids, times, order and re
 
 ### Requirement: Jump to the source of a note
 
-A station or note link in My Turn, the Continuous Log, the mention list, the station history or the search SHALL first keep the place of origin and then open Live Notes of the station. It SHALL open the round of the note, put the focus on the note and highlight it for a short time. A jump SHALL NOT complete, flag or change anything. (Issue #68.)
+In My Turn, the Continuous Log, the mention list, the station history and the search, a station or note link SHALL first keep the place of origin. It SHALL then open Live Notes of the station. It SHALL open the round of the note, put the focus on the note and highlight it for a short time. A jump SHALL NOT complete, flag or change anything. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("My Turn: Enter opens the source, …", "Continuous Log: …", "search: history and collapsed rounds, …").
 
@@ -448,7 +448,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("My Turn: Enter opens the source, …", "Con
 
 ### Requirement: Back
 
-`b` or a Back button SHALL return to the place of the last jump: session, view, selected station, open rounds, scroll position and focused control with its selection. Typed text SHALL be kept first; edits made since SHALL stay. When the focused item is gone, the focus SHALL go to the nearest row of its list, else to the heading. (Issue #68.)
+`b` or a Back button SHALL return to the place of the last jump: session, view, selected station, open rounds, scroll position and focused control with its selection. Typed text SHALL be kept first. Edits made since SHALL stay. When the focused item is gone, the focus SHALL go to the nearest row of its list, else to the heading. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("My Turn: Enter opens the source, b comes back …", "search: …, b returns with the draft", "Back returns the focus …").
 
@@ -464,7 +464,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("My Turn: Enter opens the source, b comes ba
 
 ### Requirement: Operator comment on the net
 
-An operator comment SHALL be a line for the net itself, for example "Relais ausgefallen" (repeater is down). It SHALL be stored with the notes of the session, in the current round, with no station, no speaking turn, no response, no task and no category. A backup SHALL keep it unchanged; the backup format SHALL NOT change. (Issue #351.)
+An operator comment SHALL be a line for the net itself, for example "Relais ausgefallen" (repeater is down). It SHALL be stored with the notes of the session, in the current round. It SHALL have no station, no speaking turn, no response, no task and no category. A backup SHALL keep it unchanged, and the backup format SHALL NOT change. (Issue #351.)
 
 Tests: `tests/netlog-ops.test.mjs` ("an operator comment: no station, …"); `tests/netlog-backup.test.mjs` ("operator comments (issue #351): …").
 
@@ -480,7 +480,7 @@ Tests: `tests/netlog-ops.test.mjs` ("an operator comment: no station, …"); `te
 
 ### Requirement: A comment is never a station, a turn or a note
 
-My Turn, the mentions and notes of a station, the series card, the statistics and the stations CSV SHALL NOT count or show an operator comment. The backup chip SHALL count changed comments, because a backup saves them. (Issue #351.)
+My Turn, the mentions and notes of a station, the series card, the statistics and the stations CSV SHALL NOT count or show operator comments. The backup chip SHALL count changed comments, because a backup saves them. (Issue #351.)
 
 Tests: `tests/netlog-stats.test.mjs`, `tests/netlog-history.test.mjs`, `tests/netlog-export.test.mjs`, `tests/netlog-ops.test.mjs` (each "… operator comment …").
 
@@ -502,7 +502,7 @@ Tests: `tests/e2e/netlog.spec.mjs` (""!" in the new-note field of a station: …
 
 ### Requirement: Saving a comment from the new-note field
 
-Enter SHALL save the text after the "!" as a comment, not as a note of the station; the "!" SHALL NOT be stored. An empty comment SHALL NOT be saved. Without the "!" the text SHALL be a note again. A "!" added to a saved note SHALL change nothing. The text SHALL be a draft until it is saved. (Issue #351.)
+Enter SHALL save the text after the "!" as a comment, not as a note of the station. The "!" SHALL NOT be stored. An empty comment SHALL NOT be saved. Without the "!" the text SHALL be a note again. A "!" added to a saved note SHALL change nothing. The text SHALL be a draft until it is saved. (Issue #351.)
 
 Tests: `tests/e2e/netlog.spec.mjs` (""!" in the new-note field of a station: …").
 
@@ -518,7 +518,7 @@ Tests: `tests/e2e/netlog.spec.mjs` (""!" in the new-note field of a station: …
 
 ### Requirement: A comment in the Continuous Log
 
-The Continuous Log SHALL show a comment at its time with the text mark "Kommentar" ("Comment") in place of the station (WCAG 2.2 SC 1.4.1), named "Operator-Kommentar, Runde {n}" ("Operator comment, round {n}"), without response and task buttons. Edit, delete, restore, undo and select SHALL work as for a note. (Issue #351.)
+The Continuous Log SHALL show a comment at its time with the text mark "Kommentar" ("Comment") in place of the station (WCAG 2.2 SC 1.4.1). It SHALL be named "Operator-Kommentar, Runde {n}" ("Operator comment, round {n}") and SHALL have no response and task buttons. Edit, delete, restore, undo and select SHALL work as for a note. (Issue #351.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("operator comment from the check-in box: …", "… the search …"); `tests/netlog-ops.test.mjs` ("… edited, …").
 
@@ -529,7 +529,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("operator comment from the check-in box: …
 
 ### Requirement: Counts of the Continuous Log
 
-The head of a round in the Continuous Log, the bar of its PDF and the deleted list SHALL count notes and comments apart, for example "2 Notizen · 3 Kommentare" ("2 notes · 3 comments"). Without comments they SHALL show the notes only, as before. (Issue #351.)
+The head of a round in the Continuous Log, the bar of its PDF and the deleted list SHALL count notes and comments apart. An example is "2 Notizen · 3 Kommentare" ("2 notes · 3 comments"). Without comments they SHALL show the notes only, as before. (Issue #351.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("operator comment from the check-in box: …", ""!" in the new-note field …", "operator comment: the search finds it …"); `tests/netlog-netpdf.test.mjs` ("logPdf: …").
 
@@ -545,7 +545,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("operator comment from the check-in box: …
 
 ### Requirement: Moving a comment
 
-A comment SHALL move to another round only, never get a station, and a note SHALL NOT lose its station. For comments only, the move dialog SHALL show the round only; with comments selected it SHALL say "Operator-Kommentare gehören zu keiner Station: sie wechseln nur die Runde." ("Operator comments have no station: they move to the round only."). (Issue #351.)
+A comment SHALL move to another round only, never get a station, and a note SHALL NOT lose its station. For comments only, the move dialog SHALL show the round only. With comments selected it SHALL say "Operator-Kommentare gehören zu keiner Station: sie wechseln nur die Runde." ("Operator comments have no station: they move to the round only."). (Issue #351.)
 
 Tests: `tests/netlog-ops.test.mjs` ("moving: a comment …"); `tests/e2e/netlog.spec.mjs` ("operator comment: the search finds it …").
 
@@ -561,7 +561,7 @@ Tests: `tests/netlog-ops.test.mjs` ("moving: a comment …"); `tests/e2e/netlog.
 
 ### Requirement: Jump to a comment
 
-A link to a comment (a search result, a My Turn item) SHALL open the Continuous Log with the round of the comment expanded, and SHALL focus and highlight the row of the comment. It SHALL NOT change anything. (Issue #351.)
+A link to a comment (a search result, a My Turn item) SHALL open the Continuous Log with the round of the comment expanded. It SHALL focus and highlight the row of the comment. It SHALL NOT change anything. (Issue #351.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("operator comment: the search finds it …").
 

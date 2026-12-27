@@ -2,7 +2,7 @@
 
 ## Context
 
-The only copy of a log is often in one browser. The browser can stop at any time, two tabs can be open, and in some windows IndexedDB does not work. The reasons come from `tools/shared/README.md`; a reason with the mark (code) is in no document and was worked out from the code.
+The only copy of a log is often in one browser. The browser can stop at any time, two tabs can be open, and in some windows IndexedDB does not work. The reasons come from `tools/shared/README.md`. A reason with the mark (code) is in no document and was worked out from the code.
 
 ## Decisions
 
@@ -12,11 +12,11 @@ localStorage cannot write more than one key in one step. Before a change the too
 
 ### The ID of the page is not in sessionStorage
 
-The journal says which page wrote it. If this ID were in sessionStorage, a duplicated tab would have the same one, and would take the journal of the other tab for its own.
+The journal says which page wrote it. If this ID were in sessionStorage, a duplicated tab would have the same one. The duplicated tab would then take the journal of the other tab for its own.
 
 ### A journal of another tab is never overwritten
 
-Without locks, another tab can be in the middle of a write. Such a write needs milliseconds. So a journal that is older than a minute, or that does not change for 1.5 s, belongs to a tab that stopped. If the journal changes again and again, the write is refused with a message.
+Without locks, another tab can be in the middle of a write. Such a write needs milliseconds. So a journal that is older than a minute, or that does not change for 1.5 s, belongs to a tab that stopped. If the journal changes again and again, the tool refuses the write with a message.
 
 ### Wait for an old tab
 
@@ -32,5 +32,5 @@ Netlog has many more records for a session than localStorage can hold (code). It
 
 ## Consequences
 
-- Without IndexedDB and without locks, two tabs can take the same number. This is a known limit; the documents tell the operator to use one tab.
+- Without IndexedDB and without locks, two tabs can take the same number. This is a known limit. The documents tell the operator to use one tab.
 - A name of a database, a setting or a lock can never be corrected, also if it is not pretty.

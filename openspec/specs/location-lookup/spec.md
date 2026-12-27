@@ -2,11 +2,18 @@
 
 ## Purpose
 
-The search for a place from what an operator hears: an address, a landmark, a postcode, a locator, often incomplete or with errors. It works without a network. In an emergency a wrong place is worse than no place, so each result says how certain it is.
+This spec is about the search for a place from what an operator hears. This can be an address, a landmark, a postcode or a locator, often incomplete or with errors. It works without a network. In an emergency a wrong place is worse than no place, so each result says how certain it is.
 
-Scope: Confirm and Notfunk, which share the search, its data and its settings. This spec says what a query gives. What Confirm does with the answer is in [confirm-location](../confirm-location/spec.md); the panel is in [location-search-panel](../location-search-panel/spec.md). The scores and the sources of the data are in `tools/confirm/README.md`, "Location lookup".
+Scope: Confirm and Notfunk, which share the search, its data and its settings. This spec says what a query gives. What Confirm does with the answer is in [confirm-location](../confirm-location/spec.md). The panel is in [location-search-panel](../location-search-panel/spec.md). The scores and the sources of the data are in `tools/confirm/README.md`, "Location lookup".
 
-Open, not a rule of this spec (conflicts 12, 13, 25 and 26 of the change `242-baseline-confirm`): a PLZ outside Vienna together with a street that is not known gives the area of the PLZ only if no place around Vienna has a similar name ("2340 Hauptstraße" does not); an estimated place ("zwischen A und B", a coarse UTMREF) is used automatically when the setting is "wahrscheinlich" (likely); a Bezirk or a Gemeinde found by its name can be "hoch" (high), or "exakt" (exact) with a PLZ or a locator that fits, although the point is only the middle of an area; and the nearest house number can be "hoch" when the number does not exist. The last two are used automatically at the default setting. The reasons for the design are in `design.md` of this capability.
+Open, not a rule of this spec (conflicts 12, 13, 25 and 26 of the change `242-baseline-confirm`):
+
+- a PLZ outside Vienna with an unknown street gives the area of the PLZ only if no place around Vienna has a similar name ("2340 Hauptstraße" does not)
+- an estimated place ("zwischen A und B", a coarse UTMREF) is used automatically when the setting is "wahrscheinlich" (likely)
+- a Bezirk or a Gemeinde found by its name can be "hoch" (high), or "exakt" (exact) with a PLZ or a locator that fits. But the point is only the middle of an area.
+- the nearest house number can be "hoch" when the number does not exist
+
+The last two are used automatically at the default setting. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -49,7 +56,14 @@ Tests: `tests/location-search.test.mjs` ("exact address -> PLZ, coordinates, 6-c
 
 ### Requirement: Usual ways to write a name
 
-The search SHALL accept ss for ß, ae for ä, short forms such as "Str.", "G.", "Pl." and "St.", and different hyphens and blanks, as the same name. It SHALL also find names with small typing errors, with less confidence.
+The search SHALL accept these as the same name:
+
+- ss for ß
+- ae for ä
+- short forms such as "Str.", "G.", "Pl." and "St."
+- different hyphens and blanks
+
+It SHALL also find names with small typing errors, with less confidence.
 
 Tests: `tests/location-parse.test.mjs` ("spelling variants share a search key"); `tests/location-search.test.mjs` ("misspelled street finds the canonical street"); `tests/location-goldset.test.mjs`.
 
@@ -81,7 +95,7 @@ Tests: `tests/location-parse.test.mjs` ("house numbers"); `tests/location-search
 
 ### Requirement: Additional data selects the place
 
-A PLZ, a district or a locator in the text SHALL move the places that fit it to the front and the places that contradict it to the back. The result SHALL say if it fits. The weights are in `tools/confirm/README.md`, "Location lookup".
+A PLZ, a district or a locator in the text SHALL move the places that fit it to the front. Such data SHALL move the places that contradict it to the back. The result SHALL say if it fits. The weights are in `tools/confirm/README.md`, "Location lookup".
 
 Tests: `tests/location-search.test.mjs` ("PLZ evidence outranks other sections; contradictory PLZ is penalized", "district name narrows the search", "locator evidence re-ranks; …").
 
@@ -103,7 +117,7 @@ Tests: `tests/location-search.test.mjs` ("weak fuzzy matches are never auto-sele
 
 | Level | Meaning |
 | --- | --- |
-| "exakt" (exact) | the name fits and a house number, a PLZ, a district or a locator confirms it; or an exact point |
+| "exakt" (exact) | the name fits and a house number, a PLZ, a district or a locator confirms it. An exact point also has this level. |
 | "hoch" (high) | the name fits and no other place has it |
 | "wahrscheinlich" (likely) | good match with an open point, or only a PLZ, the number of a district or a locator |
 | "mehrdeutig" (ambiguous) | two good matches more than 500 m apart |
@@ -111,14 +125,15 @@ Tests: `tests/location-search.test.mjs` ("weak fuzzy matches are never auto-sele
 
 ### Requirement: The level for automatic use
 
-The search SHALL name one result for automatic use if its level is at or above the setting of the operator: "exakt", "hoch" (the default), "wahrscheinlich" or "nie" (never). Results with "mehrdeutig" or "unsicher" SHALL NOT be used automatically.
+The search SHALL name one result for automatic use if its level is at or above the setting of the operator. The setting is "exakt", "hoch" (the default), "wahrscheinlich" or "nie" (never). Results with "mehrdeutig" or "unsicher" SHALL NOT be used automatically.
 
 Tests: `tests/location-search.test.mjs` ("autoSelect levels: unknown level never auto-selects", "weak fuzzy matches are never auto-selected"); `tests/location-goldset.test.mjs`.
 
 #### Scenario: Area only
 
 - **WHEN** the setting is "hoch" and the text is "2340"
-- **THEN** no result is used automatically; with "wahrscheinlich" it is 2340 Mödling
+- **THEN** no result is used automatically
+- **AND** with the setting "wahrscheinlich" the result for automatic use is 2340 Mödling
 
 ### Requirement: An estimate does not look exact
 
@@ -143,7 +158,7 @@ Tests: `tests/location-freetext.test.mjs` ("street corners: …", "a family name
 
 ### Requirement: Other names of a place
 
-The search SHALL find places by former, colloquial and short names, and SHALL show the official name together with the name that was found and its kind.
+The search SHALL find places by former, colloquial and short names. The search SHALL show the official name together with the name that was found and its kind.
 
 Tests: `tests/location-names.test.mjs` ("former and colloquial names: shown as such, capped at "high"", "curated aliases carry their type").
 
@@ -154,7 +169,7 @@ Tests: `tests/location-names.test.mjs` ("former and colloquial names: shown as s
 
 ### Requirement: Words for a position
 
-The search SHALL ignore words such as "beim", "Nähe", "vor dem" or "gegenüber" (at, near, in front of, opposite) if the rest is a place, and SHALL say that the point is the place itself. Names that start with such a word SHALL stay complete.
+The search SHALL ignore words such as "beim", "Nähe", "vor dem" or "gegenüber" (at, near, in front of, opposite) if the rest is a place. The search SHALL then say that the point is the place itself. Names that start with such a word SHALL stay complete.
 
 Tests: `tests/location-freetext.test.mjs` ("position words are stripped and shown; the place keeps its confidence", "known names starting with a position word are kept").
 
@@ -165,7 +180,7 @@ Tests: `tests/location-freetext.test.mjs` ("position words are stripped and show
 
 ### Requirement: Street corners
 
-For two streets with "Ecke", "/", "und" or "Kreuzung" (corner, and, crossing) the result SHALL be the middle of their nearest points: up to 150 m apart as a corner, up to 500 m as an approximate one. Farther apart, each street SHALL be a result of its own with the level "unsicher".
+For two streets with "Ecke", "/", "und" or "Kreuzung" (corner, and, crossing) the result SHALL be the middle of their nearest points. Points up to 150 m apart SHALL give a corner, and points up to 500 m apart an approximate corner. Farther apart, each street SHALL be a result of its own with the level "unsicher".
 
 Tests: `tests/location-freetext.test.mjs` ("street corners: …"); `tests/location-names.test.mjs` ("a corner with a one-point side: vague, "low"; nothing near: each side alone").
 
@@ -187,7 +202,7 @@ Tests: `tests/location-names.test.mjs` (""zwischen A und B": the midpoint, then 
 
 ### Requirement: Streets with one common name
 
-A name that stands for a group of streets in Vienna ("Gürtel", "Ring", "Kai", "Lände") SHALL list the streets of the group, and none of them SHALL be used automatically.
+A name that stands for a group of streets in Vienna ("Gürtel", "Ring", "Kai", "Lände") SHALL list the streets of the group. None of these streets SHALL be used automatically.
 
 Tests: `tests/location-freetext.test.mjs` ("a family name lists its members, none auto-selected").
 
@@ -198,7 +213,7 @@ Tests: `tests/location-freetext.test.mjs` ("a family name lists its members, non
 
 ### Requirement: Kind of place and a name or an area
 
-A word for a kind of place (church, hospital, station, fire service, school and others) together with a name or an area SHALL find the place with that name first, and then places of that kind near the area, with the distance.
+A word for a kind of place (church, hospital, station, fire service, school and others) together with a name or an area SHALL find the place with that name first. Then the search SHALL find places of that kind near the area, with the distance.
 
 Tests: `tests/location-freetext.test.mjs` ("category word + area, + name, + district", "all query words inside a longer name").
 
@@ -214,7 +229,7 @@ Tests: `tests/location-freetext.test.mjs` ("category word + area, + name, + dist
 
 ### Requirement: Coverage of the data
 
-Streets, addresses and landmarks SHALL cover Vienna, and landmarks also the area around it. PLZ, Gemeinden and Bezirke SHALL cover all of Austria. A place outside Vienna SHALL be marked "außerhalb Wiens" (outside Vienna), SHALL come after a place in Vienna with the same name, and its PLZ is an estimate.
+Streets, addresses and landmarks SHALL cover Vienna, and landmarks also the area around it. PLZ, Gemeinden and Bezirke SHALL cover all of Austria. The search SHALL mark a place outside Vienna "außerhalb Wiens" (outside Vienna) and SHALL put it after a place in Vienna with the same name. The PLZ of a place outside Vienna is an estimate.
 
 Tests: `tests/location-names.test.mjs` ("places around Vienna: …", "places around Vienna get an estimated PLZ/Gemeinde; …"); `tests/location-areas.test.mjs`.
 
@@ -230,7 +245,7 @@ Tests: `tests/location-names.test.mjs` ("places around Vienna: …", "places aro
 
 ### Requirement: PLZ, Gemeinde and Bezirk as an area
 
-A PLZ, a Gemeinde or a Bezirk SHALL give an area: the middle of its addresses, and the locators that have 95 % of its addresses, at most 12, the largest first. The begin of a PLZ SHALL give the PLZ that start with it.
+A PLZ, a Gemeinde or a Bezirk SHALL give an area. The area has the middle of its addresses, and the locators that have 95 % of its addresses, at most 12, the largest first. The begin of a PLZ SHALL give the PLZ that start with it.
 
 Tests: `tests/location-areas.test.mjs` ("PLZ alone -> area with centre locator and covered squares", "Gemeinde name -> its PLZ first, its Bezirk next (not ambiguous)", "partial PLZ completes").
 
@@ -241,7 +256,7 @@ Tests: `tests/location-areas.test.mjs` ("PLZ alone -> area with centre locator a
 
 ### Requirement: Locators
 
-A locator with an even number of characters from 4 to 20 SHALL give its square with the middle as the point, and the PLZ in it. A locator is an area and not a point, as a UTMREF is.
+A locator with an even number of characters from 4 to 20 SHALL give its square with the middle as the point. It SHALL also give the PLZ in this square. A locator is an area and not a point, as a UTMREF is.
 
 Tests: `tests/location-maidenhead.test.mjs` ("full length up to 20 characters …", "validation"); `tests/location-search.test.mjs` ("locator evidence re-ranks; …"); `tests/location-areas.test.mjs` ("locator -> Austrian PLZ in that square").
 
@@ -285,7 +300,14 @@ Tests: `tests/confirm-map.test.mjs` ("map links: …"); `tests/confirm-offline.t
 
 ### Requirement: Settings of the search
 
-The operator SHALL be able to set the length of the locator (4, 6, 8 or 10 characters, 6 at first), the precision of the UTMREF (1, 10 or 100 m, 1 m at first), if the log shows the UTMREF (no at first), and the level for automatic use. Confirm and Notfunk SHALL share and keep the settings.
+The operator SHALL be able to set these settings:
+
+- the length of the locator (4, 6, 8 or 10 characters, 6 at first)
+- the precision of the UTMREF (1, 10 or 100 m, 1 m at first)
+- if the log shows the UTMREF (no at first)
+- the level for automatic use
+
+Confirm and Notfunk SHALL share and keep the settings.
 
 Tests: `tests/confirm-locfield.test.mjs` ("UTMREF in the info line only when asked, typed UTMREF kept"). The settings: no test.
 
@@ -296,7 +318,7 @@ Tests: `tests/confirm-locfield.test.mjs` ("UTMREF in the info line only when ask
 
 ### Requirement: Complete data for Vienna
 
-The addresses, names and stops of a release SHALL NOT come from an answer of the server of the city that is only a part: fewer entries than the answer states, or fewer than the minimum for that district or list. For a short answer the build SHALL use the last complete copy or SHALL stop, and SHALL name the district or list and the counts (issue #284). The minimums are in `scripts/build_location_data.py`.
+The addresses, names and stops of a release SHALL NOT come from an answer of the server of the city that is only a part. A part has fewer entries than the answer states, or fewer than the minimum for that district or list. For a short answer the build SHALL use the last complete copy or SHALL stop, and SHALL name the district or list and the counts (issue #284). The minimums are in `scripts/build_location_data.py`.
 
 Tests: `tests/location-data-build.test.mjs`.
 
@@ -318,7 +340,8 @@ Tests: `tests/location-data-build.test.mjs`.
 #### Scenario: Short copy in the cache
 
 - **WHEN** the copy of the 22nd district from the day before is short
-- **THEN** the build does not use it and gets the district again; if this fails, the build stops
+- **THEN** the build does not use it and gets the district again
+- **AND** if this fails, the build stops
 
 #### Scenario: Normal change in the data of the city
 

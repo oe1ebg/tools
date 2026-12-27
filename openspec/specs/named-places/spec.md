@@ -10,7 +10,7 @@ Scope: the lists and their dialog "Ortslisten", now used only by Notfunk and onl
 
 ### Requirement: Own places, only on this device
 
-The operator SHALL be able to import lists of places with names, for example the Lichtinseln. The lists SHALL be stored only in this browser. The bundle and the repository SHALL NOT have such a list, and the tool SHALL NOT send one. (Issue #181.)
+The operator SHALL be able to import lists of places with names, for example the Lichtinseln. The tool SHALL store the lists only in this browser. The bundle and the repository SHALL NOT have such a list, and the tool SHALL NOT send one. (Issue #181.)
 
 Tests: `tests/places.test.mjs` ("no place data in the repository: only the invented fixture"); `tests/e2e/notfunk.spec.mjs` ("named places: import, completion with address, map, delete and restore").
 
@@ -22,7 +22,7 @@ Tests: `tests/places.test.mjs` ("no place data in the repository: only the inven
 
 ### Requirement: Format of a place list
 
-A list SHALL be a CSV file with a header line that names the columns in any order. `Name`, `Breite` (latitude) and `Länge` (longitude) SHALL be necessary; `Typ`, `Adresse` and `Aliase` are optional. The coordinates are degrees in WGS84 with a decimal point or a decimal comma. The separator can be `;`, a tab or `,`. The file can be UTF-8 or Windows-1252.
+A list SHALL be a CSV file with a header line that names the columns in any order. `Name`, `Breite` (latitude) and `Länge` (longitude) SHALL be necessary. `Typ`, `Adresse` and `Aliase` are optional. The coordinates are degrees in WGS84 with a decimal point or a decimal comma. The separator can be `;`, a tab or `,`. The file can be UTF-8 or Windows-1252.
 
 Tests: `tests/places.test.mjs` ("the fixture: BOM, ; and decimal comma, quotes …", "separators, header names and order, decimal …").
 
@@ -34,29 +34,29 @@ Tests: `tests/places.test.mjs` ("the fixture: BOM, ; and decimal comma, quotes �
 #### Scenario: English column names
 
 - **WHEN** the header is `name,lat,lon`
-- **THEN** the columns are read as name, latitude and longitude
+- **THEN** the tool reads the columns as name, latitude and longitude
 
 ### Requirement: A wrong line is skipped and named
 
-A line that cannot be used SHALL be skipped, and the dialog SHALL give the number of the line and the reason in German. The other lines SHALL be imported. If no line is left, or if the header does not have the necessary columns, nothing SHALL be changed (WCAG 2.2 SC 3.3.1).
+The tool SHALL skip a line that it cannot use, and the dialog SHALL give the number of the line and the reason in German. The tool SHALL import the other lines. If no line is left, or if the header does not have the necessary columns, the tool SHALL change nothing (WCAG 2.2 SC 3.3.1).
 
 Tests: `tests/places.test.mjs` ("the fixture: BOM, ; and decimal comma, quotes, skipped rows by line", "a file without a usable header writes nothing; limits are refused as a whole").
 
 #### Scenario: Lines that are skipped
 
 - **WHEN** a line has no name, no valid coordinates, a latitude and longitude that are exchanged (a place in Austria as 16 N, 48 E), a text above 300 characters, or more than 20 aliases
-- **THEN** the line is skipped, and the dialog names it with its reason
+- **THEN** the tool skips the line, and the dialog names it with its reason
 
 ### Requirement: Limits of the place lists
 
-A file above 2 MiB or with more than 10,000 places SHALL be refused completely. All lists that are not deleted SHALL have at most 50,000 places together; an import or a restore of a list above this SHALL be refused. The check SHALL be before anything is written.
+The tool SHALL refuse a file above 2 MiB or with more than 10,000 places completely. All lists that are not deleted SHALL have at most 50,000 places together. The tool SHALL refuse an import or a restore of a list above this. The check SHALL be before the tool writes anything.
 
 Tests: `tests/places.test.mjs` ("a file without a usable header writes nothing; limits are refused as a whole", "store: the total limit refuses an import or a restore before writing").
 
 #### Scenario: Too many places together
 
 - **WHEN** the lists have 45,000 places and the operator imports a file with 6,000
-- **THEN** nothing is changed, and the message names 50,000 and 51,000
+- **THEN** the tool changes nothing, and the message names 50,000 and 51,000
 
 ### Requirement: Replace, delete, restore and erase a place list
 
@@ -71,7 +71,7 @@ Tests: `tests/places.test.mjs` ("store: stable name; lists, replace with undo �
 
 ### Requirement: Export of a place list
 
-"Exportieren" ("export") SHALL write a list in the format of the import, with `;`, a decimal comma and UTF-8 with BOM. An import of this file SHALL give the same places. The cells follow [csv-export](../csv-export/spec.md); the import SHALL remove the `'` that the export put in front.
+"Exportieren" ("export") SHALL write a list in the format of the import, with `;`, a decimal comma and UTF-8 with BOM. An import of this file SHALL give the same places. The cells follow [csv-export](../csv-export/spec.md). The import SHALL remove the `'` that the export put in front.
 
 Tests: `tests/places.test.mjs` ("export round-trips through the import (also formula-like names)").
 
@@ -82,7 +82,12 @@ Tests: `tests/places.test.mjs` ("export round-trips through the import (also for
 
 ### Requirement: Search for a place
 
-From 2 characters, the search SHALL find names and aliases without a difference between capital and small letters, umlauts, ß and punctuation. It SHALL give in this order: the same name, names that start with the text, names with words that start with the text, and from 3 characters names that contain it.
+From 2 characters, the search SHALL find names and aliases without a difference between capital and small letters, umlauts, ß and punctuation. It SHALL give in this order:
+
+1. the same name
+2. names that start with the text
+3. names with words that start with the text
+4. from 3 characters, names that contain the text
 
 Tests: `tests/places.test.mjs` ("search: exact name or alias, prefix, words, folding; resolve only exact").
 
@@ -122,4 +127,5 @@ Tests: no test.
 #### Scenario: New device
 
 - **WHEN** the operator restores a backup of Notfunk on a new device
-- **THEN** the messages have their places, but the lists are not there; the operator imports the files again
+- **THEN** the messages have their places, but the lists are not there
+- **AND** the operator imports the files again

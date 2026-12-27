@@ -12,7 +12,7 @@ On the page the last message is the most important one. A file or a printout is 
 
 ### A row for a short look
 
-The layout is variant D of a mockup (October 2026). The other party is in the row; the own side is almost always the same, so it is there only if it differs. A priority is there only if it is not Routine, so that it is noticed. Type, priority and status are words, not only colours (SC 1.4.1).
+The layout is variant D of a mockup (October 2026). The other party is in the row. The own side is almost always the same, so it is there only if it differs. A priority is there only if it is not Routine, so that it is noticed. Type, priority and status are words, not only colours (SC 1.4.1).
 
 ### The next step is a button in the row
 
@@ -20,7 +20,7 @@ The handover is the most frequent act after the save. It opens a small dialog an
 
 ### Weiterleiten beside the next step
 
-An Eingang that is not handed over has "Weiterleiten" next to "übergeben" in its row, and after its save the status line offers "Jetzt weiterleiten" with Alt+W (#201). "übergeben" stays the next step, because most stations hand a message over and do not forward it, and a station-type setting is one more thing to set before an exercise. Alt+W is matched by the key's place (`KeyW`), because ⌥W types "∑" on a Mac; Ctrl+Alt (AltGr) is not matched. The row button, the offer, the filter "noch weiterzugeben" and the handover that a forwarding records use one rule: no handover and no takeover recorded. The status line is cleared when the operator leaves an Einsatz, so the offer cannot act in another one. The offer is made at the save, so it is checked again with the same rule: when the tool loads a change from another tab, and against the store before it forwards (#327). Another tab can forward the Eingang meanwhile, and a stale offer would make a second Ausgang.
+An Eingang that is not handed over has "Weiterleiten" next to "übergeben" in its row. After the save of such an Eingang, the status line offers "Jetzt weiterleiten" with Alt+W (#201). "übergeben" stays the next step, because most stations hand a message over and do not forward it. Also, a station-type setting is one more thing to set before an exercise. The tool matches Alt+W by the key's place (`KeyW`), because ⌥W types "∑" on a Mac. The tool does not match Ctrl+Alt (AltGr). The row button, the offer, the filter "noch weiterzugeben" and the handover that a forwarding records use one rule: no handover and no takeover recorded. The tool clears the status line when the operator leaves an Einsatz, so the offer cannot act in another one. The tool makes the offer at the save, so the tool checks the offer again with the same rule. The tool checks when it loads a change from another tab, and against the store before it forwards (#327). Another tab can forward the Eingang meanwhile, and a stale offer would make a second Ausgang.
 
 ### Numbers and gaps in the summary
 

@@ -2,19 +2,19 @@
 
 ## Purpose
 
-My Turn ("Ich bin dran") is the page the operator reads when it is their turn to speak. It shows first what the operator wants to answer on air (the open responses and personal talking points of this session), then the notes of the current and the previous round, by station. The operator works under time pressure with the microphone in one hand, so the page is one scrolling list with few controls, and nothing on it changes the round or hides an open item by itself.
+My Turn ("Ich bin dran") is the page the operator reads when it is their turn to speak. It shows first what the operator wants to answer on air (the open responses and personal talking points of this session), then the notes of the current and the previous round, by station. The operator works under time pressure with the microphone in one hand. So the page is one scrolling list with few controls, and nothing on it changes the round or hides an open item by itself.
 
 A review cycle (a "turn") starts when the page opens. It stays through navigation and reloads until the operator ends it with End Turn.
 
 Scope: Netlog. The notes, the on-air flag, the prepared reply, after-net tasks, drafts, the jump to a source and Back are in [netlog-notes](../netlog-notes/spec.md). Items carried forward from an earlier session ("→ My Turn") are in [netlog-stations](../netlog-stations/spec.md). Rounds, the Next button, the hand-over and the start of a new round are in [netlog-rounds](../netlog-rounds/spec.md). My own station, which opens My Turn, is in [netlog-roster](../netlog-roster/spec.md). The keys `m`, `x`, `j`, `k`, `b` and the row focus are in [netlog-keyboard](../netlog-keyboard/spec.md). Undo is in [netlog-saving](../netlog-saving/spec.md). Times follow [date-time-format](../date-time-format/spec.md).
 
-Open, not a rule of this spec: issue #68 asks for a selector of the current or the previous round with the key `p`; the tool shows both rounds together, and `p` pauses the selected station. Issue #68 asks to keep completed items visible but subdued until End Turn; the tool moves them at once to the list "Beantwortet" ("Answered"), and two messages of the tool still say otherwise. The reasons for the design are in `design.md` of this capability.
+Open, not a rule of this spec: issue #68 asks for a selector of the current or the previous round with the key `p`. The tool shows both rounds together, and `p` pauses the selected station. Issue #68 asks to keep completed items visible but subdued until End Turn. The tool moves them at once to the list "Beantwortet" ("Answered"), and two messages of the tool still say otherwise. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
 ### Requirement: One page for my turn
 
-The key `m`, or the selection of my own station, SHALL open My Turn and keep the place of origin for Back. My Turn SHALL be one scrolling page without tabs: the title with my callsign and the round, the hand-over, the open responses, the round notes, then End Turn and Back to Live Notes. (Issue #68.)
+The key `m`, or the selection of my own station, SHALL open My Turn and keep the place of origin for Back. My Turn SHALL be one scrolling page without tabs. The page SHALL have the title with my callsign and the round, the hand-over, the open responses and the round notes. Then SHALL come End Turn and Back to Live Notes. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: m (myTurn)", "My Turn: round 1 response above the round 4 summary, …", "my own station shows My Turn …").
 
@@ -35,18 +35,19 @@ Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: m (myTurn)", "My Turn: round 1 re
 
 ### Requirement: What the queue contains
 
-The queue SHALL list every open on-air response and every open personal talking point of this session, from any round. It SHALL NOT list after-net tasks, unflagged responses, responses of deleted notes, deleted items, or items of another session; an item carried forward is of this session. (Issue #68.)
+The queue SHALL list every open on-air response and every open personal talking point of this session, from any round. It SHALL NOT list after-net tasks, unflagged responses, responses of deleted notes, deleted items, or items of another session. An item carried forward is of this session. (Issue #68.)
 
 Tests: `tests/netlog-model.test.mjs` ("My Turn queue: …"); `tests/netlog-ops.test.mjs` ("after-net task …", "deleting a note …"); `tests/e2e/netlog.spec.mjs` ("My Turn: round 1 response …").
 
 #### Scenario: Round 4
 
-- **WHEN** the session is in round 4, a note of round 1 has an open response, a note has an after-net task, a talking point is open, and an earlier session has an open response
+- **WHEN** the session is in round 4, a note of round 1 has an open response, and a note has an after-net task
+- **AND** a talking point is open, and an earlier session has an open response
 - **THEN** the queue shows the round 1 response and the talking point, and not the task or the response of the earlier session
 
 ### Requirement: Order of the queue
 
-The queue SHALL show the newest item on top; a new item and a response flagged again SHALL go to the top. "↑" and "↓" SHALL move an item one place among the open items, as one undo step, and keep the focus on the button. The first "↑" and the last "↓" SHALL be disabled. (Issue #68; WCAG 2.2 SC 2.1.1, 2.5.7.)
+The queue SHALL show the newest item on top. A new item and a response flagged again SHALL go to the top. "↑" and "↓" SHALL move an item one place among the open items, as one undo step, and keep the focus on the button. The first "↑" and the last "↓" SHALL be disabled. (Issue #68; WCAG 2.2 SC 2.1.1, 2.5.7.)
 
 Tests: `tests/netlog-ops.test.mjs` ("manual queue order: move up/down among queued items only"); `tests/e2e/netlog.spec.mjs` ("My Turn: round 1 response above …").
 
@@ -57,7 +58,7 @@ Tests: `tests/netlog-ops.test.mjs` ("manual queue order: move up/down among queu
 
 ### Requirement: An item of the queue
 
-A response SHALL show a link to its station with name, the round and time of its note, the observation, the field for the prepared reply and a check box. The reply SHALL be the same record as in Live Notes. A talking point SHALL show its own label and no station link. (Issue #68.)
+A response SHALL show a link to its station with name, the round and time of its note, and the observation. It SHALL also show the field for the prepared reply and a check box. The reply SHALL be the same record as in Live Notes. A talking point SHALL show its own label and no station link. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("My Turn: round 1 response above the round 4 summary, …").
 
@@ -73,7 +74,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("My Turn: round 1 response above the round 4
 
 ### Requirement: Personal talking points
 
-A field with an Add button SHALL add a talking point without a station; Enter SHALL add it and the field SHALL become empty at once. An empty field SHALL add nothing. A talking point SHALL have its text in a field and "×" to delete it. An emptied talking point SHALL keep its text. (Issue #68.)
+A field with an Add button SHALL add a talking point without a station. Enter SHALL add it, and the field SHALL become empty at once. An empty field SHALL add nothing. A talking point SHALL have its text in a field and "×" to delete it. An emptied talking point SHALL keep its text. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("My Turn: round 1 response above …"); `tests/netlog-ops.test.mjs` ("My Turn cycle: …").
 
@@ -100,7 +101,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("My Turn: Enter opens the source, …; x com
 
 ### Requirement: Complete and reopen an item
 
-The check box, or `x` on the focused item, SHALL complete an open item. A completed item SHALL leave the queue at once and go to a closed list of answered items, the latest first, each with a button to reopen it into the queue. Each change SHALL be kept in the history of the item and SHALL be one undo step. (Issue #68.)
+The check box, or `x` on the focused item, SHALL complete an open item. A completed item SHALL leave the queue at once and go to a closed list of answered items, the latest first. Each SHALL have a button to reopen it into the queue. Each change SHALL be kept in the history of the item and SHALL be one undo step. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("My Turn: …; x completes, End Turn clears", "keyboard: x (complete)"); `tests/netlog-ops.test.mjs` ("My Turn cycle: …").
 
@@ -154,7 +155,7 @@ Tests: `tests/netlog-ops.test.mjs` ("My Turn cycle: …, the round stays"); `tes
 
 ### Requirement: Round notes of two rounds
 
-The round notes SHALL show, read-only and in full, every note of the current round and of the round just before it in session order (also an empty one), without a switch. The line under the heading SHALL name both rounds with their topics; in the first round it SHALL say that there is no previous round. (Issue #68.)
+The round notes SHALL show, read-only and in full, every note of the current round and of the round just before it in session order (also an empty one). They SHALL have no switch. The line under the heading SHALL name both rounds with their topics. In the first round it SHALL say that there is no previous round. (Issue #68.)
 
 Tests: `tests/netlog-model.test.mjs` ("rounds: session order, previous is …", "My Turn summary: …"); `tests/e2e/netlog.spec.mjs` ("My Turn: round 1 response above …").
 
@@ -170,7 +171,7 @@ Tests: `tests/netlog-model.test.mjs` ("rounds: session order, previous is …", 
 
 ### Requirement: Round notes grouped by station
 
-The round notes SHALL be grouped by station, each station once: first the stations of the current round in the order of their first speaking turn there (without one: their first note), then those only in the previous round. In a group the previous round SHALL come first; in a round, notes by speaking turn, then recorded order. Stations without notes SHALL NOT be shown. (Issue #68.)
+The round notes SHALL be grouped by station, each station once. First SHALL come the stations of the current round in the order of their first speaking turn there (without one: their first note). Then SHALL come those only in the previous round. In a group the previous round SHALL come first. In a round, notes SHALL be by speaking turn, then recorded order. Stations without notes SHALL NOT be shown. (Issue #68.)
 
 Tests: `tests/netlog-model.test.mjs` ("round summary: …", "My Turn summary: …").
 
@@ -181,7 +182,7 @@ Tests: `tests/netlog-model.test.mjs` ("round summary: …", "My Turn summary: �
 
 ### Requirement: Round tags and response marks
 
-Each round note SHALL have a short tag of its round, marked for the current round and muted for the previous one, with the full words in its tooltip and accessible name. A flagged note SHALL show its response state in text. The prepared reply SHALL NOT be shown in the round notes. (Issue #68; WCAG 2.2 SC 1.3.1, 1.4.1.)
+Each round note SHALL have a short tag of its round, marked for the current round and muted for the previous one. The tag SHALL have the full words in its tooltip and accessible name. A flagged note SHALL show its response state in text. The round notes SHALL NOT show the prepared reply. (Issue #68; WCAG 2.2 SC 1.3.1, 1.4.1.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("My Turn: round 1 response above …").
 
@@ -208,7 +209,7 @@ Tests: no test.
 
 ### Requirement: From My Turn to the source
 
-Enter on a focused response or round note, the station link of a response, and the link "→" of a round note SHALL jump to the source note. The heading of a group SHALL open that station. Enter on a focused talking point SHALL focus its field. The check box, "↑", "↓" and the fields SHALL act on their own and SHALL NOT navigate. (Issue #68; WCAG 2.2 SC 2.1.1.)
+Enter on a focused response or round note SHALL jump to the source note. The station link of a response and the link "→" of a round note SHALL do the same. The heading of a group SHALL open that station. Enter on a focused talking point SHALL focus its field. The check box, "↑", "↓" and the fields SHALL act on their own and SHALL NOT navigate. (Issue #68; WCAG 2.2 SC 2.1.1.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("My Turn: Enter opens the source, b comes back to the same place; …").
 
@@ -240,7 +241,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: Ctrl+Enter outside a text field h
 
 ### Requirement: The last station of a round
 
-When the round is complete, My Turn SHALL say how the next round starts. In a round-robin net, handing over SHALL start it. In a central-control net only the page of the net control SHALL offer to start it; on other pages My Turn SHALL say that the net control starts it, without a button. (Issue #68.)
+When the round is complete, My Turn SHALL say how the next round starts. In a round-robin net, handing over SHALL start it. In a central-control net only the page of the net control SHALL offer to start it. On other pages of a central-control net, My Turn SHALL say that the net control starts it, without a button. (Issue #68.)
 
 Tests: no test.
 

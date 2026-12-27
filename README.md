@@ -45,18 +45,18 @@ tarball (`actions/attest-build-provenance`). `gh attestation verify
 oe1ebg-tools-vX.Y.Z.tar.gz --repo oe1ebg/tools` checks that the tarball has
 a signed attestation linked to that repository. That protects against a
 substituted artifact, as long as the signer and the trust chain (the
-repository, its workflows, GitHub) stay trusted; it does not protect against
-a compromised repository or workflow, and by itself it does not enforce
+repository, its workflows, GitHub) stay trusted. It does not protect against
+a compromised repository or workflow. By itself it does not enforce
 that the build came from the intended release tag or workflow. For a tighter
 policy add `--signer-workflow oe1ebg/tools/.github/workflows/release.yml`
 and `--source-ref refs/tags/vX.Y.Z` (see the
 [`gh attestation verify`](https://cli.github.com/manual/gh_attestation_verify)
 manual). A checksum fetched from the same place as the tarball does not
-protect against that place being compromised; one you pinned independently
+protect against a compromise of that place. A checksum that you pinned independently
 (for example in your own build, as oe1ebg.at does) only protects against
 changes from those pinned bytes, not against a bad release you pinned. Neither
-says anything about the code itself, and nothing in the bundle checks files
-again after they are installed (see *Why it matters* below).
+says anything about the code itself. Nothing in the bundle checks files
+again after you install them (see *Why it matters* below).
 
 - **Links are all relative.** The bundle works under any URL prefix, and
   `shared/` must stay next to the tool directories. The PWAs (confirm,
@@ -66,17 +66,21 @@ again after they are installed (see *Why it matters* below).
   `Cache-Control: no-cache`, and `.webmanifest` must be served as
   `application/manifest+json`. Otherwise a browser can mix files from an
   old and a new release after a deploy, and the PWAs only notice an update
-  late. File names are not hashed; the PWAs keep each release in their own
+  late. File names are not hashed. The PWAs keep each release in their own
   versioned cache. See `deploy/nginx.conf.example` and
   `deploy/htaccess.example`.
-- **Security headers.** The examples send a Content-Security-Policy per
-  location (bundle files only; the three inline load-failure scripts by
-  sha256; the SOTA Alerts Map's API and tile hosts; `'unsafe-inline'` only
-  for the three single-file versions), `frame-ancestors 'none'` and
-  `X-Frame-Options: DENY` (framing can only be refused by a header),
-  `X-Content-Type-Options: nosniff` and
-  `Referrer-Policy: strict-origin-when-cross-origin`, also on error
-  responses. In nginx, a `location` with an `add_header` of its own drops
+- **Security headers.** The examples send these headers, also on error
+  responses:
+  - a Content-Security-Policy per location. It allows bundle files only,
+    the three inline load-failure scripts by sha256, the SOTA Alerts Map's
+    API and tile hosts, and `'unsafe-inline'` only for the three
+    single-file versions.
+  - `frame-ancestors 'none'` and `X-Frame-Options: DENY` (only a header can
+    refuse framing)
+  - `X-Content-Type-Options: nosniff`
+  - `Referrer-Policy: strict-origin-when-cross-origin`
+
+  In nginx, a `location` with an `add_header` of its own drops
   all inherited ones, so the example sets them once at server level. When
   you adapt the policy, keep the hashes in step with the release
   (`tests/deploy-headers.test.mjs` checks the examples).
@@ -105,9 +109,9 @@ ln -sfn releases/oe1ebg-tools-vX.Y.Z tools.new
 mv -T tools.new tools                         # rename(2): the switch is atomic
 ```
 
-`mv -T` is GNU coreutils (Linux); the first time, move a `tools` that is
-still a real directory out of the way. Rolling back is the same switch to
-the previous directory; delete old release directories once nobody needs
+`mv -T` is GNU coreutils (Linux). The first time, move a `tools` that is
+still a real directory out of the way. To roll back, make the same switch to
+the previous directory. Delete old release directories once nobody needs
 them. The webserver must follow symlinks (nginx and Apache's
 `FollowSymLinks` do by default). Without symlinks, unpack next to the live
 directory and swap the two with `mv`. The release CI installs every tarball
@@ -121,17 +125,17 @@ and `Cache-Control` would silently be gone. With Apache, use one of:
 
 - the vhost: the `<IfModule mod_headers.c>` block of the example inside
   `<Directory "/srv/www/tools">`, the symlink's path (Apache matches the
-  path as requested, not the release directory it points to);
-- an `.htaccess` in the directory that holds the `tools` symlink: it applies
-  below it, through the symlink too, but also to everything else there;
-- a copy in every new release before the switch, as above.
+  path as requested, not the release directory it points to)
+- an `.htaccess` in the directory that holds the `tools` symlink. It applies
+  below that directory, through the symlink too, but also to everything else there
+- a copy in every new release before the switch, as above
 
 All three were checked with Apache 2.4 against a symlinked release. Check
 the headers after the first switch (`curl -I https://…/tools/confirm/`).
 
 Why it matters: an upload over the live directory is not atomic, and for a
 while the server has files of both releases. The service worker's precache
-version is a hash over the files at build time; it names the cache, but the
+version is a hash over the files at build time. It names the cache, but the
 browser does not check the bytes it downloads against it. A PWA that
 installs during a partial upload can therefore keep a mix of two releases
 in a cache with the new version's name until the next release. The same
@@ -144,25 +148,25 @@ partially populated directories: at every moment the server answers from one
 complete release. It does not make a browser's multi-file load atomic. The
 URLs are the same in every release, so a page or service worker can fetch
 `precache.js` or HTML just before the switch and modules or data just after
-it (and the other way round); the service worker caches what it gets without
+it (and the other way round). The service worker caches what it gets without
 digest checks or a pinned release URL. That residual race is short, but it
 exists, so do not read the switch as "one coherent release in every client".
-Avoid switching during a net or exercise, and check the footer version
-after an update: a release build shows its tag there (`v0.7.0 · commit
-abc1234 · data …`; in ADIF's compliance panel and at the foot of SOTA's
+Avoid switching during a net or exercise. Check the footer version
+after an update. A release build shows its tag there (`v0.7.0 · commit
+abc1234 · data …`, in ADIF's compliance panel and at the foot of SOTA's
 help).
 
 **Assessment: asset verification (limitation).** The bundle does not verify
 its own files at runtime. Files are not content-hashed in their names, the
 precache list names the files and the cache version, and the browser stores
-whatever the server answers; there are no Subresource Integrity attributes
+whatever the server answers. There are no Subresource Integrity attributes
 on the scripts and styles. What protects the integrity of an installation is
-therefore the deployment: install the verified tarball as a whole, switch
+therefore the deployment. Install the verified tarball as a whole, switch
 atomically as above, serve it over HTTPS, and keep the headers in place.
 Immutable, content-addressed release assets (hashed file names plus
 integrity attributes or a precache that checks digests) would close the
-partial-upload case on the client side, but change every URL and the
-single-file bundler's assumptions, and are not done; the atomic install
+partial-upload case on the client side. They would also change every URL and the
+single-file bundler's assumptions. Nobody has done this. The atomic install
 covers the same case on the server side. This is a documented limitation and
 a possible later hardening. No exploit is demonstrated here, and nothing was
 observed on oe1ebg.at.
@@ -173,19 +177,20 @@ oe1ebg.at pins a release, downloads the tarball in its Docker build, checks
 the SHA-256 and unpacks it to `/tools/`. A site that embeds the bundle can
 replace `index.html` (the overview) and render the manuals in its own theme
 from `docs/`. The Markdown links are relative to each source file as in MkDocs,
-so a manual with sub pages sits in a directory (`docs/notfunk-anleitung/`,
-its sub pages sit in `tutorial/`, `manual/`, `reference/` and link `../../img/…`; every page is named `name.de.md`). The tools only rely on the relative URLs
+so a manual with sub pages sits in a directory. For example, `docs/notfunk-anleitung/`
+has sub pages in `tutorial/`, `manual/` and `reference/`, and they link `../../img/…`.
+Every page is named `name.de.md`. The tools only rely on the relative URLs
 `../`, `../confirm-anleitung/`, `../notfunk-anleitung/` and
-`../data-sources/`. The empty Notfunk form is staged as
+`../data-sources/`. The build stages the empty Notfunk form as
 `downloads/notfunk-vordruck.pdf` for the manuals to link. The slides of the
 Notfunk introduction (the directory `docs/static/notfunk-einfuehrung/`: PDF, HTML and two
-PowerPoint files) are exported from the deck, committed as they are and staged
-to `downloads/notfunk-einfuehrung/` the same way. The HTML file has inline
+PowerPoint files) are exported from the deck and committed as they are. The build stages
+them to `downloads/notfunk-einfuehrung/` the same way. The HTML file has inline
 script and style, so that directory (and only it) gets the inline CSP of the
-single-file bundles in both deploy examples. Its font links are removed from
-the export (issue #161): the deck shows a system font everywhere and asks no
-other host, and `tests/slides-downloads.test.mjs` fails on a new export that
-brings them back.
+single-file bundles in both deploy examples. The export has no font links (issue #161).
+The deck shows a system font everywhere and asks no
+other host. `tests/slides-downloads.test.mjs` fails on a new export that
+brings the font links back.
 
 ### Stable identifiers
 
@@ -210,7 +215,7 @@ manuals say the same in German, from the user's side.
   directory it lives in: another application under `https://host/`, a
   script of the surrounding site, or a compromised file. The tools cannot
   prevent that. The Content-Security-Policy of the examples only limits what
-  the bundle's own pages load; it does not shield them from other pages of
+  the bundle's own pages load. It does not shield them from other pages of
   the same origin.
 - **Deploy on a dedicated origin where it matters.** If the logs hold
   anything you would not want other software on the same host to touch (the
@@ -218,40 +223,40 @@ manuals say the same in German, from the user's side.
   from its own host name (`tools.example.org`, not `example.org/tools/`) and
   keep unrelated applications and user-generated content off that origin.
   A shared origin is acceptable when everything on it is under the same
-  control. The relative links make either layout work. Known for
-  oe1ebg.at: the tools are published under `/tools/` of that site, so they
-  share its origin; the headers it actually sends were not audited for this
+  control. The relative links make either layout work. For
+  oe1ebg.at, the site publishes the tools under `/tools/`, so they
+  share its origin. Nobody audited the headers that the site actually sends for this
   documentation, and the examples in `deploy/` are examples.
 - **Moving the origin starts empty.** A different host or port means empty
-  logbooks; so does the `file://` single-file version, which has its own
+  logbooks. The `file://` single-file version also starts empty, because it has its own
   storage. Use the JSON backup to move data.
 - **Backups are plaintext.** The JSON backups, CSV, ADIF and the automatic
   snapshots contain the logs unencrypted, and so does the browser's own
-  storage on disk. Protect the device: full-disk encryption, a locked user
-  account, no shared login on a shared computer (or a separate browser
-  profile per person), and treat downloaded backups like the log itself.
+  storage on disk. Protect the device with full-disk encryption, a locked user
+  account, and no shared login on a shared computer (or a separate browser
+  profile per person). Treat downloaded backups like the log itself.
 - **Revision history is not tamper-evident.** Edits keep the previous
-  version, deletes are soft, message numbers are never reused. That helps
+  version, deletes are soft, and the tools never reuse message numbers. That helps
   against mistakes, not against someone who can write to the storage or edit
-  a backup file: there are no signatures or hash chains, and an imported
-  backup is checked for structure, not for authenticity.
+  a backup file. There are no signatures or hash chains, and the tools check an imported
+  backup for structure, not for authenticity.
 - **A download is not a retained backup.** The browser reports that a file
-  download was started; the tools cannot see whether it finished, where it
+  download started. The tools cannot see whether it finished, where it
   went, or whether it is still there later. "Backup" therefore means "a file
-  was handed to the browser", and a copy is only a copy once it sits
+  was handed to the browser". A copy is only a copy once it sits
   somewhere you control (another disk, a stick, another machine). Do a test
   import now and then.
 - **Saved versus draft.** "Saved" means the record was committed in the
   tool's storage. A draft (half-typed form) is stored too, but in a separate
-  and weaker way; it can be lost (another tab's draft, cleared site data,
+  and weaker way. It can be lost (another tab's draft, cleared site data,
   full storage), so the tools never count it as saved.
 - **Without IndexedDB** (some private modes, odd `file://` setups) the tools
   fall back to localStorage and say so. It is smaller (about 5 MB per origin)
   and, without the Web Locks API (not available on plain `http://`, which is
-  not a secure context), two tabs of the same tool cannot be serialised:
-  they could take the same message number. This is a documented limitation;
-  use one tab, and HTTPS or `localhost`. Records written in such a session
-  are offered for copying into IndexedDB later; see the tools' READMEs.
+  not a secure context), two tabs of the same tool cannot be serialised.
+  They could take the same message number. This is a documented limitation.
+  Use one tab, and HTTPS or `localhost`. The tools offer records written in such a session
+  for copying into IndexedDB later. See the tools' READMEs.
 
 ## Development
 
@@ -284,22 +289,22 @@ Which check when (the full commands stay the reference; CI runs them all):
 
 | While you work on | Run | Needs |
 | --- | --- | --- |
-| a pure JS module | `just test-file <name> ['<test name>']`, e.g. `just test-file storage` | nothing |
-| several modules or tools, before pushing | `just test` | nothing; checks needing data or Go tools skip |
+| a pure JS module | `just test-file <name> ['<test name>']`, for example `just test-file storage` | nothing |
+| several modules or tools, before pushing | `just test` | nothing, but checks that need data or Go tools skip |
 | UI code in `tools/` | `just stage`, then `just e2e-run --project=chromium <spec>` | `just e2e-setup` once, a built `site/` |
 | offline files, data, build scripts, `Justfile` | `just build`, then `just test-data` and `just e2e-run` | network on first build |
 | a release or data check | `just test-data`, `just crosscheck`, `just e2e` | as above |
 
-`just e2e-setup` installs the pinned Playwright, browsers and axe-core (network); `just
-e2e-run` repeats the tests without installing and fails with a hint when
+`just e2e-setup` installs the pinned Playwright, browsers and axe-core (network). `just
+e2e-run` repeats the tests without installing. It fails with a hint when
 `site/` is missing, when Playwright is not at the pinned version, or when
-another site is being served on the port. `just stage` copies edited sources
+the port already serves another site. `just stage` copies edited sources
 into `site/` but does not rebuild the offline bundles (`just build` does).
-`scripts/bench_tests.mjs` times the test workflows (not part of CI);
+`scripts/bench_tests.mjs` times the test workflows (not part of CI).
 `tests/test-timing.md` holds the measurements.
 
 `uv sync --locked --group xml-tests` installs the offline ADX schema checker
-(test-only lxml). `just xmlcheck` requires those checks; missing dependencies
+(test-only lxml). `just xmlcheck` requires those checks. Missing dependencies
 fail with `ADIF_XMLCHECK=require`. CI requires them for ADIF changes, releases
 and data rebuilds of versions containing the XML test group.
 
@@ -308,7 +313,7 @@ and data rebuilds of versions containing the XML test group.
 | Path | What |
 | --- | --- |
 | `tools/` | the tools (source). The data and bundle steps write their git-ignored output in here. |
-| `docs/` | the user manuals (German) and the data sources page; their screenshots are generated by `just build` (`just screenshots`) and not committed |
+| `docs/` | the user manuals (German) and the data sources page. `just build` generates their screenshots (`just screenshots`), and nobody commits them |
 | `scripts/` | data fetch/build steps, the offline bundlers, `build_site.py` (assembles `site/tools/`), the Pages scripts (`pages_*.py`, `build_pages_index.py`) |
 | `data-src/` | committed snapshots and curated inputs for the data steps (`just refresh-*` updates them) |
 | `tests/` | unit tests, `e2e/` browser tests, `tools/` the Go ADIF cross-check tools |
@@ -326,40 +331,40 @@ See the linked guide for the release checklist.
   the bundle build with the real-data checks (`DATA_TESTS=require`), the HTML
   check and the browser tests against the bundle served by
   `deploy/nginx.conf.example`. The browser tests include the axe-core
-  accessibility checks: a violation fails the job, and so does a missing
-  axe-core (pinned in `tests/e2e/axe/`; without it, local runs skip these
-  checks). Their forced-colours variant runs only in the two Chromium
+  accessibility checks. A violation fails the job, and so does a missing
+  axe-core (pinned in `tests/e2e/axe/`). Without axe-core, local runs skip these
+  checks. Their forced-colours variant runs only in the two Chromium
   projects, because Firefox and WebKit on Linux give the system highlight
   colours too little contrast. On PRs, the job
-  `validate-apple` also runs the `mobile-webkit` project on a macOS runner,
-  served by `tests/e2e/serve.py`: only there does WebKit render Apple's
+  `validate-apple` also runs the `mobile-webkit` project on a macOS runner.
+  The runner serves the bundle with `tests/e2e/serve.py`. Only there does WebKit render Apple's
   system font, so a line that wraps on an iPhone wraps in the test too
-  (issue #332). This job only reports: a failure is a red check on the PR,
+  (issue #332). This job only reports. A failure is a red check on the PR,
   but `ci-result` does not need the job or wait for it, because GitHub does
   not always have a free macOS runner. Read it before you merge. The
   `mobile-webkit` tests on Linux still block. A run that passes with all five browser
-  projects leaves a marker artifact named after the git tree it checked and
-  its scope (`scripts/ci_verified.py`). A later run of the same content
+  projects leaves a marker artifact. The marker has the name of the git tree
+  that the run checked and its scope (`scripts/ci_verified.py`). A later run of the same content
   skips the unit tests, bundle and browser tests and links the run that
-  verified it: for example the push of a merge commit to `main` whose tree
+  verified it. Two examples: the push of a merge commit to `main` whose tree
   is the tree the merge-queue run tested (the PR was up to date with
-  `main`), or a restacked PR whose content didn't change. The marker counts only when it
-  comes from this repository's `ci.yml`, that run succeeded, and its scope
-  covers the one now needed. It does not state that the macOS job passed; a
+  `main`), and a restacked PR whose content did not change. The marker counts only when
+  it comes from this repository's `ci.yml`, that run succeeded, and its scope
+  covers the scope that the new run needs. It does not state that the macOS job passed. A
   PR run whose macOS job failed, was cancelled or still runs does not count,
   so the merge queue then checks everything. Markers expire after 30 days, and any lookup
   failure runs everything. Scheduled and manual runs and tags always check
-  everything; a manual run (`workflow_dispatch`) is how to force a full
+  everything. A manual run (`workflow_dispatch`) forces a full
   check of a commit.
 - **Merge queue:** the ruleset "protect main" merges PRs through GitHub's
   merge queue (merge commits). `ci.yml` runs on each queue entry (`merge_group`)
-  with all five browser projects, on top of the current `main`; the push of
+  with all five browser projects, on top of the current `main`. The push of
   the merged commit then skips through the marker. Press "Merge when ready"
   on a PR to queue it.
 - **`dependabot-automerge.yml`** puts Dependabot's minor and patch updates
   and Docker digest updates into the merge queue. Major updates and
-  axe-core updates (new rules) wait for the owner. The job waits until `ci-result` passed on the PR and then
-  adds the PR to the queue directly; it does not enable auto-merge early,
+  axe-core updates (new rules) wait for the owner. The job waits until `ci-result` passes on the PR and then
+  adds the PR to the queue directly. It does not enable auto-merge early,
   because GitHub never turned such a request from the Actions token or the
   ebirn-machine token into a queue entry. To stop it, add the label
   `no-automerge` before `ci-result` passes, cancel the run, or remove the
@@ -367,7 +372,7 @@ See the linked guide for the release checklist.
   start the `merge_group` run, so the enqueue uses the Dependabot secret
   `DEPENDABOT_ENQUEUE_TOKEN`: a fine-grained ebirn-machine token (Contents,
   Pull requests and Merge queues: write). It is an org secret of `oe1ebg`,
-  visible only to the repositories that use it. Renew it there; a
+  visible only to the repositories that use it. Renew it there. A
   repository secret with the same name would override it. If the job
   fails, press "Merge when ready" on the PR.
 - **`release.yml`** runs on a `vX.Y.Z` tag. It builds the bundle with fresh
@@ -385,9 +390,9 @@ See the linked guide for the release checklist.
   data, validates the tarball the same way and uploads it to the rolling
   release `data-latest`, under the same asset name and with its own
   `SHA256SUMS` (new files first, stale ones of an older version removed
-  afterwards). The data is built into the
-  offline bundles and the service-worker precache hash, so it cannot be
-  swapped in separately; a data refresh always means a rebuild of the whole
+  afterwards). The build puts the data into the
+  offline bundles and the service-worker precache hash, so nobody can
+  swap it in separately. A data refresh always means a rebuild of the whole
   bundle at a fixed code version.
 
 ## GitHub Pages previews
@@ -396,19 +401,19 @@ See the linked guide for the release checklist.
 `gh-pages` branch, so a change can be tried in a browser before it is merged.
 The site root is a generated index (`scripts/build_pages_index.py`) that
 lists every entry, with direct links to its tools. A tool that older entries
-lack (Netlog) is linked only where the published tree has it: the publish
+lack (Netlog) is linked only where the published tree has it. The publish
 step records it in the entry's `tools` in `entries.json`. The base URL is `https://<owner>.github.io/<repo>/`
-(`https://oe1ebg.github.io/tools/`; with a custom domain, set the repository
-variable `PAGES_BASE_URL`, which only affects the link in the PR comment).
+(`https://oe1ebg.github.io/tools/`). With a custom domain, set the repository
+variable `PAGES_BASE_URL`, which only affects the link in the PR comment.
 
 | URL below the base | What | Created / replaced | Removed |
 | --- | --- | --- | --- |
 | `main/` | latest build of `main` | every push to `main` (or a manual run) | never |
-| `pr/<N>/` | pull request N (the PR merged into its base branch, `main` or the branch of the PR below it in a stack, as `ci.yml` builds it) | opened, reopened, every push to the PR | PR closed or merged; the daily run also removes any that were missed |
+| `pr/<N>/` | pull request N (the PR merged into its base branch, `main` or the branch of the PR below it in a stack, as `ci.yml` builds it) | opened, reopened, every push to the PR | PR closed or merged. The daily run also removes any that were missed |
 | `release/<tag>/` | the published release tarball `vX.Y.Z`, unpacked as it is (checksum verified, not rebuilt) | the release is published (`release.yml`), or the daily run | not among the newest 3 releases (repository variable `PAGES_MAX_RELEASES`), or the release was deleted |
 | `release/data-latest/` | the tarball of the rolling prerelease `data-latest` (weekly data rebuild) | after each `data.yml` run | never |
 
-Every entry is the `site/tools/` tree of the normal build, i.e. what the
+Every entry is the `site/tools/` tree of the normal build, that is, what the
 tarball contains, and works under its prefix like under any other
 (`tests/e2e/pwa-identity.spec.mjs`, `validate-dist.yml`). Open
 `<base>/pr/12/confirm/` for a tool, `<base>/pr/12/` for the overview. A pull
@@ -417,42 +422,42 @@ head branch, commit and update time, and links the PR.
 
 **One-time setting (maintainers; the workflow does not and cannot do it):**
 Settings, Pages, "Deploy from a branch", branch `gh-pages`, folder `/ (root)`.
-The branch is created by the first run. Do not protect `gh-pages` against
+The first run creates the branch. Do not protect `gh-pages` against
 force pushes: the workflow replaces it with one orphan commit each time, so
 the history stays at a single commit (the commit message names the run that
 made it). A `CNAME` that Pages adds for a custom domain is kept. If the
 organisation's own Pages site uses a custom domain, project sites are served
-below it (`<domain>/tools/`): check that this does not collide with a
+below it (`<domain>/tools/`). Check that this does not collide with a
 production site there.
 
 **First run.** After enabling Pages, start `pages.yml` once with "Run
-workflow" (`workflow_dispatch`) on `main`: that builds `main/` and fetches the
+workflow" (`workflow_dispatch`) on `main`. This builds `main/` and fetches the
 releases. Release entries appear only after a daily run, a `Release` or
 `Weekly data rebuild` run, a release event or such a manual run, not after a
 push to `main`. The pull request that adds the workflow gets no preview: its
 run takes the scripts from `main`, where they do not exist yet. If a pull
-request's build fails, nothing is deployed for that push; the PR comment then
-says so and that the link, if it works at all, shows an earlier commit (the
+request's build fails, the workflow deploys nothing for that push. The PR comment then
+says so. It also says that the link, if it works at all, shows an earlier commit (the
 index names the commit of every entry).
 
 **Capacity.** The site is one branch served by GitHub Pages. GitHub documents
-soft limits (a published site of about 1 GB, a limited rate of builds); we
-have not verified them, and the workflow only enforces its own budget,
+soft limits (a published site of about 1 GB, a limited rate of builds). Nobody
+has verified them. The workflow only enforces its own budget,
 `PAGES_MAX_TOTAL_MB`, default 900 MB. One entry is about 49 MB (the bundle
 carries its data), so `main`, 3 releases and `data-latest` take roughly 250 MB
 and about 13 open pull request previews fit. When the budget would be
-exceeded the deploy fails with a message that lists the entries and their
-sizes, and the pull request gets a comment that the site is full (the job
-stays red on purpose, so the PR check shows it): close pull
-requests, or lower `PAGES_MAX_RELEASES` (default 3; raise it if there is
-room). A release that cannot be fetched (no or two `.sha256` assets, which is
+exceeded, the deploy fails with a message that lists the entries and their
+sizes. The pull request then gets a comment that the site is full (the job
+stays red on purpose, so the PR check shows it). Close pull
+requests, or lower `PAGES_MAX_RELEASES` (default 3). Raise it if there is
+room. A release that cannot be fetched (no or two `.sha256` assets, which is
 how `data-latest` looks for a moment during its weekly asset swap, a checksum
 mismatch, a failed download) is skipped with a `::warning::`, keeps its old
 entry and never blocks the other entries. It is never published unverified.
 
 **Branches without a pull request have no preview.** Previews exist for
 `main` and for the head branches of open pull requests of this repository.
-Pull requests from forks and from Dependabot get none (no write token); the
+Pull requests from forks and from Dependabot get none (no write token). The
 run skips cleanly.
 
 **All entries share one browser origin.** The tools keep their logbooks,
@@ -461,9 +466,9 @@ channel names), so every preview, `main` and the releases read and write the
 *same* logbook, and the code of a pull request nobody has reviewed yet can
 read it. Use a separate browser profile and test data only, never real logs.
 The service workers of different entries have their own scopes
-(`<base>/pr/12/confirm/`), but the Cache Storage is per origin, and a worker
-deletes every cache named `tools-confirm-*` (`tools-notfunk-*`, `tools-netlog-*`) other than its
-own when it activates. Two entries with different builds therefore evict each
+(`<base>/pr/12/confirm/`), but the Cache Storage is per origin. When a worker
+activates, it deletes every cache named `tools-confirm-*` (`tools-notfunk-*`, `tools-netlog-*`) other than its
+own. Two entries with different builds therefore evict each
 other's offline copy: only the entry whose worker activated last stays
 offline-ready, the others fall back to the network. Try one entry at a time
 in a profile. (The identifiers cannot be renamed, see *Stable identifiers*.)
@@ -471,49 +476,49 @@ in a profile. (The identifiers cannot be renamed, see *Stable identifiers*.)
 It goes further than a shared logbook. The origin `<owner>.github.io` is
 shared by *every* Pages site of the organisation (today there is no other),
 not only by this repository's entries. A pull request preview is arbitrary
-code on that origin: it can open and write into the other entries' caches
-(`caches.open`), and it can open the shared `oe1ebg-*` IndexedDB databases with
-a higher schema version (`tools/shared/js/storage.js`), after which `main` and
+code on that origin. It can open and write into the other entries' caches
+(`caches.open`). It can also open the shared `oe1ebg-*` IndexedDB databases with
+a higher schema version (`tools/shared/js/storage.js`). After that, `main` and
 the releases fail to open them with a `VersionError`. Test pull requests in a
-throwaway browser profile and delete it (or its site data) afterwards; do not
+throwaway browser profile and delete it (or its site data) afterwards. Do not
 open someone else's preview in the profile you keep logs in.
 
 **Previews are not a substitute for CI.** GitHub Pages cannot send the
 headers of `deploy/nginx.conf.example` (Content-Security-Policy, framing
-protection, `nosniff`, `Cache-Control: no-cache`; Pages sends its own
-caching). The `validate` job of `ci.yml` and `validate-dist.yml` check the
-bundle under those headers; a preview only shows how the tools look and
+protection, `nosniff`, `Cache-Control: no-cache`). Pages sends its own
+caching. The `validate` job of `ci.yml` and `validate-dist.yml` check the
+bundle under those headers. A preview only shows how the tools look and
 behave.
 
-A possible later hardening, not done: verify the release tarballs' build
+A possible later hardening, which nobody has done, is to verify the release tarballs' build
 provenance attestation before publishing them, in addition to the checksum.
 
 How it works (`.github/workflows/pages.yml`): the `build` job (read-only
-token, runs the PR's code) builds like `ci.yml`'s `bundle`; the `releases` job
+token, runs the PR's code) builds like `ci.yml`'s `bundle`. The `releases` job
 (read-only) downloads the release tarballs the site lacks and checks their
-`.sha256`; the `deploy` job (`contents: write`, plus `pull-requests: write`
+`.sha256`. The `deploy` job (`contents: write`, plus `pull-requests: write`
 for the comment) treats both as data (no symlinks or special files, size
-limits, names validated, PR titles only as escaped text) and runs only the
+limits, names validated, PR titles only as escaped text). It runs only the
 scripts of the default branch: `pages_ops.py` (event to operations),
 `pages_publish.py` (the `gh-pages` tree and the push), `pages_comment.py`, `build_pages_index.py`.
-Writes are serialized by git: the push is a compare-and-swap
+Git serializes writes: the push is a compare-and-swap
 (`--force-with-lease` against the commit the change was based on), and a lost
 race applies the change again on the new state. A single `concurrency` group
-would not do: GitHub keeps only one pending run per group and cancels the
-rest, which would drop deployments; the workflow's groups are per PR and for
+would not do. GitHub keeps only one pending run per group and cancels the
+rest, which would drop deployments. The workflow's groups are per PR and for
 `main`. A change that leaves the tree identical pushes nothing. A pull
 request's own run uses the workflow file of its branch, as every
-`pull_request` run does; that is no more power than pushing a workflow to a
+`pull_request` run does. That is no more power than pushing a workflow to a
 branch, which write access already allows. `tests/pages.test.mjs` exercises
 the scripts against a throwaway bare repository.
 
 ## Specifications (OpenSpec)
 
-What each tool does is specified in [`openspec/specs/`](openspec/specs/), as requirements with scenarios ([OpenSpec](https://github.com/Fission-AI/OpenSpec)). Each change of behaviour adds an OpenSpec change and archives it in the same PR. `just spec list --specs` lists the capabilities; `just spec-validate` checks them. The rules are in `AGENTS.md`, "Specifications (OpenSpec)". In Claude Code, the skills in `.claude/skills/openspec-*` (`/openspec-propose`, `/openspec-explore`, …) help to plan a change.
+What each tool does is specified in [`openspec/specs/`](openspec/specs/), as requirements with scenarios ([OpenSpec](https://github.com/Fission-AI/OpenSpec)). Each change of behaviour adds an OpenSpec change and archives it in the same PR. `just spec list --specs` lists the capabilities. `just spec-validate` checks them. The rules are in `AGENTS.md`, "Specifications (OpenSpec)". In Claude Code, the skills in `.claude/skills/openspec-*` (`/openspec-propose`, `/openspec-explore`, …) help to plan a change.
 
 ## Factory (Archon)
 
-The [Archon](https://archon.diy/) Software Factory on the owner's computer changes issues into pull requests; the owner reviews and merges them. Setup and operation: [.github/factory.en.md](.github/factory.en.md) ([Deutsch](.github/factory.de.md)).
+The [Archon](https://archon.diy/) Software Factory on the owner's computer changes issues into pull requests. The owner reviews and merges them. Setup and operation: [.github/factory.en.md](.github/factory.en.md) ([Deutsch](.github/factory.de.md)).
 
 ## License
 
@@ -528,8 +533,8 @@ content in the bundle keeps its own licence:
 - **MapLibre GL** (BSD-3-Clause) and **`@maplibre/maplibre-gl-leaflet`**
   (ISC), for the hiking map of the SOTA Alerts Map
   (`tools/sota-alerts/vendor/maplibre-gl/`), with their licence files next to
-  them. The Maptoolkit logo there is Maptoolkit's, shown as its terms require;
-  a site that uses the bundle must check those terms itself
+  them. The Maptoolkit logo there is Maptoolkit's, shown as its terms require.
+  A site that uses the bundle must check those terms itself
   (`tools/sota-alerts/README.md`).
 - **Arimo:** the font subset of the PDF writer (`tools/shared/vendor/arimo/`)
   is under the SIL Open Font License 1.1, with its `LICENSE` file next to it.

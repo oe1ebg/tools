@@ -10,7 +10,7 @@ Scope: each CSV file for a spreadsheet, from Confirm, Notfunk, Netlog, the ADIF 
 
 ### Requirement: A text is not run as a formula
 
-In a CSV file for a spreadsheet, a text that a spreadsheet can read as a formula SHALL get a `'` in front, so the spreadsheet shows it as text. This is a text that starts with `=`, `+`, `-` or `@`, also after blanks or control characters, and a text that starts with a tab or a CR. (Issue #12; OWASP, "CSV Injection".)
+In a CSV file for a spreadsheet, a text that a spreadsheet can read as a formula SHALL get a `'` in front. The spreadsheet then shows it as text. This is a text that starts with `=`, `+`, `-` or `@`, also after blanks or control characters. This is also a text that starts with a tab or a CR. (Issue #12; OWASP, "CSV Injection".)
 
 Tests: `tests/csv-export.test.mjs` ("csvIsFormula / csvGuard: formula starts guarded, plain numbers and text unchanged").
 
@@ -51,7 +51,7 @@ Tests: `tests/csv-export.test.mjs` ("ADIF editor CSV: values and imported field 
 
 ### Requirement: Quotation marks
 
-After the `'`, a cell that has the separator, a `"`, a CR or an LF SHALL be put in quotation marks, and each `"` in it SHALL be doubled. Rows SHALL end with CR LF. The separator, the character encoding and the columns are in the spec of each tool.
+After the `'`, the tool SHALL put a cell that has the separator, a `"`, a CR or an LF in quotation marks. The tool SHALL double each `"` in that cell. Rows SHALL end with CR LF. The separator, the character encoding and the columns are in the spec of each tool.
 
 Tests: `tests/csv-export.test.mjs` ("csvSafeCell: guard first, then quoting; stats count the guarded cells"); `tests/netlog-statsexport.test.mjs` ("escaping: separator, quotes, line breaks and formula starts in a name or series").
 
@@ -62,7 +62,13 @@ Tests: `tests/csv-export.test.mjs` ("csvSafeCell: guard first, then quoting; sta
 
 ### Requirement: Which files follow the rule
 
-Each CSV file for a spreadsheet SHALL follow these rules: the log of Confirm, the Geschäftsbuch of Notfunk, the CSV of the ADIF editor, the stations, the notes and the statistics of Netlog, and an exported place list.
+Each CSV file for a spreadsheet SHALL follow these rules:
+
+- the log of Confirm
+- the Geschäftsbuch of Notfunk
+- the CSV of the ADIF editor
+- the stations, the notes and the statistics of Netlog
+- an exported place list
 
 Tests: `tests/csv-export.test.mjs` ("confirmation log …", "Geschäftsbuch …", "ADIF editor CSV …"); `tests/netlog-export.test.mjs` ("stations CSV: every …", "notes CSV …"); `tests/netlog-statsexport.test.mjs` ("escaping …"); `tests/places.test.mjs` ("export …").
 

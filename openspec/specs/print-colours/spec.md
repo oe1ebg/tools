@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The colours of a page that the browser prints. Paper is white, so a print from the dark theme must be as readable as one from the light theme: the operator sees a fault only after printing.
+This spec is about the colours of a page that the browser prints. Paper is white, so a print from the dark theme must be as readable as one from the light theme. The operator sees a fault only after printing.
 
 Scope: all tools and the manuals. The PDFs that the tools write are in [confirm-print](../confirm-print/spec.md) and [notfunk-print](../notfunk-print/spec.md). The reasons for the design are in `design.md` of this capability.
 

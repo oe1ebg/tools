@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The panels of the ADIF editor that open in place: now "Werkzeuge" / "tools", with the template for blank COMMENT fields. Operators use it on a log that they prepare for an upload, so it must work with the keyboard and leave the focus where it is. The list of issues is in [adif-validation](../adif-validation/spec.md), the statistics in [adif-editor](../adif-editor/spec.md). Scope: ADIF editor, also as the single file `adif-editor.html`.
+This spec covers the panels of the ADIF editor that open in place: now "Werkzeuge" / "tools", with the template for blank COMMENT fields. Operators use it on a log that they prepare for an upload. Thus it must work with the keyboard and leave the focus where it is. The list of issues is in [adif-validation](../adif-validation/spec.md), and the statistics are in [adif-editor](../adif-editor/spec.md). Scope: ADIF editor, also as the single file `adif-editor.html`.
 
 ## Requirements
 

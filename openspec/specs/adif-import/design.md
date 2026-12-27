@@ -8,7 +8,7 @@ Logs come from many programs, with wrong lengths, old encodings and missing tags
 
 ### Load in short steps on the main thread, no Web Worker (#15)
 
-The code that reads and checks a file runs in steps of some milliseconds. Between two steps the page reacts to input. The result is the same as without the steps; a test compares them. Alternative: a Web Worker. Rejected:
+The code that reads and checks a file runs in steps of some milliseconds. Between two steps the page reacts to input. The result is the same as without the steps, and a test compares them. Alternative: a Web Worker. Rejected:
 
 - The single file must run from `file://`, where module workers do not load. The worker would be a second bundle, started from a Blob URL: two ways to start, to test in five browsers.
 - The CSP examples in `deploy/` would need `worker-src blob:`.
@@ -27,11 +27,11 @@ A load takes about 20 MB of memory for each MB of an ADI file. 500,000 QSOs take
 
 ### Add everything in one step
 
-The files are read and checked completely before the first QSO goes into the log. Alternative: show the QSOs while they load. Rejected: after a cancel or an error the operator would have a part of a log, and would not know which part.
+The editor reads and checks the files completely before the first QSO goes into the log. Alternative: show the QSOs while they load. Rejected: after a cancel or an error the operator would have a part of a log, and would not know which part.
 
 ### The whole file decides how lengths count
 
-The two readings of a length (characters or UTF-8 bytes) are compared for the whole file, and the one with fewer bad ends of values wins. Alternative: decide for each field. Rejected: one wrong field would then move the boundaries of the next ones.
+The editor compares the two readings of a length (characters or UTF-8 bytes) for the whole file, and the one with fewer bad ends of values wins. Alternative: decide for each field. Rejected: one wrong field would then move the boundaries of the next ones.
 
 ### The first definition of a field wins
 
@@ -40,4 +40,4 @@ When two files declare a field with different types, the log keeps the first one
 ## Consequences
 
 - The parse of an XML file is one step of the browser. It cannot be cancelled and can stop the page for a moment.
-- A file just above a limit must be split by the operator.
+- The operator must split a file that is just above a limit.

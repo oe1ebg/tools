@@ -2,15 +2,15 @@
 
 ## Purpose
 
-The participant list of a Netlog session and what the operator does with it: the status of each station, its presence over time, the order of the list, the head and the details of the selected station, the own station, the station list of Net Control, "Close the net", and the card "Roster and presence over time". During a live net the operator must see at a glance who is in, who is away and who is out, and must change this with one action, also by error and back.
+This capability covers the participant list of a Netlog session and what the operator does with it. It covers the status of each station, its presence over time and the order of the list. It also covers the head and the details of the selected station, and the own station. It also covers the station list of Net Control, "Close the net", and the card "Roster and presence over time". During a live net the operator must see at a glance who is in, who is away and who is out. The operator must change this with one action, also by error and back.
 
-Scope: Netlog. Check-in, partial callsigns, identity correction and merge, profiles, removal and lookup links are in [netlog-stations](../netlog-stations/spec.md). The speaking order, the round panel, net control and the status lines are in [netlog-rounds](../netlog-rounds/spec.md). The keys (`j`/`k`, `a`, `p`, `l`) are in [netlog-keyboard](../netlog-keyboard/spec.md). The column layout and narrow screens are in [netlog-app](../netlog-app/spec.md). Undo is in [netlog-saving](../netlog-saving/spec.md). The roster PDF is in [netlog-export](../netlog-export/spec.md). Times follow [date-time-format](../date-time-format/spec.md); touch sizes and reflow follow [accessible-ui](../accessible-ui/spec.md). The reasons for the design are in `design.md` of this capability.
+Scope: Netlog. Check-in, partial callsigns, identity correction and merge, profiles, removal and lookup links are in [netlog-stations](../netlog-stations/spec.md). The speaking order, the round panel, net control and the status lines are in [netlog-rounds](../netlog-rounds/spec.md). The keys (`j`/`k`, `a`, `p`, `l`) are in [netlog-keyboard](../netlog-keyboard/spec.md). The column layout and narrow screens are in [netlog-app](../netlog-app/spec.md). Undo is in [netlog-saving](../netlog-saving/spec.md). The roster PDF is in [netlog-export](../netlog-export/spec.md). Times follow [date-time-format](../date-time-format/spec.md). Touch sizes and reflow follow [accessible-ui](../accessible-ui/spec.md). The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
 ### Requirement: The participant list
 
-A session SHALL show its stations in one list: the net control first, then the roster order. Each row SHALL be one button that opens the station, with the callsign, the name and the marks "NCS", "ich" / "me", "● spricht" / "● ON AIR", "↩ n" (open responses) and "?" (unresolved). Its heading SHALL be the name of the session and "{n} Stationen · {active} aktiv". (Issue #68.)
+A session SHALL show its stations in one list: the net control first, then the roster order. Each row SHALL be one button that opens the station. The row SHALL have the callsign, the name and the marks "NCS", "ich" / "me", "● spricht" / "● ON AIR", "↩ n" (open responses) and "?" (unresolved). Its heading SHALL be the name of the session and "{n} Stationen · {active} aktiv". (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("running a round: NCS first, …", "roster: the badges of a paused …").
 
@@ -74,7 +74,7 @@ Tests: `tests/netlog-model.test.mjs` ("status changes: checkout closes …"); `t
 
 ### Requirement: A quick second status change replaces the first
 
-When a station gets a new status less than 10 seconds after its last status event, that event SHALL be replaced: A-B-A SHALL leave no event, A-B-C SHALL leave one event A-C. The replaced event SHALL stay as a revision, and undo SHALL bring it back. A change to or from "checked out" SHALL always be recorded. (Issue #68.)
+When a station gets a new status less than 10 seconds after its last status event, Netlog SHALL replace that event. A-B-A SHALL leave no event, and A-B-C SHALL leave one event A-C. The replaced event SHALL stay as a revision, and undo SHALL bring it back. A change to or from "checked out" SHALL always be recorded. (Issue #68.)
 
 Tests: `tests/netlog-ops.test.mjs` ("status: a change repeated within seconds …", "status: not merged when older than 10 s …").
 
@@ -90,7 +90,7 @@ Tests: `tests/netlog-ops.test.mjs` ("status: a change repeated within seconds �
 
 ### Requirement: Return for a skipped station
 
-A row of a paused, monitoring or checked-out station SHALL have the button "Retour" / "Return" in both lists, named "Retour: CALL" / "Return: CALL", that makes the station active. The head of the station SHALL have one button "Pause", or "Wieder aktiv" / "Active again" when the station is not active, and a select with all statuses. (Issue #68.)
+In both lists, a row of a paused, monitoring or checked-out station SHALL have the button "Retour" / "Return", named "Retour: CALL" / "Return: CALL". It SHALL make the station active. The head of the station SHALL have one button "Pause", or "Wieder aktiv" / "Active again" when the station is not active. It SHALL also have a select with all statuses. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("roster: the badges of a paused …", "keyboard: a (stActive)"). The click on "Return": no test.
 
@@ -108,7 +108,8 @@ Tests: `tests/netlog-ops.test.mjs` ("roster and planned order …"); `tests/e2e/
 #### Scenario: Move up
 
 - **WHEN** the list is OE0QXA, OE0QXB and the operator selects OE0QXB and clicks "↑ Up"
-- **THEN** the list is OE0QXB, OE0QXA; the planned order, the turns, the notes, their times and the round are the same
+- **THEN** the list is OE0QXB, OE0QXA
+- **AND** the planned order, the turns, the notes, their times and the round are the same
 
 #### Scenario: Below the net control
 
@@ -117,7 +118,7 @@ Tests: `tests/netlog-ops.test.mjs` ("roster and planned order …"); `tests/e2e/
 
 ### Requirement: The head of the selected station
 
-Live Notes SHALL show the selected station with its callsign, name and marks, and on the same line the status button, the status select, "📶 reception problems" with `aria-pressed`, and "Zur Rundenleitung machen" / "Make net control". The line below SHALL show "aufgenommen HH:MM UTC" / "checked in HH:MM UTC", the base callsign when it is different, and a hint for an unresolved callsign. (Issue #68.)
+Live Notes SHALL show the selected station with its callsign, name and marks. The same line SHALL have the status button, the status select, "📶 reception problems" with `aria-pressed`, and "Zur Rundenleitung machen" / "Make net control". The line below SHALL show "aufgenommen HH:MM UTC" / "checked in HH:MM UTC", the base callsign when it is different, and a hint for an unresolved callsign. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("the station heading stays compact: …").
 
@@ -128,7 +129,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("the station heading stays compact: …").
 
 ### Requirement: The edit panel of a station
 
-✎ next to the callsign SHALL open one panel under the heading (`aria-expanded`) with the fields and the list in the scenario. A detail SHALL be saved when the field is left or with Enter, and Esc SHALL save it and close; Esc in callsign or name SHALL close without a save. The panel SHALL close when another station is selected. (Issue #68.)
+✎ next to the callsign SHALL open one panel under the heading (`aria-expanded`) with the fields and the list in the scenario. A detail SHALL be saved when the field is left or with Enter. Esc SHALL save it and close. Esc in callsign or name SHALL close without a save. The panel SHALL close when another station is selected. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("keyboard only: check in, …", "check-in and correction: typing replaces …"). Closing on another selection: no test.
 
@@ -149,7 +150,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("keyboard only: check in, …", "check-in an
 
 ### Requirement: My own station
 
-The station with the base callsign of the own callsign SHALL have the mark "ich" / "me" in both lists and the round panel. To select it (click, Enter, `j`/`k`, "Next") SHALL show My Turn. "+ Mich aufnehmen (CALL)" / "+ Check me in (CALL)" in Net Control SHALL check it in, shown only while the own callsign is set and not checked in. (Issue #68.)
+The station with the base callsign of the own callsign SHALL have the mark "ich" / "me" in both lists and the round panel. To select it (click, Enter, `j`/`k`, "Next") SHALL show My Turn. "+ Mich aufnehmen (CALL)" / "+ Check me in (CALL)" in Net Control SHALL check it in. It SHALL be shown only while the own callsign is set and not checked in. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("my own station shows My Turn …", "my own callsign: changed in Net Control, …").
 
@@ -172,7 +173,8 @@ Tests: `tests/e2e/netlog.spec.mjs` ("Net Control: check stations out and in, …
 #### Scenario: A row
 
 - **WHEN** OE0QXB is paused
-- **THEN** its row has ⏸, the button "OE0QXB" with the name that opens the station, the marks "NCS" and "me" when they apply, the select "Status von OE0QXB" / "Status of OE0QXB", "Return", "☆ me" and "☆ NCS" with `aria-pressed`, and ↑ ↓
+- **THEN** its row has ⏸, the button "OE0QXB" with the name that opens the station, and the marks "NCS" and "me" when they apply
+- **AND** its row has the select "Status von OE0QXB" / "Status of OE0QXB", "Return", "☆ me" and "☆ NCS" with `aria-pressed`, and ↑ ↓
 
 #### Scenario: Check out from the list
 
@@ -204,18 +206,23 @@ Tests: `tests/e2e/netlog.spec.mjs` ("Close the net: every station is checked out
 #### Scenario: Close and undo
 
 - **WHEN** OE0QXA and OE0QXB are active and the operator clicks "Close the net"
-- **THEN** both are checked out and the log has one line "net closed"; Ctrl+Z makes both active and removes the line
+- **THEN** both are checked out and the log has one line "net closed"
+- **AND** Ctrl+Z makes both active and removes the line
 
 ### Requirement: Roster and presence over time
 
-Net Control SHALL have a collapsed card "Teilnehmer und Anwesenheit im Verlauf" / "Roster and presence over time", made only while open, from the data of the roster PDF: the table and the timeline in the scenarios. The time of a station still in SHALL end at the last "net closed", else at its last record. (Issue #68.)
+Net Control SHALL have a collapsed card "Teilnehmer und Anwesenheit im Verlauf" / "Roster and presence over time", made only while open, from the roster PDF data. It SHALL have the table and timeline in the scenarios. The time of a station still in SHALL end at the last "net closed", else at its last record. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("Net Control: the roster report is collapsed, …"); `tests/netlog-rosterdata.test.mjs` ("rosterData: span …", "rosterData: the timeline …").
 
 #### Scenario: Open the card
 
 - **WHEN** three stations are checked in and the operator opens the card
-- **THEN** the table has three rows with callsign ("NCS", "me"), name, status, in, out, duration hh:mm and notes, and the timeline is an image with a text description: a row per station with a bar by status, a gap while out, a strip while net control and a tick per note, and a legend of six entries
+- **THEN** the table has three rows with callsign ("NCS", "me"), name, status, in, out, duration hh:mm and notes
+- **AND** the timeline is an image with a text description
+- **AND** the timeline has a row per station
+- **AND** each row has a bar by status, a gap while out, a strip while net control and a tick per note
+- **AND** the timeline has a legend of six entries
 
 #### Scenario: Duration of a station still in
 
@@ -224,7 +231,8 @@ Tests: `tests/e2e/netlog.spec.mjs` ("Net Control: the roster report is collapsed
 
 #### Scenario: No "net closed" line
 
-- **WHEN** the interval of OE0QXA starts at 18:00 UTC and has no end, there is no line "net closed", and its last note is at 18:30 UTC
+- **WHEN** the interval of OE0QXA starts at 18:00 UTC and has no end, and there is no line "net closed"
+- **AND** the last note of OE0QXA is at 18:30 UTC
 - **THEN** its duration is 00:30
 
 #### Scenario: A former net control
@@ -234,7 +242,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("Net Control: the roster report is collapsed
 
 ### Requirement: The comment switch of the check-in forms
 
-The check-in box and the add line of Net Control SHALL each have the switch "Check-in | Kommentar" ("Check-in | Comment"), with the state of each button (`aria-pressed`, WCAG 2.2 SC 4.1.2). "!" as the first character of the callsign SHALL change the form to a comment, keep the text after the "!" in the comment field and put the focus there. (Issue #351.)
+The check-in box and the add line of Net Control SHALL each have the switch "Check-in | Kommentar" ("Check-in | Comment"), with the state of each button (`aria-pressed`, WCAG 2.2 SC 4.1.2). "!" as the first character of the callsign SHALL change the form to a comment. It SHALL keep the text after "!" in the comment field and put the focus there. (Issue #351.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("operator comment from the check-in box: …", "operator comment from the add line of Net Control; …").
 
@@ -272,7 +280,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("operator comment from the check-in box: …
 
 ### Requirement: Saving a comment from a check-in form
 
-Enter or "Kommentar speichern" ("Save comment") SHALL save the comment in the current round; then the form SHALL be a check-in with the focus in the callsign. An empty comment SHALL NOT be saved: "Ein leerer Kommentar wird nicht gespeichert: zuerst den Text eingeben." ("An empty comment is not saved: type the text first."). (Issue #351.)
+Enter or "Kommentar speichern" ("Save comment") SHALL save the comment in the current round. Then the form SHALL be a check-in with the focus in the callsign. An empty comment SHALL NOT be saved: "Ein leerer Kommentar wird nicht gespeichert: zuerst den Text eingeben." ("An empty comment is not saved: type the text first."). (Issue #351.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("operator comment from the check-in box: …").
 

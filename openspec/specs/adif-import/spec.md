@@ -2,11 +2,11 @@
 
 ## Purpose
 
-How the ADIF editor loads log files: the formats and character encodings it reads, what it does with files that break the ADIF rules, the resource limits, and how a load shows its progress and stops. Operators load logs from many programs. A load must not lose data silently, and it must not change the log that is already in the editor when it fails.
+This spec says how the ADIF editor loads log files. It gives the formats and character encodings that the editor reads, and what the editor does with files that break the ADIF rules. It also gives the resource limits, and how a load shows its progress and stops. Operators load logs from many programs. A load must not lose data silently, and it must not change the log that is already in the editor when it fails.
 
 Scope: ADIF editor, also as the single file `adif-editor.html`. The rules for ADX content are in [adif-adx](../adif-adx/spec.md), the check of a loaded file in [adif-validation](../adif-validation/spec.md).
 
-Open: the table and the check read two kinds of ADI files differently, a file that starts with a field tag and also has `<EOH>`, and an `<EOR>` without fields before it. This spec does not settle them; see the proposal of change 245, conflicts 1 and 2.
+Open: the table and the check read two kinds of ADI files differently. The first kind is a file that starts with a field tag and also has `<EOH>`. The second kind is an `<EOR>` without fields before it. This spec does not settle them. See the proposal of change 245, conflicts 1 and 2.
 
 ## Requirements
 
@@ -30,11 +30,12 @@ Tests: `tests/e2e/adif.spec.mjs`, `tests/e2e/adif-adx.spec.mjs`. The file name a
 #### Scenario: A second file is added
 
 - **WHEN** the log has QSOs and the operator adds another file
-- **THEN** the QSOs of the new file are after the QSOs of the log, and the fields that only the new file has are new columns
+- **THEN** the QSOs of the new file are after the QSOs of the log
+- **AND** the fields that only the new file has are new columns
 
 ### Requirement: The content selects the format
 
-The editor SHALL read a file as ADX when its root element is `ADX`, with or without a namespace prefix, and as ADI when it has ADI fields. The name of the file SHALL NOT decide. The editor SHALL refuse a file with other XML content (code `ADX_STRUCTURE`). (ADIF 3.1.8 IV.A, IV.B; issue #24.)
+The editor SHALL read a file as ADX when its root element is `ADX`, with or without a namespace prefix. The editor SHALL read a file as ADI when it has ADI fields. The name of the file SHALL NOT decide. The editor SHALL refuse a file with other XML content (code `ADX_STRUCTURE`). (ADIF 3.1.8 IV.A, IV.B; issue #24.)
 
 Tests: `tests/adif-adx.test.mjs` ("content detection …"); `tests/e2e/adif-adx.spec.mjs`.
 
@@ -77,7 +78,7 @@ Tests: `tests/adif.test.mjs`; `tests/adif-userdef.test.mjs` ("validator and pars
 
 ### Requirement: Only a length past the end of the file is cut
 
-When a declared length goes past the end of the file, the editor SHALL cut the value at the first tag in that text and SHALL say so. Without a tag in that text, the value SHALL be the rest of the file.
+When a declared length goes past the end of the file, the editor SHALL cut the value at the first tag in that text. The editor SHALL say that it cut the value. Without a tag in that text, the value SHALL be the rest of the file.
 
 Tests: `tests/adif-userdef.test.mjs`; `tests/adif-chunked.test.mjs` ("limits: the actual value counts …").
 
@@ -88,7 +89,7 @@ Tests: `tests/adif-userdef.test.mjs`; `tests/adif-chunked.test.mjs` ("limits: th
 
 ### Requirement: Lengths that count bytes are recognized
 
-Many loggers count the length of a value in UTF-8 bytes, but ADIF counts characters. For an ADI file with characters outside ASCII, the editor SHALL find out for the whole file which of the two its lengths count, and SHALL read the file that way. When they count bytes, it SHALL say so. (ADIF 3.1.8 IV.A.1.)
+Many loggers count the length of a value in UTF-8 bytes, but ADIF counts characters. For an ADI file with characters outside ASCII, the editor SHALL find out for the whole file which of the two its lengths count. The editor SHALL read the file that way. When they count bytes, it SHALL say so. (ADIF 3.1.8 IV.A.1.)
 
 Tests: `tests/adif.test.mjs` ("lengths counted in UTF-8 bytes …"), `tests/adif-userdef.test.mjs`, `tests/adif-chunked.test.mjs`.
 
@@ -100,7 +101,7 @@ Tests: `tests/adif.test.mjs` ("lengths counted in UTF-8 bytes …"), `tests/adif
 
 ### Requirement: ADI files with structure errors still load
 
-The editor SHALL load the data of an ADI file that it can read, and SHALL say what it did with the rest. Field names are not case-sensitive; the editor SHALL show them in upper case. (ADIF 3.1.8 IV.A.2, IV.A.3, IV.A.6.)
+The editor SHALL load the data of an ADI file that it can read, and SHALL say what it did with the rest. Field names are not case-sensitive. The editor SHALL show them in upper case. (ADIF 3.1.8 IV.A.2, IV.A.3, IV.A.6.)
 
 Tests: `tests/adif.test.mjs` ("parseADIF: …"), `tests/adif-userdef.test.mjs`, `tests/adif-validate.test.mjs`.
 
@@ -115,7 +116,7 @@ Tests: `tests/adif.test.mjs` ("parseADIF: …"), `tests/adif-userdef.test.mjs`, 
 | fields after the last `<EOR>` | reads them as the last QSO | "trailing fields after last <EOR>, appended as final record." / "Felder nach dem letzten <EOR>, als letztes QSO angefügt." |
 | a header field with a length past `<EOH>` | reads it up to the next tag, keeps the other header fields | "header field … declares a length that runs past <EOH>; …" / "Das Header-Feld … gibt eine Länge an, die über <EOH> hinausreicht; …" |
 | a field without a length | skips the field | "field <…> has no length, skipped." / "Das Feld <…> hat keine Länge, übersprungen." |
-| a field two times in one QSO | uses the last value | none; the check reports `DUPLICATE_FIELD` |
+| a field two times in one QSO | uses the last value | none, but the check reports `DUPLICATE_FIELD` |
 
 #### Scenario: File without a header
 
@@ -124,18 +125,18 @@ Tests: `tests/adif.test.mjs` ("parseADIF: …"), `tests/adif-userdef.test.mjs`, 
 
 ### Requirement: Field definitions are kept
 
-The editor SHALL keep what a file says about fields that ADIF does not define: the `USERDEF` declarations with their type, enumeration or range, and the data type of application-defined fields (`APP_…`). In an ADI file, the first occurrence of an `APP_` field SHALL decide its type. (ADIF 3.1.8 IV.A.4, IV.A.5; issue #12.)
+The editor SHALL keep what a file says about fields that ADIF does not define. These are the `USERDEF` declarations with their type, enumeration or range, and the data type of application-defined fields (`APP_…`). In an ADI file, the first occurrence of an `APP_` field SHALL decide its type. (ADIF 3.1.8 IV.A.4, IV.A.5; issue #12.)
 
 Tests: `tests/adif-userdef.test.mjs`; `tests/e2e/adif-adx.spec.mjs`.
 
 #### Scenario: Application-defined field without a type
 
 - **WHEN** a file has `<APP_X_MEMO:4>` with the value `a`, a line break (CR LF) and `b`
-- **THEN** the line break is kept, because a field without a type indicator is MultilineString
+- **THEN** the editor keeps the line break, because a field without a type indicator is MultilineString
 
 ### Requirement: Field definitions of more than one file are merged
 
-When a loaded file defines a field in another way than the log, the editor SHALL keep the values of both, SHALL say so, and SHALL check the combined log immediately. The choice of the definition for an export is in [adif-export](../adif-export/spec.md).
+When a loaded file defines a field in another way than the log, the editor SHALL keep the values of both and SHALL say so. The editor SHALL then check the combined log immediately. The choice of the definition for an export is in [adif-export](../adif-export/spec.md).
 
 Tests: `tests/adif-userdef.test.mjs` ("mergeFieldDefs: …", "implicit APP_ types: …"); `tests/e2e/adif-adx.spec.mjs` ("mixed source …"). The immediate check: no test.
 
@@ -183,7 +184,7 @@ Tests: `tests/adif-chunked.test.mjs` ("limits: …"); `tests/e2e/adif.spec.mjs`,
 
 ### Requirement: A file with very many errors stays readable
 
-For one file the editor SHALL keep at most 100,000 issues and 200 messages, and SHALL show at most 50 messages. The totals of the issues SHALL stay exact, and the editor SHALL say how many issues it does not show. The number of hidden messages SHALL be exact for up to 200 messages. (Above that it is too low; see the proposal of change 245, conflict 22.)
+For one file the editor SHALL keep at most 100,000 issues and 200 messages, and SHALL show at most 50 messages. The totals of the issues SHALL stay exact, and the editor SHALL say how many issues it does not show. The number of hidden messages SHALL be exact for up to 200 messages. (Above that it is too low. See the proposal of change 245, conflict 22.)
 
 Tests: `tests/adif-chunked.test.mjs` ("maxIssues …", "limits: malformed input keeps few warnings …"). The limit of 50 messages: no test.
 
@@ -221,7 +222,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("a big import …"); `tests/adif-chunked.test.
 
 ### Requirement: A load can be cancelled
 
-"Cancel" / "Abbrechen" SHALL have the focus when a load starts. The button and Esc SHALL cancel the load. Esc SHALL do so while the focus is in the progress box, in a cell or on no control, and SHALL NOT do so in another control. (WCAG 2.1.1, 2.4.3. That Esc in a cell cancels is a defect; see the proposal of change 245, conflict 21.)
+"Cancel" / "Abbrechen" SHALL have the focus when a load starts. The button and Esc SHALL cancel the load. Esc SHALL do so while the focus is in the progress box, in a cell or on no control. Esc SHALL NOT do so in another control. (WCAG 2.1.1, 2.4.3. That Esc in a cell cancels is a defect. See the proposal of change 245, conflict 21.)
 
 Tests: `tests/e2e/adif.spec.mjs` ("cancelling a big import …", "Escape cancels …"). Esc in a cell or in another control: no test.
 

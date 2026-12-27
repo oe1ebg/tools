@@ -2,7 +2,7 @@
 
 ## Purpose
 
-An operator sees name and place of a station from its callsign, without a network: from the Austrian list in the bundle and from own lists. The lists are for all tools on the device, and the operator always sees which list an answer comes from.
+An operator sees name and place of a station from its callsign, without a network. The data comes from the Austrian list in the bundle and from own lists. The lists are for all tools on the device, and the operator always sees which list an answer comes from.
 
 Scope: the lists, their dialog "Rufzeichenlisten" and the lookup in Confirm, Notfunk and Netlog. What a tool does with the answer is in its specs, for example [confirm-entry](../confirm-entry/spec.md) and [notfunk-form](../notfunk-form/spec.md). What the list from Wavelog has is in [wavelog-import](../wavelog-import/spec.md). The code is in `tools/shared/README.md`, "Callsign store". The reasons for the design are in `design.md` of this capability.
 
@@ -43,8 +43,10 @@ Tests: `tests/callsign-store.test.mjs` ("switching a source off …", "the list 
 
 #### Scenario: Name from the own list, QTH from the Austrian list
 
-- **WHEN** the own list "Meine Liste" is at the top and has only the name of OE0QXA, and the Austrian list has the name and the QTH
-- **THEN** the answer has the name of "Meine Liste" and the QTH of the Austrian list, and the tool names "Meine Liste" as the origin of the name
+- **WHEN** the own list "Meine Liste" is at the top and has only the name of OE0QXA
+- **AND** the Austrian list has the name and the QTH
+- **THEN** the answer has the name of "Meine Liste" and the QTH of the Austrian list
+- **AND** the tool names "Meine Liste" as the origin of the name
 
 ### Requirement: Place of a new list
 
@@ -104,12 +106,12 @@ Tests: `tests/callsign-import.test.mjs` ("PoLo notes: title, comments, blank lin
 #### Scenario: CSV file
 
 - **WHEN** a CSV file has the header `qth;name;rufzeichen;other`
-- **THEN** the columns are read by their names, and "other" is ignored
-- **AND** a file without a header is read as callsign, name, QTH
+- **THEN** the tool reads the columns by their names and ignores "other"
+- **AND** the tool reads a file without a header as callsign, name, QTH
 
 ### Requirement: A wrong file changes nothing
 
-A file above 8 MiB, with more than 200,000 entries, or without a callsign SHALL be refused before anything is written. The message SHALL say why, and "Es wurde nichts geändert." ("Nothing was changed.") (WCAG 2.2 SC 3.3.1).
+The tool SHALL refuse a file above 8 MiB, with more than 200,000 entries, or without a callsign before the tool writes anything. The message SHALL say why, and "Es wurde nichts geändert." ("Nothing was changed.") (WCAG 2.2 SC 3.3.1).
 
 Tests: `tests/callsign-import.test.mjs` ("limits: too large and too many rows are …"); `tests/callsign-store.test.mjs` ("a failing import writes nothing"); `tests/e2e/netlog.spec.mjs` ("callsign lists: a file without callsigns …").
 
@@ -120,7 +122,7 @@ Tests: `tests/callsign-import.test.mjs` ("limits: too large and too many rows ar
 
 ### Requirement: A replacement can be undone
 
-"Ersetzen…" ("Replace…") SHALL put a new file in place of the entries of a list and keep the version before. Then only the new entries SHALL be active (#301). "Rückgängig" ("Undo") SHALL change between the two versions. Older versions are erased. The list from Wavelog has no "Ersetzen…".
+"Ersetzen…" ("Replace…") SHALL put a new file in place of the entries of a list and keep the version before. Then only the new entries SHALL be active (#301). "Rückgängig" ("Undo") SHALL change between the two versions. The tool erases older versions. The list from Wavelog has no "Ersetzen…".
 
 Tests: `tests/callsign-store.test.mjs` ("re-import …", "a replacement after an undo …"); `tests/generations.test.mjs`; `tests/e2e/netlog.spec.mjs` ("callsign lists: shared dialog …").
 
@@ -147,7 +149,15 @@ Tests: `tests/callsign-store.test.mjs` ("soft delete hides, restore brings back,
 
 ### Requirement: Search for a callsign
 
-From 2 characters, the search SHALL give in this order: the same callsign, callsigns that start with the text, short forms, callsigns with one different character, and from 3 letters names, places and notes. `?` or `*` stands for one or more characters. Each tool and the test search of the dialog SHALL use the same search in the lists that are on.
+From 2 characters, the search SHALL give in this order:
+
+- the same callsign
+- callsigns that start with the text
+- short forms
+- callsigns with one different character
+- from 3 letters names, places and notes
+
+`?` or `*` stands for one or more characters. Each tool and the test search of the dialog SHALL use the same search in the lists that are on.
 
 Tests: `tests/callsign-store.test.mjs` ("partial callsigns …", "search also finds …"); `tests/e2e/netlog.spec.mjs` ("callsign lists: the test …").
 
@@ -176,4 +186,5 @@ Tests: no test.
 #### Scenario: New device
 
 - **WHEN** the operator restores a backup of Netlog on a new device
-- **THEN** the own lists are not there; the operator imports the files again
+- **THEN** the own lists are not there
+- **AND** the operator imports the files again

@@ -3,7 +3,7 @@
 These JSON files can be imported through each tool's **Wiederherstellen… /
 Restore…** control. Download the raw JSON file from
 GitHub, then select it in the matching tool. Each tool has its own backup
-format; the files are not interchangeable. These are repository examples,
+format, so the files are not interchangeable. These are repository examples,
 not assets included in the deployed apps or release bundle.
 
 | Tool | Small example | Fuller dataset |
@@ -14,7 +14,7 @@ not assets included in the deployed apps or release bundle.
 
 Start with a small example or the fuller dataset. The Netlog and Confirm
 small examples are subsets of their full files. Netlog skips unchanged
-sessions on repeated imports; changed sessions import as copies. Confirm
+sessions on repeated imports. Changed sessions import as copies. Confirm
 imports a copy when an ID is already present, including when importing the
 full file after its small example. The two Notfunk files have distinct
 operation and message IDs, so they can be tried independently. Notfunk
@@ -28,8 +28,8 @@ and callsigns stay consistent across the series. The data includes all
 three speaking styles (central control, round-robin and free-form), net
 control handovers, pauses and reentries, monitoring, reception problems,
 prepared responses, completed responses, personal talking points,
-after-net tasks and edited-note revisions. Nine sessions are finished;
-three are left open to try the live controls. Undo history and unfinished
+after-net tasks and edited-note revisions. Nine sessions are finished.
+Three are left open to try the live controls. Undo history and unfinished
 editor drafts are empty.
 
 **Confirm:** the reception logs contain brief check-ins, names, QTHs with
@@ -55,8 +55,8 @@ delivery status does not establish that an instruction was carried out.
 The examples were inspired by the general shape of a handwritten radio-net
 log: recurring stations, short check-ins, several speaking rounds,
 technical observations and follow-up questions. All stories were written
-afresh. Names, dates, series titles, places and callsigns are synthetic;
-there is no original-to-fictional identity key. This is test data, not a
+afresh. Names, dates, series titles, places and callsigns are synthetic.
+There is no original-to-fictional identity key. This is test data, not a
 reconstruction of real attendance or statements. The source log is not
 included.
 
@@ -68,15 +68,15 @@ stay attached to each synthetic identity across the three tools.
 realistic, most QTHs and the Notfunk Ort values are public places in
 Vienna: streets, squares, crossings, a postcode area, stations, parks and
 public buildings (the Notfunk station is `Am Spitz 1`, the Floridsdorf
-district office). They are not where anybody lives; no station has a
-house address. They were resolved with the tools' own offline lookup and
-are stored as the location field stores them (some matched
-automatically, some chosen from the suggestions; later check-ins take the
+district office). They are not where anybody lives, and no station has a
+house address. The tools' own offline lookup resolved them. The files store them
+as the location field stores them (some matched
+automatically, some chosen from the suggestions, and later check-ins take the
 place over from an earlier log). A few stay fictional text marked
-`(fiktiv)`, to show places the lookup can't resolve ("nicht zugeordnet").
-`scripts/example_places.mjs` writes them (needs the built location data);
-re-run it after changing the place lists there. No phone numbers, email
-addresses or source URLs are included. All scenario timestamps are invented and stored
+`(fiktiv)`, to show places the lookup cannot resolve ("nicht zugeordnet").
+`scripts/example_places.mjs` writes them and needs the built location data.
+Run it again after you change the place lists there. The files include no phone numbers, email
+addresses or source URLs. All scenario timestamps are invented and stored
 in UTC. The German notes are intentional user content and are not
 translated by switching the app language.
 
@@ -90,15 +90,15 @@ node --test tests/demo-backups.test.mjs
 
 The tests read these committed files and check the native validators and
 restore paths, including reference preservation and repeat imports.
-Netlog and Notfunk are restored through their operations into an isolated
-in-memory store; Confirm's import plan is applied to the same test storage
-API. No existing browser storage is accessed. These checks do not replace
+The tests restore Netlog and Notfunk through their operations into an isolated
+in-memory store. They apply Confirm's import plan to the same test storage
+API. The tests do not access any existing browser storage. These checks do not replace
 a browser test of the import controls.
 
 ## Tests
 
 - `tests/demo-backups.test.mjs` (Node, `just test`): each file passes its
-  tool's validator and restores losslessly in memory; repeated imports
+  tool's validator and restores losslessly in memory. Repeated imports
   change nothing.
 - `tests/e2e/examples.spec.mjs` (browsers, `just e2e`): each file goes
   through the real import dialog into an empty browser profile and shows

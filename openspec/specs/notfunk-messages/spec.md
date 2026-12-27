@@ -2,7 +2,7 @@
 
 ## Purpose
 
-What happens to a message in the Notfunk-Meldebuch from the save to the confirmation: status, reply, forwarding, edit, delete, and what the tool does when two tabs or an old draft disagree. The log must be complete (ÖVSV Notfunk-Konzept § 6.7), so no version is lost and the page never says that something is stored when it is not.
+This capability covers what happens to a message in the Notfunk-Meldebuch from the save to the confirmation. It covers status, reply, forwarding, edit, delete, and what the tool does when two tabs or an old draft disagree. The log must be complete (ÖVSV Notfunk-Konzept § 6.7), so no version is lost and the page never says that something is stored when it is not.
 
 Scope: Notfunk, also as the single file `notfunk-offline.html`. The form is in [notfunk-form](../notfunk-form/spec.md), the number in [notfunk-numbering](../notfunk-numbering/spec.md), the list of messages in [notfunk-book](../notfunk-book/spec.md). The rules for the storage are in [local-storage-recovery](../local-storage-recovery/spec.md). The reasons for the design are in `design.md` of this capability.
 
@@ -21,7 +21,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("save: a failing station write …"). The f
 
 ### Requirement: Status in the words of the direction
 
-A message SHALL have the status of the last step of the order below that is recorded, in the words of its direction. No step means that an order in the text was carried out; the page SHALL say so for an incoming message. (Issue #31.)
+A message SHALL have the status of the last step of the order below that is recorded, in the words of its direction. No step means that an order in the text was carried out. The page SHALL say so for an incoming message. (Issue #31.)
 
 Tests: `tests/notfunk-model.test.mjs` ("status steps keep who and when; …"); `tests/notfunk-form.test.mjs` ("next step and status steps").
 
@@ -68,7 +68,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("handover: steps with who and when, …", "
 
 ### Requirement: Time and names of a step
 
-The time of a step SHALL run with the clock until the operator types one; empty means now. A typed time SHALL be the last such time that is at most 5 minutes after now, so it can be on the day before. The name fields SHALL suggest names used in this operation. Enter SHALL record the step as typed. (SC 3.3.7.)
+The time of a step SHALL run with the clock until the operator types one. An empty time means now. A typed time SHALL be the last such time that is at most 5 minutes after now, so it can be on the day before. The name fields SHALL suggest names used in this operation. Enter SHALL record the step as typed. (SC 3.3.7.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("book step dialog: …"); `tests/notfunk-form.test.mjs` ("time of day …").
 
@@ -113,11 +113,12 @@ Tests: `tests/notfunk-form.test.mjs` ("forward: …"); `tests/e2e/notfunk.spec.m
 #### Scenario: Origin of a forwarded message
 
 - **WHEN** the operator forwards a message without an origin, heard from OE1ABC at 14:07
-- **THEN** the form has Ursprungsstation `OE1ABC` and Aufgabezeit `14:07`; a message with an origin keeps it
+- **THEN** the form has Ursprungsstation `OE1ABC` and Aufgabezeit `14:07`
+- **AND** a message with an origin keeps it
 
 ### Requirement: Forwarding records the handover
 
-The save of a forwarded message SHALL record the step "übergeben" of the incoming message in the same transaction, with the new addressee, the time, the new number and the way. If a handover is recorded already, it SHALL stay as it is. (Issue #185.)
+The save of a forwarded message SHALL record the step "übergeben" of the incoming message in the same transaction. The step SHALL have the new addressee, the time, the new number and the way. If a handover is recorded already, it SHALL stay as it is. (Issue #185.)
 
 Tests: `tests/notfunk-model.test.mjs` ("forwarding: …"); `tests/notfunk-integrity.test.mjs` ("a forwarding and the handover …"); `tests/e2e/notfunk.spec.mjs` ("forward: …").
 
@@ -151,7 +152,8 @@ Tests: `tests/notfunk-model.test.mjs` ("edit keeps the number …"); `tests/notf
 #### Scenario: What the list shows
 
 - **WHEN** the operator corrects "Von" or the time of a message
-- **THEN** the list has a new entry with the subject, the text and the reference of the old version; the old "Von" or time is stored, but only a backup shows it
+- **THEN** the list has a new entry with the subject, the text and the reference of the old version
+- **AND** the old "Von" or time is stored, but only a backup shows it
 
 #### Scenario: Nothing changed
 
@@ -160,7 +162,7 @@ Tests: `tests/notfunk-model.test.mjs` ("edit keeps the number …"); `tests/notf
 
 ### Requirement: Steps and attempts make no version
 
-A step, an attempt, a delete and a restore of a message SHALL NOT make a Fassung; each of them is recorded in the message itself. A read-back that is recorded with the step "übertragen" SHALL also set the mark for the read-back of the message.
+A step, an attempt, a delete and a restore of a message SHALL NOT make a Fassung. Each of them is recorded in the message itself. A read-back that is recorded with the step "übertragen" SHALL also set the mark for the read-back of the message.
 
 Tests: `tests/notfunk-integrity.test.mjs` ("status, attempt, delete and restore are all compare-and-set"); `tests/notfunk-model.test.mjs` ("status steps keep who and when; …").
 
@@ -189,7 +191,8 @@ Tests: `tests/notfunk-integrity.test.mjs` ("two tabs: a stale edit …", "after 
 #### Scenario: Handover in one tab, edit in the other
 
 - **WHEN** tab A edits the subject of T1-001, tab B records its handover, and tab A saves
-- **THEN** tab A says "NICHT GESPEICHERT" and keeps the subject in the form; the next save stores the subject, and the handover stays
+- **THEN** tab A says "NICHT GESPEICHERT" and keeps the subject in the form
+- **AND** the next save stores the subject, and the handover stays
 
 #### Scenario: Other tabs
 
@@ -198,7 +201,7 @@ Tests: `tests/notfunk-integrity.test.mjs` ("two tabs: a stale edit …", "after 
 
 ### Requirement: The input is kept as a draft
 
-The form SHALL be stored as a draft 0.6 s after the last change and when the page is hidden or left. The page says "✓ Entwurf gesichert" ("draft saved") with the time. After a reload the form SHALL have the draft again, also an edit. A draft is no message: it has no number and is not in the book, the exports or the backup. A save SHALL remove it.
+The page SHALL store the form as a draft 0.6 s after the last change and when the page is hidden or left. The page says "✓ Entwurf gesichert" ("draft saved") with the time. After a reload the form SHALL have the draft again, also an edit. A draft is no message: it has no number and is not in the book, the exports or the backup. A save SHALL remove it.
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("save while the draft debounce is pending: …", "draft restore keeps …", "edit draft restore: …").
 
@@ -246,7 +249,7 @@ Tests: `tests/notfunk-integrity.test.mjs` ("draftEditState: …"); `tests/e2e/no
 
 ### Requirement: Draft of a message that is gone
 
-If a draft changes a message that the operation does not have any more, the page SHALL show the draft as a new message and SHALL say with "ENTWURF" ("draft") that it would be saved as a new message.
+If a draft changes a message that is not in the operation any more, the page SHALL show the draft as a new message. The page SHALL then say with "ENTWURF" ("draft") that the draft would be saved as a new message.
 
 Tests: `tests/notfunk-integrity.test.mjs` ("draftEditState: …"). The notice: no test.
 
@@ -264,11 +267,12 @@ Tests: `tests/e2e/offline-update.spec.mjs` ("notfunk: a held-back older draft �
 #### Scenario: Two drafts and an update
 
 - **WHEN** the page says "ENTWURF NICHT GESICHERT" and the operator starts an update
-- **THEN** the page does not reload, and the banner of the update offers both drafts; after a choice the update goes on
+- **THEN** the page does not reload, and the banner of the update offers both drafts
+- **AND** after a choice the update goes on
 
 ### Requirement: View of one message
 
-A message SHALL open in a view of its own with the status, direction, time, subject, reference, Von and An, the verbatim text, the other fields that have a value, the steps, the replies, the forwarded messages and the Fassungen. A message with a place SHALL have a small map. Labels say in words what an arrow or a colour shows. (SC 1.4.1.)
+A message SHALL open in a view of its own. The view SHALL have the status, direction, time, subject, reference, Von and An, the verbatim text, and the other fields that have a value. The view SHALL also have the steps, the replies, the forwarded messages and the Fassungen. A message with a place SHALL have a small map. Labels say in words what an arrow or a colour shows. (SC 1.4.1.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("handover: steps with who and when, …", "message detail: …").
 
@@ -332,7 +336,7 @@ Tests: `tests/e2e/cards.spec.mjs` ("Notfunk on a phone: a refused forwarding is 
 
 ### Requirement: The form shows with its draft in it
 
-The form of an operation SHALL show only when its draft is in it; the read of the draft SHALL NOT replace text typed after that. If the draft cannot be read, the form SHALL open without it and say "Entwurf nicht gelesen!" ("draft not read"); the stored draft SHALL stay until the operator chooses. (Issue #335.)
+The form of an operation SHALL show only when its draft is in it. The read of the draft SHALL NOT replace text typed after that. If the draft cannot be read, the form SHALL open without it and say "Entwurf nicht gelesen!" ("draft not read"). The stored draft SHALL stay until the operator chooses. (Issue #335.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("slow draft read: …", "refused draft read: …").
 
@@ -380,7 +384,7 @@ Tests: `tests/notfunk-comments.test.mjs`; `tests/e2e/notfunk.spec.mjs` ("comment
 
 ### Requirement: A comment save is safe to retry
 
-A new comment SHALL be saved in one step. A retry after a save whose result was lost SHALL NOT save it twice. A comment SHALL NOT be saved with a header that another tab has changed; the page SHALL take the stored header and save again. (Issue #352.)
+A new comment SHALL be saved in one step. A retry after a save whose result was lost SHALL NOT save it twice. A comment SHALL NOT be saved with a header that another tab has changed. The page SHALL take the stored header and save again. (Issue #352.)
 
 Tests: `tests/notfunk-comments.test.mjs` ("a retried comment save stores one record; …").
 
@@ -391,7 +395,7 @@ Tests: `tests/notfunk-comments.test.mjs` ("a retried comment save stores one rec
 
 ### Requirement: Edit, delete and restore a comment
 
-A comment SHALL be edited, deleted and restored as a message: an edit SHALL keep the version before it as a Fassung, a delete SHALL put it in "Gelöschte Meldungen" ("deleted messages"), from where it can be restored, and a change that another tab made since the comment was opened SHALL NOT be overwritten ("NICHT GESPEICHERT"). (Issue #352.)
+A comment SHALL be edited, deleted and restored as a message. An edit SHALL keep the version before it as a Fassung. A delete SHALL put the comment in "Gelöschte Meldungen" ("deleted messages"), from where it can be restored. A change that another tab made since the comment was opened SHALL NOT be overwritten ("NICHT GESPEICHERT"). (Issue #352.)
 
 Tests: `tests/notfunk-comments.test.mjs`; `tests/e2e/notfunk.spec.mjs` ("comment: edit …", "two tabs: a comment …").
 
@@ -418,7 +422,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("comment: edit keeps a version, …").
 
 ### Requirement: View of a comment
 
-A comment SHALL open from its row in a view of its own, with the time, the category, the text, who saved it and when, its Fassungen, and the buttons "Bearbeiten" ("edit"), "Löschen" ("delete") or "Wiederherstellen" ("restore"). The view SHALL NOT offer a reply, a forwarding, a handover or a printout. (Issue #352.)
+A comment SHALL open from its row in a view of its own. The view SHALL have the time, the category, the text, who saved the comment and when, the Fassungen, and the buttons "Bearbeiten" ("edit"), "Löschen" ("delete") or "Wiederherstellen" ("restore"). The view SHALL NOT offer a reply, a forwarding, a handover or a printout. (Issue #352.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("comment: edit keeps a version, …").
 
@@ -429,7 +433,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("comment: edit keeps a version, …").
 
 ### Requirement: A comment draft
 
-A comment that is typed and not saved SHALL be kept as the draft of the operation, as a message is, and SHALL come back as a comment after a reload. A draft from an older version SHALL come back as a message. (Issue #352.)
+A comment that is typed and not saved SHALL be kept as the draft of the operation, as a message is. Such a comment SHALL come back as a comment after a reload. A draft from an older version SHALL come back as a message. (Issue #352.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("comment: edit keeps a version, …"); `tests/notfunk-comments.test.mjs` ("the comment form: …").
 

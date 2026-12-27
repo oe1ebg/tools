@@ -2,17 +2,22 @@
 
 ## Purpose
 
-The map with the summits that have an alert and the pinned ones. The operator sees where activity is, opens the details of a summit and looks at the summits around it.
+This spec describes the map with the summits that have an alert and the pinned ones. The operator sees where activity is, opens the details of a summit and looks at the summits around it.
 
-Scope: SOTA Alerts. The requests for tiles and data are in [sota-requests](../sota-requests/spec.md), the filters in [sota-alerts](../sota-alerts/spec.md), pins, reference and shared links in [sota-summits](../sota-summits/spec.md). The reasons for the design are in `design.md` of this capability.
+Scope: SOTA Alerts. The requests for tiles and data are in [sota-requests](../sota-requests/spec.md), the filters are in [sota-alerts](../sota-alerts/spec.md), and pins, reference and shared links are in [sota-summits](../sota-summits/spec.md). The reasons for the design are in `design.md` of this capability.
 
-Open, not a rule of this spec (conflicts 25, 26, 28 and 38 of the change `246-baseline-sota-wavelog`): "all summits" also leaves out a summit of the feed whose alert is filtered out, and a summit whose pin was removed, so they have neither a marker nor a dot; after "locate me" the kept view has the exact location as its centre; the popup of a dot closes itself when the map moves to show it whole; the credits of basemap.at start with the German word "Grundkarte:" also on the English page.
+Open, not a rule of this spec (conflicts 25, 26, 28 and 38 of the change `246-baseline-sota-wavelog`):
+
+- "all summits" also leaves out a summit of the feed whose alert is filtered out, and a summit whose pin was removed. So these summits have neither a marker nor a dot.
+- After "locate me" the kept view has the exact location as its centre.
+- The popup of a dot closes itself when the map moves to show it whole.
+- The credits of basemap.at start with the German word "Grundkarte:" also on the English page.
 
 ## Requirements
 
 ### Requirement: Four map layers
 
-The map SHALL offer four layers: OpenTopoMap, Maptoolkit, OpenStreetMap and basemap.at. OpenTopoMap SHALL be the default. The choice SHALL be kept for the next visit, also after a change of the language.
+The map SHALL offer four layers: OpenTopoMap, Maptoolkit, OpenStreetMap and basemap.at. OpenTopoMap SHALL be the default. The tool SHALL keep the choice for the next visit, also after a change of the language.
 
 Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch changes texts, layer names and lists, and is remembered"); `tests/e2e/sota-alerts.spec.mjs` ("hiking map: not loaded until chosen; …", "hiking map: chosen, drawn by the worker …").
 
@@ -90,7 +95,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 
 ### Requirement: Name of a marker
 
-Each marker of an alert or a pin SHALL be a button that the Tab key reaches, with a name that has the reference and the number of alerts (WCAG 2.2 SC 2.1.1, 4.1.2).
+Each marker of an alert or a pin SHALL be a button that the Tab key reaches. The name of the button SHALL have the reference and the number of alerts (WCAG 2.2 SC 2.1.1, 4.1.2).
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link"; the name).
 
@@ -101,7 +106,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 
 ### Requirement: Content of a popup
 
-The popup of a summit SHALL have its name, reference, height, points and locator as far as they are known, the two links, the buttons for the reference and the pin, and its alerts that pass all filters, the earliest first: callsign, time, frequency and comment.
+The popup of a summit SHALL have its name, reference, height, points and locator as far as they are known. It SHALL have the two links and the buttons for the reference and the pin. It SHALL have its alerts that pass all filters, the earliest first, each with callsign, time, frequency and comment.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link"); `tests/sota-alerts.test.mjs` ("meta line, distance/elevation to the reference").
 
@@ -150,7 +155,7 @@ Tests: no test.
 
 ### Requirement: All summits
 
-"all summits" / "alle Gipfel" SHALL show the summits of the bundled SOTA list that are in the visible area and pass all filters for them, as small dots, until the operator switches it off. The button SHALL state this with `aria-pressed` (WCAG 2.2 SC 4.1.2). If the data cannot be loaded, the function SHALL go off with a warning.
+"all summits" / "alle Gipfel" SHALL show summits of the bundled SOTA list as small dots. It SHALL show the summits that are in the visible area and pass all filters for them, until the operator switches it off. The button SHALL state this with `aria-pressed` (WCAG 2.2 SC 4.1.2). If the data cannot be loaded, the function SHALL go off with a warning.
 
 Tests: `tests/sota-alerts.test.mjs` ("summit shapes: malformed API, search and OSM data gives null, never a throw"; the data). The page: no test.
 
@@ -166,7 +171,7 @@ Tests: `tests/sota-alerts.test.mjs` ("summit shapes: malformed API, search and O
 
 ### Requirement: Limits of "all summits"
 
-The tool SHALL show the dots only from zoom level 9 and only if at most 800 summits that pass the filters are in the visible area. Otherwise it SHALL show none and a note SHALL ask the operator to zoom in.
+The tool SHALL show the dots only from zoom level 9. It SHALL show them only if at most 800 summits that pass the filters are in the visible area. If one of these two conditions is not met, it SHALL show none and a note SHALL ask the operator to zoom in.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` (new, filter below the limit). The two notes: no test.
 
@@ -219,14 +224,15 @@ Tests: `tests/sota-alerts.test.mjs` ("points colours (sotl.as) and links").
 
 ### Requirement: Popup of a dot
 
-A click on a dot whose popup fits in the visible map SHALL open a popup with the name, reference, height, points with the bonus, the number of activations with the date of the last one (`YYYY-MM-DD`), the two links and the buttons for the pin and the reference. If the list has no data on activations, the popup SHALL NOT have this part.
+A click on a dot whose popup fits in the visible map SHALL open a popup. The popup SHALL have the name, reference, height, points with the bonus, and the number of activations with the date of the last one (`YYYY-MM-DD`). It SHALL also have the two links and the buttons for the pin and the reference. If the list has no data on activations, the popup SHALL NOT have the part about the activations.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` (new, the activations). Others: no test.
 
 #### Scenario: Compare a dot
 
 - **WHEN** a reference is set and the popup of a dot is open
-- **THEN** the popup has no distance and the map no line; after "pin this summit" / "diesen Gipfel anheften" the marker has both
+- **THEN** the popup has no distance and the map no line
+- **AND** after "pin this summit" / "diesen Gipfel anheften" the marker has both
 
 #### Scenario: Reference from a dot
 
@@ -245,7 +251,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` (new, the activations). Others: no test.
 
 ### Requirement: The view is kept
 
-The tool SHALL keep the centre and the zoom of the map after each move and SHALL start with them at the next visit. Alerts and the own location SHALL NOT change this view at the start; a shared link SHALL.
+The tool SHALL keep the centre and the zoom of the map after each move and SHALL start with them at the next visit. Alerts and the own location SHALL NOT change this view at the start. A shared link SHALL change it.
 
 Tests: no test.
 
@@ -256,7 +262,14 @@ Tests: no test.
 
 ### Requirement: When the map frames the summits
 
-The tool SHALL move the map so that all markers are visible only in these cases: a start without a kept view, a start with a shared link, after "refresh alerts" / "Alerts aktualisieren" loaded new alerts, and after a change of the date range. It SHALL NOT zoom in beyond level 11.
+The tool SHALL move the map so that all markers are visible only in these cases:
+
+- a start without a kept view
+- a start with a shared link
+- after "refresh alerts" / "Alerts aktualisieren" loaded new alerts
+- after a change of the date range
+
+It SHALL NOT zoom in beyond level 11.
 
 Tests: no test.
 
@@ -268,7 +281,8 @@ Tests: no test.
 #### Scenario: No marker to frame
 
 - **WHEN** the new date range has no alert, nothing is pinned and the location of the operator is known
-- **THEN** the map goes to this location; without a known location it does not move
+- **THEN** the map goes to this location
+- **AND** without a known location the map does not move
 
 #### Scenario: Failed refresh
 
@@ -277,7 +291,7 @@ Tests: no test.
 
 ### Requirement: No question about the location at the start
 
-The tool SHALL NOT make the browser ask for the location when the page opens. If the operator allowed it before, the tool SHALL use the location at the start only when there is no kept view, no shared link and no marker.
+The tool SHALL NOT make the browser ask for the location when the page opens. The tool SHALL use the location at the start only if the operator allowed it before. Also then, it SHALL use the location only when there is no kept view, no shared link and no marker.
 
 Tests: no test.
 
@@ -326,7 +340,7 @@ Tests: `tests/sota-alerts.test.mjs` ("points colours (sotl.as) and links"; the a
 
 ### Requirement: Filter by points
 
-The operator SHALL be able to set a minimum and a maximum of the points for "all summits", each from 1, 2, 4, 6, 8 and 10 or without a limit. The bonus SHALL NOT count. If the minimum is above the maximum, the tool SHALL exchange them. A summit without known points SHALL NOT pass a set filter.
+The operator SHALL be able to set a minimum and a maximum of the points for "all summits". Each SHALL be one of 1, 2, 4, 6, 8 and 10, or without a limit. The bonus SHALL NOT count. If the minimum is above the maximum, the tool SHALL exchange them. A summit without known points SHALL NOT pass a set filter.
 
 Tests: `tests/sota-alerts.test.mjs` (new).
 
@@ -342,7 +356,7 @@ Tests: `tests/sota-alerts.test.mjs` (new).
 
 ### Requirement: Filter by number of activations
 
-The operator SHALL be able to enter a minimum and a maximum of the number of activations for "all summits", as whole numbers from 0, or leave them empty. "never" / "nie" SHALL set both to 0. If the minimum is above the maximum, the tool SHALL exchange them.
+The operator SHALL be able to enter a minimum and a maximum of the number of activations for "all summits". Each SHALL be a whole number from 0, or empty. "never" / "nie" SHALL set both to 0. If the minimum is above the maximum, the tool SHALL exchange them.
 
 Tests: `tests/sota-alerts.test.mjs` (new; the limits); `tests/e2e/sota-alerts.spec.mjs` (new; "never", a new limit past the other one).
 
@@ -359,11 +373,13 @@ Tests: `tests/sota-alerts.test.mjs` (new; the limits); `tests/e2e/sota-alerts.sp
 #### Scenario: A new limit past the other one
 
 - **WHEN** "never" is set, and the operator enters 5 in "from" and goes on to "to"
-- **THEN** "from" still shows 5, and the filter changes only when the focus leaves the two fields or on Enter; if the minimum is then still above the maximum, the two are exchanged
+- **THEN** "from" still shows 5
+- **AND** the filter changes only when the focus leaves the two fields or on Enter
+- **AND** if the minimum is then still above the maximum, the tool exchanges the two
 
 ### Requirement: Wrong entry for the activations
 
-An entry that is not a whole number from 0 SHALL NOT change the filter, and a text at the field SHALL say what is permitted (WCAG 2.2 SC 3.3.1, 3.3.3).
+An entry that is not a whole number from 0 SHALL NOT change the filter. A text at the field SHALL then say what is permitted (WCAG 2.2 SC 3.3.1, 3.3.3).
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` (new).
 
@@ -439,7 +455,7 @@ Tests: `tests/sota-alerts.test.mjs` (new).
 
 ### Requirement: List without data on activations
 
-If no summit of the loaded list has an activation, the filters for the number of activations and for this year SHALL be disabled and SHALL NOT act, and a text SHALL say why. The filter for the points SHALL still work.
+If no summit of the loaded list has an activation, the filters for the number of activations and for this year SHALL be disabled. In this case these two filters SHALL NOT act, and a text SHALL say why. The filter for the points SHALL still work.
 
 Tests: `tests/sota-alerts.test.mjs` (new).
 
@@ -461,7 +477,13 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("hiking map: chosen, drawn by the worke
 
 ### Requirement: Hiking map not available
 
-If the hiking map is selected, and the browser has no WebGL 2 or the library or the style cannot be loaded, the tool SHALL show OpenTopoMap and SHALL warn. The kept choice SHALL stay the hiking map.
+The tool SHALL show OpenTopoMap and SHALL warn if the hiking map is selected and one of these conditions is true:
+
+- the browser has no WebGL 2
+- the library cannot be loaded
+- the style cannot be loaded
+
+The kept choice SHALL stay the hiking map.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("hiking map without WebGL 2 …", "hiking map kept, the style answers 503 …").
 

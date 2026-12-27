@@ -2,15 +2,15 @@
 
 ## Purpose
 
-How a Netlog session runs its rounds: the speaking order of the net, who is on air and who is next, the button that moves the net on, the start of a new round, the recorded speaking turns (contributions), the net control station (NCS) with its handovers, and the status lines among the notes. The operator works with one hand on the microphone, so the tool suggests the next speaker and the next round, but the operator decides. A round never starts by itself, and the tool never invents a turn, a handover or a time.
+This capability covers how a Netlog session runs its rounds. It covers the speaking order of the net, who is on air and who is next, and the button that moves the net on. It also covers the start of a new round and the recorded speaking turns (contributions). It also covers the net control station (NCS) with its handovers, and the status lines among the notes. The operator works with one hand on the microphone, so the tool suggests the next speaker and the next round, but the operator decides. A round never starts by itself, and the tool never invents a turn, a handover or a time.
 
-Scope: Netlog. The participant list, statuses, presence and the list order are in [netlog-roster](../netlog-roster/spec.md). The keys `.`, `,` and Ctrl/⌘+Enter are in [netlog-keyboard](../netlog-keyboard/spec.md). Notes, the Continuous Log and the turn that a typed note records are in [netlog-notes](../netlog-notes/spec.md); My Turn and its handover are in [netlog-my-turn](../netlog-my-turn/spec.md). The speaking order of a new session or series is set in its form, see [netlog-panels](../netlog-panels/spec.md). Undo is in [netlog-saving](../netlog-saving/spec.md). Times follow [date-time-format](../date-time-format/spec.md). The reasons for the design are in `design.md` of this capability.
+Scope: Netlog. The participant list, statuses, presence and the list order are in [netlog-roster](../netlog-roster/spec.md). The keys `.`, `,` and Ctrl/⌘+Enter are in [netlog-keyboard](../netlog-keyboard/spec.md). Notes, the Continuous Log and the turn that a typed note records are in [netlog-notes](../netlog-notes/spec.md). My Turn and its handover are in [netlog-my-turn](../netlog-my-turn/spec.md). The speaking order of a new session or series is set in its form, see [netlog-panels](../netlog-panels/spec.md). Undo is in [netlog-saving](../netlog-saving/spec.md). Times follow [date-time-format](../date-time-format/spec.md). The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
 ### Requirement: Three speaking orders
 
-A session SHALL have one of the three speaking orders in the scenario, stored as `star`, `circle` or `free`; `star` SHALL be the default. A new session SHALL copy the usual one of its series. "Sprechfolge" / "Speaking order" under "This session" in Net Control SHALL change it, and the change SHALL keep notes, turns, drafts and stations. (Issue #91.)
+A session SHALL have one of the three speaking orders in the scenario, stored as `star`, `circle` or `free`. The default SHALL be `star`. A new session SHALL copy the usual one of its series. "Sprechfolge" / "Speaking order" under "This session" in Net Control SHALL change it, and the change SHALL keep notes, turns, drafts and stations. (Issue #91.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("circle net: …", "free-form: no net control needed, …").
 
@@ -42,7 +42,7 @@ Tests: `tests/netlog-model.test.mjs` ("speaking order: star without the NCS, …
 
 ### Requirement: The round panel
 
-Above the participant list, the panel SHALL show a picture and the name of the speaking order, and a strip "CALL → CALL": the station on air in red, the next station in yellow, with "NCS" and "me" boxes; a click on a call SHALL open the station. A live region SHALL say "Spricht: CALL · Als Nächstes dran: CALL" / "Speaking: CALL · Next to speak: CALL". (Issue #68.)
+Above the participant list, the panel SHALL show a picture and the name of the speaking order, and a strip "CALL → CALL". The strip SHALL show the station on air in red and the next station in yellow, with "NCS" and "me" boxes. A click on a call SHALL open the station. A live region SHALL say "Spricht: CALL · Als Nächstes dran: CALL" / "Speaking: CALL · Next to speak: CALL". (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("running a round: NCS first, …", "circle net: …").
 
@@ -53,7 +53,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("running a round: NCS first, …", "circle n
 
 ### Requirement: My state in the round
 
-The bar of the tabs SHALL always have one line about the operator, with the texts in the scenario, or else the progress "{done} von {all} waren dran" / "{done} of {all} have spoken". When it is my turn or I am next, the tab of the notes SHALL be marked too. The line and the panel SHALL keep their size while the net runs. (Issue #68.)
+The bar of the tabs SHALL always have one line about the operator. The line SHALL have the texts in the scenario, or else the progress "{done} von {all} waren dran" / "{done} of {all} have spoken". When it is my turn or I am next, the tab of the notes SHALL be marked too. The line and the panel SHALL keep their size while the net runs. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("running a round: NCS first, …", ""." moves the net on; …").
 
@@ -74,7 +74,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("running a round: NCS first, …", ""." move
 
 ### Requirement: Next records the next turn
 
-"▶ Weiter: CALL" / "▶ Next: CALL" SHALL record a turn of the next speaker in the current round, with the current time, and SHALL open that station; for the own station it SHALL open My Turn. To select a station (click, `j`/`k`) SHALL only open it: it SHALL NOT record a turn, hand over or start a round. (Issue #68.)
+"▶ Weiter: CALL" / "▶ Next: CALL" SHALL record a turn of the next speaker in the current round, with the current time, and SHALL open that station. For the own station it SHALL open My Turn. To select a station (click, `j`/`k`) SHALL only open it: it SHALL NOT record a turn, hand over or start a round. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("running a round: NCS first, …", ""." moves the net on; …").
 
@@ -90,7 +90,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("running a round: NCS first, …", ""." move
 
 ### Requirement: Central control
 
-In central control the net control SHALL open each round: before a turn is recorded it SHALL be on air, and the first station SHALL be next. After each station the net control SHALL be next; its turns SHALL be recorded too. The round SHALL be complete when each station has spoken and the net control has the turn again. (Issue #68.)
+In central control the net control SHALL open each round. Before a turn is recorded the net control SHALL be on air, and the first station SHALL be next. After each station the net control SHALL be next. Its turns SHALL be recorded too. The round SHALL be complete when each station has spoken and the net control has the turn again. (Issue #68.)
 
 Tests: `tests/netlog-model.test.mjs` ("star net: after each station …"); `tests/e2e/netlog.spec.mjs` ("running a round: NCS first, …").
 
@@ -123,7 +123,7 @@ Tests: `tests/netlog-model.test.mjs` ("speaking order: star without the NCS, cir
 
 ### Requirement: Free-form
 
-In free-form the tool SHALL predict no speaker, SHALL NOT complete a round and SHALL NOT need a net control. The button SHALL read "🎙 CALL spricht" / "🎙 CALL speaks" for the selected station and SHALL record its turn when pressed, also several times; with no selected station it SHALL read "Station wählen" / "Pick a station" and be disabled. (Issue #91.)
+In free-form the tool SHALL predict no speaker, SHALL NOT complete a round and SHALL NOT need a net control. The button SHALL read "🎙 CALL spricht" / "🎙 CALL speaks" for the selected station and SHALL record its turn when pressed, also several times. With no selected station it SHALL read "Station wählen" / "Pick a station" and be disabled. (Issue #91.)
 
 Tests: `tests/netlog-model.test.mjs` ("free-form: no prediction, …"); `tests/e2e/netlog.spec.mjs` ("free-form: no net control needed, …").
 
@@ -134,7 +134,7 @@ Tests: `tests/netlog-model.test.mjs` ("free-form: no prediction, …"); `tests/e
 
 ### Requirement: The next round is offered on the net control's page
 
-When the round is complete (central control, round-robin), the button SHALL read "▶ Runde N beginnen · weiter: CALL" / "▶ Start round N · next: CALL" and SHALL be green. With a net control it SHALL show only while the net control is selected; without one, for each station. A press SHALL start round N and record the turn of CALL at once. (Issue #68.)
+When the round is complete (central control, round-robin), the button SHALL read "▶ Runde N beginnen · weiter: CALL" / "▶ Start round N · next: CALL" and SHALL be green. With a net control it SHALL show only while the net control is selected. Without one it SHALL show for each station. A press SHALL start round N and record the turn of CALL at once. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("running a round: NCS first, …", "circle net: …"). The hidden button on other pages: no test.
 
@@ -195,7 +195,8 @@ Tests: `tests/netlog-ops.test.mjs` ("net control: at most one, …"); `tests/e2e
 #### Scenario: A second net control
 
 - **WHEN** OE0QXA is net control and the operator presses "Net control: OE0QXB" in Net Control
-- **THEN** OE0QXB is net control, is first in both lists with the mark "NCS" and a double rule under it, and no other station has the mark
+- **THEN** OE0QXB is net control, and is first in both lists with the mark "NCS" and a double rule under it
+- **AND** no other station has the mark
 
 ### Requirement: Handovers are events
 
@@ -210,14 +211,15 @@ Tests: `tests/netlog-ops.test.mjs` ("net control: at most one, handovers with ol
 
 ### Requirement: The time of a handover can be corrected
 
-Each handover SHALL have a field "Zeit (ZONE)" / "Time (ZONE)" with HH:MM in the shown zone and a box "geschätzt" / "estimated". A correction SHALL be stored in UTC with a revision and SHALL be undoable. Another format SHALL change nothing; an empty field SHALL make the time unknown. (Issue #68.)
+Each handover SHALL have a field "Zeit (ZONE)" / "Time (ZONE)" with HH:MM in the shown zone and a box "geschätzt" / "estimated". A correction SHALL be stored in UTC with a revision and SHALL be undoable. Another format SHALL change nothing. An empty field SHALL make the time unknown. (Issue #68.)
 
 Tests: `tests/netlog-ops.test.mjs` ("net control: at most one, … time correctable"); `tests/e2e/netlog.spec.mjs` ("net control: keyboard handover, …", "times in UTC or local time, …").
 
 #### Scenario: Heard late
 
 - **WHEN** the page shows UTC, and the operator types 19:05 for the handover to OE0QXB and ticks "estimated"
-- **THEN** the time is 19:05 UTC, estimated, also after a reload; two undos give the old time
+- **THEN** the time is 19:05 UTC, estimated, also after a reload
+- **AND** two undos give the old time
 
 #### Scenario: A wrong format
 
@@ -226,14 +228,15 @@ Tests: `tests/netlog-ops.test.mjs` ("net control: at most one, … time correcta
 
 ### Requirement: The usual net control of the series
 
-Net Control SHALL show the usual net control of the series as a suggestion. When that station checks in (also back from "checked out") and the session has no net control, it SHALL become net control by a handover, and undo of the check-in SHALL undo it too. It SHALL never replace a net control. (Issue #68.)
+Net Control SHALL show the usual net control of the series as a suggestion. When that station checks in (also back from "checked out") and the session has no net control, it SHALL become net control by a handover. Undo of the check-in SHALL undo the handover too. It SHALL never replace a net control. (Issue #68.)
 
 Tests: `tests/netlog-ops.test.mjs` ("the series' usual net control becomes net control …"). The suggestion line: no test.
 
 #### Scenario: The suggestion
 
 - **WHEN** the series has OE0QXB as usual net control and OE0QXB is checked in but not net control
-- **THEN** Net Control shows "Die Serie hat üblicherweise OE0QXB als Rundenleitung (nur ein Vorschlag)." / "The series usually has OE0QXB as net control (only a suggestion)." and the button "OE0QXB zur Rundenleitung machen" / "Make OE0QXB net control"; without OE0QXB in the session it shows "(nicht aufgenommen)" / "(not checked in)"
+- **THEN** Net Control shows "Die Serie hat üblicherweise OE0QXB als Rundenleitung (nur ein Vorschlag)." / "The series usually has OE0QXB as net control (only a suggestion)." and the button "OE0QXB zur Rundenleitung machen" / "Make OE0QXB net control"
+- **AND** without OE0QXB in the session it shows "(nicht aufgenommen)" / "(not checked in)"
 
 #### Scenario: The usual one checks in
 
@@ -247,7 +250,7 @@ Tests: `tests/netlog-ops.test.mjs` ("the series' usual net control becomes net c
 
 ### Requirement: Status lines
 
-Check-ins, status changes and changes of the net control SHALL show as lines with their time among the notes of the station, in the round in which they happened, and in the Continuous Log with the callsign in front. The texts are in the scenario. "Runde beendet" / "net closed" SHALL show only in the Continuous Log. (Issue #68.)
+Check-ins, status changes and changes of the net control SHALL show as lines with their time. The lines SHALL show among the notes of the station, in the round in which they happened. The lines SHALL also show in the Continuous Log with the callsign in front. The texts are in the scenario. "Runde beendet" / "net closed" SHALL show only in the Continuous Log. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("running a round: … status lines in the log", "Close the net: …").
 

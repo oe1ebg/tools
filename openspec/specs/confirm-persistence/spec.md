@@ -2,7 +2,7 @@
 
 ## Purpose
 
-No work is ever lost. The operators use Confirm in an emergency exercise or a disaster, on one device and without a server, so the tool keeps the input through a reload, a failure, an update or a wrong key press, and gives them files that they can restore.
+No work is ever lost. The operators use Confirm in an emergency exercise or a disaster, on one device and without a server. So the tool keeps the input through a reload, a failure, an update or a wrong key press. The tool also gives the operators files that they can restore.
 
 Scope: Confirm. The rules that are the same for all tools are in [local-storage-recovery](../local-storage-recovery/spec.md), [offline-bundle](../offline-bundle/spec.md) and [backup-parts](../backup-parts/spec.md). The format of the files is in `tools/confirm/README.md`, "Persistence". The reasons for the design are in `design.md` of this capability.
 
@@ -10,7 +10,7 @@ Scope: Confirm. The rules that are the same for all tools are in [local-storage-
 
 ### Requirement: "gespeichert" only after the save
 
-The tool SHALL say "gespeichert" (saved) only after the browser has stored the line. If the store fails, the input SHALL stay in the form, and a red banner SHALL say it and tell the operator to export at once (WCAG 2.2 SC 3.3.1, 3.3.3). A draft SHALL NOT be called saved.
+The tool SHALL say "gespeichert" (saved) only after the browser has stored the line. If the store fails, the input SHALL stay in the form. A red banner SHALL then say it and tell the operator to export at once (WCAG 2.2 SC 3.3.1, 3.3.3). The tool SHALL NOT call a draft saved.
 
 Tests: no test.
 
@@ -21,7 +21,7 @@ Tests: no test.
 
 ### Requirement: A change writes all or nothing
 
-All that belongs to one change, for example the line, its old version and the counter of the log, SHALL be stored together or not at all. A failure SHALL leave the stored data as it was.
+The tool SHALL store all that belongs to one change together or not at all. An example is the line, its old version and the counter of the log. A failure SHALL leave the stored data as it was.
 
 Tests: `tests/storage.test.mjs` ("a quota error in the middle of a batch leaves no changes"); `tests/e2e/storage.spec.mjs` ("a batch with a request that cannot be created …").
 
@@ -32,7 +32,7 @@ Tests: `tests/storage.test.mjs` ("a quota error in the middle of a batch leaves 
 
 ### Requirement: Draft of the open line
 
-The tool SHALL keep the input of the open form as a draft, also when the page is hidden or closed, and SHALL restore it when the log is opened again. It SHALL say that the restored input is not saved. Each log SHALL have its own draft. A save or an empty form SHALL remove it.
+The tool SHALL keep the input of the open form as a draft, also when the page is hidden or closed. The tool SHALL restore it when the log is opened again. It SHALL say that the restored input is not saved. Each log SHALL have its own draft. A save or an empty form SHALL remove it.
 
 Tests: `tests/e2e/offline-update.spec.mjs` ("confirm: the update waits for a draft write in flight and the draft survives").
 
@@ -54,7 +54,7 @@ Tests: `tests/e2e/offline-update.spec.mjs` ("a failed draft save holds the updat
 
 ### Requirement: Automatic copies of a log
 
-The tool SHALL store a copy of the whole log after every tenth check-in and when the operator leaves the log, and SHALL keep the 5 newest copies. The operator SHALL be able to download each one as a backup file from the list "Gelöschte Zeilen und automatische Sicherungen" (deleted lines and automatic backups).
+The tool SHALL store a copy of the whole log after every tenth check-in and when the operator leaves the log. It SHALL keep the 5 newest copies. The operator SHALL be able to download each one as a backup file from the list "Gelöschte Zeilen und automatische Sicherungen" (deleted lines and automatic backups).
 
 Tests: no test.
 
@@ -103,7 +103,7 @@ Tests: `tests/confirm-backup.test.mjs` ("a well-formed backup, also an old one w
 
 ### Requirement: What a backup has
 
-"Sichern (JSON)" SHALL write one log, and "Alles sichern (JSON)" SHALL write all logs, also from the archive and the bin, with all lines, deleted lines and old versions. A backup SHALL NOT have drafts, automatic copies, the last places of the stations, or the callsign lists.
+"Sichern (JSON)" SHALL write one log. "Alles sichern (JSON)" SHALL write all logs, also from the archive and the bin. Both SHALL write all lines, deleted lines and old versions. A backup SHALL NOT have drafts, automatic copies, the last places of the stations, or the callsign lists.
 
 Tests: `tests/e2e/examples.spec.mjs` ("${name}: imports ${logs} logs; …"); `tests/confirm-comments.test.mjs` ("JSON backup round-trip …").
 
@@ -114,7 +114,7 @@ Tests: `tests/e2e/examples.spec.mjs` ("${name}: imports ${logs} logs; …"); `te
 
 ### Requirement: Restore never overwrites
 
-"Wiederherstellen…" (restore) SHALL add the logs of a file. If a log, a line or a version with the same id exists already, the log SHALL come in as a copy with "(Import)" in its title. Stored logs SHALL NOT change. A file SHALL come in completely or not at all, and a message SHALL give the result.
+"Wiederherstellen…" (restore) SHALL add the logs of a file. If a log, a line or a version with the same id exists already, the log SHALL come in as a copy. The copy SHALL have "(Import)" in its title. Stored logs SHALL NOT change. A file SHALL come in completely or not at all, and a message SHALL give the result.
 
 Tests: `tests/confirm-backup.test.mjs` ("import: a line id that exists in another log makes a copy; …"); `tests/e2e/confirm.spec.mjs` ("importing a backup that reuses a line id …").
 
@@ -125,7 +125,7 @@ Tests: `tests/confirm-backup.test.mjs` ("import: a line id that exists in anothe
 
 ### Requirement: A wrong file changes nothing
 
-The tool SHALL check a file before it writes. It SHALL refuse a file that is not a backup, has an unknown version, or has wrong or double ids, and SHALL list what is wrong, up to 20 points (WCAG 2.2 SC 3.3.1). Old data with small faults SHALL come in with warnings.
+The tool SHALL check a file before it writes. It SHALL refuse a file that is not a backup, has an unknown version, or has wrong or double ids. It SHALL list what is wrong, up to 20 points (WCAG 2.2 SC 3.3.1). Old data with small faults SHALL come in with warnings.
 
 Tests: `tests/confirm-backup.test.mjs` ("records that break identity or ownership are rejected", "old data that is odd but restorable validates with warnings"); `tests/e2e/confirm.spec.mjs` ("a malformed backup …").
 
@@ -148,7 +148,7 @@ Tests: `tests/resource-limits.test.mjs` ("confirm: too many records refuse the w
 #### Scenario: File too large
 
 - **WHEN** the operator chooses a file of 60 MB
-- **THEN** the message names the file and the limit, and nothing is written
+- **THEN** the message names the file and the limit, and the tool writes nothing
 
 ### Requirement: A large backup has parts
 
@@ -159,7 +159,7 @@ Tests: `tests/backup-parts.test.mjs`; `tests/e2e/confirm.spec.mjs` ("a split exp
 #### Scenario: One part only
 
 - **WHEN** the operator chooses 1 of 3 parts
-- **THEN** nothing is restored and the message says that parts are missing
+- **THEN** the tool restores nothing and the message says that parts are missing
 
 #### Scenario: Parts are downloaded
 

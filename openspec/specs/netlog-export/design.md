@@ -2,17 +2,17 @@
 
 ## Context
 
-Issue #68 kept exports out of the Netlog MVP and asked for a data model that can take them later. Issue #84 added them: CSV, ADIF and a printed view of a session. It asked to decide what an ADIF record is (a check-in or a turn), to follow ADIF 3.1.7 and the cross-check rule of the root `AGENTS.md`, to use only `APP_OE1EBG_*` for own fields, to use ISO dates and 24-hour UTC times, and to treat exports as plaintext like backups, with private notes only by choice. The PDFs came later with the roster card and the Continuous Log.
+Issue #68 kept exports out of the Netlog MVP and asked for a data model that can take them later. Issue #84 added them: CSV, ADIF and a printed view of a session. It asked to decide what an ADIF record is (a check-in or a turn), and to follow ADIF 3.1.7 and the cross-check rule of the root `AGENTS.md`. It asked to use only `APP_OE1EBG_*` for own fields, and to use ISO dates and 24-hour UTC times. It asked to treat exports as plaintext like backups, with private notes only by choice. The PDFs came later with the roster card and the Continuous Log.
 
 ## Decisions
 
 ### An ADIF record is a check-in
 
-ADIF has one record for each checked-in station, at its first check-in time. Alternative: one record for each turn (contribution). The README gives no reason. A worked-out reason: a log program and an award count one contact for each station and net; one record for each turn would give the same station many times, and a turn has no time of its own when the operator records it late.
+ADIF has one record for each checked-in station, at its first check-in time. Alternative: one record for each turn (contribution). The README gives no reason. A worked-out reason: a log program and an award count one contact for each station and net. One record for each turn would give the same station many times. A turn also has no time of its own when the operator records it late.
 
 ### My own station, partial callsigns and stations without a time stay out of ADIF
 
-A QSO with myself is no contact. A partial callsign (`OE0QX?`) is no callsign that a log program can take. A station without a check-in time would need a time that the tool invents. The card lists these stations before the export, so the operator can correct them first. The export is not blocked: a file without a mode is still valid ADI, and the operator decides. The card does not list my own station; the README gives no reason.
+A QSO with myself is no contact. A partial callsign (`OE0QX?`) is no callsign that a log program can take. A station without a check-in time would need a time that the tool invents. The card lists these stations before the export, so the operator can correct them first. The export is not blocked: a file without a mode is still valid ADI, and the operator decides. The card does not list my own station. The README gives no reason.
 
 ### Notes never go into ADIF
 
@@ -32,11 +32,11 @@ A repeater in the list with exactly one usable mode gives that mode, and the car
 
 ### Estimated times stay estimated
 
-Times in Netlog are `{ iso, quality }`, and the tool never invents precision (`tools/netlog/AGENTS.md`). So each export marks an estimated time: a quality column in the CSVs, "check-in time estimated" in the ADIF `COMMENT`, and "~" in the report and the log PDF. ADIF has no field for the quality of a time, so the comment carries it.
+Times in Netlog are `{ iso, quality }`, and the tool never invents precision (`tools/netlog/AGENTS.md`). So each export marks an estimated time. The CSVs have a quality column, the ADIF `COMMENT` has "check-in time estimated", and the report and the log PDF show "~". ADIF has no field for the quality of a time, so the comment carries it.
 
 ### ADIF in ASCII
 
-ADI values of the String type are ASCII (ADIF 3.1.7, "Data Types"). German letters are transliterated (ä to ae, ß to ss), accents are dropped, and other letters become "?". Confirm does the same (see [confirm-export](../confirm-export/spec.md)). The `_INTL` fields are only for ADX, which Netlog does not write.
+ADI values of the String type are ASCII (ADIF 3.1.7, "Data Types"). The export transliterates German letters (ä to ae, ß to ss), drops accents, and writes "?" for other letters. Confirm does the same (see [confirm-export](../confirm-export/spec.md)). The `_INTL` fields are only for ADX, which Netlog does not write.
 
 ### The ADIF file as `application/octet-stream`
 
@@ -59,4 +59,4 @@ Each status has its own hatching and an outline, not only a colour, and a gap sh
 - A station that checked in twice has one ADIF record at its first check-in. Its later presence is in the stations CSV and the roster PDF.
 - A log program shows no notes of the net. An operator who needs them uses the notes CSV.
 - The printed report has the note texts but not their replies, although the box says "with notes and replies". This is open (see the conflicts of change `244-baseline-netlog`).
-- Names with letters such as Ł, č or ő are "?" in ADIF (ASCII); the PDFs and the CSV files keep them.
+- Names with letters such as Ł, č or ő are "?" in ADIF (ASCII), but the PDFs and the CSV files keep them.

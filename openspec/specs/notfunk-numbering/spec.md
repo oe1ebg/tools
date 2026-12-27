@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The numbers of the messages in the Notfunk-Meldebuch, for example `W1-007`. The operator and the staff find a message by its number, on paper and on the air, so a number must mean one message for ever, also with several stations, two tabs, a failed save or a restored backup.
+This capability covers the numbers of the messages in the Notfunk-Meldebuch, for example `W1-007`. The operator and the staff find a message by its number, on paper and on the air. So a number must mean one message for ever, also with several stations, two tabs, a failed save or a restored backup.
 
 Scope: Notfunk. The number that the Meldesammelstelle gives to a message is a separate field, see [notfunk-messages](../notfunk-messages/spec.md). The rules for the storage are in [local-storage-recovery](../local-storage-recovery/spec.md). The reasons for the design are in `design.md` of this capability.
 
@@ -37,7 +37,7 @@ Tests: `tests/notfunk-numbering.test.mjs` ("a failed save consumes no number").
 
 ### Requirement: The form shows the next number
 
-The form of a new message SHALL show the next number as a preview, in "→ W1-008" and in "Speichern als W1-008" ("save as"). The preview SHALL NOT reserve the number; if another tab saves first, the message gets the number after that one.
+The form of a new message SHALL show the next number as a preview, in "→ W1-008" and in "Speichern als W1-008" ("save as"). The preview SHALL NOT reserve the number. If another tab saves first, the message gets the number after that one.
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("numbers, status, reply, edit, delete and CSV"). With two tabs: no test.
 
@@ -59,7 +59,7 @@ Tests: `tests/notfunk-numbering.test.mjs` ("deleted (soft) and edited messages k
 
 ### Requirement: A retry does not number a message twice
 
-When the operator saves the unchanged form again because the result of the first save was lost, the tool SHALL return the stored message and SHALL NOT take a second number. A second save that starts while the first one runs SHALL do nothing. (Issue #11.)
+When the operator saves the unchanged form again because the result of the first save was lost, the tool SHALL return the stored message. In this case the tool SHALL NOT take a second number. A second save that starts while the first one runs SHALL do nothing. (Issue #11.)
 
 Tests: `tests/notfunk-integrity.test.mjs` ("a retry after a partial success …", "an id of another operation …"). A second save at the same time: no test.
 
@@ -70,7 +70,7 @@ Tests: `tests/notfunk-integrity.test.mjs` ("a retry after a partial success …"
 
 ### Requirement: Two tabs never take the same number
 
-Two tabs or windows that save at the same time SHALL get different numbers. This also holds for the fallback storage (localStorage), if the browser has Web Locks. Without Web Locks (a page on plain `http://`) two tabs in the fallback storage can take the same number; this limit is known.
+Two tabs or windows that save at the same time SHALL get different numbers. This also holds for the fallback storage (localStorage), if the browser has Web Locks. Without Web Locks (a page on plain `http://`) two tabs in the fallback storage can take the same number. This limit is known.
 
 Tests: `tests/storage.test.mjs` ("two instances on one storage (two tabs) …", "without a shared lock …"); `tests/notfunk-numbering.test.mjs` ("concurrent saves in one tab …").
 
@@ -81,7 +81,14 @@ Tests: `tests/storage.test.mjs` ("two instances on one storage (two tabs) …", 
 
 ### Requirement: A restore never lowers a counter
 
-After a restore the counter SHALL be at least the highest of: the stored counter, the counter in the backup, the stored numbers, and the numbers of the messages in the backup, also of those left out because they are damaged or their Bezug is missing. The restore itself is in [notfunk-backup](../notfunk-backup/spec.md).
+After a restore the counter SHALL be at least the highest of these values:
+
+- the stored counter
+- the counter in the backup
+- the stored numbers
+- the numbers of the messages in the backup, also of those left out because they are damaged or their Bezug is missing
+
+The restore itself is in [notfunk-backup](../notfunk-backup/spec.md).
 
 Tests: `tests/notfunk-numbering.test.mjs` ("restore: counters never go down"); `tests/notfunk-integrity.test.mjs` ("applyBackup: …", "parseBackup leaves out …").
 
@@ -113,7 +120,7 @@ Tests: `tests/notfunk-numbering.test.mjs` ("numberGaps"); `tests/notfunk-form.te
 
 ### Requirement: The move from the fallback storage never renumbers
 
-When records move from the fallback storage to IndexedDB, a message whose number is taken by another message SHALL stay in the fallback storage and be reported. So SHALL the records that belong to it. No message SHALL get a new number. The counter SHALL be at least the highest number that moved.
+When records move from the fallback storage to IndexedDB, a message whose number is taken by another message SHALL stay in the fallback storage. Such a message SHALL be reported. The records that belong to it SHALL stay and be reported too. No message SHALL get a new number. The counter SHALL be at least the highest number that moved.
 
 Tests: `tests/e2e/storage.spec.mjs` ("Notfunk migration: …"); `tests/storage.test.mjs` ("migration plan: a taken number stays …").
 

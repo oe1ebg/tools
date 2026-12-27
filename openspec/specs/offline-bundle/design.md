@@ -2,7 +2,7 @@
 
 ## Context
 
-An operator uses Confirm, Notfunk and Netlog in the field, often without a network. A page that is ready only in part is worse than a page that says it is not ready. The reasons come from `tools/shared/README.md`; a reason with the mark (code) is in no document and was worked out from the code.
+An operator uses Confirm, Notfunk and Netlog in the field, often without a network. A page that is ready only in part is worse than a page that says it is not ready. The reasons come from `tools/shared/README.md`. A reason with the mark (code) is in no document and was worked out from the code.
 
 ## Decisions
 
