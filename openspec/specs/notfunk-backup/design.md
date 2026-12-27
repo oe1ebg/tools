@@ -40,9 +40,9 @@ The browser can block several downloads, so the page cannot know if the set is c
 
 ### Version 2 only with an operator comment
 
-An older version reads every record of `messages` as a message. A comment would break its book, its counts and its numbering. The version check that it has already refuses a newer file as a whole, so a backup with a comment is version 2, in every part of a set. A backup without a comment stays version 1, so files without comments still work on older devices. The cost: a device with an older version cannot take a backup with comments; the manual says to update all devices before an exercise (#352).
+An older version reads every record of `messages` as a message. A comment would break its book, its counts and its numbering. The version check that it has already refuses a newer file as a whole. So a backup with a comment is version 2, in every part of a set. A backup without a comment stays version 1, so files without comments still work on older devices. The cost: a device with an older version cannot take a backup with comments. The manual says to update all devices before an exercise (#352).
 
 ## Consequences
 
-- An older app version can restore a single part as if it were a whole backup, and ignores long texts that were cut into chunks. The manual of Confirm warns of this; the manual of Notfunk does not yet.
+- An older app version can restore a single part as if it were a whole backup, and ignores long texts that were cut into chunks. The manual of Confirm warns of this. The manual of Notfunk does not warn of this yet.
 - A very long single record without one long text cannot be split and is refused.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The "+ Neuer Einsatz" and "Drucken / PDF…" panels of Notfunk. The operator prepares an operation or a printout while the list of operations or the message book stays visible, so each panel opens in place, takes the first typed characters at once, and gives the focus back when it closes. Scope: Notfunk.
+This capability covers the "+ Neuer Einsatz" and "Drucken / PDF…" panels of Notfunk. The operator prepares an operation or a printout while the list of operations or the message book stays visible. So each panel opens in place, takes the first typed characters at once, and gives the focus back when it closes. Scope: Notfunk.
 
 ## Requirements
 
@@ -58,4 +58,5 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("Drucken / PDF…: …").
 #### Scenario: Open and close the print range
 
 - **WHEN** the operator activates "Drucken / PDF…" and then "Schließen"
-- **THEN** "Von: Datum" has the focus while the panel is open, and after "Schließen" the panel is closed, the focus is on "Drucken / PDF…", and the button has `aria-expanded="false"`
+- **THEN** "Von: Datum" has the focus while the panel is open
+- **AND** after "Schließen" the panel is closed, the focus is on "Drucken / PDF…", and the button has `aria-expanded="false"`
