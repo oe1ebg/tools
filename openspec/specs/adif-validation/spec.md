@@ -2,17 +2,17 @@
 
 ## Purpose
 
-How the ADIF editor checks a log against ADIF 3.1.8, what each issue code means, and how the page shows the result. Operators use it before an upload to a log service or an award program, so the result must say what is wrong, where it is, and if the file is still valid.
+This spec says how the ADIF editor checks a log against ADIF 3.1.8. It also says what each issue code means, and how the page shows the result. Operators use the check before an upload to a log service or an award program. Thus the result must say what is wrong, where it is, and if the file is still valid.
 
 Scope: ADIF editor, also as the single file `adif-editor.html`. The codes are stable: the tests and the help refer to them. The reasons for the design are in `design.md` of this capability.
 
-Open: the table and the check read two kinds of ADI files differently, a file that starts with a field tag and also has `<EOH>`, and an `<EOR>` without fields before it. This spec does not settle them; see the [proposal of change 245](../../changes/archive/2026-12-16-245-baseline-adif/proposal.md), conflicts 1 and 2.
+Open: the table and the check read two kinds of ADI files differently. The first kind is a file that starts with a field tag and also has `<EOH>`. The second kind is an `<EOR>` without fields before it. This spec does not settle them. See the [proposal of change 245](../../changes/archive/2026-12-16-245-baseline-adif/proposal.md), conflicts 1 and 2.
 
 ## Requirements
 
 ### Requirement: Every log is checked against ADIF 3.1.8
 
-The editor SHALL check each loaded file, and the log after each change, against ADIF 3.1.8. Files that declare another version SHALL be checked by the same rules. The check SHALL run in the browser, without network requests. (ADIF 3.1.8 III, IV.)
+The editor SHALL check each loaded file, and the log after each change, against ADIF 3.1.8. The editor SHALL check files that declare another version by the same rules. The check SHALL run in the browser, without network requests. (ADIF 3.1.8 III, IV.)
 
 Tests: `tests/adif-validate.test.mjs`, `tests/adif-official.test.mjs`, `tests/adif-validate-snapshot.test.mjs`; `tests/adif-crosscheck.test.mjs` (two other tools; skips without them); `tests/e2e/adif.spec.mjs`.
 
@@ -25,9 +25,9 @@ Tests: `tests/adif-validate.test.mjs`, `tests/adif-official.test.mjs`, `tests/ad
 
 Each issue SHALL have one severity:
 
-- error / Fehler: the log breaks the syntax or a rule of ADIF;
-- warning / Warnung: the log is valid, but a value is inconsistent, suspicious or not recommended;
-- info / Hinweis: a fact that other programs can handle differently.
+- error / Fehler: the log breaks the syntax or a rule of ADIF
+- warning / Warnung: the log is valid, but a value is inconsistent, suspicious or not recommended
+- info / Hinweis: a fact that other programs can handle differently
 
 A log with one or more errors is invalid. Warnings and infos SHALL NOT make a log invalid. (Issue #56.)
 
@@ -40,7 +40,7 @@ Tests: `tests/adif-validate.test.mjs`; `tests/i18n.test.mjs` (German).
 
 ### Requirement: Issue codes are stable
 
-The check SHALL report each issue with the code and the severity of the tables in the next four requirements. A code SHALL be the same in German and in English; only the message is translated. `UNKNOWN_FIELD`, `APP_FIELD_WITHOUT_TYPE` and `IMPORT_ONLY_FIELD` SHALL be reported once for each field name, with the number of QSOs.
+The check SHALL report each issue with the code and the severity of the tables in the next four requirements. A code SHALL be the same in German and in English. Only the message is translated. The check SHALL report `UNKNOWN_FIELD`, `APP_FIELD_WITHOUT_TYPE` and `IMPORT_ONLY_FIELD` once for each field name, with the number of QSOs.
 
 Tests: `tests/adif-validate.test.mjs`; `tests/i18n.test.mjs`. `IMPORT_ONLY_FIELD`: no test.
 
@@ -66,14 +66,14 @@ Tests: `tests/adif-validate.test.mjs`, `tests/adif-crosscheck.test.mjs`. `NO_REC
 | `MALFORMED_FIELD` | error | `<` without `>`, a tag without a length, or a bad length or type |
 | `TRUNCATED_FIELD` | error | the declared length goes past the end of the file |
 | `FIELD_LENGTH_MISMATCH` | error | the length goes past the end of the file over a tag (the value is cut there), or it counts the line break after a one-line field |
-| `FIELD_LENGTH_MISMATCH` | warning | text follows the value before the next tag, or the length ends in a tag; the value is read as declared |
+| `FIELD_LENGTH_MISMATCH` | warning | text follows the value before the next tag, or the length ends in a tag. The value is read as declared |
 | `MISSING_EOH` | error | header text without `<EOH>` |
 | `DUPLICATE_EOH` | error | a second `<EOH>` |
-| `MISSING_EOR` | error | fields after the last `<EOR>`; they are read as a QSO |
+| `MISSING_EOR` | error | fields after the last `<EOR>`. They are read as a QSO |
 | `MALFORMED_RECORD` | error | `<EOR>` in the header |
 | `HEADER_STARTS_WITH_TAG` | warning | the file starts with `<` and has an `<EOH>` |
-| `LENGTHS_IN_BYTES` | warning | the lengths count UTF-8 bytes, not characters; once for each file |
-| `TAG_IN_VALUE` | warning | text in a value looks like a tag; it is a part of the value |
+| `LENGTHS_IN_BYTES` | warning | the lengths count UTF-8 bytes, not characters. Once for each file |
+| `TAG_IN_VALUE` | warning | text in a value looks like a tag. It is a part of the value |
 | `RECORD_END_IN_VALUE` | warning | the same with `<EOR>`: the usual sign of a length that is too long and hides the end of a QSO |
 | `EMPTY_RECORD` | warning | `<EOR>` without fields |
 | `NO_HEADER` | info | the file has no header |
@@ -101,15 +101,15 @@ Tests: `tests/adif-validate.test.mjs`, `tests/adif-userdef.test.mjs`. `FIELD_NOT
 | `INVALID_ADIF_VERSION` | error | `ADIF_VER` is not three numbers with points, the second and third with one digit (`3.1.8`) |
 | `UNSUPPORTED_ADIF_VERSION` | warning | the file declares a newer ADIF version than 3.1.8 |
 | `MISSING_ADIF_VERSION` | info | the header has no `ADIF_VER` |
-| `INVALID_USERDEF` | error | a USERDEF without a type, with bad syntax, or with the name of an ADIF field; in ADX also a missing declaration or a `FIELDID` that is not unique |
+| `INVALID_USERDEF` | error | a USERDEF without a type, with bad syntax, or with the name of an ADIF field. In ADX also a missing declaration or a `FIELDID` that is not unique |
 | `INVALID_APPLICATION_FIELD` | error | an `APP_` name that is not `APP_{PROGRAMID}_{FIELDNAME}` |
 | `INVALID_DATATYPE_INDICATOR` | error | an unknown type letter |
 | `TYPE_INDICATOR_MISMATCH` | warning | a type letter that is not the type of the field |
-| `APP_FIELD_TYPE_INCONSISTENT` | warning in ADI, error in ADX | an `APP_` field with another type than at its first occurrence in the file; no indicator is M |
+| `APP_FIELD_TYPE_INCONSISTENT` | warning in ADI, error in ADX | an `APP_` field with another type than at its first occurrence in the file. No indicator is M |
 | `UNKNOWN_FIELD` | warning | not a field of ADIF 3.1.8, not `APP_` and not declared with USERDEF |
 | `FIELD_NOT_IN_HEADER` | warning | a QSO field in the header |
 | `HEADER_FIELD_IN_RECORD` | warning | a header field in a QSO |
-| `APP_FIELD_WITHOUT_TYPE` | info | an `APP_` field without a type letter; its value is checked as MultilineString |
+| `APP_FIELD_WITHOUT_TYPE` | info | an `APP_` field without a type letter. Its value is checked as MultilineString |
 | `IMPORT_ONLY_FIELD` | info | `GUEST_OP`, `VE_PROV` |
 
 #### Scenario: Declared ADIF version
@@ -119,7 +119,7 @@ Tests: `tests/adif-validate.test.mjs`, `tests/adif-userdef.test.mjs`. `FIELD_NOT
 
 ### Requirement: Values
 
-The check SHALL report a value that does not have the form of its data type, is out of the range of its field, or is not in its enumeration. (ADIF 3.1.8 III.A, III.B.)
+The check SHALL report a value that does not have the form of its data type. It SHALL also report a value that is out of the range of its field or is not in its enumeration. (ADIF 3.1.8 III.A, III.B.)
 
 Tests: `tests/adif-validate.test.mjs`, `tests/adif-official.test.mjs`, `tests/adif-crosscheck.test.mjs`. `LINE_BREAK_NOT_CRLF`: no test.
 
@@ -133,9 +133,9 @@ Tests: `tests/adif-validate.test.mjs`, `tests/adif-official.test.mjs`, `tests/ad
 | `INVALID_DATATYPE` | error | `CREATED_TIMESTAMP`, an IOTA, POTA, SOTA or WWFF reference, or a Character value with the wrong form |
 | `INVALID_CHARACTER` | error | a character that is not ASCII, or a line break in a one-line type |
 | `INTL_FIELD_IN_ADI` | error | a field of an international type (`…_INTL`) in ADI |
-| `INVALID_BOOLEAN`, `INVALID_NUMBER`, `INVALID_DATE`, `INVALID_TIME` | error | not the form of the data type; a date must be a real day from 1930 on |
-| `NUMBER_OUT_OF_RANGE` | error; info for `ANT_AZ` and `ANT_EL`, where ADIF makes such values import-only | below the minimum or above the maximum of the field |
-| `INVALID_ENUM` | error | not in the enumeration; STATE, CNTY and their MY_ fields only where ADIF lists codes for the DXCC entity |
+| `INVALID_BOOLEAN`, `INVALID_NUMBER`, `INVALID_DATE`, `INVALID_TIME` | error | not the form of the data type. A date must be a real day from 1930 on |
+| `NUMBER_OUT_OF_RANGE` | error, but info for `ANT_AZ` and `ANT_EL`, where ADIF makes such values import-only | below the minimum or above the maximum of the field |
+| `INVALID_ENUM` | error | not in the enumeration. STATE, CNTY and their MY_ fields only where ADIF lists codes for the DXCC entity |
 | `INVALID_GRIDSQUARE` | error | not a locator of 2, 4, 6 or 8 characters |
 | `INVALID_LOCATION` | error | not `XDDD MM.MMM`, a wrong direction letter, or out of range |
 | `IMPORT_ONLY_VALUE` | warning | a value that ADIF only lets programs import, such as MODE `C4FM` |
@@ -176,18 +176,22 @@ Tests: `tests/adif-validate.test.mjs`, `tests/adif-validate-snapshot.test.mjs`.
 
 ### Requirement: What the check does not cover
 
-The check SHALL NOT report a wrong value in the cases of this requirement, so a log without issues can still have one. An empty value in an ADI file SHALL NOT be checked. An empty value in ADX SHALL be checked against the data type of its field.
+The check SHALL NOT report a wrong value in the cases of this requirement, so a log without issues can still have one. The editor SHALL NOT check an empty value in an ADI file. The editor SHALL check an empty value in ADX against the data type of its field.
 
 Tests: `tests/adif-enum-options.test.mjs` (no list of counties for DXCC 291); the other cases: no test.
 
 #### Scenario: Cases that are not checked
 
-- **WHEN** a QSO has a wrong CNTY for an entity without codes in the ADIF data (such as the USA), a wrong USACA_COUNTIES, a wrong number of locators in VUCC_GRIDS, or a CQ zone, an ITU zone or a continent that does not agree with DXCC
+- **WHEN** a QSO has one of these:
+  - a wrong CNTY for an entity without codes in the ADIF data (such as the USA)
+  - a wrong USACA_COUNTIES
+  - a wrong number of locators in VUCC_GRIDS
+  - a CQ zone, an ITU zone or a continent that does not agree with DXCC
 - **THEN** the check reports no issue for it
 
 ### Requirement: A broken QSO does not stop the check
 
-The check SHALL give a result for every input. After a broken field or QSO it SHALL go on with the next one. The table and the check SHALL agree on where fields and QSOs end, so that an issue is at the correct row, except in the two open cases in the Purpose.
+The check SHALL give a result for every input. After a broken field or QSO it SHALL go on with the next one. The table and the check SHALL agree on where fields and QSOs end, so that an issue is at the correct row. The two open cases in the Purpose are exceptions.
 
 Tests: `tests/adif-validate.test.mjs` ("validation continues …", "unrecoverable input …", "garbage never throws …"); `tests/adif-userdef.test.mjs` ("validator and parseADIFAuto agree …").
 
@@ -236,7 +240,7 @@ Tests: `tests/e2e/adif.spec.mjs`, `tests/e2e/adif-i18n.spec.mjs`. More than one 
 
 ### Requirement: After a change the current log is checked
 
-Until the first change, the verdict SHALL be about the loaded files as they are. After a change the editor SHALL check the current log again. A log of ADI files SHALL be checked as the ADI export writes it. Rows without a value SHALL NOT be checked. Sorting SHALL NOT change the issues of a QSO.
+Until the first change, the verdict SHALL be about the loaded files as they are. After a change the editor SHALL check the current log again. The editor SHALL check a log of ADI files as the ADI export writes it. The editor SHALL NOT check rows without a value. Sorting SHALL NOT change the issues of a QSO.
 
 Tests: `tests/e2e/adif.spec.mjs` ("a large log loads fast, …", "adding a file while an edit …"). Rows without a value: no test.
 
@@ -248,11 +252,12 @@ Tests: `tests/e2e/adif.spec.mjs` ("a large log loads fast, …", "adding a file 
 #### Scenario: Umlaut in a log of ADI files
 
 - **WHEN** the operator types `Grüße` in COMMENT of a log of ADI files
-- **THEN** the check has no `INVALID_CHARACTER`, because it checks `Gruesse`; the export still asks for a decision (see [adif-export](../adif-export/spec.md))
+- **THEN** the check has no `INVALID_CHARACTER`, because it checks `Gruesse`
+- **AND** the export still asks for a decision (see [adif-export](../adif-export/spec.md))
 
 ### Requirement: A changed log with an ADX file is checked by source
 
-After a change of a log that has an ADX file, the editor SHALL check each QSO with the format and the field definitions of its file, without a conversion. A row that the operator adds SHALL be checked with the rules of ADX.
+After a change of a log with an ADX file, the editor SHALL check each QSO with the format and field definitions of its file. The editor SHALL NOT convert the QSO for this check. The editor SHALL use the rules of ADX to check a row that the operator adds.
 
 Tests: `tests/e2e/adif-adx.spec.mjs` ("ADX preserves Unicode, …", "colliding APP identities …"). Added rows: no test.
 
@@ -274,7 +279,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("an edit during a re-check supersedes it …",
 
 ### Requirement: The list of issues
 
-"show issues" / "Befunde zeigen" SHALL open a list with one group for each file and each QSO that has issues, and "hide issues" / "Befunde ausblenden" SHALL close it, with `aria-expanded`. Without issues the button SHALL be hidden. Each entry SHALL show the severity, the field, the message and the code. (WCAG 3.3.1, 4.1.2.)
+"show issues" / "Befunde zeigen" SHALL open a list with one group for each file and each QSO that has issues. "hide issues" / "Befunde ausblenden" SHALL close the list. The button SHALL have `aria-expanded`. Without issues the button SHALL be hidden. Each entry SHALL show the severity, the field, the message and the code. (WCAG 3.3.1, 4.1.2.)
 
 Tests: `tests/e2e/adif.spec.mjs`, `tests/e2e/adif-i18n.spec.mjs`; `tests/adif-validate.test.mjs` (line and column).
 
@@ -296,24 +301,24 @@ Tests: no test.
 
 ### Requirement: From an issue to its row
 
-"row N" / "Zeile N" in the list SHALL remove only the filters that hide this QSO and SHALL move the focus to its row. The check after the deletion of a QSO SHALL remove the QSO from the list. (Until then an open list can have a button without effect; see the proposal of change 245, conflict 25.)
+"row N" / "Zeile N" in the list SHALL remove only the filters that hide this QSO and SHALL move the focus to its row. The check after the deletion of a QSO SHALL remove the QSO from the list. (Until then an open list can have a button without effect. See the proposal of change 245, conflict 25.)
 
 Tests: `tests/e2e/adif.spec.mjs` ("status and file filters; the issue list reveals a hidden QSO"); `tests/adif-filter.test.mjs` ("revealRecordFilter …"). A deleted QSO: no test.
 
 #### Scenario: Hidden QSO
 
 - **WHEN** a filter hides QSO 3 and the operator presses "row 3" / "Zeile 3"
-- **THEN** that filter is removed, and the focus is in row 3 of the table
+- **THEN** the editor removes that filter, and the focus is in row 3 of the table
 
 #### Scenario: Deleted QSO
 
 - **WHEN** the operator deletes a QSO that is in the open list
 - **THEN** its "row N" / "Zeile N" stays until the next check ends and does nothing, and then the QSO is not in the list
-- **AND** when the list is opened between the deletion and the end of this check, it has "removed from the table" / "aus der Tabelle entfernt" for the QSO
+- **AND** when the operator opens the list between the deletion and the end of this check, it has "removed from the table" / "aus der Tabelle entfernt" for the QSO
 
 ### Requirement: Cells with issues are marked
 
-A cell with an issue SHALL be marked in the colour of the worst severity, with a tooltip that has the symbol, the message and the code. The row number SHALL show the worst error or warning of the row. With forced colours the cell SHALL have an outline. (The cell has no symbol or text for the severity, which WCAG 1.4.1 asks for; see the proposal of change 245, conflict 11.)
+A cell with an issue SHALL be marked in the colour of the worst severity. Its tooltip SHALL have the symbol, the message and the code. The row number SHALL show the worst error or warning of the row. With forced colours the cell SHALL have an outline. (The cell has no symbol or text for the severity, which WCAG 1.4.1 asks for. See the proposal of change 245, conflict 11.)
 
 Tests: `tests/e2e/adif.spec.mjs` (an error cell). Tooltip, row number, outline: no test.
 

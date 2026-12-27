@@ -24,13 +24,13 @@ Other header fields and the free text of the source describe the program that wr
 
 ### The order of the file, not of the table
 
-The table shows the core fields first. The file keeps the order of the source, so that a comparison with the source shows only real changes, and the file does not depend on a setting of the view.
+The table shows the core fields first. The file keeps the order of the source. Thus a comparison with the source shows only real changes, and the file does not depend on a setting of the view.
 
 ### No quotes and no `'` in the SOTA CSV
 
-The importer of the SOTA database splits at each comma and knows no quotes. A comma becomes `;`, a line break a blank. The `'` against formulas is for spreadsheets and would be a wrong character in the comment at SOTA. The CSV for spreadsheets has both.
+The importer of the SOTA database splits at each comma and knows no quotes. A comma becomes `;`, and a line break becomes a blank. The `'` against formulas is for spreadsheets and would be a wrong character in the comment at SOTA. The CSV for spreadsheets has both.
 
 ## Consequences
 
-- An export that needs no decision starts at once; the dialog is only a short check.
+- An export that needs no decision starts at once. The dialog is only a short check.
 - The SOTA CSV does not count as an export of the log, because it has only a part of it.

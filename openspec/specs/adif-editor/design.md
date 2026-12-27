@@ -2,13 +2,13 @@
 
 ## Context
 
-Operators want to look at a log and correct it before an upload, on their own computer, with a page that can be read and checked. The editor is one page of plain ES modules, and one HTML file without a server.
+Operators want to look at a log and correct it before an upload, on their own computer. They want a page that can be read and checked. The editor is one page of plain ES modules, and one HTML file without a server.
 
 ## Decisions
 
 ### An own editor
 
-In September 2026 nothing else did this. Loggers (Log4OM, DXKeeper, Cloudlog, ADIF Master) are programs or servers and cannot be a part of a website. Websites that show ADIF files upload the log, which has the callsign, the locator and the times of the operator. Libraries for ADIF exist, but without a table to edit. A notebook (Jupyter) is for analysis: it would load tens of megabytes to read a simple text format, and it is not made to edit a grid.
+In September 2026 nothing else did this. Loggers (Log4OM, DXKeeper, Cloudlog, ADIF Master) are programs or servers and cannot be a part of a website. Websites that show ADIF files upload the log, which has the callsign, the locator and the times of the operator. Libraries for ADIF exist, but without a table to edit. A notebook (Jupyter) is for analysis. It would load tens of megabytes to read a simple text format, and it is not made to edit a grid.
 
 ### A cell stores its value when the focus leaves it
 
@@ -30,7 +30,7 @@ A page that shows the editor in a sandboxed frame can block `confirm()`. The que
 
 "×" deletes log data, and Enter on it is an easy mistake in a table where Enter normally goes one row down. The editor always asks first (decision of the owner, 2026-12-16, #281). Alternative: an undo, which `AGENTS.md` prefers. Not chosen: the editor has no history, and an undo needs rules for each sort, import or edit after the removal. After the question the focus goes to "×" and not to a cell, because a cell opens the keyboard of a phone.
 
-The question can open with its button "Remove" under the pointer. The second click of a double click on "×" must not confirm it. The browser counts the clicks of a mouse, so the setting of the operator for a double click applies. WebKit (Safari on iPhones) does not count taps, and browsers move a tap beside a button onto it. Thus a tap less than half a second after the tap before does nothing, at each place of the screen, until the operator makes a pause. Alternative: no answer at all for a short time. Rejected: it is too short for a slow double click, and it also stops a single click.
+The question can open with its button "Remove" under the pointer. The second click of a double click on "×" must not confirm it. The browser counts the clicks of a mouse, so the setting of the operator for a double click applies. WebKit (Safari on iPhones) does not count taps, and browsers move a tap beside a button onto it. Thus a tap less than half a second after the tap before does nothing, at each place of the screen. This holds until the operator makes a pause. Alternative: no answer at all for a short time. Rejected: it is too short for a slow double click, and it also stops a single click.
 
 ### Only the visible rows exist, all columns exist
 
@@ -38,11 +38,11 @@ A log of 50,000 QSOs with 180 fields would have nine million cells. The page has
 
 ### Core fields first
 
-Some logs start with fields that nobody reads, and CALL is far to the right (#108, B4). The order of the table is a setting of the view; it never goes into a file.
+Some logs start with fields that nobody reads, and CALL is far to the right (#108, B4). The order of the table is a setting of the view. It never goes into a file.
 
 ### No storage of the log
 
-The editor keeps the settings of the view but not the log. The log belongs in the file of the operator; the browser asks before changes are lost.
+The editor keeps the settings of the view but not the log. The log belongs in the file of the operator. The browser asks before changes are lost.
 
 ### The licence text of the single file is at the end of the help
 

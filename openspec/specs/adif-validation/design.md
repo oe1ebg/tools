@@ -16,11 +16,11 @@ Inconsistent or unusual values are often correct: a contest that is not in the l
 
 ### A full check after each change, not an incremental one
 
-Some results depend on the whole file: the first occurrence of an application-defined field sets its type, some codes are counted for each name, and positions are in the exported text. So a change can alter results anywhere. The check runs in steps, and a newer change stops an older check. Alternative: check only the changed QSO. Rejected: the result could differ from that of the full check.
+Some results depend on the whole file. The first occurrence of an application-defined field sets its type, some codes are counted for each name, and positions are in the exported text. So a change can alter results anywhere. The check runs in steps, and a newer change stops an older check. Alternative: check only the changed QSO. Rejected: the result could differ from that of the full check.
 
 ### A changed ADI log is checked as it would be exported
 
-The operator wants to know if the file that comes out is valid. The check therefore uses the text of the ADI export. With ADX in the log this would lose the international characters, so the QSOs are checked directly with the rules of their source. Consequence: an error about characters can disappear after a change although the loaded file had it; the export asks about these values.
+The operator wants to know if the file that comes out is valid. The check therefore uses the text of the ADI export. With ADX in the log this would lose the international characters, so the editor checks the QSOs directly with the rules of their source. Consequence: an error about characters can disappear after a change although the loaded file had it. The export asks about these values.
 
 ### Field and enumeration data are generated from the official archive
 
