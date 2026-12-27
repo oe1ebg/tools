@@ -2,11 +2,14 @@
 
 ## Purpose
 
-To find and compare summits: "With the alerts that are there, which summit gives me the most contacts?" The operator searches a summit, pins it, sets a reference, sees distance and height difference, and can send all this as a link.
+The purpose is to find and compare summits: "With the alerts that are there, which summit gives me the most contacts?" The operator searches a summit, pins it, sets a reference, sees distance and height difference, and can send all this as a link.
 
-Scope: SOTA Alerts. When a search sends a request, and the limits of a shared link, are in [sota-requests](../sota-requests/spec.md); the markers and popups are in [sota-map](../sota-map/spec.md), the list of alerts in [sota-alerts](../sota-alerts/spec.md). The reasons for the design are in `design.md` of this capability.
+Scope: SOTA Alerts. When a search sends a request, and the limits of a shared link, are in [sota-requests](../sota-requests/spec.md). The markers and popups are in [sota-map](../sota-map/spec.md), and the list of alerts is in [sota-alerts](../sota-alerts/spec.md). The reasons for the design are in `design.md` of this capability.
 
-Open, not a rule of this spec (conflicts 13 and 15 of the change `246-baseline-sota-wavelog`): with more than 30 results the text says "30 summits found" and does not say that there are more; any query in the address, such as `?utm=1`, counts as a shared link.
+Open, not a rule of this spec (conflicts 13 and 15 of the change `246-baseline-sota-wavelog`):
+
+- With more than 30 results the text says "30 summits found" and does not say that there are more.
+- Any query in the address, such as `?utm=1`, counts as a shared link.
 
 ## Requirements
 
@@ -39,7 +42,7 @@ Tests: no test.
 
 ### Requirement: Alert at a result
 
-A result whose summit has alerts in the date range SHALL show the time, callsign and name of the first 3 and the number of the others.
+A result whose summit has alerts in the date range SHALL show the time, callsign and name of the first 3. It SHALL also show the number of the others.
 
 Tests: `tests/sota-alerts.test.mjs` ("time display: UTC primary by default, local as the other zone"; the text). In the results: no test.
 
@@ -61,7 +64,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 
 ### Requirement: Summits in the visible area
 
-"find in view" / "im Ausschnitt suchen" SHALL show the summits in the visible part of the map that have a SOTA reference in OpenStreetMap, in the same place and with the same buttons as the name search. If there are none, the text SHALL say that OpenStreetMap does not have all summits.
+"find in view" / "im Ausschnitt suchen" SHALL show the summits in the visible part of the map that have a SOTA reference in OpenStreetMap. It SHALL show them in the same place and with the same buttons as the name search. If there are none, the text SHALL say that OpenStreetMap does not have all summits.
 
 Tests: `tests/sota-alerts.test.mjs` ("summit shapes: API, search, OSM and the build-time lookup"). The page: no test.
 
@@ -94,7 +97,7 @@ Tests: `tests/sota-alerts.test.mjs` ("summit shapes: malformed API, search and O
 
 ### Requirement: Pins stay
 
-A pinned summit SHALL be on the map and in the list "pinned summits" / "angeheftete Gipfel", with or without an alert and with any filter, until the operator removes it. It SHALL also be there at the next visit.
+A pinned summit SHALL be on the map and in the list "pinned summits" / "angeheftete Gipfel" until the operator removes it. It SHALL be there with or without an alert and with any filter. It SHALL also be there at the next visit.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link"). The next visit: no test.
 
@@ -116,7 +119,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 
 ### Requirement: Row of a pin
 
-A row of the pinned summits SHALL have the name, the reference, the height, the points and the locator, as far as they are known, the alerts that pass all filters, and the distance to the reference summit.
+A row of the pinned summits SHALL have the name, the reference, the height, the points and the locator, as far as they are known. It SHALL also have the alerts that pass all filters, and the distance to the reference summit.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link"; the name). Other parts: no test.
 
@@ -138,7 +141,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 
 ### Requirement: A row sets and clears the reference
 
-A click, Enter or Space on a row of an alert SHALL set its summit as the reference, and SHALL clear it if it is the reference. The row SHALL state this with `aria-pressed`, and after the keyboard it SHALL keep the focus. A row of a pin SHALL have the same for the mouse and a button for the keyboard (WCAG 2.2 SC 2.1.1, 4.1.2).
+A click, Enter or Space on a row of an alert SHALL set its summit as the reference. If its summit is the reference, they SHALL clear it. The row SHALL state this with `aria-pressed`, and after the keyboard it SHALL keep the focus. A row of a pin SHALL have the same for the mouse and a button for the keyboard (WCAG 2.2 SC 2.1.1, 4.1.2).
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link", "keyboard: the Tab order with every panel open").
 
@@ -160,7 +163,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 
 ### Requirement: Distance and height difference
 
-With a reference, the popup of each other marker and the row of each other summit SHALL show the great-circle distance in km with one decimal, and the height difference in m with its sign, if both heights are known.
+With a reference, the popup of each other marker and the row of each other summit SHALL show the great-circle distance. The distance SHALL be in km with one decimal. If both heights are known, the popup and the row SHALL also show the height difference in m with its sign.
 
 Tests: `tests/sota-alerts.test.mjs` ("meta line, distance/elevation to the reference"); `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link").
 
@@ -187,7 +190,7 @@ Tests: `tests/sota-alerts.test.mjs` ("points colours (sotl.as) and links"); `tes
 
 ### Requirement: Data is text
 
-Names, comments and frequencies from SOTA and OpenStreetMap SHALL be shown as text. The tool SHALL NOT read them as HTML.
+The tool SHALL show names, comments and frequencies from SOTA and OpenStreetMap as text. The tool SHALL NOT read them as HTML.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link").
 
@@ -198,7 +201,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 
 ### Requirement: Content of a shared link
 
-"share" / "teilen" SHALL copy a link with the date range, the reference, the pins, the selected bands and modes and the filters for "all summits" that are set, as readable text. The link SHALL NOT have the own callsigns, the theme, the map layer, the language or the time zone.
+"share" / "teilen" SHALL copy a link as readable text. The link SHALL have the date range, the reference, the pins, the selected bands and modes and the filters for "all summits" that are set. The link SHALL NOT have the own callsigns, the theme, the map layer, the language or the time zone.
 
 Tests: `tests/sota-alerts.test.mjs` ("share link: round trip, and only what is set"; the filters: new). The button: no test.
 
@@ -225,7 +228,7 @@ Tests: no test.
 
 ### Requirement: Open a link: pins are added
 
-The pins and the reference of a shared link SHALL be added to the pins of the operator. Pins that were there SHALL stay.
+The tool SHALL add the pins and the reference of a shared link to the pins of the operator. Pins that were there SHALL stay.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link"). Pins that were there: no test.
 
@@ -236,7 +239,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 
 ### Requirement: Open a link: only valid references
 
-The tool SHALL use from a link only references with the form of a SOTA reference, such as `OE/WI-001` or `W7A/AW-001`, in capital or small letters. It SHALL leave out other and repeated pins and SHALL warn with their number. It SHALL warn about a wrong reference.
+From a link the tool SHALL use only references with the form of a SOTA reference, such as `OE/WI-001` or `W7A/AW-001`. Small letters SHALL be valid too. The tool SHALL leave out other and repeated pins and SHALL warn with their number. It SHALL warn about a wrong reference.
 
 Tests: `tests/sota-alerts.test.mjs` ("share link: pins and reference validated, deduplicated and capped"); `tests/e2e/sota-alerts.spec.mjs` ("a shared link: malformed and repeated pins skipped, live lookups capped").
 
@@ -247,7 +250,7 @@ Tests: `tests/sota-alerts.test.mjs` ("share link: pins and reference validated, 
 
 ### Requirement: Open a link: summit not found
 
-A summit of a link that has no position SHALL be left out with a warning. For the reference the warning SHALL name it.
+The tool SHALL leave out a summit of a link that has no position, with a warning. For the reference the warning SHALL name it.
 
 Tests: no test.
 

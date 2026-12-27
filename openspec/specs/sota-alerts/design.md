@@ -2,15 +2,19 @@
 
 ## Context
 
-An operator plans an activation: which summits have an alert in the next days, which alerts are the own ones, and which other summit would give the most contacts with the activators that are out already.
+An operator plans an activation and has these questions:
+
+- Which summits have an alert in the next days?
+- Which alerts are the own ones?
+- Which other summit would give the most contacts with the activators that are out already?
 
 ## Decisions
 
 ### No archive
 
-The public feed has only a moving window of the next days and no parameter for dates. On 2026-09-12 it had the alerts from 2026-09-12 to 2026-09-17. So the date range filters inside what the feed has. An archive needs a job that runs regularly and a permanent storage, which is a project with a server and not a static page. For a range in the past the tool says this and leads to the pages of the summit, instead of an empty map without a reason.
+The public feed has only a moving window of the next days and no parameter for dates. On 2026-09-12 it had the alerts from 2026-09-12 to 2026-09-17. So the date range filters inside what the feed has. An archive needs a job that runs regularly and a permanent storage, which is a project with a server and not a static page. For a range in the past the tool says this and leads to the pages of the summit. The tool does not show an empty map without a reason.
 
-The spots of other operators and contacts from summit to summit are not in the tool for a similar reason: when this was checked, no public SOTA endpoint without a login had usable data.
+The spots of other operators and contacts from summit to summit are not in the tool for a similar reason. When this was checked, no public SOTA endpoint without a login had usable data.
 
 ### 14 days at the start
 
@@ -18,11 +22,11 @@ Most alerts are for the next days, but a few are far in the future. In one feed 
 
 ### Old alerts are better than an empty map
 
-A failed refresh does not remove what the operator works with. The alerts are marked as old in the status bar, where they cannot be confused with new ones (#13).
+A failed refresh does not remove what the operator works with. The tool marks the alerts as old in the status bar, where the operator cannot confuse them with new ones (#13).
 
 ### One wrong alert does not hide the others
 
-Single damaged alerts are left out and counted. But if none is valid, the format of the feed has probably changed, and an empty map would look like "no alerts".
+The tool leaves out single damaged alerts and counts them. But if none is valid, the format of the feed has probably changed, and an empty map would look like "no alerts".
 
 ### Bands and modes: best effort, never hide an alert silently
 
@@ -34,7 +38,7 @@ The panel has the bands and modes of the alerts in the range, so no choice leads
 
 ### Longest part of a callsign
 
-`OE1ABC/P` and `W4/OE1ABC` need the same result, without a list of all additions. The longest part between the slashes is nearly always the callsign. An unusual callsign can be read in the wrong way.
+`OE1ABC/P` and `W4/OE1ABC` need the same result, without a list of all additions. The longest part between the slashes is nearly always the callsign. The tool can read an unusual callsign in the wrong way.
 
 ### Nearest first with a reference
 
@@ -46,4 +50,4 @@ Amateur radio and SOTA use UTC. The local time is one press away, and the popup 
 
 ### A closed warning comes back when it applies anew
 
-The operator can close each warning above the map (#366). The tool keeps this in memory only, so a reload shows all warnings again. A closed warning comes back when it says something new: a position warning when it names another summit, a date-range warning when the range changes, a warning about a failed action when the action fails again. A render that does not show the warning does not reopen it, so a filter that hides a placeholder summit for a while does not bring its warning back. Alternative: reopen on each render or keep closed until the reload. Rejected: the first brings back a warning that the operator knows already, the second hides a new problem.
+The operator can close each warning above the map (#366). The tool keeps this in memory only, so a reload shows all warnings again. A closed warning comes back when it says something new. A position warning comes back when it names another summit. A date-range warning comes back when the range changes. A warning about a failed action comes back when the action fails again. A render that does not show the warning does not reopen it. So a filter that hides a placeholder summit for a while does not bring its warning back. Alternative: reopen on each render or keep closed until the reload. Rejected: the first brings back a warning that the operator knows already, and the second hides a new problem.

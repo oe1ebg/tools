@@ -4,27 +4,27 @@ A client-side planning tool for SOTA (Summits On The Air)
 activations: a map of upcoming activation *alerts* (planned activations, not
 historical spots), with your own callsign(s) visually highlighted, plus the
 ability to pin candidate summits (searched by name/code, not just alerted
-ones) and compare distance/elevation between any two summits — the main use
-case being "given what's already alerted, what summit would let me make the
-most contacts?". No build step, no framework.
+ones) and compare distance/elevation between any two summits. The main use
+case is "given what's already alerted, what summit would let me make the
+most contacts?". The tool has no build step and no framework.
 
 ## Why this exists / process
 
-**Problem:** wanted to see, at a glance, which summits have an alert set for
-the next few days, with a way to spot your own planned activations among
+**Problem:** The owner wanted to see, at a glance, which summits have an alert set for
+the next few days. The owner also wanted a way to spot their own planned activations among
 everyone else's, and a way to evaluate candidate summits (including ones
-with no alert yet) against what's currently active.
+with no alert yet) against what is currently active.
 
 ## Specification
 
-What the tool does is in the specs; the reasons are in the `design.md` beside
-each one. This README has the fields of the APIs, the data files and their
+The specs say what the tool does. The reasons are in the `design.md` beside
+each spec. This README has the fields of the APIs, the data files and their
 build, Leaflet, the code layout and the measurements. When they disagree, the
 spec is right.
 
 | Spec | Subject |
 | --- | --- |
-| [`sota-requests`](../../openspec/specs/sota-requests/spec.md), [design](../../openspec/specs/sota-requests/design.md) | every network request, what starts it, its limits; where a summit position comes from |
+| [`sota-requests`](../../openspec/specs/sota-requests/spec.md), [design](../../openspec/specs/sota-requests/design.md) | every network request, what starts it, its limits, and where a summit position comes from |
 | [`sota-alerts`](../../openspec/specs/sota-alerts/spec.md), [design](../../openspec/specs/sota-alerts/design.md) | the feed, date range, times, bands and modes, own callsigns, the list, languages, what is kept |
 | [`sota-summits`](../../openspec/specs/sota-summits/spec.md), [design](../../openspec/specs/sota-summits/design.md) | search, pins, reference and distance, links, shared links |
 | [`sota-map`](../../openspec/specs/sota-map/spec.md), [design](../../openspec/specs/sota-map/design.md) | layers, markers, popups, "all summits", the view, the location |
@@ -45,9 +45,9 @@ What the browser may read directly, and why there is no proxy:
 ## Languages
 
 The rules: [`sota-alerts`](../../openspec/specs/sota-alerts/spec.md). Texts are built with
-`tx(en, de)` from `../shared/js/i18n.js`; static HTML has `data-de*`, the help
+`tx(en, de)` from `../shared/js/i18n.js`. Static HTML has `data-de*`, and the help has
 one block per language. The saved base layer keeps its English name
-(`store.js`), so a choice made before stays. In Node the language is English;
+(`store.js`), so a choice made before stays. In Node the language is English.
 `tests/e2e/sota-i18n.spec.mjs` checks German.
 
 ## Features
@@ -57,7 +57,7 @@ What each function does is in the specs above. How some of them are made:
 - **Date range:** text fields with the browser's picker from
   `../shared/js/isodate.js` ([`date-time-format`](../../openspec/specs/date-time-format/spec.md)).
 - **Popups:** `map.js`. `scheduleClosePopup()` waits before it closes a popup
-  that the pointer opened; `pinnedPopupKey` is the one that a click keeps open.
+  that the pointer opened. `pinnedPopupKey` is the one that a click keeps open.
   The distance text is `referenceDiffText()`, the line of height, points and
   locator `summitMetaLine()` (`summits.js`).
 - **Pin colours:** CSS variables in `style.css`. The checked palette and why
@@ -80,20 +80,20 @@ What each function does is in the specs above. How some of them are made:
 - Summit coordinates: static-first from the build-time
   `data/summit-lookup.json` (see below), falling back to
   `https://api2.sota.org.uk/api/summits/{assoc}/{code}` live for whatever
-  isn't in it — typically just the odd bogus/placeholder summit code an
-  alert contains, not "one call per distinct summit referenced by the
-  loaded alerts" as it used to be.
+  is not in it. This is typically just the odd bogus/placeholder summit code an
+  alert contains. It is no longer "one call per distinct summit referenced by the
+  loaded alerts".
 - Summit search (for pinning candidates):
-  `https://api2.sota.org.uk/api/summits/search/{term}` — same CORS policy,
-  returns full summit records (including lat/lon) directly, so pinning a
-  search result needs no follow-up lookup. Note its `summitCode` field is a
+  `https://api2.sota.org.uk/api/summits/search/{term}` — same CORS policy.
+  It returns full summit records (including lat/lon) directly, so pinning a
+  search result needs no follow-up lookup. Note that its `summitCode` field is a
   single combined `"ASSOC/CODE"` string (unlike the alerts feed, which keeps
-  `associationCode`/`summitCode` separate) — `splitSummitKey()` in the
+  `associationCode`/`summitCode` separate). `splitSummitKey()` in the
   script handles that difference.
 - Deadlines, the two refresh buttons and the limits without the bundled list:
-  [`sota-requests`](../../openspec/specs/sota-requests/spec.md); made in `request.js`
-  (`withDeadline()`, `createExclusive()`) and `lookup.js`.
-- Responses are checked before they replace anything: `parseAlerts()` in
+  [`sota-requests`](../../openspec/specs/sota-requests/spec.md). `request.js`
+  (`withDeadline()`, `createExclusive()`) and `lookup.js` implement them.
+- The tool checks responses before they replace anything: `parseAlerts()` in
   `alerts.js`, the summit shapes and `checkedRows()` in `summits.js`
   ([`sota-alerts`](../../openspec/specs/sota-alerts/spec.md),
   [`sota-requests`](../../openspec/specs/sota-requests/spec.md)).
@@ -104,10 +104,10 @@ What each function does is in the specs above. How some of them are made:
 
 Leaflet **1.9.4** (`dist/leaflet.js`, `dist/leaflet.css`), downloaded from
 unpkg and committed under `oe1ebg/tools/shared/vendor/leaflet/` (one copy,
-shared with the confirmation log; published at `/tools/shared/`), referenced
-by relative path (not a CDN) — keeping the app shell itself free of live
-external dependencies, matching the ADIF editor's ethos. OSM map tiles and
-the two SOTA API endpoints are still live network calls by necessity — there
+shared with the confirmation log and published at `/tools/shared/`). The page references it
+by relative path (not a CDN). This keeps the app shell itself free of live
+external dependencies, as in the ADIF editor. OSM map tiles and
+the two SOTA API endpoints are still live network calls by necessity. There
 is no offline/self-hosted equivalent for map tiles or live SOTA data, so
 this is the one deliberate exception.
 
@@ -117,34 +117,34 @@ db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a  leaflet.js
 a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6  leaflet.css
 ```
 
-Leaflet's default PNG marker images are **not** vendored — every marker uses
+Leaflet's default PNG marker images are **not** vendored. Every marker uses
 an inline-SVG `L.divIcon` with a fill colour from a CSS variable for each
 state ([`sota-map`](../../openspec/specs/sota-map/spec.md)), so those image assets are never
 referenced.
 `leaflet.css` still has stray `url(images/...)` rules for the (unused)
-layers control and default marker icon — harmless, since those CSS classes
-are never applied to anything on this page.
+layers control and default marker icon. They are harmless, because the page
+never applies those CSS classes to anything.
 
-The layers: [`sota-map`](../../openspec/specs/sota-map/spec.md); why these and not
-MapTiler: [design](../../openspec/specs/sota-map/design.md#opentopomap-first-basemapat-for-austria);
-the hiking map: below.
-The tile path of basemap.at is `z/y/x`, not the usual `z/x/y`; a `bounds` on
+The layers: [`sota-map`](../../openspec/specs/sota-map/spec.md). Why these and not
+MapTiler: [design](../../openspec/specs/sota-map/design.md#opentopomap-first-basemapat-for-austria).
+The hiking map: below.
+The tile path of basemap.at is `z/y/x`, not the usual `z/x/y`. A `bounds` on
 the layer stops Leaflet from requests outside Austria.
 
 **Bug found and fixed:** the initial version used a `{s}`-subdomain scheme
 (`maps`/`maps1`–`maps4`.wien.gv.at`) copied from an older third-party
 example. Live testing (users reported "a lot of 404s") found that
-`maps1`–`maps4` don't even resolve anymore (DNS `NXDOMAIN`, verified) —
-only bare `maps.wien.gv.at` was ever alive, so roughly 4 out of every 5 tile
-requests were failing outright. Fixed by switching to the host and URL
+`maps1`–`maps4` do not even resolve any more (DNS `NXDOMAIN`, verified).
+Only bare `maps.wien.gv.at` was ever alive, so roughly 4 out of every 5 tile
+requests were failing outright. We fixed it by switching to the host and URL
 template declared in the service's own live WMTS `GetCapabilities` document
 (`mapsneu.wien.gv.at/basemapneu/1.0.0/WMTSCapabilities.xml`), which has no
 subdomain scheme at all: `https://mapsneu.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png`.
 
 OpenStreetMap's tile usage policy requires visible attribution (handled by
 Leaflet's attribution control, which also carries a note that alert/summit
-data comes from SOTA) and asks that automated/bulk use be avoided — this
-page loads a modest number of tiles per session, no pre-fetching or caching
+data comes from SOTA) and asks that automated/bulk use be avoided. This
+page loads a modest number of tiles per session. It does no pre-fetching and no caching
 of tiles beyond the browser's own HTTP cache.
 
 ## The hiking map (Maptoolkit) and MapLibre GL
@@ -154,34 +154,34 @@ style `https://styles.maptoolkit.org/hiking.json`. It has vector tiles only,
 so MapLibre GL draws it inside a Leaflet layer
 (`@maplibre/maplibre-gl-leaflet`). The rules:
 [`sota-map`](../../openspec/specs/sota-map/spec.md) and
-[`sota-requests`](../../openspec/specs/sota-requests/spec.md); the reasons:
+[`sota-requests`](../../openspec/specs/sota-requests/spec.md). The reasons:
 [design](../../openspec/specs/sota-map/design.md#the-hiking-map-of-maptoolkit-as-a-fourth-layer).
 
 In the code (`map.js`): the layer `hiking` in `LAYERS` loads the library with
 `loadMaplibre()` when it is added: first a check for WebGL 2 (without it,
 nothing is requested), then `maplibre-gl.css`, `maplibre-gl-csp.js`, the
 binding and `maplibregl.setWorkerUrl()` for `maplibre-gl-csp-worker.js`. It
-then holds the GL layer and the logo control (`maptoolkitLogo()`) while it is
+then holds the GL layer and the logo control (`maptoolkitLogo()`) while the layer is
 on the map. If WebGL 2 is missing, or the library or the style does not load,
-OpenTopoMap takes its place with a warning (`setMapWarning`, app.js); the
+OpenTopoMap takes its place with a warning (`setMapWarning`, app.js). The
 saved choice stays (Leaflet's control fires `baselayerchange` for this too,
 so `fallingBack` keeps it from being saved). After the style has loaded, a
 missing tile is no reason to change the map.
 
 The library is in `vendor/maplibre-gl/` of this tool, not in
-`../shared/vendor/`: a worker follows the Content Security Policy of its own
+`../shared/vendor/`. A worker follows the Content Security Policy of its own
 address, and only `sota-alerts/` may reach the hosts of the map
 (`deploy/nginx.conf.example`). Under `shared/` the worker gets
 `connect-src 'self'`, and the map shows the terrain without paths, labels and
 contour lines. MapLibre's worker fetches the style's hosts:
 `styles`, `tiles`, `fonts` and `icons.maptoolkit.org` and
 `tiles.mapterhorn.com` (checked on 2026-12-26). They are in the service's
-style, not in our code: if the service adds one, the policy blocks a part of
-the map. The Pages preview sends no policy and cannot show this;
+style, not in our code. If the service adds a host, the policy blocks a part of
+the map. The Pages preview sends no policy and cannot show this.
 `tests/e2e/sota-alerts.spec.mjs` checks that the worker loads a tile under
-the example policy. The tests that draw the map need WebGL 2: Firefox in the
-pinned Linux image (CI) has no GL driver, so there they skip, and Chromium and
-WebKit carry them.
+the example policy. The tests that draw the map need WebGL 2. Firefox in the
+pinned Linux image (CI) has no GL driver, so these tests skip there, and Chromium and
+WebKit run them.
 
 **Vendored files** (pinned, unmodified except for the removed trailing
 `sourceMappingURL` comment of the two `.js` files of MapLibre, as with
@@ -208,20 +208,20 @@ ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732  maplibre-gl.cs
 ee5fc05a0677eaf69601d2c7db0d9ecd6cc27c3abc1d0733bc9ed34707cf8ef2  LICENSE-maplibre-gl.txt
 eaa721ba158cbeff47ad53b1035dfc26ff744df66662c93ff715c9885197ebf3  LICENSE-maplibre-gl-leaflet
 ```
-Version 6 of MapLibre has ES modules only; the binding expects the global
-`maplibregl`, so it stays at 5.
+Version 6 of MapLibre has ES modules only. The binding expects the global
+`maplibregl`, so the tool stays at version 5.
 
 **Terms of the free licence** (https://www.maptoolkit.org/tos, read on
 2026-12-26). Each site that uses this bundle must check these terms itself.
 
-- Section 4: free for projects under an OSI licence that are not a
-  commercial service (this project: MIT); not for personal use by consumers.
-- No SLA; the free licence can end with 90 days notice. Then the tool shows
+- Section 4: the licence is free for projects under an OSI licence that are not a
+  commercial service (this project: MIT). It is not for personal use by consumers.
+- No SLA. The free licence can end with 90 days notice. Then the tool shows
   OpenTopoMap.
 - The logo (at least 24 px high, with a link to `https://www.maptoolkit.org/`)
   and the copyright line must always be visible: the logo at the bottom left,
   the credits at the bottom right.
-- No tiles stored in advance; the tool keeps none.
+- No tiles stored in advance. The tool keeps none.
 - Section 7: the map must not be used in print, PDFs or offline documents.
   So no manual and no README has a screenshot of it.
 
@@ -229,40 +229,40 @@ Version 6 of MapLibre has ES modules only; the binding expects the global
 
 The rules: [`sota-map`](../../openspec/specs/sota-map/spec.md), reasons in its
 [design](../../openspec/specs/sota-map/design.md#the-location-only-after-a-click).
-`tryGeolocate()` and `geolocationAllowed()` in `app.js`; without
+`tryGeolocate()` and `geolocationAllowed()` in `app.js`. Without
 `navigator.permissions` (Safari before 16) only the button asks.
 
 ## Remembering your last view
 
 The rules: [`sota-map`](../../openspec/specs/sota-map/spec.md). `loadMapView()` and
-`saveMapView()` in `store.js`; the parameter `fitView` of `renderAll()` says
+`saveMapView()` in `store.js`. The parameter `fitView` of `renderAll()` says
 if a change may move the map.
 
 ## "View on sotl.as"
 
-[`sota-map`](../../openspec/specs/sota-map/spec.md). `sotlasMapUrl()` in `summits.js`: the
+[`sota-map`](../../openspec/specs/sota-map/spec.md). `sotlasMapUrl()` in `summits.js`. The
 address has `lat,lon` in this order (sotl.as turns it round for Mapbox GL).
-Checked in the router of `manuelkasper/sotlas-frontend` and with the live site.
+We checked this in the router of `manuelkasper/sotlas-frontend` and with the live site.
 
 ## Static-first summit lookup — near-zero live per-summit API traffic
 
 `oe1ebg/scripts/fetch_summits.py` (the same build-time script behind the "all
 summits" overlay, below) also writes `oe1ebg/tools/sota-alerts/data/summit-
 lookup.json`: a small, keyed sibling of `summits.json` — `[key, lat, lon,
-name, altM, points, bonusPoints]` tuples rather than one object per summit,
-~9.8MB vs ~17.7MB for the same fields, purely from not repeating key names
+name, altM, points, bonusPoints]` tuples rather than one object per summit.
+It is ~9.8MB, compared with ~17.7MB for the same fields, purely because it does not repeat key names
 per entry. The order of the sources, the limits, "refresh summit data" and
 shared links: [`sota-requests`](../../openspec/specs/sota-requests/spec.md), reasons in its
 [design](../../openspec/specs/sota-requests/design.md#stored-and-bundled-positions-first-the-sota-api-last).
 All of them go through `resolveSummits()` (`js/lookup.js`).
 
-Verified live (via a headless-Chromium session against a full alert load,
-~470 distinct summits across the whole rolling-window feed once you include
+Verified live (in a headless-Chromium session against a full alert load,
+~470 distinct summits across the whole rolling-window feed, including
 alerts outside the default date filter): **1 live per-summit call fired**,
-for exactly the one bogus code above; everything else resolved from the
+for exactly the one bogus code above. Everything else resolved from the
 static file. Before this, a cold cache meant a live call *per distinct
-summit* — this was the single largest source of live SOTA API traffic this
-tool generated, per an API-load audit (see git history for
+summit*. An API-load audit showed that this was the single largest source of live SOTA API traffic this
+tool generated (see git history for
 `oe1ebg/tools/sota-alerts/AGENTS.md`).
 
 ## "All summits" overlay — every SOTA summit, zero live SOTA API traffic
@@ -273,7 +273,7 @@ Why the list is made at build time:
 [`sota-requests`, design](../../openspec/specs/sota-requests/design.md#the-list-of-summits-is-made-when-the-site-is-built).
 
 `oe1ebg/scripts/fetch_summits.py` downloads the CSV server-side (no CORS
-issue there — it's not a browser request), trims each row to just
+issue there, because it is not a browser request), trims each row to just
 `{key, name, lat, lon, altM, points, bonusPoints, activations,
 lastActivated}` (`bonusPoints` omitted when zero; `activations` from
 `ActivationCount` and `lastActivated` from `ActivationDate` as `YYYY-MM-DD`,
@@ -286,27 +286,27 @@ rows → 172,121 currently-valid summits → 16.2MB JSON (3.2MB gzipped).
 Bonus points are real per-summit data, not derivable from the points tier
 alone — checked live against the raw CSV: a fixed +3 bonus shows up across
 *every* points tier (1/2/4/6/8/10), affecting 96,282 of the 172,121 valid
-summits, not tied to any one tier. They're shown in `summitMetaLine()`
-alongside the base points (`"10 pts (+3 bonus)"`) wherever that helper is
-used — but in practice this only ever appears on "all summits" overlay
-entries, since the per-summit and search API endpoints used for alerts/
-pinned-candidate summits elsewhere in the app don't expose bonus points at
-all (checked live — absent from both response shapes).
+summits, not tied to any one tier. `summitMetaLine()` shows them
+alongside the base points (`"10 pts (+3 bonus)"`) wherever the tool uses that helper.
+In practice this only ever appears on "all summits" overlay
+entries, because the per-summit and search API endpoints used for alerts/
+pinned-candidate summits elsewhere in the app do not expose bonus points at
+all (checked live: absent from both response shapes).
 
 **Caching across builds**: re-downloading 24MB on every routine rebuild
-during development would be its own kind of "too much traffic," so the
+during development would be its own kind of "too much traffic". So the
 script caches the raw CSV (keyed by mtime, 7-day max age matching SOTA's
-own weekly refresh cadence — set `SOTA_SUMMITS_FORCE_REFRESH=1` to bypass)
-in `oe1ebg/.cache/sota-summits/`, mounted as a BuildKit cache volume in the
-`oe1ebg/Dockerfile` (`RUN --mount=type=cache,target=/srv/oe1ebg/.cache/sota-summits`,
-the same pattern already used there for `uv`'s cache, Zensical's own build
-cache, and JupyterLite's cache) so it survives across image rebuilds
+own weekly refresh cadence. Set `SOTA_SUMMITS_FORCE_REFRESH=1` to bypass it)
+in `oe1ebg/.cache/sota-summits/`. The `oe1ebg/Dockerfile` mounts it as a BuildKit cache volume
+(`RUN --mount=type=cache,target=/srv/oe1ebg/.cache/sota-summits`,
+the same pattern that the Dockerfile already uses for `uv`'s cache, Zensical's own build
+cache, and JupyterLite's cache), so it survives across image rebuilds
 without being baked into the image itself. `just fetch-summits` (and
-anything that depends on it — `just serve`, `just build`, `just preview`)
+anything that depends on it: `just serve`, `just build`, `just preview`)
 regenerates it locally the same way, using a plain gitignored directory
-instead of a BuildKit mount. Fetching is split into `fetch-notebooks` +
+instead of a BuildKit mount. The build splits fetching into `fetch-notebooks` +
 `fetch-summits` specifically so `just serve` (the fast, Markdown-only dev
-server) can depend on just the cheap/cached `fetch-summits` step — this
+server) can depend on just the cheap/cached `fetch-summits` step. This
 tool needs that data to work at all, but pulling in the much heavier
 notebook-fetch pipeline just for that would defeat the point of `serve`
 being the fast path. `just build`/`just preview`/`docker build` all still
@@ -316,19 +316,19 @@ run both.
 (min/max of the tiers 1–10, without the bonus), number of activations
 (min/max, "never") and activation this year by anyone (UTC). What a valid
 filter is and which dot passes it is in `summits.js`
-(`normalizeSummitFilter()`, `summitFilterPredicate()`); `store.js` keeps it
-as `sota-alerts-summit-filter`, `share.js` writes it as `pts`, `act` and
+(`normalizeSummitFilter()`, `summitFilterPredicate()`). `store.js` keeps it
+as `sota-alerts-summit-filter`, and `share.js` writes it as `pts`, `act` and
 `year`. `map.js` applies it in `renderAllSummitsOverlay()` before the limit
-of 800. A list in which no summit has `activations` is from an older build:
-then the activation filters do not act and the panel says so. The counts
-and dates are as old as the build of the list; the panel shows the newest
+of 800. A list in which no summit has `activations` is from an older build.
+Then the activation filters do not act, and the panel says so. The counts
+and dates are as old as the build of the list. The panel shows the newest
 date. `summit-lookup.json` has no activations.
 
 **Rendering**: filtering the full dataset by the current viewport bounds is a
-plain array `.filter()` — measured at ~3ms for a regional view over the full
-172k-summit set, no spatial index needed. Markers are `L.circleMarker`s
+plain array `.filter()`. It takes ~3ms for a regional view over the full
+172k-summit set, so the tool needs no spatial index. Markers are `L.circleMarker`s
 routed through one shared `L.canvas()` renderer rather than Leaflet's
-default per-marker SVG, which visibly lags once you're placing hundreds of
+default per-marker SVG, which visibly lags when the map holds hundreds of
 them.
 
 **Dot colours**: `sotlasPointsColor()` has the values of sotl.as's own map
@@ -340,20 +340,20 @@ summit's `points` is one of the six values that layer defines.
 
 What a link has and what happens when it is opened:
 [`sota-summits`](../../openspec/specs/sota-summits/spec.md),
-[design](../../openspec/specs/sota-summits/design.md#a-link-is-readable-text); its limits:
+[design](../../openspec/specs/sota-summits/design.md#a-link-is-readable-text). Its limits:
 [`sota-requests`](../../openspec/specs/sota-requests/spec.md). `share.js` writes and reads the
-query (`?from=…&to=…&ref=…&pins=…&bands=…&modes=…&pts=…&act=…&year=…`;
-the summit filter's ranges as `min-max`, an open side empty: `act=-3`);
+query (`?from=…&to=…&ref=…&pins=…&bands=…&modes=…&pts=…&act=…&year=…`,
+with the summit filter's ranges as `min-max` and an open side empty: `act=-3`).
 `URLSearchParams`
 encodes the `/` of the references. `applySharedStateFromUrl()` in `app.js`
 applies it.
 
 ## Files
 
-- `index.html` — the page; it loads `js/app.js` as an ES module, so serve
+- `index.html` — the page. It loads `js/app.js` as an ES module, so serve
   it over http (`just serve` / `just preview` from the repo
-  root); the `data/` lookups never worked from `file://` anyway. There is
-  no single-file version: the tool needs the network (SOTA API, tiles).
+  root). The `data/` lookups never worked from `file://` anyway. There is
+  no single-file version, because the tool needs the network (SOTA API, tiles).
 - `js/` — plain ES modules, like the ADIF editor's:
   - `app.js` — state, rendering order, toolbar, start-up
   - `api.js` — every network request (the list is in
@@ -368,7 +368,7 @@ applies it.
     reference, points colours, links, the filters of "all summits" (pure)
   - `share.js` — the share link's query string, both ways, with the pin
     validation and limits (pure)
-  - `store.js` — what's kept in `localStorage` (via `../shared/js/prefs.js`)
+  - `store.js` — what the tool keeps in `localStorage` (via `../shared/js/prefs.js`)
   - `warnings.js` — the `#warnings` box: what it shows, and which warnings
     the operator closed (in memory only)
   - `view.js` — popups, lists, search results, facets, status bar, built
@@ -383,8 +383,8 @@ activation fields of `fetch_summits.py`), `tests/e2e/sota-alerts.spec.mjs` (Play
   a shared link over the limits).
 - Look: Bootstrap 5.3 (`../shared/vendor/bootstrap/`, CSS and JS bundle)
   with the shared theme (`../shared/README.md`, "Theme and CSS"). The
-  filters (below 768 px) and "bands/modes" are Bootstrap collapses; the
-  list is shown and hidden with `hidden`, because it stands beside the map.
+  filters (below 768 px) and "bands/modes" are Bootstrap collapses. The
+  page shows and hides the list with `hidden`, because it stands beside the map.
   `style.css` — only what Bootstrap lacks: the window-high layout, the map,
   the pins, the popups and the list's rows.
 - `../shared/vendor/leaflet/` — vendored Leaflet 1.9.4 (`leaflet.js`,
@@ -395,8 +395,8 @@ activation fields of `fetch_summits.py`), `tests/e2e/sota-alerts.spec.mjs` (Play
 `scripts/build_site.py` copies this directory into the bundle
 (`site/tools/sota-alerts/`) at build time without its Markdown files, and
 writes `build-info.js` there: `self.SOTA_BUILD = { commit, release }`, shown
-at the foot of the help ("v0.7.0 · commit abc1234"; the release only in a
-build of a version tag). On a dev server without a build it is missing and
+at the foot of the help ("v0.7.0 · commit abc1234", with the release only in a
+build of a version tag). On a dev server without a build, the file is missing and
 the help says "commit dev".
 
 ## Known gaps (not implemented — flag if you want these)
@@ -405,36 +405,35 @@ the help says "commit dev".
   [`sota-alerts`, design](../../openspec/specs/sota-alerts/design.md#no-archive).
 - The comparison of callsigns is a heuristic
   ([`sota-alerts`, design](../../openspec/specs/sota-alerts/design.md#longest-part-of-a-callsign)).
-- No marker clustering — fine at current SOTA alert volumes (tens to low
-  hundreds of summits in a rolling window), would need revisiting if that
+- No marker clustering. This is fine at current SOTA alert volumes (tens to low
+  hundreds of summits in a rolling window). Revisit it if that
   changes substantially.
-- No true "browse all summits" from SOTA's own API — search-and-pin plus
+- No true "browse all summits" from SOTA's own API. Search-and-pin plus
   the OSM/Overpass "find in view" feature (see Features above) cover this
-  partially; a real bulk/region listing endpoint doesn't appear to exist on
+  partially. A real bulk/region listing endpoint does not appear to exist on
   `api2.sota.org.uk` itself.
 - **Overpass availability and client identification:** the rules are in
   [`sota-requests`](../../openspec/specs/sota-requests/spec.md), the reasons in its
   [design](../../openspec/specs/sota-requests/design.md#overpass-gets-the-origin-as-referrer).
-  A stock `curl`/Node request can get HTTP 406 without CORS headers; that
+  A stock `curl`/Node request can get HTTP 406 without CORS headers. That
   does not establish that a normal browser request fails. Checked again
   on 2026-10-10: an identifying script User-Agent passed the rejection but
   received HTTP 504 with CORS headers because the server was busy.
   A subsequent live Chromium test of the updated client request from
   `localhost` sent an origin-only Referer and received HTTP 200, JSON and
   `Access-Control-Allow-Origin: *` for a tiny bounding box.
-  Stubbed tests verify request handling; they do not guarantee the live
+  Stubbed tests verify request handling. They do not guarantee the live
   service is available.
-- No S2S (summit-to-summit) QSO-level data or chaser locator information —
-  investigated, and this doesn't appear to be available via any public,
+- No S2S (summit-to-summit) QSO-level data or chaser locator information.
+  We investigated this, and it does not appear to be available through any public,
   unauthenticated SOTA endpoint (the "spots" endpoint itself is
-  mid-deprecation and returning placeholder data on both the old and new
-  API hosts as of this writing). If you want your own QSOs-with-locators
-  data, that's more likely to already be in your own ADIF log — a better fit
-  for the ADIF editor than for this tool to fetch from SOTA.
+  mid-deprecation and returns placeholder data on both the old and new
+  API hosts as of this writing). Your own ADIF log more likely holds your own QSOs-with-locators
+  data, and the ADIF editor is a better fit for that data than this tool fetching it from SOTA.
 
 ## License
 
 Leaflet is BSD-2-Clause (see `../shared/vendor/leaflet/LICENSE`). MapLibre GL
-is BSD-3-Clause and its binding ISC (`vendor/maplibre-gl/`); the logo is
+is BSD-3-Clause and its binding ISC (`vendor/maplibre-gl/`). The logo is
 Maptoolkit's. The rest of this page is under the MIT licence of the
 repository.
