@@ -1242,12 +1242,18 @@ function onFormInput() {
 // A refused "!" (commentEntry's refuse, before onFormInput in the same
 // input event): its short form wins over the plausibility warning under
 // the callsign, where the operator looks, until the next update (issue #354).
+// Its slot is brought into view: a scroll to the field can leave the field
+// flush with the bottom edge and the slot below it (issue #361).
 let callRefusal = '';
 
 function updateCallFeedback() {
   const call = normalizeCall($('#f-call').value);
-  $('#call-warn').textContent = callRefusal || (call && !isPlausibleCall(call) ? 'Unbekanntes Rufzeichen' : '');
+  const refusal = callRefusal;
   callRefusal = '';
+  $('#call-warn').textContent = refusal || (call && !isPlausibleCall(call) ? 'Unbekanntes Rufzeichen' : '');
+  // the slot, not #call-warn: the slot clips its overflow, and a scroll of
+  // the inner line could scroll the slot itself; the focus stays
+  if (refusal) $('#call-warn').closest('.ac-hints').scrollIntoView({ block: 'nearest' });
   renderCallbookInfo(call);
   updateLocationOptions(call);
   updatePlzNote();
@@ -2534,7 +2540,8 @@ function wire() {
     // line above the log: a live region with a fixed place, so the form
     // doesn't grow. A "!" refusal also has a short form under the callsign
     // (one line in the hint slot), as the status line can be off screen
-    // (issue #354); updateCallFeedback() writes it there.
+    // (issue #354); updateCallFeedback() writes it there and brings the
+    // slot into view, as it can be under the bottom edge (issue #361).
     refuse: (msg, input) => {
       if (msg) fill($('#log-status'), el('span', { class: 'mode-warn' }, msg));
       else if ($('#log-status .mode-warn')) $('#log-status').replaceChildren();

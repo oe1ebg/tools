@@ -138,3 +138,14 @@ Tests: `tests/confirm-comments.test.mjs` ("ADIF excludes comments", "KML exclude
 - **WHEN** the option is on and the log has 3 check-ins and 1 comment
 - **THEN** the CSV has 4 rows in the order of time, with the columns `typ` (`checkin` or `kommentar`) and `kategorie` after the time
 - **AND** the row of the comment has its text in `notiz` and no callsign
+
+### Requirement: A refused "!" is in view
+
+A refused "!" SHALL show a short form under the callsign field, and the tool SHALL bring it into view with the smallest scroll. The focus SHALL stay in the callsign field (WCAG 2.2 SC 3.3.1).
+
+Tests: `tests/e2e/confirm.spec.mjs` (""!" with other input typed is refused and keeps the input").
+
+#### Scenario: Refusal in view at the bottom edge
+
+- **WHEN** the note has text, the callsign field is at the bottom edge of the window, and the operator types "!"
+- **THEN** the callsign field keeps the focus and "Erst speichern/verwerfen" (first save or discard) is in view under it

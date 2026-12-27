@@ -583,15 +583,19 @@ test('Backspace clears a refusal, not other messages', async ({ page }) => {
 });
 
 // The change of form hides no input: "!" with a note already typed stays a
-// check-in and keeps the note. (Its refusal text under the callsign is
-// cleared at once by the callsign feedback of the same input event: not
-// checked here.)
+// check-in and keeps the note, and its short refusal under the callsign is
+// in view.
 test('"!" with other input typed is refused and keeps the input', async ({ page }) => {
   await openNewLog(page, 'E2E Abgelehnt');
   const mode = page.getByRole('group', { name: 'Art der Zeile' });
   await page.locator('#f-note').fill('schwaches Signal');
+  // the callsign field flush with the bottom edge, the hint slot below it
+  // out of view: WebKit's scroll to the field ended there only sometimes
+  // (issue #361)
+  await page.evaluate(() => scrollBy(0, document.querySelector('#f-call').getBoundingClientRect().bottom - innerHeight));
   await page.locator('#f-call').pressSequentially('!');
   await expect(mode.getByRole('button', { name: 'Check-in' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#f-call')).toBeFocused();
   await expect(page.locator('#f-note')).toHaveValue('schwaches Signal');
   await expect(page.locator('#f-call')).toHaveValue('');
   await expect(page.locator('#f-ctext')).toBeHidden();
