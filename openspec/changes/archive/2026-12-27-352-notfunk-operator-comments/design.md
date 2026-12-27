@@ -40,7 +40,7 @@ A comment opens at `#/e/<op>/m/<id>`, the route of a message; `renderDetail()` s
 
 ### (h) Refusals next to the cause
 
-A refused "!" says why under the field where it was typed ("Von" or "Funkstelle"); a refused switch says it next to the switch. Both are status messages, brought into view with the smallest scroll; the focus stays. Confirm shows the long text in the status line above the log and a short one under the callsign; Notfunk's form is long and its status line is under it, so the text goes where the operator looks.
+A refused "!" says why under the field where it was typed ("Von" or "Funkstelle"); a refused switch says it next to the switch. Both are status messages, brought into view with the smallest scroll; the focus stays. Confirm shows the long text in the status line above the log and a short one under the callsign; Notfunk's form is long and its status line is under it, so the text goes where the operator looks. Funkstelle has a list of stations used before, which opens below the field on focus and would cover the reason; a refusal closes it (`hide()` of the shared `attachCallSearch()`, which also cancels a suggestion still pending from the key).
 
 ### (i) A default in a start field is not input
 

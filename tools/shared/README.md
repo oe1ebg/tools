@@ -37,7 +37,7 @@ browser loads.
 | `js/locmeta.js` | where a resolved location came from and how it was named (`LOC_ORIGINS`, …) | confirm, notfunk |
 | `js/prefs.js` | `prefGet`/`prefSet`/`prefRemove`: per-browser settings in localStorage, errors swallowed | confirm, notfunk, netlog |
 | `js/theme.js` | light/auto/dark theme (classic script, first in every page's `<head>`) | all tools |
-| `js/callsearch.js` | callsign completion for an input (UI) | confirm, notfunk |
+| `js/callsearch.js` | callsign completion for an input (UI); returns `{ hide }` | confirm, notfunk |
 | `js/repeaterui.js` | repeater completion and description (UI) | confirm, notfunk |
 | `js/basemap.js` | the offline base map of Vienna on Leaflet (districts, water, roads, Locator/UTM grids, layer control; `vienna-map.json`, no tiles); each tool draws its pins on it | confirm, notfunk |
 | `js/mapgrid.js` | the Maidenhead and UTM grid lines and labels for the map (pure) | confirm, notfunk |

@@ -2088,7 +2088,27 @@ test('comment: "!" in Von and Funkstelle, the switch, refusal and Backspace; no 
   const hint = page.locator('.mode-warn[data-for="m-from"]');
   await expect(hint).toHaveText('Für einen Kommentar erst diese Meldung speichern oder verwerfen (Esc).');
   await expect(hint).toBeInViewport();
+  // not only in view: nothing covers it (the element at its centre is the hint)
+  const onTop = loc => loc.evaluate(n => {
+    const r = n.getBoundingClientRect();
+    return n.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+  });
+  expect(await onTop(hint)).toBe(true);
   await expect(page.locator('#m-subject')).toHaveValue('Diesel');
+  // in Funkstelle too: its list of stations used before (OE1ABC) opens on
+  // focus and would cover the reason, so a refusal closes it
+  await page.locator('#m-peer').click();
+  await expect(page.locator('#m-peer-pop')).toBeVisible();
+  await page.locator('#m-peer').pressSequentially('!');
+  const peerHint = page.locator('.mode-warn[data-for="m-peer"]');
+  await expect(peerHint).toHaveText('Für einen Kommentar erst diese Meldung speichern oder verwerfen (Esc).');
+  await expect(hint).toBeEmpty();
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-peer')).toBeFocused();
+  await page.waitForTimeout(300); // a suggestion pending from the key would reopen the list
+  await expect(page.locator('#m-peer-pop')).toBeHidden();
+  await expect(peerHint).toBeInViewport();
+  expect(await onTop(peerHint)).toBe(true);
   // the switch button: refused too, the reason next to it
   await page.getByRole('button', { name: 'Kommentar', exact: true }).click();
   await expect(form).not.toHaveClass(/comment-mode/);

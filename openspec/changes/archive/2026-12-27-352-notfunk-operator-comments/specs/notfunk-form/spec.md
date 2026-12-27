@@ -43,6 +43,11 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von and Funkstelle, …").
 - **WHEN** the subject is "Diesel" and the operator types `!` in "Von"
 - **THEN** the form stays a message, "Von" is empty, the subject is "Diesel", the refusal is under "Von" and in view, and the focus is in "Von"
 
+#### Scenario: Funkstelle with its list of stations
+
+- **WHEN** a station was used before, the subject is "Diesel", and the operator types `!` in "Funkstelle"
+- **THEN** the list of stations used before closes, and the refusal under "Funkstelle" is not covered
+
 #### Scenario: Texts of the refusal
 
 - **WHEN** a change is refused

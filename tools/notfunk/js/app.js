@@ -87,6 +87,7 @@ const state = {
   opUndo: {},        // per field this tab stored since the panel was opened: { before, after } ("Rückgängig")
   stationFields: {}, // 'n' / 'e': the location field of "Standort der Station"
   rptSearch: null,
+  callSearches: new Map(), // input -> attachCallSearch() (its hide())
   showErrors: false, // field errors are shown after the first save attempt
   warned: '',        // the warnings already shown once (saving again = save anyway)
   saving: false,
@@ -778,6 +779,8 @@ function showModeRefusal(msg, input) {
   for (const n of document.querySelectorAll('#msg-form .mode-warn')) setText(n, '');
   if (!msg) return;
   const slot = input ? $(`#msg-form .mode-warn[data-for="${input.id}"]`) : $('#m-mode-warn');
+  // the field's suggestion list opens below it and would cover the reason
+  state.callSearches.get(input)?.hide();
   slot.textContent = msg;
   slot.scrollIntoView({ block: 'nearest' });
 }
@@ -1570,13 +1573,13 @@ function initForm() {
   for (const key of ['peer', 'orig-station']) {
     const input = $(`#m-${key}`);
     input.addEventListener('focus', refreshRecent);
-    attachCallSearch({
+    state.callSearches.set(input, attachCallSearch({
       input, pop: $(`#m-${key}-pop`),
       // No callbook guesses for the own post ("Stab" is no callsign).
       getCalls: () => (input.value.trim() === state.op?.home ? null : state.calls),
       recent: () => (input.value.trim() === state.op?.home ? [] : recent),
       onPick: onFormChange,
-    });
+    }));
   }
   state.rptSearch = attachRepeaterSearch({
     input: $('#m-via'), pop: $('#m-via-pop'), info: $('#m-via-info'),
