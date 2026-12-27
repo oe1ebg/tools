@@ -782,7 +782,16 @@ function showModeRefusal(msg, input) {
   // the field's suggestion list opens below it and would cover the reason
   state.callSearches.get(input)?.hide();
   slot.textContent = msg;
-  slot.scrollIntoView({ block: 'nearest' });
+  scrollClearOfSaveRow(slot);
+}
+
+// Brings a part of the form into view with the smallest scroll; on the phone
+// not under the sticky save row.
+function scrollClearOfSaveRow(node) {
+  node.scrollIntoView({ block: 'nearest' });
+  const bar = $('#msg-form .form-actions');
+  const over = getComputedStyle(bar).position === 'sticky' ? node.getBoundingClientRect().bottom - bar.getBoundingClientRect().top : 0;
+  if (over > 0) window.scrollBy(0, over + 4);
 }
 
 // The stored times of an edited message (form.js keeps them while the
@@ -1197,6 +1206,8 @@ function resetForm(like = null) {
   // message. The frequency of an edited message is that of its own time: after
   // an edit the header's applies.
   next.channel = prev.channel;
+  // a comment uses none of the choices made for the next message: they stay
+  if (prev.kind === 'comment') for (const k of ['type', 'priority', 'readBack', 'refKind']) next[k] = prev[k];
   if (!state.editing) Object.assign(next, { freq: prev.freq, via: prev.via });
   setEditing(null);
   state.saveKey = null;
@@ -1363,11 +1374,10 @@ async function recentStations() {
 let discardReturn = null;
 
 function askDiscard() {
-  if (formIsEmpty(readForm()) && !state.editing) {
-    // an empty comment: back to a message (as Backspace does)
-    if (commentForm.on()) { resetForm(); $('#m-from').focus(); }
-    return;
-  }
+  const f = readForm();
+  // an empty comment: back to a message (as Backspace does), whatever the hidden fields hold
+  if (commentForm.on() && !state.editing && !f.commentText.trim() && !f.category) { commentForm.back(); return; }
+  if (formIsEmpty(f) && !state.editing) return;
   if (!$('#discard-bar').hidden) { keepEditing(); return; }
   discardReturn = document.activeElement?.closest('#msg-form') ? document.activeElement : $('#m-from');
   $('#warn-bar').hidden = true;
@@ -1614,7 +1624,12 @@ function initForm() {
     isTyped: s => isTyped(readForm(), s === $('#m-from') ? 'from' : 'peer', state.op),
     isEditing: () => !!state.editing,
     refuse: showModeRefusal,
-    onSwitch: () => { renderFormState(); scheduleDraft(); },
+    // the fields stay; the own post that "!" was typed over comes back; a discard question goes
+    onSwitch: () => {
+      const f = readForm();
+      writeForm({ ...f, from: f.from || setDirection(emptyForm(state.op), f.direction, state.op).from });
+      scheduleDraft();
+    },
     onCategory: () => onFormChange({ target: $('#m-ccat') }), // (a digit: no event; the message is begun)
   });
   initHelpDialog({ keys: ['F1'] }); // "? Hilfe" in the header, F1, ? outside text fields
@@ -1655,13 +1670,7 @@ function attachRefSearch() {
         el('span', { class: 'alt' }, m.subject || m.text.slice(0, 50)))),
     ]);
     ctl.update();
-    // the opened list in view; on the phone not under the sticky save row
-    if (wasHidden && !pop.hidden) {
-      pop.scrollIntoView({ block: 'nearest' });
-      const bar = $('#msg-form .form-actions');
-      const over = getComputedStyle(bar).position === 'sticky' ? pop.getBoundingClientRect().bottom - bar.getBoundingClientRect().top : 0;
-      if (over > 0) window.scrollBy(0, over + 4);
-    }
+    if (wasHidden && !pop.hidden) scrollClearOfSaveRow(pop);
   };
   // only while typing, or with ↓: an open list never covers the fields
   // under it when the field just gets the focus

@@ -431,7 +431,7 @@ and `checkOldInstall()`. The redirects stay.
 
 What Confirm does with it: spec [`confirm-comments`](../../openspec/specs/confirm-comments/spec.md).
 `commentEntry(opts)` attaches its listeners when it is created and returns
-`{ on(), set(on), focusStart(), category(), setCategory(v) }`. The tool
+`{ on(), set(on), back(), focusStart(), category(), setCategory(v) }`. The tool
 keeps everything else: storage, automatic markers, rows, the draft.
 
 - **Form.** `form` gets the class `comment-mode`; the tool's CSS hides the

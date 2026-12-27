@@ -127,7 +127,7 @@ export function commentEntry(opts) {
     }
   });
 
-  return { on: () => mode, set, focusStart, category, setCategory };
+  return { on: () => mode, set, back: () => changeTo(false), focusStart, category, setCategory };
 }
 
 function buildChips({ box, name, labels = COMMENT_CATEGORIES }, after) {

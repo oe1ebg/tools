@@ -38,8 +38,9 @@ details.hdr .body{ padding:0 1em 1em; }
    wrappers (Bootstrap has no utility that a parent class switches) */
 #msg-form.comment-mode .m-only, #msg-form:not(.comment-mode) .c-only{ display:none !important; }
 #msg-form.comment-mode:not(.editing){ border-style:dashed; }
-/* a refused switch to a comment or back: what to do first */
-.mode-warn{ color:var(--warn); font-size:13.5px; font-weight:600; }
+/* a refused switch to a comment or back: what to do first. scroll-margin-top:
+   app.js scrolls it into view below the sticky page header. */
+.mode-warn{ color:var(--warn); font-size:13.5px; font-weight:600; scroll-margin-top:calc(var(--site-header-h, 0px) + .5em); }
 .mode-warn:empty{ display:none; }
 /* basis 0: the comment text shares its line with the categories */
 #msg-form .c-text{ flex:1 1 0; min-width:min(100%, 16em); }
