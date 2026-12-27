@@ -2,17 +2,17 @@
 
 ## Purpose
 
-The stations of a Netlog session: how a station checks in, also with a callsign that the operator heard only partly, how its identity is corrected later, and what Netlog knows about it from earlier sessions. During a live net the operator types fast and hears callsigns badly, so Netlog accepts an uncertain callsign, suggests what it knows, and never joins two stations by itself.
+This capability covers the stations of a Netlog session. It covers how a station checks in, also with a callsign that the operator heard only partly. It also covers how the operator corrects the identity of a station later, and what Netlog knows about the station from earlier sessions. During a live net the operator types fast and hears callsigns badly. So Netlog accepts an uncertain callsign, suggests what it knows, and never joins two stations by itself.
 
 A session keeps its own copy of each station (a snapshot). A station profile is a reusable identity for later sessions. The history of a station shows its earlier sessions on this device. This spec also has the privacy rules: removing a station, and erasing a station, a session, a profile or all data for good.
 
-Scope: Netlog. The rules of the callsign lists and their lookup are in [callsign-store](../callsign-store/spec.md). The look-up links follow [network-policy](../network-policy/spec.md); the Wavelog address is saved on the page of [wavelog-import](../wavelog-import/spec.md). The roster, the status and the details of the selected station are in [netlog-roster](../netlog-roster/spec.md). The usual net control that takes over at its check-in is in [netlog-rounds](../netlog-rounds/spec.md). Backups are in [netlog-backup](../netlog-backup/spec.md), undo in [netlog-saving](../netlog-saving/spec.md), the soft delete in [local-storage-recovery](../local-storage-recovery/spec.md). The suggestion lists follow [accessible-ui](../accessible-ui/spec.md). The reasons for the design are in `design.md` of this capability.
+Scope: Netlog. The rules of the callsign lists and their lookup are in [callsign-store](../callsign-store/spec.md). The look-up links follow [network-policy](../network-policy/spec.md). The Wavelog address is saved on the page of [wavelog-import](../wavelog-import/spec.md). The roster, the status and the details of the selected station are in [netlog-roster](../netlog-roster/spec.md). The usual net control that takes over at its check-in is in [netlog-rounds](../netlog-rounds/spec.md). Backups are in [netlog-backup](../netlog-backup/spec.md), undo in [netlog-saving](../netlog-saving/spec.md), the soft delete in [local-storage-recovery](../local-storage-recovery/spec.md). The suggestion lists follow [accessible-ui](../accessible-ui/spec.md). The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
 ### Requirement: Check-in with a complete or partial callsign
 
-The check-in form SHALL take a callsign and an optional name. It SHALL accept a partial callsign such as `OE0QX?`, `?QXB` or `?`; an empty callsign SHALL check in as `?`. A check-in SHALL open a presence interval now, record a check-in event and join the current round, with no guess about earlier rounds. (Issue #68.)
+The check-in form SHALL take a callsign and an optional name. It SHALL accept a partial callsign such as `OE0QX?`, `?QXB` or `?`. An empty callsign SHALL check in as `?`. A check-in SHALL open a presence interval now, record a check-in event and join the current round, with no guess about earlier rounds. (Issue #68.)
 
 Tests: `tests/netlog-ops.test.mjs` ("check-in with a partial callsign, …"); `tests/e2e/netlog.spec.mjs` ("keyboard only: check in, …").
 
@@ -24,7 +24,7 @@ Tests: `tests/netlog-ops.test.mjs` ("check-in with a partial callsign, …"); `t
 
 ### Requirement: Enter moves on and the fields empty at once
 
-Enter in the callsign field SHALL move to the name field when the callsign is not empty; Enter in the name field SHALL check in. Both fields SHALL empty at once, with the focus in the callsign field. A failed save SHALL bring the input back, unless new text was typed. An Enter that ends an IME composition SHALL NOT check in. (Issue #68.)
+Enter in the callsign field SHALL move to the name field when the callsign is not empty. Enter in the name field SHALL check in. Both fields SHALL empty at once, with the focus in the callsign field. A failed save SHALL bring the input back, unless new text was typed. An Enter that ends an IME composition SHALL NOT check in. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("keyboard only: check in, …"). Failed save, IME Enter: no test.
 
@@ -78,7 +78,7 @@ Tests: `tests/netlog-model.test.mjs` ("check-in candidates: …"); `tests/e2e/ne
 
 ### Requirement: A partial callsign suggests what fits
 
-For a partial callsign, each run of `?` or `*` SHALL stand for one or more unknown characters, and Netlog SHALL suggest the complete callsigns that fit. A complete callsign SHALL fit only itself. Netlog SHALL never join a station with a suggestion by itself. (Issue #68.)
+For a partial callsign, each run of `?` or `*` SHALL stand for one or more unknown characters. Netlog SHALL suggest the complete callsigns that fit. A complete callsign SHALL fit only itself. Netlog SHALL never join a station with a suggestion by itself. (Issue #68.)
 
 Tests: `tests/netlog-model.test.mjs` ("partial and unknown callsigns are unresolved and match candidates").
 
@@ -89,7 +89,7 @@ Tests: `tests/netlog-model.test.mjs` ("partial and unknown callsigns are unresol
 
 ### Requirement: The known name fills the name field
 
-For a complete callsign the name field SHALL show the known name: from a profile, else the newest earlier session, else the callsign lists. It SHALL follow callsign edits until the operator types a name. A typed name SHALL never be replaced, also not by a pick. The stored name SHALL be the one the field shows; a deleted name SHALL stay empty. (Issue #202.)
+For a complete callsign the name field SHALL show the known name: from a profile, else the newest earlier session, else the callsign lists. It SHALL follow callsign edits until the operator types a name. Netlog SHALL never replace a typed name, also not by a pick. The stored name SHALL be the one the field shows. A deleted name SHALL stay empty. (Issue #202.)
 
 Tests: `tests/netlog-model.test.mjs` ("check-in candidates: …"); `tests/e2e/netlog.spec.mjs` ("check-in: a complete known …").
 
@@ -100,7 +100,7 @@ Tests: `tests/netlog-model.test.mjs` ("check-in candidates: …"); `tests/e2e/ne
 
 ### Requirement: Typing replaces a filled-in name
 
-When the name field gets the focus, by Enter, Tab, a click or a tap, a name that Netlog filled in SHALL be selected, so typing replaces it. This SHALL also apply in the correction panel. A new check-in and a new correction SHALL NOT show the suggestions of an earlier station. (Issue #202.)
+When the name field gets the focus, Netlog SHALL select a name that Netlog filled in, so typing replaces it. This SHALL apply to a focus by Enter, Tab, a click or a tap, and also in the correction panel. A new check-in and a new correction SHALL NOT show the suggestions of an earlier station. (Issue #202.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("check-in and correction: typing replaces a filled-in name; …").
 
@@ -111,7 +111,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("check-in and correction: typing replaces a 
 
 ### Requirement: The callsign list fills the QTH
 
-For a complete callsign in a callsign list, a line under the field SHALL show "Rufzeichenliste: {name}" ("Callsign list: {name}") with name, place and note, and "aus „X“" ("from “X”") for a list other than the Austrian one. At check-in without a picked profile, and at a correction, the list SHALL fill an empty QTH. (Commit 652027a8.)
+For a complete callsign in a callsign list, a line under the field SHALL show "Rufzeichenliste: {name}" ("Callsign list: {name}") with name, place and note. The line SHALL also show "aus „X“" ("from “X”") for a list other than the Austrian one. At check-in without a picked profile, and at a correction, the list SHALL fill an empty QTH. (Commit 652027a8.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("the callsign list fills name and QTH …").
 
@@ -153,7 +153,10 @@ Tests: `tests/netlog-ops.test.mjs` ("merge: …"); `tests/e2e/netlog.spec.mjs` (
 #### Scenario: What a merge keeps
 
 - **WHEN** a station is merged into another one
-- **THEN** the notes, turns and events keep their ids, times and order, the presence intervals of both are joined in time order, an empty detail of the other station is filled from the merged one, and a merged net control is the other station
+- **THEN** the notes, turns and events keep their ids, times and order
+- **AND** the presence intervals of both are joined in time order
+- **AND** an empty detail of the other station is filled from the merged one
+- **AND** a merged net control is the other station
 
 ### Requirement: A station profile is explicit
 
@@ -169,7 +172,7 @@ Tests: `tests/netlog-ops.test.mjs` ("a station profile is explicit …").
 
 ### Requirement: The history of a station
 
-"Verlauf" ("History") under the station's heading SHALL list its earlier sessions on this device, newest first, across series and ad-hoc nets: date, net, the identity as recorded then if it differs, and its notes with time, round, topic, reply and task state. It SHALL be closed by default and disabled when empty. Deleted sessions and notes SHALL be left out. (Issue #90.)
+"Verlauf" ("History") under the station's heading SHALL list its earlier sessions on this device, newest first, across series and ad-hoc nets. Each SHALL have date, net, the identity as recorded then if it differs, and its notes with time, round, topic, reply and task state. It SHALL be closed by default and disabled when empty. Deleted sessions and notes SHALL be left out. (Issue #90.)
 
 Tests: `tests/netlog-history.test.mjs` ("history: …"); `tests/e2e/netlog.spec.mjs` ("station history: …").
 
@@ -185,7 +188,7 @@ Tests: `tests/netlog-history.test.mjs` ("history: …"); `tests/e2e/netlog.spec.
 
 ### Requirement: A history entry opens its source
 
-Each entry of the history SHALL open its exact source in that session: the station, or the note with its round open. Netlog SHALL save the drafts before it moves. `b` and Back SHALL return with the focus, the selection and the drafts. The history SHALL be read from this device only; nothing SHALL be looked up or sent. (Issue #90.)
+Each entry of the history SHALL open its exact source in that session: the station, or the note with its round open. Netlog SHALL save the drafts before it moves. `b` and Back SHALL return with the focus, the selection and the drafts. Netlog SHALL read the history from this device only. Netlog SHALL NOT look up or send anything. (Issue #90.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("station history: earlier sessions with notes and open follow-ups, the exact source and back, …").
 
@@ -196,7 +199,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("station history: earlier sessions with note
 
 ### Requirement: The same station across sessions
 
-Netlog SHALL take two participants of different sessions as the same station only when they have the same station profile, or the same complete base callsign. A partial callsign or another callsign SHALL NOT match by itself. A session's snapshot SHALL never change through this. (Issue #90.)
+Netlog SHALL take two participants of different sessions as the same station only with the same station profile or the same complete base callsign. A partial callsign or another callsign SHALL NOT match by itself. A session's snapshot SHALL never change through this. (Issue #90.)
 
 Tests: `tests/netlog-history.test.mjs` ("the same station: profile or the same complete base call; never partial ones").
 
@@ -207,7 +210,7 @@ Tests: `tests/netlog-history.test.mjs` ("the same station: profile or the same c
 
 ### Requirement: Possibly the same station
 
-The history SHALL offer as possibly the same station a participant of another session whose partial callsign fits, or with the same name and another callsign. "Dieselbe Station" ("Same station") SHALL give both one profile: the current one's, else the other's, else a new one. "Nicht dieselbe" ("Not the same") SHALL stop the offer. Both SHALL be undoable; snapshots stay. (Issue #90.)
+The history SHALL offer as possibly the same station another session's participant whose partial callsign fits, or with the same name and another callsign. "Dieselbe Station" ("Same station") SHALL give both one profile: the current one's, else the other's, else a new one. "Nicht dieselbe" ("Not the same") SHALL stop the offer. Both SHALL be undoable. Snapshots stay. (Issue #90.)
 
 Tests: `tests/netlog-history.test.mjs` ("possible matches: …", ""same station" …", ""not the same" …").
 
@@ -228,7 +231,7 @@ Tests: `tests/netlog-history.test.mjs` ("possible matches: …", ""same station"
 
 ### Requirement: Open follow-ups from earlier sessions
 
-The history SHALL list first, oldest first, the open on-air replies and after-net tasks of earlier sessions. "✓ erledigt" ("✓ done") SHALL close one in place, without a change to that session's My Turn cycle; "wieder öffnen" ("reopen") at its entry SHALL open it again. Nothing of another session SHALL enter My Turn by itself. (Issue #90.)
+The history SHALL list first, oldest first, the open on-air replies and after-net tasks of earlier sessions. "✓ erledigt" ("✓ done") SHALL close one in place, without a change to that session's My Turn cycle. "wieder öffnen" ("reopen") at its entry SHALL open it again. Nothing of another session SHALL enter My Turn by itself. (Issue #90.)
 
 Tests: `tests/netlog-history.test.mjs` ("follow-ups: …"); `tests/e2e/netlog.spec.mjs` ("open follow-ups …").
 
@@ -239,7 +242,7 @@ Tests: `tests/netlog-history.test.mjs` ("follow-ups: …"); `tests/e2e/netlog.sp
 
 ### Requirement: A follow-up is carried forward with its source
 
-"→ Aufgabe nach der Runde" ("→ after-net task") and "→ Ich bin dran" ("→ My Turn") SHALL make a new task or talking point in this session with its source as recorded (date, net, station), shown as "↪ aus …" ("↪ from …") and opening the original. The original SHALL close with a link to the copy. One undo step SHALL take both back. (Issue #90.)
+"→ Aufgabe nach der Runde" ("→ after-net task") and "→ Ich bin dran" ("→ My Turn") SHALL make a new task or talking point in this session with its source as recorded (date, net, station). The source SHALL show as "↪ aus …" ("↪ from …") and SHALL open the original. The original SHALL close with a link to the copy. One undo step SHALL take both back. (Issue #90.)
 
 Tests: `tests/netlog-history.test.mjs` ("carry forward: …"); `tests/e2e/netlog.spec.mjs` ("open follow-ups …").
 
@@ -255,7 +258,7 @@ Tests: `tests/netlog-history.test.mjs` ("carry forward: …"); `tests/e2e/netlog
 
 ### Requirement: Removing a station is reversible
 
-"Aus dieser Sitzung entfernen" ("Remove from this session") SHALL ask first and SHALL then only mark the station as deleted; its notes stay. Net Control SHALL list it under "Entfernte Stationen" ("Removed stations") with "Wiederherstellen" ("Restore"); undo SHALL also restore it. A merged station SHALL NOT be listed. (WCAG 2.2 SC 3.3.4; issue #68.)
+"Aus dieser Sitzung entfernen" ("Remove from this session") SHALL ask first and SHALL then only mark the station as deleted. Its notes stay. Net Control SHALL list it under "Entfernte Stationen" ("Removed stations") with "Wiederherstellen" ("Restore"). Undo SHALL also restore it. A merged station SHALL NOT be listed. (WCAG 2.2 SC 3.3.4; issue #68.)
 
 Tests: `tests/netlog-ops.test.mjs` ("deleting a participant is a soft delete, …"); `tests/e2e/netlog.spec.mjs` ("privacy: …").
 
@@ -266,7 +269,7 @@ Tests: `tests/netlog-ops.test.mjs` ("deleting a participant is a soft delete, �
 
 ### Requirement: Erasing a station
 
-"Endgültig löschen" ("Erase") of a removed station SHALL ask first and SHALL then remove for good: the station, its notes with their responses and tasks, its speaking turns and events (also net-control changes), the revisions and drafts of all of these, and the whole undo history of the session. The other stations SHALL stay. (Issue #68.)
+"Endgültig löschen" ("Erase") of a removed station SHALL ask first and SHALL then remove the station for good. It SHALL also remove its notes with their responses and tasks, its speaking turns and events (also net-control changes), and the revisions and drafts of all of these. It SHALL also remove the whole undo history of the session. The other stations SHALL stay. (Issue #68.)
 
 Tests: `tests/netlog-backup.test.mjs` ("erasure: a station …"); `tests/e2e/netlog.spec.mjs` ("privacy: …").
 
@@ -278,7 +281,7 @@ Tests: `tests/netlog-backup.test.mjs` ("erasure: a station …"); `tests/e2e/net
 
 ### Requirement: Erasing a session
 
-"Endgültig löschen" ("Erase") of a deleted session SHALL ask first and SHALL then remove the session and all it owns, with its revisions, drafts, undo history and writing-tab record. It SHALL also clear each undo history with a copy of its records. Its series and the station profiles SHALL stay. (Issues #68, #317.)
+"Endgültig löschen" ("Erase") of a deleted session SHALL ask first and SHALL then remove the session and all it owns. This SHALL include its revisions, drafts, undo history and writing-tab record. It SHALL also clear each undo history with a copy of its records. Its series and the station profiles SHALL stay. (Issues #68, #317.)
 
 Tests: `tests/netlog-backup.test.mjs` ("erasure: a session …").
 
@@ -310,7 +313,7 @@ Tests: `tests/netlog-backup.test.mjs` ("erasure: a station …", the profile par
 
 ### Requirement: Erasing all Netlog data
 
-"Alle Netlog-Daten endgültig löschen…" ("Erase all Netlog data…") SHALL ask twice, then SHALL remove every Netlog record on this device, then Netlog's settings with the own callsign. A failed erase SHALL remove nothing. The Wavelog address and the callsign lists SHALL stay; other tools use them. An open Netlog tab SHALL NOT write an erased setting back. (Issues #68, #320; SC 3.3.4.)
+"Alle Netlog-Daten endgültig löschen…" ("Erase all Netlog data…") SHALL ask twice, then SHALL remove every Netlog record on this device, then Netlog's settings with the own callsign. A failed erase SHALL remove nothing. The Wavelog address and the callsign lists SHALL stay, because other tools use them. An open Netlog tab SHALL NOT write an erased setting back. (Issues #68, #320; SC 3.3.4.)
 
 Tests: `tests/netlog-erase.test.mjs`; `tests/netlog-backup.test.mjs`; `tests/e2e/netlog.spec.mjs`.
 
@@ -322,7 +325,9 @@ Tests: `tests/netlog-erase.test.mjs`; `tests/netlog-backup.test.mjs`; `tests/e2e
 
 #### Scenario: Settings and the own callsign
 
-- **WHEN** the own callsign OE0QXZ, the language, the time display, a keyboard shortcut, the workspace state, the open series cards and the expanded notes are set, and the Wavelog address is https://wavelog.example/
+- **WHEN** the own callsign OE0QXZ, the language, the time display and a keyboard shortcut are set
+- **AND** the workspace state, the open series cards and the expanded notes are set
+- **AND** the Wavelog address is https://wavelog.example/
 - **AND** the operator erases all Netlog data
 - **THEN** every Netlog record is gone: series, sessions, stations, profiles, notes, history, drafts, undo and leases
 - **AND** all these settings are gone, and the Wavelog address is still https://wavelog.example/
@@ -353,7 +358,7 @@ Tests: no test.
 
 ### Requirement: Look-up links
 
-For a resolved callsign the station head SHALL show "Nachschlagen (online):" ("Look up (online):") with links to QRZ.com, HamQTH, QRZCQ and APRS.fi for the URL-encoded base callsign, and to the Wavelog address if set. An unresolved one SHALL get only the Wavelog link. The links SHALL open a new tab and hide while offline. (Issue #68.)
+For a resolved callsign the station head SHALL show "Nachschlagen (online):" ("Look up (online):"). It SHALL link to QRZ.com, HamQTH, QRZCQ and APRS.fi for the URL-encoded base callsign, and to the Wavelog address if set. An unresolved one SHALL get only the Wavelog link. The links SHALL open a new tab and hide while offline. (Issue #68.)
 
 Tests: `tests/netlog-links.test.mjs` ("lookup links for …", "no lookup of …"); `tests/e2e/netlog.spec.mjs` ("privacy: …", "offline after the install: …").
 
@@ -369,7 +374,7 @@ Tests: `tests/netlog-links.test.mjs` ("lookup links for …", "no lookup of …"
 
 ### Requirement: The Wavelog address
 
-The Wavelog link SHALL open only the instance address saved on the Wavelog import page; Netlog SHALL have no form for it. Only an `http` or `https` address without user name or password SHALL count. The query and fragment SHALL be removed, and the address SHALL end with `/`. Netlog SHALL never fetch from it. (Issue #68.)
+The Wavelog link SHALL open only the instance address saved on the Wavelog import page. Netlog SHALL have no form for it. Only an `http` or `https` address without user name or password SHALL count. Netlog SHALL remove the query and fragment, and the address SHALL end with `/`. Netlog SHALL never fetch from it. (Issue #68.)
 
 Tests: `tests/netlog-links.test.mjs` ("Wavelog address: …"); `tests/e2e/wavelog-import.spec.mjs` ("the address is saved on this page …").
 

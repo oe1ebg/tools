@@ -17,11 +17,11 @@ Tests: `tests/e2e/netlog.spec.mjs` ("backup: export, erase everything…", "seri
 #### Scenario: Back up one series
 
 - **WHEN** the operator presses "Back up (JSON)" on the card of the series "Evening net"
-- **THEN** a file `<today>_Evening-net_series_backup.json` is downloaded (German: `…_serie_sicherung.json`)
+- **THEN** Netlog downloads a file `<today>_Evening-net_series_backup.json` (German: `…_serie_sicherung.json`)
 
 ### Requirement: The format of a backup
 
-A backup SHALL be one JSON file with `format` `oe1ebg-netlog-backup`, `version` 1, the `schema` version of the database, the time of the export in UTC, the scope, and the records of each store. (Issue #68.)
+A backup SHALL be one JSON file with `format` `oe1ebg-netlog-backup`, `version` 1 and the `schema` version of the database. The file SHALL also have the time of the export in UTC, the scope, and the records of each store. (Issue #68.)
 
 Tests: `tests/netlog-backup.test.mjs` ("round trip: everything comes back exactly, the backup checks clean").
 
@@ -61,7 +61,7 @@ Tests: `tests/netlog-backup.test.mjs` ("size limits at export: below and above r
 #### Scenario: Too many records
 
 - **WHEN** "Back up all (JSON)" would give 200,001 records
-- **THEN** nothing is downloaded, and Netlog says "Nicht gesichert: die Sicherung hätte mehr als 200.000 Einträge und ließe sich nicht in einem Stück wiederherstellen. Bitte einzelne Sitzungen sichern."
+- **THEN** Netlog downloads nothing and says "Nicht gesichert: die Sicherung hätte mehr als 200.000 Einträge und ließe sich nicht in einem Stück wiederherstellen. Bitte einzelne Sitzungen sichern."
 
 ### Requirement: Limits of an import
 
@@ -76,7 +76,7 @@ Tests: `tests/netlog-backup.test.mjs` ("rejected before any write: …"). The si
 
 ### Requirement: The file is checked before any write
 
-Before it writes, Netlog SHALL check format and version, a schema not newer than its own, known stores, ids (once in a store, plain characters), that each session record belongs to a session of the file, and that each reference points into the file. If a check fails, it SHALL refuse the whole file with the reason. (Issue #68.)
+Before it writes, Netlog SHALL check format and version, a schema not newer than its own, known stores and ids (once in a store, plain characters). Before it writes, it SHALL check that each session record belongs to a session of the file and that each reference points into the file. If a check fails, it SHALL refuse the whole file with the reason. (Issue #68.)
 
 Tests: `tests/netlog-backup.test.mjs` ("rejected before any write: …", "series edits: …"); `tests/e2e/netlog.spec.mjs` ("backup: …").
 
@@ -127,7 +127,7 @@ Tests: `tests/netlog-backup.test.mjs` ("an import that fails midway leaves stora
 
 ### Requirement: A restore never overwrites
 
-A restore SHALL NOT overwrite a stored record. A session that is not stored SHALL come in as it is. The same session in the same state SHALL be skipped, and its records that are not stored here SHALL be added. (Issue #68.)
+A restore SHALL NOT overwrite a stored record. A session that is not stored SHALL come in as it is. The restore SHALL skip the same session in the same state and SHALL add its records that are not stored here. (Issue #68.)
 
 Tests: `tests/netlog-backup.test.mjs` ("importing the same backup again changes nothing…"); `tests/e2e/netlog.spec.mjs` ("backup: export, erase everything, import back; the same file again changes nothing…").
 
@@ -138,7 +138,7 @@ Tests: `tests/netlog-backup.test.mjs` ("importing the same backup again changes 
 
 ### Requirement: A different session comes in as a copy
 
-When a stored session or one of its records has an id of the file and differs, the session of the file SHALL come in as a copy "<name> (Import)" ("<name> (import)"), with new ids for it and all its records and each reference changed to them. Its undo history SHALL NOT come in. (Issue #68.)
+When a stored session or one of its records has an id of the file and differs, the session of the file SHALL come in as a copy "<name> (Import)" ("<name> (import)"). The copy and all its records SHALL get new ids, and each reference SHALL change to them. Its undo history SHALL NOT come in. (Issue #68.)
 
 Tests: `tests/netlog-backup.test.mjs` ("importing the same backup again …"); `tests/netlog-history.test.mjs` ("backup: …").
 
@@ -149,7 +149,7 @@ Tests: `tests/netlog-backup.test.mjs` ("importing the same backup again …"); `
 
 ### Requirement: Series and profiles in a restore
 
-A series or station profile that is not stored SHALL come in. One that is stored with the same content SHALL be skipped. One with the same id and other content SHALL come in as a copy with a new id, and the sessions of the file SHALL refer to the copy. A copied series SHALL get " (Import)" (" (import)") after its name. (Issue #68.)
+A series or station profile that is not stored SHALL come in. The restore SHALL skip one that is stored with the same content. One with the same id and other content SHALL come in as a copy with a new id. The sessions of the file SHALL refer to the copy. A copied series SHALL get " (Import)" (" (import)") after its name. (Issue #68.)
 
 Tests: `tests/netlog-backup.test.mjs` ("series and profiles: identical skipped, different imported as copies").
 
@@ -160,7 +160,7 @@ Tests: `tests/netlog-backup.test.mjs` ("series and profiles: identical skipped, 
 
 ### Requirement: The report of a restore
 
-After a restore, Netlog SHALL say how many sessions came in, how many of them as copies, how many series and profiles, and how many were already here unchanged. (Issue #68.)
+After a restore, Netlog SHALL say how many sessions came in and how many of them as copies. Netlog SHALL also say how many series and profiles came in, and how many were already here unchanged. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("backup: export, erase everything, import back…").
 
@@ -171,7 +171,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("backup: export, erase everything, import ba
 
 ### Requirement: The restore of a series card
 
-"Wiederherstellen…" on a series card SHALL accept only a backup of this series with the scope `series`, where each session belongs to the series. Any other file SHALL be refused before any write, with the message on the card. (Issue #68.)
+"Wiederherstellen…" on a series card SHALL accept only a backup of this series with the scope `series`, where each session belongs to the series. Netlog SHALL refuse any other file before any write, with the message on the card. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("series cards: collapsed with a summary, remembered; back up and restore one series").
 

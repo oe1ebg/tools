@@ -2,15 +2,15 @@
 
 ## Purpose
 
-The search of Netlog. During a net the operator must find a station or a text again fast: a remark from an earlier net, a prepared reply, a task. The search reads only what is stored on this device, also without a network, and opens the exact place where the text can be edited. Back returns to where the search started, with the unfinished input.
+This capability covers the search of Netlog. During a net the operator must find a station or a text again fast: a remark from an earlier net, a prepared reply, a task. The search reads only what is stored on this device, also without a network, and opens the exact place where the text can be edited. Back returns to where the search started, with the unfinished input.
 
-Scope: Netlog. Which records are the same station is in [netlog-stations](../netlog-stations/spec.md). The Back command in general, drafts and the opening of a note are in [netlog-notes](../netlog-notes/spec.md); the keys `/` and `b` are in [netlog-keyboard](../netlog-keyboard/spec.md). The search makes no request, see [network-policy](../network-policy/spec.md); deleted records are in [local-storage-recovery](../local-storage-recovery/spec.md). Open, not a rule of this spec: the search has no visible button (conflict 3 of the change `244-baseline-netlog`). The reasons for the design are in `design.md` of this capability.
+Scope: Netlog. Which records are the same station is in [netlog-stations](../netlog-stations/spec.md). The Back command in general, drafts and the opening of a note are in [netlog-notes](../netlog-notes/spec.md). The keys `/` and `b` are in [netlog-keyboard](../netlog-keyboard/spec.md). The search makes no request, see [network-policy](../network-policy/spec.md). Deleted records are in [local-storage-recovery](../local-storage-recovery/spec.md). This point is open and is not a rule of this spec: the search has no visible button (conflict 3 of the change `244-baseline-netlog`). The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
 ### Requirement: The search opens with a slash
 
-In navigation mode, `/` SHALL open the dialog "Suche" / "Search" with the focus in its search field. Before the dialog opens, the unfinished input SHALL be kept as a draft. Esc in the search field SHALL close the dialog at once. (Issue #68.)
+In navigation mode, `/` SHALL open the dialog "Suche" / "Search" with the focus in its search field. Before the dialog opens, Netlog SHALL keep the unfinished input as a draft. Esc in the search field SHALL close the dialog at once. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: / (search)", "search: history and collapsed rounds, …").
 
@@ -49,7 +49,7 @@ Tests: `tests/netlog-search.test.mjs` ("replies, points, tasks; unflagged …");
 
 ### Requirement: Field filter
 
-The select "Feld" / "Field" SHALL limit the search to one kind of text, or search all kinds. A talking point is a personal talking point of My Turn; a task is an after-net task. (Issue #68; issue #90 for round topics.)
+The select "Feld" / "Field" SHALL limit the search to one kind of text, or search all kinds. A talking point is a personal talking point of My Turn, and a task is an after-net task. (Issue #68; issue #90 for round topics.)
 
 Tests: `tests/netlog-search.test.mjs` ("replies, points, tasks; …", "search filters: …").
 
@@ -68,7 +68,7 @@ Tests: `tests/netlog-search.test.mjs` ("replies, points, tasks; …", "search fi
 | Operator-Kommentare | operator comments | the operator comments on the net (issue #351) |
 | vorbereitete Antworten | prepared replies | the prepared replies of on-air responses |
 | eigene Themen | talking points | the personal talking points |
-| Aufgaben danach | after-net tasks | the after-net tasks; a task without its own text by the text of its note |
+| Aufgaben danach | after-net tasks | the after-net tasks, and a task without its own text by the text of its note |
 | Rundenthemen | round topics | the topics of the rounds |
 
 #### Scenario: A name is no callsign
@@ -127,7 +127,7 @@ Tests: `tests/netlog-search.test.mjs` ("search filters: …"); `tests/e2e/netlog
 
 ### Requirement: What the search leaves out
 
-The search SHALL leave out deleted sessions, stations, notes, replies, talking points, tasks and rounds. It SHALL also leave out a reply, talking point or task that is not active, for example the reply of a note whose flag was removed, and each reply or task of a deleted note. (Issue #68.)
+The search SHALL leave out deleted sessions, stations, notes, replies, talking points, tasks and rounds. It SHALL also leave out a reply, talking point or task that is not active. An example is the reply of a note whose flag was removed. It SHALL also leave out each reply or task of a deleted note. (Issue #68.)
 
 Tests: `tests/netlog-search.test.mjs` ("all fields and sessions; …", "replies, points, tasks; unflagged replies out; …").
 
@@ -138,7 +138,7 @@ Tests: `tests/netlog-search.test.mjs` ("all fields and sessions; …", "replies,
 
 ### Requirement: Order of the results
 
-The results SHALL come in this order: first the open session, then the other sessions from the newest date; in a session callsigns that are equal, then other callsigns, then names, QTH and locators, then the texts; texts of later notes first. The dialog SHALL show at most 200 results. (Issue #68.)
+The results SHALL come in this order: first the open session, then the other sessions from the newest date. In a session, the order SHALL be: callsigns that are equal, then other callsigns, then names, QTH and locators, then the texts. Texts of later notes SHALL come first. The dialog SHALL show at most 200 results. (Issue #68.)
 
 Tests: `tests/netlog-search.test.mjs` ("all fields and sessions; the current session first, …").
 
@@ -149,7 +149,7 @@ Tests: `tests/netlog-search.test.mjs` ("all fields and sessions; the current ses
 
 ### Requirement: Each result says where it is
 
-Each result SHALL show its text with the match marked, and below it the session title, its date, the round, the station and the kind of field, joined by " · ". A text longer than 160 characters SHALL be shortened around the match with "…". The dialog SHALL show the number, for example "3 Treffer" / "3 matches". (Issue #68.)
+Each result SHALL show its text with the match marked. Below the text it SHALL show the session title, its date, the round, the station and the kind of field, joined by " · ". The dialog SHALL shorten a text longer than 160 characters around the match with "…". The dialog SHALL show the number, for example "3 Treffer" / "3 matches". (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("search: history and collapsed rounds, …").
 
@@ -199,7 +199,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("search: history and collapsed rounds, …",
 
 ### Requirement: Back from a result
 
-`b` after an opened result SHALL return to where the search started, also when the result was in another session, with the unfinished input as it was. When the dialog closes without an opened result, there SHALL be nothing to return to from the search. (Issue #68.)
+`b` after an opened result SHALL return to where the search started, with the unfinished input as it was. It SHALL also do this when the result was in another session. When the dialog closes without an opened result, there SHALL be nothing to return to from the search. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("search: history and collapsed rounds, … b returns with the draft").
 
@@ -210,7 +210,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("search: history and collapsed rounds, … b
 
 ### Requirement: Operator comments in the search
 
-The search SHALL find operator comments. The field "Operator-Kommentare" ("operator comments") SHALL find only them; "Notizen" ("notes") and "Nur diese Station" ("only this station") SHALL NOT find them. A result SHALL show no station and the kind "Operator-Kommentar" ("operator comment"), and opens as "Jump to a comment" says. (Issue #351.)
+The search SHALL find operator comments. The field "Operator-Kommentare" ("operator comments") SHALL find only them. "Notizen" ("notes") and "Nur diese Station" ("only this station") SHALL NOT find them. A result SHALL show no station and the kind "Operator-Kommentar" ("operator comment"), and opens as "Jump to a comment" says. (Issue #351.)
 
 Tests: `tests/netlog-search.test.mjs` ("operator comments (issue #351): …"); `tests/e2e/netlog.spec.mjs` ("operator comment: the search finds it …").
 

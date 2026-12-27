@@ -2,9 +2,9 @@
 
 ## Purpose
 
-How Netlog stores what the operator enters during a live net, and what it says about it. The operator types notes with one hand on the microphone and has no time to check a result. So "saved" must be true, a failed save must lose nothing, two tabs must not overwrite each other, and an error must be easy to undo.
+This capability covers how Netlog stores what the operator enters during a live net, and what Netlog says about it. The operator types notes with one hand on the microphone and has no time to check a result. So "saved" must be true, and a failed save must lose nothing. Two tabs must not overwrite each other, and an error must be easy to undo.
 
-Scope: Netlog. The names of the database, the lock and the channel, the text when IndexedDB does not work, and the wait for a newer database are in [local-storage-recovery](../local-storage-recovery/spec.md). The update banner is in [offline-bundle](../offline-bundle/spec.md). The keys for undo and redo are in [netlog-keyboard](../netlog-keyboard/spec.md), the drafts of the editors in [netlog-notes](../netlog-notes/spec.md), the permanent erasure in [netlog-stations](../netlog-stations/spec.md), the backup in [netlog-backup](../netlog-backup/spec.md). The reasons for the design are in `design.md` of this capability.
+Scope: Netlog. The names of the database, the lock and the channel are in [local-storage-recovery](../local-storage-recovery/spec.md). The text when IndexedDB does not work and the wait for a newer database are in the same spec. The update banner is in [offline-bundle](../offline-bundle/spec.md). The keys for undo and redo are in [netlog-keyboard](../netlog-keyboard/spec.md), the drafts of the editors in [netlog-notes](../netlog-notes/spec.md), the permanent erasure in [netlog-stations](../netlog-stations/spec.md), the backup in [netlog-backup](../netlog-backup/spec.md). The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -43,7 +43,7 @@ Tests: `tests/netlog-ops.test.mjs` ("check-in with a partial callsign, corrected
 
 ### Requirement: A failed save changes nothing and keeps the input
 
-When a write fails, Netlog SHALL change nothing, SHALL keep the input in the field where it was typed, and SHALL show a banner that says so. When the storage is full, the banner SHALL say what to do. The operator SHALL be able to save again. (Issue #68.)
+When a write fails, Netlog SHALL change nothing and SHALL keep the input in the field where it was typed. Netlog SHALL show a banner that says so. When the storage is full, the banner SHALL say what to do. The operator SHALL be able to save again. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("a failed save keeps the text, never says saved, and saving again works").
 
@@ -81,7 +81,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("a failed save keeps the text…", "drafts: 
 
 ### Requirement: The chip shows the most important state
 
-When more than one state applies, the save chip SHALL show the first of this order: not stored (memory only), not saved, draft not kept, read-only, saving, draft kept, saved. A failed save SHALL stay on the chip until a later save is complete. (Issue #68.)
+When more than one state applies, the save chip SHALL show the first state of this order. The order is: not stored (memory only), not saved, draft not kept, read-only, saving, draft kept, saved. A failed save SHALL stay on the chip until a later save is complete. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("a database of a newer version is left alone…": memory only before all others). The other orders: no test.
 
@@ -92,7 +92,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("a database of a newer version is left alone
 
 ### Requirement: Announcements for screen readers
 
-Netlog SHALL announce in a polite live region, without a move of the focus: the result of undo and redo, a change that a read-only tab refuses, and that this tab edits again. A failed save SHALL be in a banner with the role `alert`. The save chip SHALL be a polite status region. (WCAG 2.2 SC 4.1.3; issue #68.)
+Netlog SHALL announce the result of undo and redo, a change that a read-only tab refuses, and that this tab edits again. Each announcement SHALL be in a polite live region, without a move of the focus. A failed save SHALL be in a banner with the role `alert`. The save chip SHALL be a polite status region. (WCAG 2.2 SC 4.1.3; issue #68.)
 
 Tests: no test.
 
@@ -103,7 +103,7 @@ Tests: no test.
 
 ### Requirement: Pending input is saved before the page changes
 
-Netlog SHALL save pending input before it opens another session or view, before a backup, before undo or redo, before an update, when the page becomes hidden and on `pagehide`. Station details typed but not saved yet SHALL stay in this window for each station until they are saved. (Issue #68.)
+Netlog SHALL save pending input before it opens another session or view, before a backup, before undo or redo, and before an update. Netlog SHALL also save pending input when the page becomes hidden and on `pagehide`. Station details typed but not saved yet SHALL stay in this window for each station until they are saved. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("drafts: unfinished text comes back after a station switch and a reload"). The hidden page and `pagehide`: no test.
 
@@ -114,7 +114,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("drafts: unfinished text comes back after a 
 
 ### Requirement: An update waits for typed input
 
-Before an update reloads the page, Netlog SHALL save all pending input, and SHALL let the update go on only when all of it is saved and no save failed. Else the update banner of [offline-bundle](../offline-bundle/spec.md) SHALL hold it back. In memory mode it SHALL say that all input is lost and offer the backup. (Issue #68.)
+Before an update reloads the page, Netlog SHALL save all pending input. Netlog SHALL let the update go on only when all of it is saved and no save failed. Else the update banner of [offline-bundle](../offline-bundle/spec.md) SHALL hold it back. In memory mode it SHALL say that all input is lost and offer the backup. (Issue #68.)
 
 Tests: `tests/e2e/offline-update.spec.mjs` (netlog: "a failed draft save holds…", "an update from another tab…"). Memory mode: no test.
 
@@ -141,7 +141,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("a second tab is read-only until "Edit here"
 
 ### Requirement: Without Web Locks the tabs ask each other
 
-Without Web Locks, a tab that opens a session SHALL ask the other tabs through the channel `oe1ebg-netlog`. When a tab that edits the session answers within 0.3 s, the new tab SHALL be read-only. "Edit here" SHALL tell the other tab to stop. Tabs that cannot hear each other are protected only by the lease. (Issue #68.)
+Without Web Locks, a tab that opens a session SHALL ask the other tabs through the channel `oe1ebg-netlog`. When a tab that edits the session answers within 0.3 s, the new tab SHALL be read-only. "Edit here" SHALL tell the other tab to stop. Only the lease protects tabs that cannot hear each other. (Issue #68.)
 
 Tests: no test.
 
@@ -152,7 +152,7 @@ Tests: no test.
 
 ### Requirement: Each write of a session checks the lease
 
-The editing tab SHALL store its id in the lease record of the session. Each write that changes records of a session, from any view, SHALL check its lease in the same transaction. When another tab holds it, the write SHALL change nothing; for the open session, the tab SHALL become read-only and keep the input. (Issues #68, #316.)
+The editing tab SHALL store its id in the lease record of the session. Each write that changes records of a session, from any view, SHALL check its lease in the same transaction. When another tab holds it, the write SHALL change nothing. For the open session, the tab SHALL become read-only and keep the input. (Issues #68, #316.)
 
 Tests: `tests/netlog-ops.test.mjs` ("a tab without the lease…", "lease: … refused…"); `tests/e2e/netlog.spec.mjs` ("the list cannot change…"). Read-only banner: no test.
 
@@ -163,12 +163,15 @@ Tests: `tests/netlog-ops.test.mjs` ("a tab without the lease…", "lease: … re
 
 #### Scenario: Changes from the list of sessions
 
-- **WHEN** tab A edits a session and the operator deletes, restores, moves into a series or erases that session from the list of sessions in tab B
+- **WHEN** tab A edits a session
+- **AND** the operator deletes, restores, moves into a series or erases that session from the list of sessions in tab B
 - **THEN** the session does not change, and the series field of its row shows the stored series again
 
 #### Scenario: Close a follow-up of an earlier session that another tab edits
 
-- **WHEN** tab A edits an earlier session and the operator closes or carries forward an open follow-up of that session, or links a station of it, from the station history in tab B
+- **WHEN** tab A edits an earlier session
+- **AND** the operator works from the station history in tab B
+- **AND** the operator closes or carries forward an open follow-up of that session, or links a station of it
 - **THEN** no record of either session changes
 
 ### Requirement: A read-only tab follows and changes nothing
@@ -184,7 +187,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("a second tab is read-only until "Edit here"
 
 ### Requirement: Undo and redo of a change
 
-↺ and ↻ at the top SHALL undo and redo each change of the open session; the name of each button SHALL say the step, for example "Rückgängig: neue Notiz" ("Undo: new note"). Pending input SHALL be saved first. A step SHALL write the old versions back as new versions; a record that it created SHALL become deleted (soft). (Issue #68.)
+↺ and ↻ at the top SHALL undo and redo each change of the open session. The name of each button SHALL say the step, for example "Rückgängig: neue Notiz" ("Undo: new note"). Pending input SHALL be saved first. A step SHALL write the old versions back as new versions. A record that the step created SHALL become deleted (soft). (Issue #68.)
 
 Tests: `tests/netlog-ops.test.mjs` ("undo and redo restore…"); `tests/e2e/netlog.spec.mjs` ("keyboard: Ctrl+Z undoes…"). Button names: no test.
 
@@ -228,7 +231,7 @@ Tests: `tests/netlog-ops.test.mjs` ("undo history is capped per session", "claim
 
 ### Requirement: What is not a step
 
-Drafts, the lease, the creation of a session, the time of a backup download and an import SHALL NOT be undo steps. Changes of series SHALL be stored in a history of their own, not in a session; no control undoes them. Text that is typed SHALL become a step only when it is saved. (Issue #68.)
+Drafts, the lease, the creation of a session, the time of a backup download and an import SHALL NOT be undo steps. Changes of series SHALL be stored in a history of their own, not in a session. No control undoes them. Text that is typed SHALL become a step only when it is saved. (Issue #68.)
 
 Tests: `tests/netlog-ops.test.mjs` ("drafts: kept with selection, removed when empty, not undoable", "claiming the lease never changes the session…"). The others: no test.
 
@@ -239,7 +242,7 @@ Tests: `tests/netlog-ops.test.mjs` ("drafts: kept with selection, removed when e
 
 ### Requirement: Erasure ends the history
 
-The erasure of a station SHALL remove the undo history of its session, because its steps can hold copies of the erased records. The erasure of a session or of all data SHALL remove its history. The erasure of a session or of a station profile SHALL also remove each whole undo history (also of series edits) with a step that holds a copy of the erased data, and no other. (Issues #68, #317.)
+The erasure of a station SHALL remove the undo history of its session, because its steps can hold copies of the erased records. The erasure of a session or of all data SHALL remove its history. Erasing a session or a station profile SHALL also remove each whole undo history (also of series edits) with a step that holds a copy of the erased data. It SHALL remove no other history. (Issues #68, #317.)
 
 Tests: `tests/netlog-backup.test.mjs` (the "erasure: …" tests).
 
@@ -273,7 +276,7 @@ Tests: `tests/netlog-backup.test.mjs` (the "erasure: …" tests).
 
 ### Requirement: Versioned schema
 
-The database SHALL have a version number; today it is 1. A change of the schema SHALL increase it and SHALL keep the stores and records of each older version. (Issue #68.)
+The database SHALL have a version number. Today it is 1. A change of the schema SHALL increase it and SHALL keep the stores and records of each older version. (Issue #68.)
 
 Tests: `tests/netlog-ops.test.mjs` ("schema: stable name, every session store indexed by eventId"). A migration with data: no test (there is no version 2 yet).
 
@@ -284,7 +287,7 @@ Tests: `tests/netlog-ops.test.mjs` ("schema: stable name, every session store in
 
 ### Requirement: A write to a session that is not open claims it first
 
-Before a write to a session that is not open in the tab, the tab SHALL claim the lease of that session as opening it does, when no live tab edits that session. When a live tab edits it, the tab SHALL show the message below and SHALL stay writable. (Issue #316; WCAG 2.2 SC 4.1.3.)
+Before a write to a session that is not open in the tab, the tab SHALL claim the lease of that session. It SHALL do so as opening the session does, and only when no live tab edits it. When a live tab edits it, the tab SHALL show the message below and SHALL stay writable. (Issue #316; WCAG 2.2 SC 4.1.3.)
 
 Tests: `tests/netlog-ops.test.mjs` ("lease: … works…"); `tests/netlog-lock.test.mjs` ("borrow: …"); `tests/e2e/netlog.spec.mjs` ("the list cannot change…", "after a reload the list deletes…").
 
@@ -305,7 +308,7 @@ Tests: `tests/netlog-ops.test.mjs` ("lease: … works…"); `tests/netlog-lock.t
 
 ### Requirement: Series edits, the import and the backup time check no lease
 
-Series edits, the import of a backup and the time of a backup download SHALL NOT check a lease. A series edit changes no record of a session. The backup time is a record of its own; refusing it would hide a started backup. The import never overwrites a stored record. (Issue #316; owner decision 2026-12-18 for the backup time.)
+Series edits, the import of a backup and the time of a backup download SHALL NOT check a lease. A series edit changes no record of a session. The backup time is a record of its own. Refusing it would hide a started backup. The import never overwrites a stored record. (Issue #316; owner decision 2026-12-18 for the backup time.)
 
 Tests: `tests/netlog-ops.test.mjs` ("lease: series edits check no lease…"). Import and backup time: no test of the lease.
 
