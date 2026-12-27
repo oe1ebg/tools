@@ -2,9 +2,9 @@
 
 ## Purpose
 
-All tools show and accept dates and times in one format that does not change with the browser's language or region. Operators read times aloud on the air and compare them between stations and logs, so a time must be the same text on every device, with its time zone where it matters.
+All tools show and accept dates and times in one format that does not change with the browser's language or region. Operators read times aloud on the air and compare them between stations and logs. So a time must be the same text on every device, with its time zone where it matters.
 
-Scope: every tool (Confirm, Notfunk, Netlog, ADIF editor, SOTA Alerts, Wavelog import). Stored and exported formats are outside this spec; each tool's spec owns them.
+Scope: every tool (Confirm, Notfunk, Netlog, ADIF editor, SOTA Alerts, Wavelog import). Stored and exported formats are outside this spec. Each tool's spec owns them.
 
 ## Requirements
 

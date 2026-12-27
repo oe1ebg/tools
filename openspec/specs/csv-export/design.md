@@ -16,7 +16,7 @@ Excel, LibreOffice and Google Sheets then show the cell as text. Alternative: re
 
 ### Not in files for other programs
 
-ADI, ADX and JSON are read by programs that do not run formulas. A `'` would be a wrong character in the log of another person. The file for SOTA has no quotation marks, so it needs other changes.
+Programs that do not run formulas read ADI, ADX and JSON. A `'` would be a wrong character in the log of another person. The file for SOTA has no quotation marks, so it needs other changes.
 
 ## Consequences
 

@@ -4,9 +4,15 @@
 
 Operators of all ages use the tools under pressure: with one hand, in sunlight, on a phone, with a keyboard or with a screen reader. The tools therefore have the same structure, the same words and the same keys.
 
-Scope: all tools, if a requirement does not name some of them. This spec has only what the code or a test shows. It does not say that the tools conform to WCAG 2.2 AA; that is the target in the root `AGENTS.md`, "UX and accessibility". Open checks are in the issues #124 and #271. Panels are in the `*-panels` specs, dates in [date-time-format](../date-time-format/spec.md), printing in [print-colours](../print-colours/spec.md). How the markup and the CSS do this is in `tools/shared/README.md`, "HTML & interop rules". The reasons for the design are in `design.md` of this capability.
+Scope: all tools, if a requirement does not name some of them. This spec has only what the code or a test shows. It does not say that the tools conform to WCAG 2.2 AA. That conformance is the target in the root `AGENTS.md`, "UX and accessibility". Open checks are in the issues #124 and #271. Panels are in the `*-panels` specs, dates in [date-time-format](../date-time-format/spec.md), printing in [print-colours](../print-colours/spec.md). How the markup and the CSS do this is in `tools/shared/README.md`, "HTML & interop rules". The reasons for the design are in `design.md` of this capability.
 
-Open, not a rule of this spec (conflicts 15 to 20 and 25 of the change `241-baseline-shared`): Confirm, Notfunk and the dialog of the place lists are only in German; "Endgültig löschen" has two English words; the Wavelog import has no help in its header; the marked cells of the ADIF editor show the severity only with a colour (SC 1.4.1); on a touch screen, the update bar, the status chips, the map controls and the help of SOTA Alerts have buttons below 44 px.
+Open, not a rule of this spec (conflicts 15 to 20 and 25 of the change `241-baseline-shared`):
+
+- Confirm, Notfunk and the dialog of the place lists are only in German
+- "Endgültig löschen" has two English words
+- the Wavelog import has no help in its header
+- the marked cells of the ADIF editor show the severity only with a colour (SC 1.4.1)
+- on a touch screen, the update bar, the status chips, the map controls and the help of SOTA Alerts have buttons below 44 px
 
 ## Requirements
 
@@ -23,7 +29,7 @@ Tests: `tests/tools-html.test.mjs` ("document basics").
 
 ### Requirement: Names of controls
 
-Each button, link and field SHALL have a name, also when it shows only a symbol. A placeholder SHALL NOT be the only name. Decorative symbols are hidden from a screen reader (WCAG 2.2 SC 1.1.1, 3.3.2, 4.1.2).
+Each button, link and field SHALL have a name, also when it shows only a symbol. A placeholder SHALL NOT be the only name. The tools hide decorative symbols from a screen reader (WCAG 2.2 SC 1.1.1, 3.3.2, 4.1.2).
 
 Tests: `tests/tools-html.test.mjs` ("buttons have a type, fields have a name, ids are unique"). Buttons that a script makes: no test for all tools.
 
@@ -34,7 +40,7 @@ Tests: `tests/tools-html.test.mjs` ("buttons have a type, fields have a name, id
 
 ### Requirement: States of controls
 
-A switch SHALL tell a screen reader if it is on, and a button for a panel or a menu SHALL tell if it is open (WCAG 2.2 SC 4.1.2). The eye SHALL see the state by more than a colour, for example bold text and a fill (SC 1.4.1). Exceptions are named as open in the Purpose.
+A switch SHALL tell a screen reader if it is on. A button for a panel or a menu SHALL tell a screen reader if it is open (WCAG 2.2 SC 4.1.2). The eye SHALL see the state by more than a colour, for example bold text and a fill (SC 1.4.1). The Purpose names the exceptions as open.
 
 Tests: `tests/e2e/adif.spec.mjs` ("tools panel: opens with the keyboard, the next …"); `tests/e2e/confirm.spec.mjs` ("Exportieren menu: keyboard, Esc returns the …"). Not by colour alone: no test.
 
@@ -57,11 +63,12 @@ Tests: no test for all tools; the suggestions: `tests/bootstrap.test.mjs` ("the 
 #### Scenario: A suggestion with the focus
 
 - **WHEN** the operator types OE0QXC in the callsign field of Confirm and presses ↓
-- **THEN** the first suggestion has the focus and shows a solid ring of 2 px in the accent colour, with a contrast of at least 3:1 against its tint in the light and the dark theme
+- **THEN** the first suggestion has the focus and shows a solid ring of 2 px in the accent colour
+- **AND** the ring has a contrast of at least 3:1 against the tint of the suggestion in the light and the dark theme
 
 ### Requirement: Suggestions with the keyboard
 
-In Confirm, Notfunk and Netlog, a field with suggestions SHALL be a combobox with a list for a screen reader. ↓ SHALL move the focus from the field into the list, ↓ and ↑ SHALL move it there, and ↑ on the first suggestion SHALL go back to the field. Enter SHALL take the suggestion with the focus. Esc SHALL close the list (WCAG 2.2 SC 2.1.1, 4.1.2). What Enter does in the field is in the spec of the tool.
+In Confirm, Notfunk and Netlog, a field with suggestions SHALL be a combobox with a list for a screen reader. ↓ SHALL move the focus from the field into the list. ↓ and ↑ SHALL move the focus in the list. ↑ on the first suggestion SHALL go back to the field. Enter SHALL take the suggestion with the focus. Esc SHALL close the list (WCAG 2.2 SC 2.1.1, 4.1.2). What Enter does in the field is in the spec of the tool.
 
 Tests: no test for all of it.
 
@@ -99,7 +106,7 @@ Tests: `tests/bootstrap.test.mjs` ("banners are .alert, no legacy view classes")
 
 ### Requirement: Contrast of the shared colours
 
-In both themes, the blue of buttons and links SHALL have a contrast of at least 4.5:1 for text and 3:1 for controls, and the text of a message at least 4.5:1 on its ground (WCAG 2.2 SC 1.4.3, 1.4.11).
+In both themes, the blue of buttons and links SHALL have a contrast of at least 4.5:1 for text and 3:1 for controls. In both themes, the text of a message SHALL have a contrast of at least 4.5:1 on its ground (WCAG 2.2 SC 1.4.3, 1.4.11).
 
 Tests: `tests/bootstrap.test.mjs` ("the primary tokens keep WCAG AA contrast in both modes (SC 1.4.3, 1.4.11)", "the alert variants map to the status tokens and keep AA contrast (SC 1.4.3)"). Other colours of the tools: no test for all tools.
 
@@ -121,7 +128,7 @@ Tests: `tests/e2e/header-layout.spec.mjs` ("prints in the light colours"). That 
 
 ### Requirement: Forced colours
 
-When the system forces its own colours, the focus ring SHALL stay, and the pressed switches and the selected options SHALL have the colour of the system for a selection (WCAG 2.2 SC 1.4.11). The suggestion with the focus in the lists of Confirm, Notfunk and Netlog SHALL keep a ring of 2 px in the colour of the system for a selection.
+When the system forces its own colours, the focus ring SHALL stay. The pressed switches and the selected options SHALL then have the selection colour of the system (WCAG 2.2 SC 1.4.11). In the lists of Confirm, Notfunk and Netlog, the suggestion with the focus SHALL keep a ring of 2 px in the selection colour of the system.
 
 Tests: no test for all tools; see issue #124. The suggestions: `tests/bootstrap.test.mjs` ("the focused suggestion has the focus ring, also in forced colours …").
 
@@ -165,11 +172,16 @@ Tests: `tests/e2e/header-layout.spec.mjs` ("is a 44 px …"). Others: no test.
 #### Scenario: Smaller buttons
 
 - **WHEN** the operator uses a tool on a phone
-- **THEN** these buttons are lower than 44 px: "Jetzt verwenden" ("Use it now") and "Später" ("Later") in the update bar and "Schließen (Esc)" ("Close (Esc)") in the help of SOTA Alerts, about 35 px; in the ADIF editor "SOTA-CSV exportieren" ("export SOTA csv"), 34 px, ".adx exportieren" ("export .adx") and ".csv exportieren" ("export .csv"), 30 px; "+" and "−" of a map, 30 px; an @-mention in Netlog, about 25 px; the chip for the backup in Notfunk and Netlog, 24 px
+- **THEN** these buttons are lower than 44 px:
+  - "Jetzt verwenden" ("Use it now") and "Später" ("Later") in the update bar and "Schließen (Esc)" ("Close (Esc)") in the help of SOTA Alerts, about 35 px
+  - in the ADIF editor "SOTA-CSV exportieren" ("export SOTA csv"), 34 px, ".adx exportieren" ("export .adx") and ".csv exportieren" ("export .csv"), 30 px
+  - "+" and "−" of a map, 30 px
+  - an @-mention in Netlog, about 25 px
+  - the chip for the backup in Notfunk and Netlog, 24 px
 
 ### Requirement: Typing on a phone
 
-On a touch screen the text in fields SHALL be at least 16 px, so that the iPhone does not change the zoom when the operator touches a field. In Confirm, Notfunk and Netlog, an Enter that ends the composition of a character SHALL NOT save an entry.
+On a touch screen the text in fields SHALL be at least 16 px. With this size, the iPhone does not change the zoom when the operator touches a field. In Confirm, Notfunk and Netlog, an Enter that ends the composition of a character SHALL NOT save an entry.
 
 Tests: no test.
 
@@ -229,7 +241,7 @@ Tests: no test for all tools; the tests of the tools use the words. Netlog: `tes
 
 ### Requirement: Languages
 
-Confirm and Notfunk SHALL be in German. Netlog, the ADIF editor, SOTA Alerts and the Wavelog import SHALL be in German and English with the same content, and the operator SHALL be able to change the language. Their first language SHALL be the one of the browser: German for German, English for all others.
+Confirm and Notfunk SHALL be in German. Netlog, the ADIF editor, SOTA Alerts and the Wavelog import SHALL be in German and English with the same content. In these four tools, the operator SHALL be able to change the language. Their first language SHALL be the one of the browser: German for German, English for all others.
 
 Tests: `tests/sw-core.test.mjs` ("a tool in another language …"); `tests/e2e/netlog.spec.mjs` ("callsign lists: a file …"). The languages of a tool are in its own specs.
 
@@ -240,7 +252,7 @@ Tests: `tests/sw-core.test.mjs` ("a tool in another language …"); `tests/e2e/n
 
 ### Requirement: Browsers
 
-The tools SHALL work from Safari 15.4, Firefox 115 ESR and Chrome 109. If a browser or an address does not have a function, the tool SHALL use another way or SHALL say that the function is not there. Without JavaScript, Confirm, Notfunk, Netlog and the ADIF editor SHALL say that they need it.
+The tools SHALL work from Safari 15.4, Firefox 115 ESR and Chrome 109. If a browser or an address lacks a function, the tool SHALL use another way or SHALL say that the function is not there. Without JavaScript, Confirm, Notfunk, Netlog and the ADIF editor SHALL say that they need it.
 
 Tests: `tests/tools-html.test.mjs` ("no APIs that break the browser floor without a fallback"). The browser tests use current versions; no test runs in the oldest ones.
 

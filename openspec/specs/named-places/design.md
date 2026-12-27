@@ -24,5 +24,5 @@ The message is a record. A change of the list later must not change where a mess
 
 ## Consequences
 
-- The lists are in no backup; the operator keeps the file or exports the list.
+- The lists are in no backup. The operator keeps the file or exports the list.
 - Confirm does not use the lists yet.

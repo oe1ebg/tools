@@ -12,11 +12,11 @@ The code sends no request, and the Content Security Policy of the examples would
 
 ### One policy for each place
 
-Only `sota-alerts/` can reach the hosts of SOTA and the maps, and only `wavelog-import/` can reach each https host, because the operator types the address. Alternative: one policy for all pages. Rejected: each tool could then reach all these hosts (code).
+Only `sota-alerts/` can reach the hosts of SOTA and the maps. Only `wavelog-import/` can reach each https host, because the operator types the address. Alternative: one policy for all pages. Rejected: each tool could then reach all these hosts (code).
 
 ### Hashes for inline scripts
 
-The message for a page that did not load must work when the script files do not arrive, so it is inline. A hash permits only this script. In a single file all scripts are inline, so there the policy permits them all; the file still loads nothing from another host.
+The message for a page that did not load must work when the script files do not arrive, so it is inline. A hash permits only this script. In a single file all scripts are inline, so there the policy permits them all. The file still loads nothing from another host.
 
 ### Style attributes are permitted
 
@@ -32,5 +32,5 @@ The HTML slides are an export with links to Google Fonts. These links are remove
 
 ## Consequences
 
-- Who uses another server must copy the headers; without them only the code protects the data.
+- Who uses another server must copy the headers. Without them only the code protects the data.
 - The headers do not protect the stored data from other pages of the same origin, see [local-storage-recovery](../local-storage-recovery/spec.md).
