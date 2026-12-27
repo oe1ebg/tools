@@ -73,6 +73,19 @@ All English text that someone reads follows plain technical English, based on [A
 - Headings, table cells, labels and short list items can be fragments. Files for agents (`AGENTS.md`, skills) can use short notes, but keep one term for each thing and one instruction for each step.
 - Do not rewrite text that a change does not touch. Do not change code, commands, quoted text, identifiers, or strings that tests depend on.
 
+German text that someone reads (user-facing strings, help, the manuals in `docs/`) follows the same cut and structure rules, and the rules below. German has no free standard like ASD-STE100. The rules follow [Bürgernahe Verwaltungssprache](https://epflicht.ulb.uni-bonn.de/download/pdf/684850) (Bundesverwaltungsamt) for wording and the [Microsoft German style guide](https://aka.ms/german-styleguide) for text in the user interface. The target is technical text for adult readers, not Leichte Sprache. The `plain-technical-german` skill has the full rules, when it is installed.
+
+- A sentence has at most 20 words, or 15 in a procedure step. A compound counts as one word.
+- Put the verb early, and use at most one subordinate clause. Start a condition with "Wenn".
+- Write complete sentences in the active voice with the real actor. Do not use "man", "muss ... werden" or "ist zu prüfen".
+- Use verbs for actions: "sichern", not "die Durchführung der Sicherung".
+- A compound has at most three parts. Use a hyphen with an abbreviation, a digit or a name: "ADIF-Datei".
+- Use one term for each thing, the same as in the user interface. Name a control as the screen shows it, in „…“.
+- Address the reader with "Sie" in the manuals. A button or a menu item is an infinitive or a noun: "Sichern", "Datei öffnen".
+- Use the present tense. Do not use the Konjunktiv ("sollte", "könnte") in an instruction, and do not use filler words or officialese ("grundsätzlich", "gegebenenfalls", "bezüglich", "erfolgen").
+- Write "zum Beispiel" and "das heißt", not "z. B." and "d. h.". Do not use "bzw." or semicolons.
+- Words and spelling are Austrian German (de-AT) by the Österreichisches Wörterbuch.
+
 ## Specifications (OpenSpec)
 
 `openspec/specs/<capability>/spec.md` says what the tools do: requirements (SHALL) with WHEN/THEN scenarios, and the tests that cover them. A spec holds what and why; the tool's README holds how (implementation, code layout). When a README or an issue disagrees with a spec, the spec wins. When the code disagrees with a spec, report it and do not change either to match. The invariants above apply to every spec. There is no separate ADR folder: a change's `design.md` records its decisions, and a decision that outlives the change goes into `openspec/specs/<capability>/design.md`. `openspec/config.yaml` holds the writing rules for each artifact. Specs are in English (ASD-STE100). The baseline is being written now: a capability without a spec falls back to the nested `AGENTS.md` and README.
