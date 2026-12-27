@@ -89,7 +89,8 @@ function printSessionReport(app) {
   const rounds = d.rounds.map(r => el('section', { class: 'rp-round' },
     el('h3', {}, `${t('round.indicator', { n: r.number })}${r.topic ? ` · ${r.topic}` : ''}`),
     r.groups.length ? r.groups.map(g => el('div', { class: 'rp-group' },
-      el('h4', { class: 'font-monospace' }, g.p ? `${callText(g.p)}${g.p.name ? ` · ${g.p.name}` : ''}` : '?'),
+      g.comment ? el('h4', {}, t('comment.plural'))
+        : el('h4', { class: 'font-monospace' }, g.p ? `${callText(g.p)}${g.p.name ? ` · ${g.p.name}` : ''}` : '?'),
       el('ul', {}, g.notes.map(n => el('li', {}, el('span', { class: 'font-monospace rp-time' }, hm(n.time)), ' ', n.text))))) : el('p', { class: 'hint' }, t('report.emptyRound'))));
   fill($('#print-report'),
     el('h1', {}, `Netlog · ${sessionLabel(app.s, series) || t('report.adhoc')}`),

@@ -85,3 +85,18 @@ test('search filters: a series, ad-hoc sessions, one station (also partial calls
   assert.deepEqual(q({ station }).sort(), ['s1:note:a1', 's2:note:q2'].sort(), 'by call and by the shared profile; not OE0QXB, not the topic');
   assert.deepEqual(q({ field: 'topic' }), ['s1:topic:-']);
 });
+
+test('operator comments (issue #351): own field, never under notes, no station', () => {
+  const recs = { ...records, notes: [...records.notes, { id: 'c1', eventId: 'S2', participantId: null, roundId: 'r1', seq: 3, text: 'Relais ausgefallen, antenna check later' }] };
+  const all = search(recs, { query: 'antenna', scope: 'all', sessionId: 'S2' });
+  const c = all.find(r => r.noteId === 'c1');
+  assert.equal(c.kind, 'comment');
+  assert.equal(c.field, 'comment');
+  assert.equal(c.participant, null);
+  assert.equal(c.round.number, 1);
+  assert.deepEqual(search(recs, { query: 'antenna', sessionId: 'S2', field: 'comment' }).map(r => r.noteId), ['c1']);
+  assert.ok(!search(recs, { query: 'antenna', sessionId: 'S2', field: 'note' }).some(r => r.noteId === 'c1'));
+  // only the selected station: a comment is no station's
+  const p1 = recs.participants[0];
+  assert.ok(!search(recs, { query: 'antenna', sessionId: 'S2', station: p1 }).some(r => r.noteId === 'c1'));
+});

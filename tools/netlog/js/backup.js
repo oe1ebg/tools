@@ -177,7 +177,8 @@ export function remapRecord(store, rec, map) {
     if (r.record) r.record = remapRecord(r.store, r.record, map);
   }
   if (store === 'drafts') {
-    // id `<session>|<key>`, key `new:<participant>` / `note:<id>` / `item:<id>`
+    // id `<session>|<key>`, key `new:<participant>` / `note:<id>` / `item:<id>`;
+    // `comment:<form>` (an operator comment form) refers to no record
     const [kind, ref] = String(r.key || '').split(':');
     const target = { new: 'participants', note: 'notes', item: 'items' }[kind];
     if (target) r.key = `${kind}:${m(target, ref)}`;

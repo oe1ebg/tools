@@ -146,6 +146,16 @@ test('session: deleted records are ignored (participants, turns, notes, rounds, 
   assert.equal(st.rounds[0].duration.ms, 60 * MIN); // the deleted round does not end round 1
 });
 
+test('session: an operator comment (no station) is no note in any count (issue #351)', () => {
+  const s = net({ ncs: 'a' });
+  const r1 = s.round(1, '18:00');
+  s.join('a', 'OE0QXA', '18:00');
+  s.note('a', r1.id); s.note(null, r1.id); s.note(null, r1.id);
+  s.close('19:00');
+  const st = sessionStatistics(s.data);
+  assert.deepEqual([row(st, 'a').notes, st.rounds[0].notes, st.totals.notes, st.stations.length], [1, 1, 1, 1]);
+});
+
 test('session: unresolved callsigns are excluded and counted, not rows', () => {
   const s = net();
   s.join('a', 'OE0QXA', '18:00'); s.join('b', 'OE0QX?', '18:05'); s.join('c', '?', '18:06'); s.join('d', '', '18:07');

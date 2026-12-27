@@ -1,13 +1,14 @@
 // Offline search over every session on this device: callsigns (also
-// partial), names, QTH and locators, notes, prepared replies, talking
-// points, after-net tasks and round topics; filtered by series or to one
+// partial), names, QTH and locators, notes, operator comments, prepared
+// replies, talking points, after-net tasks and round topics; filtered by series or to one
 // station if wanted. Pure (no DOM, no storage, no network):
 // app.js hands in the records. Case and accents are ignored; deleted
 // records are left out.
 
 import { sameStation } from './history.js';
+import { isCommentNote } from './model.js';
 
-export const SEARCH_FIELDS = ['all', 'call', 'name', 'place', 'note', 'reply', 'point', 'task', 'topic'];
+export const SEARCH_FIELDS = ['all', 'call', 'name', 'place', 'note', 'comment', 'reply', 'point', 'task', 'topic'];
 const MAX_RESULTS = 200;
 
 // Lower case, without accents (NFD minus combining marks), for matching.
@@ -64,8 +65,11 @@ export function search(records, { query, scope = 'all', sessionId = null, field 
     if (want('place')) { add(base, p.qth, 'qth', 2); add(base, p.locator, 'locator', 2); }
   }
   for (const n of records.notes) {
-    if (!live(n) || !inScope(n.eventId) || !want('note')) continue;
-    add({ kind: 'note', sessionId: n.eventId, participantId: n.participantId, noteId: n.id, roundId: n.roundId }, n.text, 'note', 3);
+    if (!live(n) || !inScope(n.eventId)) continue;
+    // an operator comment is never a note (and has no station)
+    if (isCommentNote(n)) {
+      if (want('comment')) add({ kind: 'comment', sessionId: n.eventId, participantId: null, noteId: n.id, roundId: n.roundId }, n.text, 'comment', 3);
+    } else if (want('note')) add({ kind: 'note', sessionId: n.eventId, participantId: n.participantId, noteId: n.id, roundId: n.roundId }, n.text, 'note', 3);
   }
   for (const i of records.items) {
     if (!live(i) || !inScope(i.eventId) || i.active === false) continue;
@@ -80,8 +84,8 @@ export function search(records, { query, scope = 'all', sessionId = null, field 
     if (!live(r) || !inScope(r.eventId) || !want('topic') || !r.topic) continue;
     add({ kind: 'round', sessionId: r.eventId, roundId: r.id, participantId: null }, r.topic, 'topic', 3);
   }
-  // only the station's own records (a talking point or a round topic has
-  // no station)
+  // only the station's own records (a talking point, a round topic or an
+  // operator comment has no station)
   if (station) {
     for (let i = out.length - 1; i >= 0; i--) {
       const p = out[i].participant;

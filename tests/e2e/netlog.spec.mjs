@@ -462,7 +462,7 @@ test('keyboard: Ctrl+Enter outside a text field hands over, in the notes and in 
 // taken from the interface before its move to Bootstrap (#237).
 const TAB_HEADER = ['home-link', 'btn-undo', 'st-summary', 'time=utc', 'time=local', 'lang=de', 'lang=en',
   'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'btn-help'];
-const TAB_SIDEBAR = ['btn-sessions', 'strip', 'strip', 'person', 'btn-roster-down', 'checkin-call', 'checkin-name', 'submit checkin-form',
+const TAB_SIDEBAR = ['btn-sessions', 'strip', 'strip', 'person', 'btn-roster-down', 'mode=checkin', 'mode=comment', 'checkin-call', 'checkin-name', 'submit checkin-form',
   'tab-live', 'tab-log', 'tab-control'];
 const TAB_ORDER = {
   live: [...TAB_HEADER, ...TAB_SIDEBAR,
@@ -472,7 +472,7 @@ const TAB_ORDER = {
     'act=open', 'status-sel', 'act=me', 'act=ncs',
     'act=open', 'status-sel', 'act=me', 'act=ncs', 'act=down',
     'act=open', 'status-sel', 'act=me', 'act=ncs', 'act=up',
-    'btn-close-net', 'ctl-add-call', 'ctl-add-name', 'ctl-add-status', 'ctl-add-me', 'ctl-add-ncs', 'submit ctl-add-form', 'rr-details',
+    'btn-close-net', 'mode=checkin', 'mode=comment', 'ctl-add-call', 'ctl-add-name', 'ctl-add-status', 'ctl-add-me', 'ctl-add-ncs', 'submit ctl-add-form', 'rr-details',
     'se-own', 'se-name', 'se-repeater', 'se-freq', 'se-mode', 'se-style', 'btn-checkin-own',
     'btn-export-stations', 'btn-export-notes', 'btn-export-adif', 'btn-export-print', 'btn-export-roster-pdf', 'export-report-notes',
     'ev-time', 'ev-est', 'task-text', 'submit task-form'],
@@ -487,7 +487,7 @@ const stopName = () => {
   if (hook) return hook;
   const d = e.dataset;
   if (d.act) return `act=${d.act}`;
-  for (const k of ['time', 'lang', 'themeChoice', 'flag']) if (d[k]) return `${k}=${d[k]}`;
+  for (const k of ['time', 'lang', 'themeChoice', 'flag', 'mode']) if (d[k]) return `${k}=${d[k]}`;
   if (d.assign) return 'assign';
   if (e.closest('#speak-strip')) return 'strip';
   if (e.tagName === 'SUMMARY') return e.parentElement.id || 'profiles-group';
@@ -2727,3 +2727,240 @@ test('@CALLSIGN mentions: the linked text lies exactly over the field', async ({
   }));
   expect(box[1]).toEqual(box[0]);
 });
+
+// ---------- operator comments with "!" (issue #351) ----------
+
+async function logHas(page, text) {
+  await page.locator('#tab-log').click();
+  const row = page.locator('#log-rounds li.note.comment').filter({ has: page.locator('textarea.note-text') });
+  await expect.poll(() => values(row.locator('textarea.note-text'))).toContain(text);
+  return row;
+}
+
+test('operator comment from the check-in box: "!" and the buttons switch, other input is refused with the reason, Backspace goes back', async ({ page }) => {
+  await open(page, { lang: 'en' });
+  await startSession(page);
+  const form = page.locator('#checkin-form');
+  const call = page.locator('#checkin-call');
+  const text = page.locator('#checkin-ctext');
+  const [ciB, cB] = [form.locator('button[data-mode=checkin]'), form.locator('button[data-mode=comment]')];
+  // "!" first: the form is a comment, the rest of the text stays
+  await call.click();
+  await page.keyboard.type('!Repeater');
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(text).toBeFocused();
+  await expect(text).toHaveValue('Repeater');
+  await expect(cB).toHaveAttribute('aria-pressed', 'true');
+  await expect(call).toBeHidden();
+  await expect(form.locator('button[type=submit]')).toHaveAccessibleName('Save comment');
+  // Backspace in the empty comment goes back
+  for (let i = 0; i < 'Repeater'.length; i++) await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(call).toBeFocused();
+  await expect(ciB).toHaveAttribute('aria-pressed', 'true');
+  // other input: refused with the reason, nothing hidden
+  await page.locator('#checkin-name').fill('Jonas');
+  await call.click();
+  await page.keyboard.type('!');
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(page.locator('#checkin-refuse')).toHaveText('For a comment, first add this station or clear the fields.');
+  await expect(page.locator('#checkin-name')).toHaveValue('Jonas');
+  await cB.click();
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await page.locator('#checkin-name').fill('');
+  // the button switches too; an empty comment is not saved
+  await cB.click();
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#checkin-refuse')).toHaveText('');
+  await text.press('Enter');
+  await expect(page.locator('#checkin-refuse')).toHaveText('An empty comment is not saved: type the text first.');
+  await text.fill('Repeater is down');
+  await ciB.click();
+  await expect(page.locator('#checkin-refuse')).toHaveText('First save the comment or delete its text.');
+  await expect(form).toHaveClass(/comment-mode/);
+  // saved: back to the check-in, the comment in the log, no station
+  await text.press('Enter');
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(call).toBeFocused();
+  await expect(page.locator('#roster li')).toHaveCount(0);
+  const rows = await logHas(page, 'Repeater is down');
+  await expect(rows.first().locator('.comment-mark')).toHaveText('Comment');
+  await expect(rows.first().locator('button.flag, button.task')).toHaveCount(2);
+  await expect(rows.first().locator('button.flag')).toBeHidden();
+  await expect(rows.first().locator('button.task')).toBeHidden();
+  await expect(rows.first().locator('button.station')).toBeHidden();
+  await expect(page.locator('#log-rounds section.round.current .card-header .hint')).toHaveText('0 notes · 1 comment');
+  expect(await page.evaluate(() => globalThis.NETLOG_APP.sd.notes.map(n => [n.participantId, n.contributionId, n.text]))).toEqual([[null, null, 'Repeater is down']]);
+});
+
+test('operator comment from the add line of Net Control; a draft of it comes back after a reload', async ({ page }) => {
+  await open(page, { lang: 'de' });
+  await startSession(page);
+  await page.locator('#tab-control').click();
+  const form = page.locator('#ctl-add-form');
+  const call = page.locator('#ctl-add-call');
+  await page.locator('#ctl-add-ncs').check();
+  await call.click();
+  await page.keyboard.type('!');
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(page.locator('#ctl-add-refuse')).toHaveText('Für einen Kommentar erst diese Station eintragen oder die Felder leeren.');
+  await page.locator('#ctl-add-ncs').uncheck();
+  await call.fill('');
+  await call.click();
+  await page.keyboard.type('!Netz pausiert');
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#ctl-add-ctext')).toHaveValue('Netz pausiert');
+  await expect(page.locator('#ctl-add-refuse')).toHaveText('');
+  // the draft survives a reload: the form opens as a comment with its text
+  await page.evaluate(() => globalThis.NETLOG_APP.flush());
+  await page.reload();
+  await ready(page);
+  await page.locator('#tab-control').click();
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#ctl-add-ctext')).toHaveValue('Netz pausiert');
+  await page.locator('#ctl-add-ctext').press('Enter');
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await logHas(page, 'Netz pausiert');
+  await page.reload();
+  await ready(page);
+  await page.locator('#tab-control').click();
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(page.locator('#ctl-add-ctext')).toHaveValue('');
+});
+
+test('"!" in the new-note field of a station: a comment on the net, no note, no turn, no question', async ({ page }) => {
+  await open(page, { lang: 'de' });
+  await startSession(page);
+  await checkIn(page, 'OE0QXB', 'Jonas');
+  await openStation(page, 'OE0QXB');
+  const line = page.locator('#station-rounds .composer-comment');
+  const question = page.locator('#station-rounds .composer button.flag');
+  await expect(line).toHaveAttribute('role', 'status');
+  await page.keyboard.type('!Relais');
+  await expect(line).toHaveText('Operator-Kommentar zur Runde, keine Notiz für OE0QXB');
+  await expect(question).toBeDisabled();
+  await expect(page.locator('#roster li.on-air')).toHaveCount(0);
+  // the "!" removed: a note again (and the station speaks)
+  await toEnd(composer(page));
+  await composer(page).evaluate(ta => ta.setSelectionRange(0, 1));
+  await page.keyboard.press('Delete');
+  await expect(line).toHaveText('');
+  await expect(question).toBeEnabled();
+  await expect(page.locator('#roster li.on-air .call')).toHaveText('OE0QXB');
+  await page.keyboard.press('Enter');
+  await expect(notesOf(page)).toHaveCount(1);
+  // an empty comment: nothing saved, the field keeps the "!"
+  await page.keyboard.type('!  ');
+  await page.keyboard.press('Enter');
+  await expect(composer(page)).toHaveValue('!  ');
+  expect(await page.evaluate(() => globalThis.NETLOG_APP.sd.notes.length)).toBe(1);
+  // the reason is visible text next to the field; more typing clears it
+  await expect(line).toHaveText('Ein leerer Kommentar wird nicht gespeichert: zuerst den Text eingeben.');
+  await page.keyboard.type('x');
+  await expect(line).toHaveText('Operator-Kommentar zur Runde, keine Notiz für OE0QXB');
+  await page.keyboard.press('Backspace');
+  await composer(page).fill('');
+  // the comment: a draft through a reload, then saved without the "!"
+  await page.keyboard.type('! Relais ausgefallen');
+  await page.keyboard.press('Control+Shift+Enter'); // no question: nothing
+  await expect(composer(page)).toHaveValue('! Relais ausgefallen');
+  await page.evaluate(() => globalThis.NETLOG_APP.flush());
+  await page.reload();
+  await ready(page);
+  await expect(composer(page)).toHaveValue('! Relais ausgefallen');
+  await expect(line).toHaveText('Operator-Kommentar zur Runde, keine Notiz für OE0QXB');
+  await composer(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(composer(page)).toHaveValue('');
+  await expect(line).toHaveText('');
+  await expect(notesOf(page)).toHaveCount(1);
+  const turns = () => page.evaluate(() => globalThis.NETLOG_APP.sd.contributions.length);
+  expect(await turns()).toBe(1);
+  // "!" added to a saved note changes nothing
+  await notesOf(page).first().click();
+  await notesOf(page).first().evaluate(ta => ta.setSelectionRange(0, 0));
+  await page.keyboard.type('!');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => [...globalThis.NETLOG_APP.sd.notes].sort((a, b) => a.seq - b.seq).map(n => [n.participantId === null, n.text]))).toEqual([[false, '!Relais'], [true, 'Relais ausgefallen']]);
+  await logHas(page, 'Relais ausgefallen');
+  await expect(page.locator('#log-rounds section.round.current .card-header .hint')).toHaveText('1 Notiz · 1 Kommentar');
+});
+
+test('operator comment: the search finds it under "Operator-Kommentare" and opens it in the log; delete, restore, move dialog', async ({ page }) => {
+  await open(page, { lang: 'de' });
+  await startSession(page);
+  await checkIn(page, 'OE0QXB', 'Jonas');
+  await page.locator('#checkin-call').click();
+  await page.keyboard.type('!Relais ausgefallen');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#checkin-form')).not.toHaveClass(/comment-mode/);
+  await expect.poll(() => page.evaluate(() => globalThis.NETLOG_APP.sd.notes.length)).toBe(1);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('/');
+  await expect(page.locator('#search-q')).toBeFocused();
+  await page.keyboard.type('relais');
+  await expect(page.locator('#search-results li')).toHaveCount(1);
+  await expect(page.locator('#search-results li')).toContainText('Runde 1 · Operator-Kommentar');
+  await page.locator('#search-field').selectOption('note');
+  await expect(page.locator('#search-results li')).toHaveCount(0);
+  await page.locator('#search-field').selectOption('comment');
+  await expect(page.locator('#search-results li')).toHaveCount(1);
+  await page.locator('#search-q').press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#view-log')).toBeVisible();
+  const row = page.locator('#log-rounds li.note.comment');
+  await expect(row).toBeFocused();
+  await expect(row).toHaveAttribute('aria-label', 'Operator-Kommentar, Runde 1: Relais ausgefallen');
+  // delete, restore from the list, undo
+  await row.locator('button[data-act=delete]').click();
+  await expect(page.locator('#log-deleted-summary')).toHaveText('Gelöscht: 0 Notizen · 1 Kommentar');
+  await expect(page.locator('#log-deleted-list li')).toContainText('Kommentar: Relais ausgefallen');
+  await page.locator('#log-deleted').evaluate(d => { d.open = true; });
+  await page.locator('#log-deleted-list button').click();
+  await expect(page.locator('#log-rounds li.note.comment')).toHaveCount(1);
+  await expect(page.locator('#log-deleted')).toBeHidden();
+  // the move dialog of a comment: the round only
+  await page.locator('#log-rounds li.note.comment button[data-act=move]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#move-what')).toHaveText('Kommentar: Relais ausgefallen');
+  await expect(page.locator('#move-station')).toBeHidden();
+  await expect(page.locator('#move-comments')).toBeVisible();
+  await expect(page.locator('#move-round')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#log-rounds li.note.comment button[data-act=move]')).toBeFocused();
+});
+
+for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark', 'none'], ['forced colours', 'light', 'active']]) {
+  test(`operator comments: axe-core WCAG 2.2 A/AA on the forms, the composer line and the log, ${label}`, async ({ page, browserName }) => {
+    requireAxe(test);
+    chromiumForcedColors(test, forced, browserName);
+    await page.emulateMedia({ colorScheme: theme, forcedColors: forced });
+    await page.addInitScript({ content: AXE }); // an init script is not subject to the page's CSP
+    await open(page, { lang: 'de' });
+    await startSession(page);
+    await checkIn(page, 'OE0QXB', 'Jonas');
+    const axe = () => page.evaluate(async () => {
+      await Promise.all(document.getAnimations().map(x => x.finished.catch(() => {})));
+      const r = await globalThis.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
+      return r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+    });
+    // the check-in box as a comment, with a refusal shown; the composer line
+    await page.locator('#checkin-call').click();
+    await page.keyboard.type('!Relais ausgefallen');
+    await page.locator('#checkin-form button[data-mode=checkin]').click();
+    await expect(page.locator('#checkin-refuse')).not.toHaveText('');
+    await openStation(page, 'OE0QXB');
+    await page.keyboard.type('!Netz pausiert');
+    await expect(page.locator('#station-rounds .composer-comment')).not.toHaveText('');
+    expect(await axe()).toEqual([]);
+    await page.keyboard.press('Enter');
+    await page.locator('#tab-control').click();
+    await page.locator('#ctl-add-form button[data-mode=comment]').click();
+    await expect(page.locator('#ctl-add-form')).toHaveClass(/comment-mode/);
+    expect(await axe()).toEqual([]);
+    await page.locator('#tab-log').click();
+    await expect(page.locator('#log-rounds li.note.comment')).toHaveCount(1);
+    expect(await axe()).toEqual([]);
+  });
+}

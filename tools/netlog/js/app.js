@@ -21,7 +21,7 @@ import { LeaseError, UndoConflictError } from './ops.js';
 import { createSessionLock, CHANNEL_NAME } from './lock.js';
 import { createSaveState } from './status.js';
 import { setText, setAttr } from './keyed.js';
-import { ncsFirst, sessionLabel, live, rosterSorted, isUnresolved, openQueueCount, FLAGS, speakingState } from './model.js';
+import { ncsFirst, sessionLabel, live, rosterSorted, isUnresolved, openQueueCount, FLAGS, speakingState, isCommentNote } from './model.js';
 import { initRoster, renderRoster, renderStation, flushDetails, callText, rosterRows, isOwn, STATUS_MARK } from './roster.js';
 import { initSessions, renderSessions } from './sessions.js';
 import { initControl, renderControl } from './control.js';
@@ -33,7 +33,7 @@ import { timeMode, setTimeMode, hm, zone, localChoiceText } from './clock.js';
 import { initNotes, renderNotes, focusNoteEditor, flagNote } from './notes.js';
 import { initTurn, renderTurn, enterTurn, turnRows, focusedTurnItem, completeItem, handOver } from './myturn.js';
 import { createNav } from './nav.js';
-import { initLog, renderLog, logRows } from './clog.js';
+import { initLog, renderLog, logRows, openCommentInLog } from './clog.js';
 import { initSearch } from './searchui.js';
 import { initSpeak, renderSpeak, nextSpeaker } from './speak.js';
 import { initHistory, renderHistory, historyStale } from './historyui.js';
@@ -385,7 +385,8 @@ app.openFrom = async (pid, { noteId = null, roundId = null, field = 'text' } = {
 app.openSource = id => {
   const item = app.sd.items.find(i => i.id === id);
   const note = item && item.noteId ? app.sd.notes.find(n => n.id === item.noteId) : null;
-  if (note) app.openFrom(note.participantId, { noteId: note.id, field: 'row' });
+  if (isCommentNote(note)) openCommentInLog(app, note.id);
+  else if (note) app.openFrom(note.participantId, { noteId: note.id, field: 'row' });
 };
 
 // Jumps and Back run one after the other: a Back pressed while a jump

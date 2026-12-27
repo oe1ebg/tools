@@ -17,7 +17,8 @@ import { EXPANDED_PREF } from './settings.js';
 import { newId, splitTime } from '../../shared/js/time.js';
 import { t } from './i18n.js';
 import { keyedList, setText, setAttr, setValue, setNamed, rowButton, linkButton, pill } from './keyed.js';
-import { roundsSorted, notesOf, responseOf, roundCounts, live, rosterSorted, mentionRuns, mentionTarget, mentioning } from './model.js';
+import { roundsSorted, notesOf, responseOf, roundCounts, live, rosterSorted, mentionRuns, mentionTarget, mentioning, isCommentNote } from './model.js';
+import { commentStart } from '../../shared/js/commententry.js';
 import { createNote, updateNote, deleteNote, toggleResponse, toggleTask, setItemText, setItemDone, moveNotes, addContribution } from './ops.js';
 import { callText, isOwn } from './roster.js';
 import { nextSpeaker } from './speak.js';
@@ -42,6 +43,22 @@ export function roundOpen(app, round, sorted) {
 }
 
 export const composerKey = pid => `new:${pid}`;
+// The comment text of an operator comment form: 'checkin' (the check-in
+// box) or 'control' (the add line of Net Control).
+export const commentKey = form => `comment:${form}`;
+
+// "!" at the start of a station's new-note field: the text is an operator
+// comment on the net (the rest after "!"), not a note of that station;
+// null for a note.
+const composerComment = text => commentStart(text.trimStart());
+
+// "2 Notizen" / "2 Notizen · 3 Kommentare": a list of notes and operator
+// comments, each counted apart (a comment is never a note).
+export function noteCountText(list) {
+  const m = list.filter(isCommentNote).length;
+  const notes = t('log.count', { n: list.length - m });
+  return m ? `${notes} · ${t('log.commentCount', { n: m })}` : notes;
+}
 export const noteKey = id => `note:${id}`;
 export const replyKey = id => `item:${id}`;
 
@@ -119,7 +136,10 @@ export function initNoteList(app, box) {
     autosize(ta);
     const key = ta.dataset.draft;
     if (key) app.drafts.typed(key, ta, ta.dataset.base || null);
-    if (ta.classList.contains('composer-text') && ta.value.trim()) goOnAir(app, ta.dataset.pid);
+    if (!ta.classList.contains('composer-text')) return;
+    // a comment ("!") is not the station speaking: no turn
+    if (ta.value.trim() && composerComment(ta.value) === null) goOnAir(app, ta.dataset.pid);
+    updateComposerComment(app, ta);
   });
   box.addEventListener('select', ev => { if (ev.target.dataset.draft) app.drafts.selection(ev.target.dataset.draft, ev.target); });
   box.addEventListener('keydown', ev => {
@@ -172,7 +192,7 @@ async function deleteWithUndo(app, id, li) {
   const next = li.nextElementSibling || li.previousElementSibling;
   const r = await app.act(store => deleteNote(store, app.ctx(), id));
   if (!r) return;
-  app.announce(t('note.deleted'));
+  app.announce(t(isCommentNote(r) ? 'comment.deleted' : 'note.deleted'));
   const target = next && next.isConnected ? next : $('#station-rounds .composer-text');
   if (target) target.focus();
 }
@@ -188,7 +208,18 @@ async function saveComposer(app, ta, asQuestion = false) {
   const p = app.participant(ta.dataset.pid);
   const text = ta.value.replace(/\s+$/, '');
   if (!p || !text.trim()) return; // an empty Enter saves nothing
-  const flagged = asQuestion || !!app.ui.composeFlag;
+  // "!" first: an operator comment on the net (never a question); an
+  // empty one is not saved and stays in the field
+  const rest = composerComment(text);
+  const comment = rest === null ? null : rest.trim();
+  if (comment !== null && asQuestion) return;
+  if (comment === '') {
+    // as text next to the cause (SC 3.3.1); the line is a live region, so no
+    // second announcement. Typing more calls updateComposerComment: it clears.
+    setText(ta.closest('.composer').querySelector('.composer-comment'), t('comment.empty'));
+    return;
+  }
+  const flagged = comment === null && (asQuestion || !!app.ui.composeFlag);
   // this note's id; the next one typed meanwhile gets a new one
   const id = app.composerId(p.id);
   app.resetComposerId(p.id);
@@ -196,14 +227,29 @@ async function saveComposer(app, ta, asQuestion = false) {
   // the field empties at once: the next note can be typed while this one saves
   ta.value = '';
   autosize(ta);
-  app.ui.composeFlag = false;
-  const note = await app.drafts.commit(key, k => app.act(store => createNote(store, app.ctx(), { participantId: p.id, text, flagged, id, draftKey: k }), { keepFocus: true }));
+  updateComposerComment(app, ta);
+  if (comment === null) app.ui.composeFlag = false;
+  const fields = comment === null ? { participantId: p.id, text, flagged } : { participantId: null, text: comment };
+  const note = await app.drafts.commit(key, k => app.act(store => createNote(store, app.ctx(), { ...fields, id, draftKey: k }), { keepFocus: true }));
   if (!note) {
-    if (!ta.value) { ta.value = text; autosize(ta); app.drafts.typed(key, ta); }
-    app.ui.composeFlag = flagged;
+    if (!ta.value) { ta.value = text; autosize(ta); app.drafts.typed(key, ta); updateComposerComment(app, ta); }
+    if (comment === null) app.ui.composeFlag = flagged;
     return;
   }
-  app.announce(t(flagged ? 'note.savedFlagged' : 'note.saved'));
+  app.announce(t(comment !== null ? 'comment.saved' : flagged ? 'note.savedFlagged' : 'note.saved'));
+}
+
+// While the new-note field starts with "!": the line under it says that
+// this is an operator comment, not a note of the station (a live region
+// that is always there, so the change is announced), and "save as a
+// question" is off.
+function updateComposerComment(app, ta) {
+  const comp = ta.closest('.composer');
+  const p = app.participant(ta.dataset.pid);
+  const on = !!p && composerComment(ta.value) !== null;
+  setText(comp.querySelector('.composer-comment'), on ? t('note.commentFor', { call: callText(p) }) : '');
+  const fb = comp.querySelector('button.flag');
+  fb.disabled = on || fb.dataset.off === 'true';
 }
 
 async function saveNoteText(app, ta, moveOn) {
@@ -251,7 +297,9 @@ export function noteRow() {
     el('div', { class: 'note-main' },
       // the time (and in the log the station) in front of the note, the
       // badges after it: no extra line for them
-      el('div', { class: 'note-lead d-flex flex-column hint text-nowrap' }, el('span', { class: 'time font-monospace' }), linkButton({ class: 'station fw-semibold text-start', 'data-act': 'station', hidden: true })),
+      // (an operator comment: the word "Kommentar" in place of the station)
+      el('div', { class: 'note-lead d-flex flex-column hint text-nowrap' }, el('span', { class: 'time font-monospace' }), linkButton({ class: 'station fw-semibold text-start', 'data-act': 'station', hidden: true }),
+        el('span', { class: 'comment-mark fw-semibold text-body', hidden: true })),
       // the text is edited in the field; while it is not focused, a copy of
       // it in front shows its @CALLSIGN mentions as links
       el('div', { class: 'note-body' },
@@ -268,15 +316,20 @@ export function noteRow() {
 }
 
 // opts.station: show the station link (the log); opts.select: the
-// selection checkbox (bulk move), with opts.selected.
+// selection checkbox (bulk move), with opts.selected. An operator comment
+// (p null) is marked "Kommentar" in text and has no response or task.
 export function updateNoteRow(app, li, n, p, round, opts = {}) {
   const [main, tools, reply] = li.children;
   const [lead, body, meta] = main.children;
   const ta = body.firstChild;
-  const [time, stationB] = lead.children;
+  const [time, stationB, commentMark] = lead.children;
   const [badges, draftMark] = meta.children;
-  stationB.hidden = !opts.station;
-  if (opts.station) {
+  const comment = isCommentNote(n);
+  li.classList.toggle('comment', comment);
+  commentMark.hidden = !comment;
+  setText(commentMark, comment ? t('comment.mark') : '');
+  stationB.hidden = !opts.station || comment;
+  if (opts.station && !comment) {
     stationB.dataset.pid = p.id;
     setText(stationB, `${callText(p)}${p.name ? ` · ${p.name}` : ''}`);
     setNamed(stationB, t('log.openStation', { call: callText(p) }));
@@ -289,7 +342,7 @@ export function updateNoteRow(app, li, n, p, round, opts = {}) {
   if (document.activeElement !== ta) autosize(ta);
   ta.readOnly = app.readOnly;
   updateMentionView(app, ta);
-  const label = t('note.label', { call: callText(p), round: round.number });
+  const label = comment ? t('comment.label', { round: round.number }) : t('note.label', { call: callText(p), round: round.number });
   setAttr(ta, 'aria-label', label);
   setText(time, fmtTime(n.time));
   setText(draftMark, draft ? t('note.draft') : '');
@@ -310,17 +363,18 @@ export function updateNoteRow(app, li, n, p, round, opts = {}) {
   const [sel, flagB, taskB, moveB, delB] = tools.children;
   sel.hidden = !opts.select;
   sel.checked = !!opts.selected;
-  setAttr(sel, 'aria-label', t('log.selectLabel', { what: `${callText(p)}: ${n.text}` }));
+  setAttr(sel, 'aria-label', t('log.selectLabel', { what: `${comment ? t('comment.mark') : callText(p)}: ${n.text}` }));
   setText(moveB, t('note.moveShort'));
   setNamed(moveB, t('note.moveLabel'));
   setText(flagB, flagged && !respDone ? t('note.unflagShort') : t('note.flagShort'));
   setAttr(flagB, 'aria-pressed', String(flagged && !respDone));
-  setNamed(flagB, t('note.flagLabel', { call: callText(p) }));
+  if (!comment) setNamed(flagB, t('note.flagLabel', { call: callText(p) }));
   setText(taskB, t('note.taskShort'));
   setAttr(taskB, 'aria-pressed', String(taskOn));
   setNamed(taskB, t('note.taskLabel'));
-  setAttr(delB, 'aria-label', t('note.deleteLabel'));
+  setAttr(delB, 'aria-label', t(comment ? 'comment.deleteLabel' : 'note.deleteLabel'));
   for (const b of tools.children) b.disabled = app.readOnly;
+  flagB.hidden = taskB.hidden = comment;
   // the prepared reply and the completion of the response, and the task
   const parts = [];
   if (flagged) parts.push({ kind: 'resp', item: resp });
@@ -526,7 +580,10 @@ export function renderNotes(app) {
         if (!comp) {
           comp = el('div', { class: 'composer rounded p-2 mt-2' },
             el('label', { class: 'visually-hidden', for: `composer-${r.id}` }),
-            el('textarea', { class: 'form-control composer-text', id: `composer-${r.id}`, rows: 2, spellcheck: 'true' }),
+            el('textarea', { class: 'form-control composer-text', id: `composer-${r.id}`, rows: 2, spellcheck: 'true', 'aria-describedby': `composer-comment-${r.id}` }),
+            // "!" first: says it is an operator comment (role status: in
+            // the page from the start, so a change of its text is announced)
+            el('p', { class: 'composer-comment hint fw-semibold mt-1 mb-0', id: `composer-comment-${r.id}`, role: 'status' }),
             el('div', { class: 'composer-foot d-flex flex-wrap align-items-center column-gap-3 row-gap-2 mt-2' },
               rowButton({ 'data-act': 'save-new', 'data-keys': '↵', 'aria-keyshortcuts': 'Enter' }),
               rowButton({ class: 'flag', 'data-act': 'flag-new', 'data-keys': `${MOD} ⇧ ↵`, 'aria-keyshortcuts': 'Control+Shift+Enter Meta+Shift+Enter' }),
@@ -534,7 +591,7 @@ export function renderNotes(app) {
               el('span', { class: 'hint d-inline-flex flex-wrap align-items-center gap-1' })));
           body.append(comp);
         }
-        const [lab, ta, foot] = comp.children;
+        const [lab, ta, , foot] = comp.children;
         const key = composerKey(p.id);
         const d = app.drafts.get(key);
         setText(lab, t('note.newFor', { call: callText(p) }));
@@ -564,7 +621,9 @@ export function renderNotes(app) {
         setText(fb, t('note.saveQuestionBtn'));
         setAttr(nb, 'aria-keyshortcuts', 'Control+Enter Meta+Enter');
         nb.dataset.keys = `${MOD} ↵`;
-        saveB.disabled = fb.disabled = app.readOnly || skipped;
+        saveB.disabled = app.readOnly || skipped;
+        fb.dataset.off = String(app.readOnly || skipped);
+        updateComposerComment(app, ta);
         // the line break and Esc: the two keys that have no button
         fill(hint, keyCaps(['⇧', '↵']), ` ${t('note.keyNewLine')} · `, keyCaps(['Esc']), ` ${t('note.keyLeave')}`);
         comp.hidden = false;
@@ -657,7 +716,11 @@ function initMoveDialog(app) {
     back = document.activeElement;
     const notes = ids.map(id => app.sd.notes.find(n => n.id === id)).filter(Boolean);
     const first = notes[0];
-    setText($('#move-what'), notes.length === 1 ? t('move.one', { text: first.text }) : t('move.many', { n: notes.length }));
+    setText($('#move-what'), notes.length === 1 ? t(isCommentNote(first) ? 'move.oneComment' : 'move.one', { text: first.text }) : t('move.many', { n: notes.length }));
+    // operator comments move to another round only (they have no station)
+    const comments = notes.filter(isCommentNote).length;
+    $('#move-station-field').hidden = comments === notes.length;
+    $('#move-comments').hidden = !comments;
     const allSame = k => notes.every(n => n[k] === first[k]);
     fill($('#move-station'), rosterSorted(app.sd.participants).map(p => el('option', { value: p.id }, `${callText(p)}${p.name ? ` · ${p.name}` : ''}`)));
     $('#move-station').value = allSame('participantId') ? first.participantId : '';
@@ -667,7 +730,7 @@ function initMoveDialog(app) {
     if (!allSame('roundId')) $('#move-round').prepend(el('option', { value: '', selected: true }, t('move.keepRound')));
     dlg.returnValue = '';
     dlg.showModal();
-    $('#move-station').focus();
+    (comments === notes.length ? $('#move-round') : $('#move-station')).focus();
   };
   dlg.addEventListener('close', async () => {
     const ids = moveIds;

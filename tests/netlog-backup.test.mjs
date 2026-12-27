@@ -421,3 +421,25 @@ test('series backup: the series, all its sessions (also deleted ones) and their 
   assert.equal((await fresh.getAll('sessions')).length, 2);
   assert.throws(() => toBackup(all, { seriesId: 'nope' }), /series not found/);
 });
+
+test('operator comments (issue #351): checked clean, round trip and imported copy keep them without a station', async () => {
+  const { store, s, ctx, n } = await sample();
+  const c = await createNote(store, ctx, { participantId: null, text: 'Relais ausgefallen' });
+  await writeDraft(store, ctx, 'comment:control', { text: 'Netz pausiert' });
+  const before = await readAll(store);
+  const data = JSON.parse(backupText(toBackup(before)).text);
+  assert.deepEqual(checkBackup(data), { ok: true });
+  const fresh = memoryStore(NETLOG_STORES);
+  await importBackup(fresh, data);
+  assert.deepEqual(strip(await readAll(fresh)), strip(before));
+  // a copy: every reference remapped, the comment still has none
+  await updateNote(store, ctx, n.id, 'edited locally');
+  await importBackup(store, data, { copySuffix: ' (import)' });
+  const all = await readAll(store);
+  const copy = all.sessions.find(x => x.id !== s.id);
+  const cc = all.notes.find(x => x.eventId === copy.id && x.text === 'Relais ausgefallen');
+  assert.notEqual(cc.id, c.id);
+  assert.equal(cc.participantId, null);
+  assert.equal(cc.contributionId, null);
+  assert.ok(all.drafts.some(d => d.id === `${copy.id}|comment:control` && d.text === 'Netz pausiert'));
+});

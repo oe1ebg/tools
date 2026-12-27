@@ -65,6 +65,7 @@ Tests: `tests/netlog-search.test.mjs` ("replies, points, tasks; …", "search fi
 | Namen | names | the names of the stations |
 | QTH und Locator | QTH and locator | the QTH and the locator of the stations |
 | Notizen | notes | the notes |
+| Operator-Kommentare | operator comments | the operator comments on the net (issue #351) |
 | vorbereitete Antworten | prepared replies | the prepared replies of on-air responses |
 | eigene Themen | talking points | the personal talking points |
 | Aufgaben danach | after-net tasks | the after-net tasks; a task without its own text by the text of its note |
@@ -189,6 +190,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("search: history and collapsed rounds, …",
 | talking point | My Turn, the field of the talking point focused |
 | after-net task without a note | "Rundenleitung" / "Net Control", the field of the task focused |
 | round topic | "Fortlaufendes Log" / "Continuous Log", the round expanded, its heading button focused |
+| operator comment (issue #351) | "Fortlaufendes Log" / "Continuous Log", the round expanded, the row of the comment focused |
 
 #### Scenario: A note in a collapsed round
 
@@ -205,3 +207,14 @@ Tests: `tests/e2e/netlog.spec.mjs` ("search: history and collapsed rounds, … b
 
 - **WHEN** the new-note field of OE0QXB has a draft, and the operator opens a result in an earlier session, presses Esc and then `b`
 - **THEN** the session of OE0QXB opens again at OE0QXB, and the new-note field has the draft as it was
+
+### Requirement: Operator comments in the search
+
+The search SHALL find operator comments. The field "Operator-Kommentare" ("operator comments") SHALL find only them; "Notizen" ("notes") and "Nur diese Station" ("only this station") SHALL NOT find them. A result SHALL show no station and the kind "Operator-Kommentar" ("operator comment"), and opens as "Jump to a comment" says. (Issue #351.)
+
+Tests: `tests/netlog-search.test.mjs` ("operator comments (issue #351): …"); `tests/e2e/netlog.spec.mjs` ("operator comment: the search finds it …").
+
+#### Scenario: A comment is no note
+
+- **WHEN** the operator searches "relais" and only the comment "Relais ausgefallen" in round 1 has it
+- **THEN** "Notizen" gives no result, and "Operator-Kommentare" gives one result with "Runde 1 · Operator-Kommentar" ("Round 1 · operator comment")

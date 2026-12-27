@@ -13,6 +13,7 @@ import { addParticipant, updateParticipant, setStatus, setFlag, moveParticipant,
 import { stationLinks } from './links.js';
 import { hm, hmz, zone } from './clock.js';
 import { turnMark } from './speak.js';
+import { initCommentForm } from './commentform.js';
 
 // "OE0QXA" or the provisional "?" marked as unresolved.
 export function callText(p) {
@@ -141,6 +142,11 @@ export function initRoster(app) {
     ac.update();
   };
   call.addEventListener('input', () => { picked = null; suggest(); follow.sync(); callbookInfo(app, call, info); });
+  // "!" first, or the switch: an operator comment on the net
+  app.checkinComment = initCommentForm(app, {
+    name: 'checkin', form, call, text: $('#checkin-ctext'), refuse: $('#checkin-refuse'),
+    hasOtherInput: () => !!name.value.trim(),
+  });
   app.onCallbook = () => { if (document.activeElement === call) suggest(); follow.sync(); callbookInfo(app, call, info); };
   call.addEventListener('keydown', ev => {
     if (ev.key === 'Enter' && !isComposing(ev) && !ev.shiftKey) {
@@ -151,6 +157,7 @@ export function initRoster(app) {
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
     if (isComposingNow) return;
+    if (app.checkinComment.on()) { app.checkinComment.save(); return; }
     const c = normCall(call.value) || '?';
     const typed = { call: call.value, name: name.value, auto: follow.isAuto(), picked };
     // empty at once, so the next station can be typed while this one saves
@@ -313,6 +320,7 @@ export function renderRoster(app) {
     setAttr($(id), 'title', sel ? t(key, { call: callText(sel) }) : null);
   }
   for (const n of $('#checkin-form').elements) n.disabled = app.readOnly;
+  app.checkinComment.render();
 }
 
 // ---------- the station head and details ----------

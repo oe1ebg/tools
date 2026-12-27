@@ -11,7 +11,7 @@
 // only become the same station by an explicit link (a shared profile).
 // Historical snapshots (call, name, ... as recorded) are never rewritten.
 
-import { liveOf, isUnresolved, callPattern, sessionLabel, bySeq, cmp } from './model.js';
+import { liveOf, isUnresolved, callPattern, sessionLabel, bySeq, cmp, isCommentNote } from './model.js';
 
 // Is participant `b` (another session's) the same station as `a`?
 export function sameStation(a, b) {
@@ -114,9 +114,9 @@ export function historySummary(history) {
 
 // Summary of a series (or of the sessions without one: seriesId null) for
 // its collapsed card: { sessions, first, last, avgStations, stations,
-// notes, open }. Live records only; stations counted once each (by station
-// profile, else by complete base callsign; partial calls not counted as
-// separate stations); open = on-air replies and after-net tasks still open.
+// notes, open }. Live records only (operator comments are no notes);
+// stations counted once each (by station profile, else by complete base
+// callsign; partial calls not counted as separate stations); open = on-air replies and after-net tasks still open.
 export function seriesStats(records, seriesId) {
   const sessions = liveOf(records.sessions).filter(s => (s.seriesId || null) === (seriesId || null));
   const ids = new Set(sessions.map(s => s.id));
@@ -127,7 +127,7 @@ export function seriesStats(records, seriesId) {
     if (p.profileId) keys.add(`p:${p.profileId}`);
     else if (!isUnresolved(p.call) && p.base) keys.add(`c:${p.base}`);
   }
-  const notes = liveOf(records.notes).filter(n => ids.has(n.eventId));
+  const notes = liveOf(records.notes).filter(n => ids.has(n.eventId) && !isCommentNote(n));
   const liveNotes = new Set(notes.map(n => n.id));
   const open = liveOf(records.items).filter(i => ids.has(i.eventId) && (i.kind === 'response' || i.kind === 'task')
     && i.active !== false && i.state !== 'done' && (!i.noteId || liveNotes.has(i.noteId))).length;

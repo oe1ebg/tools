@@ -189,8 +189,49 @@ test('notes CSV: recorded order, round, response with its reply, task; multiline
   const csv = notesCsv(data, t);
   const lines = csv.slice(1).replace(/\r\n$/, '').split(/\r\n(?=\d{4}-)/);
   assert.equal(lines[0].split(';')[0], 'Date (UTC)');
-  assert.match(lines[1], /;1;OE0QXA;"Änne ""A""";"'=1\+1 antenna\nsecond line";open;ask about the antenna;open$/);
-  assert.match(lines[2], /;2;OE0QXN;Nora;round two;;;$/);
+  assert.equal(lines[0].split(';').at(-1), 'Kind');
+  assert.match(lines[1], /;1;OE0QXA;"Änne ""A""";"'=1\+1 antenna\nsecond line";open;ask about the antenna;open;note$/);
+  assert.match(lines[2], /;2;OE0QXN;Nora;round two;;;;note$/);
+});
+
+// issue #351: an operator comment (a note with no station)
+async function withComment() {
+  const f = await fixture();
+  await createNote(f.store, f.ctx, { participantId: null, text: 'Relais ausgefallen' });
+  await createNote(f.store, f.ctx, { participantId: f.ids.n, text: 'after the comment' });
+  f.data.notes = (await f.store.getAll('notes')).filter(r => r.eventId === f.ctx.sessionId);
+  return f;
+}
+
+test('notes CSV: an operator comment has no station, response or task, and its kind in the last column; both languages', async () => {
+  const { data } = await withComment();
+  setLang('en');
+  const lines = notesCsv(data, t).slice(1).replace(/\r\n$/, '').split(/\r\n(?=\d{4}-)/);
+  assert.equal(lines.length, 1 + 4);
+  assert.equal(lines[0].split(';').length, 11);
+  assert.match(lines[3], /;exact;2;;;Relais ausgefallen;;;;comment$/);
+  assert.match(lines[4], /;2;OE0QXN;Nora;after the comment;;;;note$/);
+  setLang('de');
+  const de = notesCsv(data, t).slice(1).replace(/\r\n$/, '').split(/\r\n(?=\d{4}-)/);
+  assert.equal(de[0].split(';').at(-1), 'Art');
+  assert.match(de[3], /;Relais ausgefallen;;;;Kommentar$/);
+  setLang('en');
+});
+
+test('stations CSV and report: an operator comment is no station and no note of one', async () => {
+  const { data } = await withComment();
+  setLang('en');
+  const nora = stationsCsv(data, t).split('\r\n').find(l => l.startsWith('OE0QXN;'));
+  assert.match(nora, /;0;2$/, 'two notes of OE0QXN, the comment not among them');
+  const r = reportData(data);
+  const groups = r.rounds[1].groups;
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].p.call, 'OE0QXN');
+  assert.equal(groups[0].comment, false);
+  assert.deepEqual(groups[0].notes.map(n => n.text), ['round two', 'after the comment']);
+  assert.equal(groups[1].comment, true);
+  assert.equal(groups[1].p, null);
+  assert.deepEqual(groups[1].notes.map(n => n.text), ['Relais ausgefallen']);
 });
 
 test('report data: rounds oldest first, notes grouped by station; file names', async () => {

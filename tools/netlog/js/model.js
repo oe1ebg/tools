@@ -16,6 +16,12 @@ export const QUALITIES = ['exact', 'estimated', 'unknown'];
 export const live = rec => !!rec && !rec.deleted;
 export const liveOf = list => list.filter(live);
 
+// An operator comment on the net ("Relais ausgefallen"): a record of the
+// notes store with no station (`participantId: null`) and no contribution
+// (issue #351). It is never a station, a turn or a note: every reader that
+// counts, groups or opens notes asks this, and nothing else tests the field.
+export const isCommentNote = n => !!n && n.participantId == null;
+
 // Stable display order: explicit order, then creation, then id.
 export function byOrder(a, b) {
   return (a.order ?? 0) - (b.order ?? 0) || cmp(a.created, b.created) || cmp(a.id, b.id);
@@ -244,10 +250,10 @@ export function mentionTarget(call, participants) {
 }
 
 // The live notes of other stations that mention a participant, in
-// recorded order.
+// recorded order (operator comments are no station's notes: left out).
 export function mentioning(notes, participants, participantId) {
   const mentions = n => mentionRuns(n.text).some(r => r.call && mentionTarget(r.call, participants)?.id === participantId);
-  return liveOf(notes).filter(n => n.participantId !== participantId && mentions(n)).sort(bySeq);
+  return liveOf(notes).filter(n => !isCommentNote(n) && n.participantId !== participantId && mentions(n)).sort(bySeq);
 }
 
 // A status change with its presence bookkeeping. Checking out closes the
@@ -378,7 +384,8 @@ export function openTurn(turns) {
 // Every note of a round, grouped by station: stations in first-contribution
 // order (a station without a recorded contribution at its first note's
 // position), each once; notes by their contribution's position, then in
-// recorded order. Stations without notes are left out.
+// recorded order. Stations without notes are left out, and so are
+// operator comments (no station).
 export function roundSummary({ notes, contributions, participants, roundId }) {
   const contrib = new Map(liveOf(contributions).filter(c => c.roundId === roundId).map(c => [c.id, c]));
   const first = new Map();
@@ -386,7 +393,7 @@ export function roundSummary({ notes, contributions, participants, roundId }) {
     if (!first.has(c.participantId) || c.seq < first.get(c.participantId)) first.set(c.participantId, c.seq);
   }
   const groups = new Map();
-  for (const n of liveOf(notes).filter(n => n.roundId === roundId)) {
+  for (const n of liveOf(notes).filter(n => n.roundId === roundId && !isCommentNote(n))) {
     if (!groups.has(n.participantId)) groups.set(n.participantId, []);
     groups.get(n.participantId).push(n);
   }

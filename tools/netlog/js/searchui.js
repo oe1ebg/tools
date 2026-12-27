@@ -13,6 +13,7 @@ import { search, SEARCH_FIELDS } from './search.js';
 import { sessionLabel } from './model.js';
 import { callText } from './roster.js';
 import { focusNoteEditor } from './notes.js';
+import { openCommentInLog } from './clog.js';
 
 let results = [];
 
@@ -164,6 +165,11 @@ export async function openSource(app, r) {
     app.render();
     const sec = $('#log-rounds').querySelector(`section.round[data-key="${CSS.escape(r.roundId)}"]`);
     if (sec) { flash(sec); sec.querySelector('button.round-toggle')?.focus(); }
+    return;
+  }
+  if (r.kind === 'comment') {
+    // an operator comment: in the Continuous Log (it has no station)
+    openCommentInLog(app, r.noteId);
     return;
   }
   if (r.kind === 'point') {

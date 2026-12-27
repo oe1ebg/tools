@@ -11,9 +11,9 @@ import { PDF_MM, PDF_A4_PORTRAIT, pdfCanvas, pdfDocument, pdfWrap, pdfTextWidth,
 import { t } from './i18n.js';
 import { hm, zone, timeMode } from './clock.js';
 import { splitTime } from '../../shared/js/time.js';
-import { liveOf, roundsSorted, netStyle, responseOf, sessionLabel } from './model.js';
+import { liveOf, roundsSorted, netStyle, responseOf, sessionLabel, isCommentNote } from './model.js';
 import { rosterData, rosterDur } from './rosterdata.js';
-import { timeline, stationEvents, eventText } from './notes.js';
+import { timeline, stationEvents, eventText, noteCountText } from './notes.js';
 import { callText } from './roster.js';
 
 const NPDF_PAGE = PDF_A4_PORTRAIT;
@@ -132,14 +132,15 @@ export function logPdf(app) {
   for (const r of sorted) {
     const list = notes.filter(n => n.roundId === r.id);
     const ev = stationEvents(app, r.id);
-    f.bar([t('round.indicator', { n: r.number }), r.id === app.s.currentRoundId ? t('round.current') : '', r.topic].filter(Boolean).join(' · '), t('log.count', { n: list.length }));
+    f.bar([t('round.indicator', { n: r.number }), r.id === app.s.currentRoundId ? t('round.current') : '', r.topic].filter(Boolean).join(' · '), noteCountText(list));
     const rows = timeline(list, ev);
     if (!rows.length) f.row([{ x: 2, w: NPDF_W - 2, lines: [npdfNote(t('round.noNotes'), { gray: 0.4 })] }], { rule: false });
-    // consecutive notes of one station are one block (an event ends it)
+    // consecutive notes of one station are one block (an event ends it);
+    // an operator comment is a row of its own, marked "Kommentar"
     const blocks = [];
     for (const x of rows) {
       const last = blocks.at(-1);
-      if (x.kind === 'note' && last && last.notes && last.pid === x.n.participantId) last.notes.push(x.n);
+      if (x.kind === 'note' && !isCommentNote(x.n) && last && last.notes && last.pid === x.n.participantId) last.notes.push(x.n);
       else blocks.push(x.kind === 'note' ? { notes: [x.n], pid: x.n.participantId } : { event: x.e });
     }
     for (const b of blocks) {
@@ -151,7 +152,8 @@ export function logPdf(app) {
         ], { rule: false });
         continue;
       }
-      const p = parts.get(b.pid);
+      const p = isCommentNote(b.notes[0]) ? null : parts.get(b.pid);
+      const who = p ? callText(p) : isCommentNote(b.notes[0]) ? t('comment.mark') : '-';
       // the speaking time: the first note's time, or from - to when it ran 2 minutes or more
       const at = n => (n.time && n.time.iso ? n.time.iso : null);
       const first = at(b.notes[0]);
@@ -174,7 +176,7 @@ export function logPdf(app) {
       }
       f.row([
         { x: 0, w: 24, lines: [npdfNote(when, { bold: true, size: 9 })] },
-        { x: 24, w: 32, lines: [npdfNote(p ? callText(p) : '-', { bold: true, size: 9.5 }), ...(p && p.name ? [npdfNote(p.name, { size: 8, gray: 0.35 })] : [])] },
+        { x: 24, w: 32, lines: [npdfNote(who, { bold: true, size: 9.5 }), ...(p && p.name ? [npdfNote(p.name, { size: 8, gray: 0.35 })] : [])] },
         { x: 56, w: NPDF_W - 56, lines: textLines },
       ]);
     }

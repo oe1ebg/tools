@@ -17,6 +17,7 @@ import { prefSet } from '../../shared/js/prefs.js';
 import { OWN_PREF } from './settings.js';
 import { isOwn } from './roster.js';
 import { attachRepeaterField, attachCallField } from './fieldsearch.js';
+import { initCommentForm } from './commentform.js';
 
 // Planned order first (stations without one after them, in roster order).
 // The list in Net Control: the roster (= speaking) order, the NCS first.
@@ -31,10 +32,17 @@ export function initControl(app) {
     if (r) app.announce(t('control.netClosed', { n: r.checkedOut }));
   });
   // add a station right under the list, with its status and who it is: the
-  // net control opening the net enters itself here (me, NCS)
+  // net control opening the net enters itself here (me, NCS); "!" first in
+  // the callsign, or the switch: an operator comment on the net
+  app.controlComment = initCommentForm(app, {
+    name: 'control', form: $('#ctl-add-form'), call: $('#ctl-add-call'), text: $('#ctl-add-ctext'), refuse: $('#ctl-add-refuse'),
+    hasOtherInput: () => !!$('#ctl-add-name').value.trim() || $('#ctl-add-me').checked || $('#ctl-add-ncs').checked
+      || ($('#ctl-add-status').value || 'active') !== 'active',
+  });
   $('#ctl-add-form').addEventListener('submit', async ev => {
     ev.preventDefault();
     if (app.readOnly) return;
+    if (app.controlComment.on()) { app.controlComment.save(); return; }
     const call = $('#ctl-add-call');
     const name = $('#ctl-add-name');
     const status = $('#ctl-add-status').value || 'active';
@@ -268,6 +276,7 @@ export function renderControl(app) {
   if (!list.length) fill($('#order-list'), emptyRow(t('control.empty')));
 
   for (const f of $('#ctl-add-form').elements) f.disabled = app.readOnly;
+  app.controlComment.render();
   $('#btn-close-net').disabled = app.readOnly;
   const addStatus = $('#ctl-add-status');
   if (addStatus.options.length !== STATUSES.length || addStatus.dataset.lang !== app.lang()) {

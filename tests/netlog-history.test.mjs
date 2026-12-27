@@ -203,3 +203,19 @@ test('backup: a carried copy and its original keep their links through remapped 
   const orig = remapRecord('items', { id: 'i1', eventId: 's1', carriedTo: { sessionId: 's2', itemId: 'c1' } }, map);
   assert.deepEqual(orig.carriedTo, { sessionId: 's2', itemId: 'C1' });
 });
+
+test('series card: an operator comment is not counted as a note (issue #351)', async () => {
+  const { seriesStats } = await import('../tools/netlog/js/history.js');
+  const records = {
+    sessions: [{ id: 'S1', seriesId: 'ser', date: '2026-10-01', deleted: null }],
+    participants: [{ id: 'p1', eventId: 'S1', call: 'OE0QXA', base: 'OE0QXA', deleted: null }],
+    notes: [
+      { id: 'n1', eventId: 'S1', participantId: 'p1', roundId: 'r1', text: 'a note', deleted: null },
+      { id: 'c1', eventId: 'S1', participantId: null, roundId: 'r1', text: 'Relais ausgefallen', deleted: null },
+    ],
+    items: [],
+  };
+  const st = seriesStats(records, 'ser');
+  assert.equal(st.notes, 1);
+  assert.equal(st.stations, 1);
+});

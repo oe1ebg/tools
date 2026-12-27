@@ -58,6 +58,8 @@ function helpContent(app) {
     el('h3', { class: 'fs-6 fw-bold' }, t('style.label')),
     el('ul', {}, ['star', 'circle', 'free'].map(s => el('li', {}, t(`style.${s}`)))),
     el('p', {}, t('help.speaking')),
+    el('h3', { class: 'fs-6 fw-bold' }, t('help.commentsTitle')),
+    el('p', {}, t('help.comments')),
     el('h3', { class: 'fs-6 fw-bold' }, t('help.historyTitle')),
     el('p', {}, t('help.history')),
     el('h3', { class: 'fs-6 fw-bold' }, t('help.statsTitle')),
