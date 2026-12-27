@@ -3,8 +3,11 @@
 // aria-expanded of the button that toggles the panel (data-bs-toggle); this
 // module adds what Bootstrap lacks: the focus, and show()/hide() while the
 // panel still moves (Bootstrap ignores both for the 0.35 s of its
-// animation). Only for a panel whose open state lives in the page, not in a
-// tool's own render state. The page loads bootstrap.bundle.min.js.
+// animation), and Esc in an open panel (closeOnEscape). Only for a panel
+// whose open state lives in the page, not in a tool's own render state. The
+// page loads bootstrap.bundle.min.js.
+
+import { isComposing } from './dom.js';
 
 // A panel fills itself and takes the focus as soon as it starts to open
 // (show.bs.collapse): Bootstrap makes it displayed right after that event;
@@ -47,4 +50,21 @@ export function closePanel(panel, button, focusButton) {
   if (opening) panel.addEventListener('shown.bs.collapse', () => collapse.hide(), { once: true });
   else collapse.hide();
   if (focusButton) button.focus();
+}
+
+// Esc inside an open panel closes it and gives the focus back to its button
+// (WAI-ARIA APG disclosure); what was typed stays. A field with its own Esc
+// (a completion list, revertOnEscape) handles it first and stops it or calls
+// preventDefault. A button that is not shown (the phone's filters button in
+// a wide window) has no panel to close: its panel is always visible there.
+// close: how the panel closes; a Bootstrap collapse by default, a panel shown
+// by its hidden attribute passes its own.
+export function closeOnEscape(panel, button, close = () => closePanel(panel, button, false)) {
+  panel.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || ev.defaultPrevented || isComposing(ev) || !panelIsOpen(button) || !button.getClientRects().length) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    close();
+    button.focus();
+  });
 }
