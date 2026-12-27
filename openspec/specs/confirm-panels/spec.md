@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The "+ Neues Log" panel of Confirm. The operator prepares a new log while the list of logs stays visible, so the panel opens in place and gives the focus back when it closes. Scope: Confirm.
+This capability covers the "+ Neues Log" panel of Confirm. The operator prepares a new log while the list of logs stays visible. So the panel opens in place and gives the focus back when it closes. Scope: Confirm.
 
 ## Requirements
 

@@ -2,9 +2,9 @@
 
 ## Purpose
 
-The logs of Confirm and the data about the station that keeps a log, the Betrieb (operation data). An operator prepares a log before a net, often from the last one, and changes operator, frequency or repeater in the middle of it. The lines that are there already must not change by that.
+This capability covers the logs of Confirm and the data about the station that keeps a log, the Betrieb (operation data). An operator prepares a log before a net, often from the last one, and changes operator, frequency or repeater in the middle of it. The lines that are there already must not change by that.
 
-Scope: Confirm. The panel for a new log is in [confirm-panels](../confirm-panels/spec.md), the entry of lines in [confirm-entry](../confirm-entry/spec.md), the markers for changes of the Betrieb in [confirm-comments](../confirm-comments/spec.md). The page is in German only; the specs give the English meaning.
+Scope: Confirm. The panel for a new log is in [confirm-panels](../confirm-panels/spec.md), and the entry of lines is in [confirm-entry](../confirm-entry/spec.md). The markers for changes of the Betrieb are in [confirm-comments](../confirm-comments/spec.md). The page is in German only. The specs give the English meaning.
 
 ## Requirements
 
@@ -37,14 +37,14 @@ Tests: no test.
 
 ### Requirement: Create a log
 
-A new log SHALL have a title and a template. While the operator prepares it, Enter SHALL go to the next field and SHALL NOT create the log; Shift+Enter or the button SHALL create it, and Esc SHALL cancel. The new log SHALL open at once, with no lines. How the panel opens and closes is in the spec `confirm-panels`.
+A new log SHALL have a title and a template. While the operator prepares it, Enter SHALL go to the next field and SHALL NOT create the log. Shift+Enter or the button SHALL create the log, and Esc SHALL cancel. The new log SHALL open at once, with no lines. How the panel opens and closes is in the spec `confirm-panels`.
 
 Tests: `tests/e2e/confirm.spec.mjs` ("+ Neues Log: opens with the title focused …").
 
 #### Scenario: Title missing
 
 - **WHEN** the operator presses "Log anlegen" (create log) with an empty title
-- **THEN** no log is created and the field for the title asks for a value
+- **THEN** the tool creates no log and the field for the title asks for a value
 
 #### Scenario: Enter in the title
 
@@ -53,7 +53,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("+ Neues Log: opens with the title focused 
 
 ### Requirement: A new log starts with the last Betrieb
 
-The Betrieb of a new log SHALL have the values that the operator changed last in this session, or else the values of the log created last that is not in the bin. So the operator does not enter them again (WCAG 2.2 SC 3.3.7).
+The Betrieb of a new log SHALL have the values that the operator changed last in this session. If there are none, it SHALL have the values of the log created last that is not in the bin. So the operator does not enter them again (WCAG 2.2 SC 3.3.7).
 
 Tests: no test.
 
@@ -98,7 +98,7 @@ Tests: `tests/confirm-export.test.mjs` ("template preview: every field has an ex
 
 ### Requirement: The Betrieb of a log
 
-A log SHALL have one set of data about the station that keeps it, the Betrieb: operator, station (if the operator works for another one), own QTH, own locator, mode, connection and signalling. All of it is optional. The panel SHALL open by itself for a log without an operator. When it is closed, one line SHALL show a summary.
+A log SHALL have one set of data about the station that keeps it, the Betrieb. The Betrieb SHALL have these fields: operator, station (if the operator works for another one), own QTH, own locator, mode, connection and signalling. All of it is optional. The panel SHALL open by itself for a log without an operator. When it is closed, one line SHALL show a summary.
 
 Tests: no test.
 
@@ -114,7 +114,7 @@ Tests: no test.
 
 ### Requirement: The Betrieb applies to new lines only
 
-Each saved line SHALL keep the Betrieb that was set when it was logged. A later change of the Betrieb SHALL apply only to lines logged after it. The tool SHALL save a change without a button.
+Each saved line SHALL keep the Betrieb that was set when the operator logged the line. A later change of the Betrieb SHALL apply only to lines logged after it. The tool SHALL save a change without a button.
 
 Tests: `tests/confirm-comments.test.mjs` ("lines before and after a marker keep their own header snapshot").
 
@@ -125,14 +125,23 @@ Tests: `tests/confirm-comments.test.mjs` ("lines before and after a marker keep 
 
 ### Requirement: Mode and signalling
 
-The mode SHALL be one of a fixed list, FM if nothing is chosen. The Betrieb SHALL show only the signalling fields of the chosen mode, with a repeater and without one. Exports SHALL NOT use the values of another mode.
+The mode SHALL be one of a fixed list, and FM if the operator chooses nothing. The Betrieb SHALL show only the signalling fields of the chosen mode, with a repeater and without one. Exports SHALL NOT use the values of another mode.
 
 Tests: `tests/confirm-model.test.mjs` ("signalling text follows the mode, old snapshots still work").
 
 #### Scenario: Fields for each mode
 
 - **WHEN** the operator chooses a mode
-- **THEN** the fields are: FM: CTCSS and DCS; DMR: colour code, time slot, talkgroup; C4FM: DG-ID; D-STAR: module; M17: CAN; SSB, AM, CW and TETRA: none
+- **THEN** the fields are these:
+
+| Mode | Fields |
+| --- | --- |
+| FM | CTCSS and DCS |
+| DMR | colour code, time slot, talkgroup |
+| C4FM | DG-ID |
+| D-STAR | module |
+| M17 | CAN |
+| SSB, AM, CW and TETRA | none |
 
 #### Scenario: A tone left from FM
 
@@ -163,7 +172,7 @@ Tests: `tests/repeaters.test.mjs` ("search by callsign (full, prefix, suffix)", 
 
 ### Requirement: Take over the data of a repeater
 
-A chosen repeater SHALL fill the callsign, the output, the shift, the CTCSS tone and the DMR colour code, and SHALL set "über Relais". It SHALL change the mode only if the repeater does not have the current one. It SHALL NOT change the direct frequency. For a callsign that is not in the list, the tool SHALL say that the frequencies must be entered by hand.
+A chosen repeater SHALL fill the callsign, the output, the shift, the CTCSS tone and the DMR colour code, and SHALL set "über Relais". It SHALL change the mode only if the repeater does not have the current one. It SHALL NOT change the direct frequency. For a callsign that is not in the list, the tool SHALL say that the operator must enter the frequencies by hand.
 
 Tests: `tests/repeaters.test.mjs` ("headerFromRepeater fills frequencies, shift, tone, mode").
 
@@ -179,7 +188,7 @@ Tests: `tests/repeaters.test.mjs` ("headerFromRepeater fills frequencies, shift,
 
 ### Requirement: The own locator follows the own QTH
 
-When the operator edits "Eigener QTH" (own place) and the tool finds the place, it SHALL fill "Eigener Locator" (own locator), but only if that field is empty or still has a value that the tool filled. An area with several 6-character squares SHALL give only 4 characters. To open a log SHALL NOT fill the field. The tool SHALL say when a locator is not valid or not complete.
+When the operator edits "Eigener QTH" (own place) and the tool finds the place, the tool SHALL fill "Eigener Locator" (own locator). The tool SHALL do this only if that field is empty or still has a value that the tool filled. An area with several 6-character squares SHALL give only 4 characters. The tool SHALL NOT fill the field when the operator opens a log. The tool SHALL say when a locator is not valid or not complete.
 
 Tests: no test.
 
@@ -201,7 +210,7 @@ Tests: no test.
 
 ### Requirement: Undo in the Betrieb
 
-"Rückgängig" (undo) SHALL put the whole Betrieb back to the values it had when the panel or the log was opened. It SHALL also move the markers that these changes wrote to the deleted lines, except for markers that the operator edited. The button SHALL be inactive if nothing changed or if the log is read-only.
+"Rückgängig" (undo) SHALL put the whole Betrieb back to the values it had when the operator opened the panel or the log. It SHALL also move the markers that these changes wrote to the deleted lines, except for markers that the operator edited. The button SHALL be inactive if nothing changed or if the log is read-only.
 
 Tests: no test.
 
