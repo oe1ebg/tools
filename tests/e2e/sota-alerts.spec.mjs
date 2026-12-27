@@ -378,7 +378,166 @@ test('malformed alert responses are failed refreshes; the next valid one recover
   await expect(age).not.toHaveClass(/stale/);
   await expect(age).toHaveText(AGE);
   await expect(stats).toHaveText('2 alerts · 2 summits on map · 0 yours');
-  await expect(warnings).toHaveText("⚠ 2 alerts in SOTA's feed were malformed and skipped.");
+  await expect(warnings.locator('span')).toHaveText("⚠ 2 alerts in SOTA's feed were malformed and skipped.");
+});
+
+/* ---------- closing a warning (#366) ---------- */
+
+// An alert for a summit that is not decided yet (W6/ND-XXX): its lookup
+// fails, so it can't be placed on the map.
+function placeholderAlert(id, code) {
+  const at = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 19);
+  return { id, dateActivated: at, associationCode: 'W6', summitCode: code, summitDetails: 'tbd',
+    frequency: '145.500-fm', comments: '', activatingCallsign: 'W6ABC', activatorName: '', posterCallsign: 'W6ABC' };
+}
+// the API knows no such summit (an answer without a position, so the
+// console has no HTTP error)
+const noSummit = Object.fromEntries(['ND-XXX', 'ND-XXY'].map(c => [`/api/summits/W6/${c}`, route => route.fulfill({ json: {} })]));
+const closeButtons = page => page.locator('#warnings .warning-close');
+const focusOnMap = page => page.evaluate(() => document.activeElement === document.getElementById('map'));
+async function switchLanguage(page, code) {
+  await page.locator(`#lang-toggle button[data-lang="${code}"]`).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', code);
+}
+
+test('a closed position warning stays closed for the same summits and comes back for another one; not kept after a reload', async ({ page }) => {
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  let feed = [...alertsIn(3), placeholderAlert(3, 'ND-XXX')];
+  await stubSota(page, {
+    '/api/alerts': route => route.fulfill({ json: feed }),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+    ...noSummit,
+  });
+  await page.goto('tools/sota-alerts/');
+  const box = page.locator('#warnings');
+  await expect(box).toHaveText(/couldn't be placed on the map \(summit lookup failed for: W6\/ND-XXX\)/);
+  const close = page.getByRole('button', { name: 'dismiss warning' });
+  await expect(close).toHaveCount(1);
+
+  // the target: 24 px, about 44 px on touch (SC 2.5.8)
+  const size = await close.boundingBox();
+  const min = await page.evaluate(() => (matchMedia('(pointer: coarse)').matches ? 44 : 24));
+  expect(size.width).toBeGreaterThanOrEqual(min);
+  expect(size.height).toBeGreaterThanOrEqual(min);
+
+  // the name in German, and back in English
+  await switchLanguage(page, 'de');
+  await expect(page.getByRole('button', { name: 'Hinweis schließen' })).toHaveCount(1);
+  await switchLanguage(page, 'en');
+  await expect(close).toHaveCount(1);
+
+  const mapBefore = (await page.locator('#map').boundingBox()).height;
+  await close.click();
+  await expect(box).toBeHidden();
+  expect(await focusOnMap(page)).toBe(true);
+  expect((await page.locator('#map').boundingBox()).height).toBeGreaterThan(mapBefore); // the map gets the space
+  await expect(page.locator('#list-items')).toContainText('W6/ND-XXX'); // the alert stays in the list
+
+  // a filter that hides the alert and shows it again, a language change and
+  // a refresh with the same feed: still closed
+  await showToolbar(page);
+  await page.locator('#btn-toggle-bandmode').click();
+  await page.locator('label[for="band-checks-40m"]').click();
+  await expect(page.locator('#stats')).toHaveText(/^1 alerts? /);
+  await page.locator('label[for="band-checks-40m"]').click();
+  await expect(page.locator('#stats')).toHaveText(/^3 alerts /);
+  await switchLanguage(page, 'de');
+  await switchLanguage(page, 'en');
+  await page.locator('#btn-refresh-alerts').click();
+  await expect(page.locator('#alerts-age')).toHaveText(AGE);
+  await expect(page.locator('#stats')).toHaveText(/^3 alerts /);
+  await expect(box).toBeHidden();
+
+  // one more summit that can't be placed: the warning comes back
+  feed = [...feed, placeholderAlert(4, 'ND-XXY')];
+  await page.locator('#btn-refresh-alerts').click();
+  await expect(box).toHaveText(/summit lookup failed for: W6\/ND-XXX, W6\/ND-XXY/);
+
+  // closed again, then a reload: shown again
+  await close.click();
+  await expect(box).toBeHidden();
+  await page.reload();
+  await expect(box).toHaveText(/summit lookup failed for: W6\/ND-XXX, W6\/ND-XXY/);
+});
+
+test('closing one of two warnings from the keyboard: the other stays, the focus goes to its ✕; a range warning comes back when the range changes', async ({ page, browserName }) => {
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  await stubSota(page, {
+    '/api/alerts': route => route.fulfill({ json: [...alertsIn(3), placeholderAlert(3, 'ND-XXX')] }),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+    ...noSummit,
+  });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText(/^3 alerts /);
+  await showToolbar(page);
+  const from = page.locator('#range-from');
+  const earlier = new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 10);
+  await from.fill(earlier);
+  await from.press('Tab');
+  const rows = page.locator('#warnings > div');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("SOTA's public alerts feed currently only covers");
+  await expect(rows.nth(1)).toContainText('W6/ND-XXX');
+  await rows.nth(1).evaluate(r => { r.e2eSame = true; });
+
+  await page.locator('#warnings').focus();
+  await pressTab(page, browserName);
+  expect(await page.evaluate(() => document.activeElement === document.querySelector('#warnings .warning-close'))).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.nth(0)).toContainText('W6/ND-XXX');
+  // the same node: not rebuilt, so not announced again (SC 4.1.3)
+  expect(await rows.nth(0).evaluate(r => r.e2eSame === true)).toBe(true);
+  expect(await page.evaluate(() => document.activeElement.closest('#warnings > div')?.e2eSame === true
+    && document.activeElement.classList.contains('warning-close'))).toBe(true);
+
+  // a filter change: the range warning stays closed
+  await page.locator('#btn-toggle-bandmode').click();
+  await page.locator('label[for="band-checks-40m"]').click();
+  await expect(page.locator('#stats')).toHaveText(/^1 alerts? /);
+  await page.locator('label[for="band-checks-40m"]').click();
+  await expect(rows).toHaveCount(1);
+  await expect(page.locator('#warnings')).not.toContainText("SOTA's public alerts feed");
+
+  // another range: it comes back
+  const evenEarlier = new Date(Date.now() - 3 * 86400_000).toISOString().slice(0, 10);
+  await from.fill(evenEarlier);
+  await from.press('Tab');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("SOTA's public alerts feed currently only covers");
+});
+
+test('a closed warning about a failed refresh comes back when the refresh fails again; the status line still says so', async ({ page }) => {
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  const busy = route => route.fulfill({ contentType: 'text/html', body: '<html>busy</html>' });
+  const good = route => route.fulfill({ json: alertsIn(3) });
+  const answers = [good, busy, busy, good];
+  let calls = 0;
+  await stubSota(page, {
+    '/api/alerts': route => answers[calls++](route),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+  });
+  await page.goto('tools/sota-alerts/');
+  const box = page.locator('#warnings');
+  const age = page.locator('#alerts-age');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  await showToolbar(page);
+  const refresh = page.locator('#btn-refresh-alerts');
+
+  await refresh.click();
+  await expect(box).toContainText('could not refresh SOTA alerts');
+  await closeButtons(page).click();
+  await expect(box).toBeHidden();
+  expect(await focusOnMap(page)).toBe(true);
+  await expect(age).toHaveText(/^⚠ alerts as of .+ \(refresh failed\)$/);
+
+  await refresh.click();
+  await expect.poll(() => calls).toBe(3);
+  await expect(box).toContainText('could not refresh SOTA alerts');
+
+  await refresh.click();
+  await expect(age).toHaveText(AGE);
+  await expect(box).toBeHidden();
 });
 
 test.describe('ISO dates and times', () => {
@@ -919,7 +1078,7 @@ test('hiking map without WebGL 2: OpenTopoMap and a warning, the library not loa
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
   await chooseLayer(page, HIKING);
-  await expect(page.locator('#warnings')).toHaveText('⚠ the hiking map is not available, so OpenTopoMap is shown.');
+  await expect(page.locator('#warnings span')).toHaveText('⚠ the hiking map is not available, so OpenTopoMap is shown.');
   await expect(page.getByLabel('Outdoor (OpenTopoMap)')).toBeChecked();
   await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenTopoMap');
   await expect(page.locator('.maptoolkit-logo')).toHaveCount(0);
@@ -936,7 +1095,7 @@ test('hiking map kept, the style answers 503: OpenTopoMap and a warning; the nex
   await page.goto('tools/sota-alerts/');
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [LAYER_KEY, HIKING]);
   await page.reload();
-  await expect(page.locator('#warnings')).toHaveText('⚠ the hiking map is not available, so OpenTopoMap is shown.');
+  await expect(page.locator('#warnings span')).toHaveText('⚠ the hiking map is not available, so OpenTopoMap is shown.');
   await expect(page.getByLabel('Outdoor (OpenTopoMap)')).toBeChecked();
   await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenTopoMap');
   await expect(page.locator('.maptoolkit-logo')).toHaveCount(0);

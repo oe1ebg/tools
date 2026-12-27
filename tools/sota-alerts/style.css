@@ -66,6 +66,8 @@ input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); 
 /* these scroll in themselves, so the map keeps its room */
 #search-panel{ max-height:12em; }
 #warnings{ max-height:6em; }
+/* a warning's ✕ is one symbol: wide and high enough to hit (WCAG 2.5.8) */
+#warnings .warning-close{ min-width:24px; min-height:24px; }
 
 /* ---------- the map and the list beside it ---------- */
 /* basis 0 (Bootstrap's .flex-fill keeps auto); on a low window, or with the
@@ -138,7 +140,7 @@ input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); 
   /* iOS zooms into a field with text under 16px */
   :root .form-control{ font-size:16px; min-height:44px; }
   /* 44px for the buttons of the page too; those of the header stay compact */
-  :is(#toolbar, #statusbar, #search-panel, #bandmode-panel, #main) .btn{ min-width:44px; min-height:44px; }
+  :is(#toolbar, #statusbar, #search-panel, #bandmode-panel, #warnings, #main) .btn{ min-width:44px; min-height:44px; }
   #bandmode-panel .form-check{ min-height:44px; padding-top:.6em; }
   /* the range on one line from 360px; narrower, the second date wraps */
   .input-group > .iso-date{ width:7em; }

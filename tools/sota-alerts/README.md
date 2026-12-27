@@ -369,7 +369,8 @@ applies it.
   - `share.js` — the share link's query string, both ways, with the pin
     validation and limits (pure)
   - `store.js` — what's kept in `localStorage` (via `../shared/js/prefs.js`)
-  - `warnings.js` — the `#warnings` box
+  - `warnings.js` — the `#warnings` box: what it shows, and which warnings
+    the operator closed (in memory only)
   - `view.js` — popups, lists, search results, facets, status bar, built
     with `el()` (no HTML strings)
   - `map.js` — Leaflet: base layers (with the hiking map), markers,
