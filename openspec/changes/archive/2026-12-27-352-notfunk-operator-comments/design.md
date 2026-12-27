@@ -42,6 +42,10 @@ A comment opens at `#/e/<op>/m/<id>`, the route of a message; `renderDetail()` s
 
 A refused "!" says why under the field where it was typed ("Von" or "Funkstelle"); a refused switch says it next to the switch. Both are status messages, brought into view with the smallest scroll; the focus stays. Confirm shows the long text in the status line above the log and a short one under the callsign; Notfunk's form is long and its status line is under it, so the text goes where the operator looks.
 
+### (i) A default in a start field is not input
+
+Ausgang puts the own post ("Für Stelle") into Von, a start field of "!". The shared `commentEntry()` counted any text in a start field as input and refused the switch. It now asks the tool through an optional `isTyped(input)` (default: not blank, as before for Confirm and Netlog). Notfunk passes `isTyped()` of `js/form.js`: a field is typed when it is not the default of a fresh form of its direction. `formIsBlank()` (Esc) stays as it is: the spec says an Ausgang with only the own post still asks before it is discarded.
+
 ## Older versions
 
 The last published release is v0.9.0; v0.10.0 is tagged. Both were tested on the same origin (the same IndexedDB) as a staged copy of this change, with an operation that holds two messages and two comments (Chromium, service workers off, the HTTP cache cleared between the versions; the v0.10.0 copy is the tagged source with the data of this build). Both versions did the same:

@@ -248,8 +248,9 @@ Rules: [`notfunk-messages`](../../openspec/specs/notfunk-messages/spec.md), [`no
   (`renderOps()` counts messages, `patchOperation()` locks the station code
   on messages only, `checkBackup()` / `mergeBackup()` handle comments apart).
 - The form: the shared `commentEntry()` (`"!"` first in Von or Funkstelle,
-  the switch `#m-mode`, the categories `#m-ccat`); `.m-only` / `.c-only` in
-  `style.css` hide and show the fields. The form data has `kind`,
+  the switch `#m-mode`, the categories `#m-ccat`). `isTyped()` in
+  `js/form.js` tells it that the own post in Von (Ausgang) is no typed
+  input. `.m-only` / `.c-only` in `style.css` hide and show the fields. The form data has `kind`,
   `commentText` and `category` (`FORM_DEFAULTS` in `js/form.js`; an older
   draft is a message); `formToComment()` reads it, `commentToForm()` writes a
   stored comment for an edit.

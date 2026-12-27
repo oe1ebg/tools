@@ -445,8 +445,10 @@ keeps everything else: storage, automatic markers, rows, the draft.
   refused switch button; an empty message clears a button refusal. The tool
   decides where the text is shown.
 - **Callbacks.** `hasOtherInput()` (check-in input outside the start
-  fields), `isEditing()` (a saved line keeps its kind), and the optional
-  hooks `onSet(on)`, `onSwitch()` (after a switch by the user: save the
+  fields), `isEditing()` (a saved line keeps its kind), the optional
+  `isTyped(input)` (a start field holds typed input; default: not blank;
+  Notfunk passes one, because Ausgang puts the own post into Von), and the
+  optional hooks `onSet(on)`, `onSwitch()` (after a switch by the user: save the
   draft) and `onCategory()`.
 - **Categories** are optional (`categories: { box, name, labels }`); the
   stored values are always `COMMENT_CATEGORIES`, `labels` only change the

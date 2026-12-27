@@ -50,7 +50,7 @@ import { toGeschaeftsbuchCSV, toBackupTexts, checkBackup, combineBackupParts, BA
 import { groupParts, partFileName, partsTooLarge } from '../../shared/js/backup-parts.js';
 import { saveNewMessage, saveNewComment, updateMessage, changedFields, editBaseOf, editTarget, draftEditState, applyBackup, patchOperation, writeDraft, clearDraft } from './ops.js';
 import {
-  emptyForm, setDirection, followHeader, restoreHeader, formToFields, formToComment, formIsBlank, messageToForm, commentToForm, replyForm, forwardForm, wayOf, nextStep, statusSteps, bookSummary, partyText,
+  emptyForm, setDirection, followHeader, restoreHeader, formToFields, formToComment, formIsBlank, isTyped, messageToForm, commentToForm, replyForm, forwardForm, wayOf, nextStep, statusSteps, bookSummary, partyText,
   readDateTime, readClock, readBound, normDate, normTime, dateText, clockText, upgradeForm, normalizeRef, refChoices,
 } from './form.js';
 import { blankFormPdf, formPdf } from './paperpdf.js';
@@ -1607,6 +1607,8 @@ function initForm() {
     },
     // input of the message other than the two start fields (their defaults don't count)
     hasOtherInput: () => !formIsEmpty({ ...readForm(), from: '', peer: '' }),
+    // the own post that Ausgang puts into Von is not typed input
+    isTyped: s => isTyped(readForm(), s === $('#m-from') ? 'from' : 'peer', state.op),
     isEditing: () => !!state.editing,
     refuse: showModeRefusal,
     onSwitch: () => { renderFormState(); scheduleDraft(); },

@@ -426,7 +426,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("320 px: …"); `tests/e2e/cards.spec.mjs` 
 
 "!" as the first character in "Von" ("from") or "Funkstelle" ("radio station") of a new message SHALL change the form to an operator comment and SHALL keep the text after the "!" as the comment text. The switch "Meldung | Kommentar" above the form SHALL do the same and show which one is on. The focus SHALL go to the comment text. After a save the form SHALL be a message again. (Issue #352; SC 4.1.2.)
 
-Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von …").
+Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von …", "comment: on an Ausgang …").
 
 #### Scenario: "!" in Von
 
@@ -437,6 +437,11 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von …").
 
 - **WHEN** the form is empty and the operator types `!` in "Funkstelle"
 - **THEN** the form is a comment with an empty text
+
+#### Scenario: Ausgang with the own post
+
+- **WHEN** the form is a new Ausgang with only the own post "Stab" in "Von", and the operator activates "Kommentar", types `!x` in "Funkstelle", or types `!` over "Stab"
+- **THEN** the form is a comment each time, and "Stab" is not in the comment text
 
 ### Requirement: The fields of a comment form
 

@@ -329,6 +329,14 @@ export function formIsBlank(f, op) {
     .every(k => isBlankText(f[k]) || f[k] === def[k]) && !f.replyTo;
 }
 
+// Field k holds typed input for the comment switch: not blank, and not the
+// default of a fresh form of its direction (the own post is in An for
+// Eingang, in Von for Ausgang). Esc is stricter: for formIsBlank() only the
+// own post in An is empty, so an Ausgang with it still asks.
+export function isTyped(f, k, op) {
+  return !isBlankText(f[k]) && f[k] !== setDirection(emptyForm(op), f.direction, op)[k];
+}
+
 // The way of a stored message (Übermittlung) as form fields: channel,
 // frequency, relay and Funkstelle.
 export function wayOf(msg) {

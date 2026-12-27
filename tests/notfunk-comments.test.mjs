@@ -16,7 +16,7 @@ import {
 import { formatNumber, counterKey, numberGaps, nextSeq } from '../tools/notfunk/js/numbering.js';
 import { saveNewMessage, saveNewComment, updateMessage, patchOperation, editBaseOf, applyBackup } from '../tools/notfunk/js/ops.js';
 import { toBackup, toBackupTexts, parseBackup, combineBackupParts, mergeBackup, toGeschaeftsbuchCSV, backupVersion, BACKUP_VERSION } from '../tools/notfunk/js/export.js';
-import { formToComment, commentToForm, formIsBlank, emptyForm, upgradeForm } from '../tools/notfunk/js/form.js';
+import { formToComment, commentToForm, formIsBlank, isTyped, emptyForm, setDirection, upgradeForm } from '../tools/notfunk/js/form.js';
 import { bookSummary } from '../tools/notfunk/js/form.js';
 import { bookSheet } from '../tools/notfunk/js/print.js';
 import { bookPdf } from '../tools/notfunk/js/bookpdf.js';
@@ -111,6 +111,21 @@ test('the comment form: time and text, errors at the field; blank without text a
   // a draft from before comments is a message
   assert.equal(upgradeForm({ text: 'x' }).kind, 'message');
   assert.deepEqual(editBaseOf(c).fields, { ts: T1, text: 'Pause', category: 'Technik' });
+});
+
+test('the own post that Ausgang puts into Von is not typed input', () => {
+  const op = { ...OP, home: 'Stab' };
+  const out = setDirection(emptyForm(op), 'out', op);
+  assert.equal(out.from, 'Stab');
+  assert.ok(!isTyped(out, 'from', op));
+  // Esc still asks on it (notfunk-form, "Outgoing form with only the own post")
+  assert.ok(!formIsBlank(out, op));
+  assert.ok(isTyped({ ...out, from: 'Lichtinsel 3' }, 'from', op));
+  // Eingang: the own post is the default of An, not of Von
+  const inn = emptyForm(op);
+  assert.ok(!isTyped(inn, 'to', op) && formIsBlank(inn, op));
+  assert.ok(isTyped({ ...inn, from: 'Stab' }, 'from', op));
+  assert.ok(isTyped({ ...out, to: 'Stab' }, 'to', op));
 });
 
 // ---------------------------------------------------------------- numbering

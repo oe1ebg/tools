@@ -2125,6 +2125,46 @@ test('comment: "!" in Von and Funkstelle, the switch, refusal and Backspace; no 
   await page.keyboard.press('Escape');
 });
 
+// Ausgang puts the own post ("Für Stelle") into Von: that default is no
+// typed input, so the switch, "!" in Funkstelle and "!" over it all work.
+test('comment: on an Ausgang with the own post in Von the switch and "!" work', async ({ page }) => {
+  await openNewOp(page, 'E2E Kommentar Ausgang', 'k6');
+  const form = page.locator('#msg-form');
+  const from = page.locator('#m-from');
+  const toOut = async () => {
+    await page.locator('label[for="m-dir-out"]').click();
+    await expect(from).toHaveValue('Stab');
+  };
+  await toOut();
+  // (a) the button
+  await page.getByRole('button', { name: 'Kommentar', exact: true }).click();
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-ctext')).toHaveValue('');
+  await expect(page.locator('#m-mode-warn')).toBeEmpty();
+  await page.keyboard.press('Backspace');
+  await expect(form).not.toHaveClass(/comment-mode/);
+  await expect(from).toHaveValue('Stab');
+  // (b) "!x" in Funkstelle
+  await page.locator('#m-peer').pressSequentially('!x');
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-ctext')).toHaveValue('x');
+  await page.keyboard.press('Shift+Enter');
+  await expect(band(page).filter({ hasText: 'x' })).toHaveCount(1);
+  await expect(form).not.toHaveClass(/comment-mode/);
+  // (c) "!" typed over the default in Von (the form stays Ausgang after a save)
+  await expect(page.locator('#m-dir-out')).toBeChecked();
+  await expect(from).toHaveValue('Stab');
+  await from.selectText();
+  await page.keyboard.type('!Pause');
+  await expect(form).toHaveClass(/comment-mode/);
+  await expect(page.locator('#m-ctext')).toHaveValue('Pause');
+  await expect(page.locator('.mode-warn[data-for="m-from"]')).toBeEmpty();
+  await page.keyboard.press('Shift+Enter');
+  await expect(band(page).filter({ hasText: 'Pause' })).toHaveCount(1);
+  await expect(band(page).filter({ hasText: 'Stab' })).toHaveCount(0);
+  await expect(page.locator('#form-number')).toHaveText('→ K6-001');
+});
+
 test('comment: edit keeps a version, delete and restore, a draft after a reload', async ({ page }) => {
   await openNewOp(page, 'E2E Kommentar 2', 'k2');
   await addComment(page, 'Pause');
@@ -2207,11 +2247,14 @@ test('comment: CSV only with the box, printed book, backup version 2 restored in
   await page.locator('#csv-comments').check();
   const csv = await csvOf();
   expect(csv).toContain(';Technik;Notstrom läuft;Kommentar;');
-  // the printed book has the band
+  // the printed book has the band (the app hands the comments to the print)
+  await capturePdfs(page);
   await page.locator('#btn-print-book').click();
-  const pdf = page.waitForEvent('popup');
+  await page.locator('#print-range.show').waitFor();
   await page.getByRole('button', { name: 'Meldebuch als PDF' }).click();
-  await (await pdf).close();
+  const book = pdfTexts((await lastPdf(page)).text);
+  expect(book).toContain('KOMMENTAR');
+  expect(book.join(' ')).toContain('Notstrom läuft');
   // the backup: version 2 with the comment
   const dl = page.waitForEvent('download');
   await page.locator('#btn-backup').click();
