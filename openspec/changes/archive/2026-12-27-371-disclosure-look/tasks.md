@@ -20,7 +20,7 @@
 - [x] 4.3 `tests/e2e/sota-alerts.spec.mjs` "Open and closed", "Esc in a panel", "Input stays": "disclosure: … shows its state; Esc closes it, …" for each panel
 - [x] 4.4 "Nested panels on a phone": "disclosure: on a phone, Esc closes the inner panel first, then the filters"
 - [x] 4.5 "Language switch and filter change": "disclosure: a language switch and a filter change …" and the summit filter test
-- [x] 4.6 "Forced colours", "No motion": "disclosure: the chevron in forced colours and without motion" (Chromium)
+- [x] 4.6 "Forced colours", "No motion": `tests/bootstrap.test.mjs` ("the chevron: 12 px, …"); the label in forced colours: the axe-core test (4.7)
 - [x] 4.7 axe-core in light, dark and forced colours with the panels open
 - [x] 4.8 The existing label checks read the labels without "▾"
 

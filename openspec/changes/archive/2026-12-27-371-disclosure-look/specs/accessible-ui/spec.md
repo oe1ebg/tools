@@ -20,7 +20,7 @@ Tests: `tests/bootstrap.test.mjs`; `tests/e2e/sota-alerts.spec.mjs` ("disclosure
 
 The chevron SHALL have a contrast of at least 3:1 in the light and the dark theme (SC 1.4.11). In forced colours it SHALL have the colours of the system. It SHALL turn without an animation. (Issue #371.)
 
-Tests: `tests/bootstrap.test.mjs`; `tests/e2e/sota-alerts.spec.mjs` ("disclosure: the chevron in forced colours …", axe-core). The chevron has the text colour of the label.
+Tests: `tests/bootstrap.test.mjs`; `tests/e2e/sota-alerts.spec.mjs` (the turn: "disclosure: …"; the label in forced colours: axe-core). The chevron has the text colour of the label.
 
 #### Scenario: Forced colours
 

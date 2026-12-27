@@ -820,30 +820,6 @@ test('disclosure: a language switch and a filter change keep the open look and t
   await expectLook(page.locator('#btn-toggle-summitfilter'), false);
 });
 
-test('disclosure: the chevron in forced colours and without motion', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'forced colours: Chromium only (tests/e2e/axe.mjs, issue #271)');
-  await page.setViewportSize({ width: 1100, height: 800 });
-  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
-  await stubAll(page);
-  await page.goto('tools/sota-alerts/');
-  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
-  const button = page.locator('#btn-toggle-bandmode');
-  const chevron = () => button.evaluate(b => {
-    const a = getComputedStyle(b, '::after');
-    return { colour: a.backgroundColor, text: getComputedStyle(b).color, transition: a.transitionDuration, up: a.transform !== 'none' };
-  });
-  const closed = await chevron();
-  expect(closed.up).toBe(false);
-  expect(closed.colour).not.toBe('rgba(0, 0, 0, 0)');
-  expect(closed.transition).toBe('0s');
-  await button.focus();
-  await page.keyboard.press('Enter');
-  await settled(page.locator('#bandmode-panel'));
-  const open = await chevron();
-  expect(open.up).toBe(true);
-  expect(open.colour).toBe(open.text); // HighlightText on Highlight, like the label
-});
-
 for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark', 'none'], ['forced colours', 'light', 'active']]) {
   test(`disclosure: axe-core WCAG 2.2 A/AA on the toolbar and the open panels, ${label}`, async ({ page, browserName }) => {
     requireAxe(test);
