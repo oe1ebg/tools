@@ -204,6 +204,7 @@
       <button type="button" id="btn-back" class="btn btn-outline-secondary">← Einsätze</button>
       <h2 id="book-title" class="fs-5 mb-0 me-auto">Meldebuch</h2>
       <button type="button" id="btn-csv" class="btn btn-outline-secondary" title="Geschäftsbuch-Spalten (SKKM / ÖBFV E-31) für Excel">Geschäftsbuch (CSV)</button>
+      <label class="check small text-body-secondary" title="Operator-Kommentare als eigene Zeilen im Geschäftsbuch (Art „Kommentar“)"><input type="checkbox" id="csv-comments"> mit Operator-Kommentaren</label>
       <button type="button" id="btn-backup" class="btn btn-outline-secondary" title="Vollständige Sicherung dieses Einsatzes, auch gelöschte Meldungen und Fassungen">Sichern (JSON)</button>
       <button type="button" id="btn-print-book" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#print-range" aria-expanded="false" aria-controls="print-range">Drucken / PDF…</button>
     </div>
@@ -293,15 +294,24 @@
 
     <form id="msg-form" class="d-flex flex-column gap-2 mb-3 px-3 py-2" autocomplete="off" novalidate>
       <div class="d-flex flex-wrap align-items-baseline column-gap-3 row-gap-1">
+        <!-- What this entry is: a message or an operator comment ("Pause",
+             "Notstrom läuft"); "!" first in Von or Funkstelle switches too
+             (the shared commententry.js). A refused switch says why in
+             #m-mode-warn. -->
+        <div id="m-mode" class="btn-group btn-group-sm align-self-center" role="group" aria-label="Art des Eintrags">
+          <button type="button" class="btn" data-mode="checkin" aria-pressed="true">Meldung</button>
+          <button type="button" class="btn" data-mode="comment" aria-pressed="false" title="Operator-Kommentar ohne Nummer: Pause, Betrieb aufgenommen, Notstrom läuft … (auch: ! am Anfang von Von oder Funkstelle)">Kommentar</button>
+        </div>
         <span id="form-title" class="fs-6 fw-semibold">Neue Meldung</span>
         <span id="form-number" class="font-monospace fs-6 fw-semibold text-primary-emphasis" title="Die Nummer wird erst beim Speichern vergeben"></span>
         <span class="small"><button type="button" id="btn-form-op" class="btn btn-link px-0 py-1 text-body-secondary" title="Station und Operator (Schichtwechsel): im Feld „Einsatz“"><span id="form-station"></span>Aufnahme <b id="form-op" class="font-monospace text-body-emphasis"></b></button></span>
         <span id="form-reply" class="badge rounded-pill chip text-wrap" hidden></span>
         <span id="draft-status" class="draft-status ms-auto" role="status"></span>
+        <span id="m-mode-warn" class="mode-warn w-100" role="status"></span>
       </div>
 
       <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2">
-        <div class="field"><span id="m-dir-label">Richtung</span>
+        <div class="field m-only"><span id="m-dir-label">Richtung</span>
           <div id="m-dir" class="radio-group" role="radiogroup" aria-labelledby="m-dir-label"></div></div>
         <div class="field" role="group" aria-labelledby="m-time-label"><span id="m-time-label" class="req">Empfangen am</span>
           <div class="dt-pair d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
@@ -310,14 +320,22 @@
             <input id="m-time" class="form-control font-monospace dt-time" inputmode="numeric" placeholder="HH:MM" maxlength="5" spellcheck="false" enterkeyhint="next" aria-labelledby="m-time-label m-time-name" aria-describedby="m-time-err m-time-warn" title="Uhrzeit als HH:MM, 24 Stunden (Ortszeit). Zeigt jetzt, bis die Meldung begonnen wird; Datum und Uhrzeit leer = Zeitpunkt des Speicherns">
           </div>
           <span id="m-time-err" class="ferr" data-field="time"></span><span id="m-time-warn" class="fwarn" data-warn="time" aria-live="polite"></span></div>
-        <div class="field channel-field"><span id="m-channel-label">Übermittlung</span>
+        <div class="field channel-field m-only"><span id="m-channel-label">Übermittlung</span>
           <div id="m-channel" class="radio-group" role="radiogroup" aria-labelledby="m-channel-label"></div></div>
       </div>
 
-      <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2 radio-row radio-only border-start border-2 ps-2" role="group" aria-label="Funkverbindung">
+      <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2 c-only">
+        <div class="field c-text"><label for="m-ctext" class="req">Kommentar</label>
+          <input id="m-ctext" class="form-control" enterkeyhint="next" aria-describedby="m-ctext-err" placeholder="z. B. Pause, Betrieb aufgenommen, Notstrom läuft …" title="Operator-Kommentar zum Betrieb; bekommt keine Nummer. ⌫ im leeren Feld = zurück zur Meldung">
+          <span id="m-ctext-err" class="ferr" data-field="ctext"></span></div>
+        <div class="field"><span id="m-ccat-label">Kategorie (Ziffer, ⌫ leert)</span>
+          <div id="m-ccat" class="radio-group" role="radiogroup" aria-labelledby="m-ccat-label"></div></div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2 radio-row radio-only m-only border-start border-2 ps-2" role="group" aria-label="Funkverbindung">
         <div class="field ac-field call-field"><label for="m-peer" id="m-peer-label">Funkstelle</label>
           <div class="ac-wrap"><input id="m-peer" class="form-control font-monospace call-input" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="m-peer-warn m-peer-info" title="Übermittelnde Funkstation (Eingang) bzw. empfangende Funkstation (Ausgang)"><div id="m-peer-pop" class="ac-pop"></div></div>
-          <div class="ac-hints"><div id="m-peer-warn" class="fwarn" data-warn="peer" aria-live="polite"></div><div id="m-peer-info" class="ac-info" aria-live="polite"></div></div></div>
+          <div class="ac-hints"><div class="mode-warn" data-for="m-peer" role="status"></div><div id="m-peer-warn" class="fwarn" data-warn="peer" aria-live="polite"></div><div id="m-peer-info" class="ac-info" aria-live="polite"></div></div></div>
         <label class="field freq-field"><span>Frequenz MHz</span>
           <input id="m-freq" class="form-control font-monospace" inputmode="decimal" enterkeyhint="next" title="Komma oder Punkt, z. B. 145,500"></label>
         <div class="field ac-field call-field"><label for="m-via">Relais</label>
@@ -325,16 +343,17 @@
           <div class="ac-hints"><div id="m-via-info" class="ac-info" aria-live="polite"></div></div></div>
       </div>
 
-      <div class="row g-2">
+      <div class="row g-2 m-only">
         <div class="field col-md-6"><label for="m-from" class="req">Von (Absender)</label>
-          <input id="m-from" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="m-from-err" title="Wer die Meldung aufgibt, z. B. FF Floridsdorf, Einsatzleiter">
+          <input id="m-from" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="m-from-err" title="Wer die Meldung aufgibt, z. B. FF Floridsdorf, Einsatzleiter. Mit ! beginnen = Operator-Kommentar">
+          <div class="mode-warn" data-for="m-from" role="status"></div>
           <div id="m-from-err" class="ferr" data-field="from"></div></div>
         <div class="field col-md-6"><label for="m-to" class="req">An (Adressat)</label>
           <input id="m-to" class="form-control" enterkeyhint="next" spellcheck="false" aria-describedby="m-to-err" title="Für wen die Meldung bestimmt ist, z. B. Stab">
           <div id="m-to-err" class="ferr" data-field="to"></div></div>
       </div>
 
-      <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2">
+      <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2 m-only">
         <label class="field"><span>Meldungsart</span><select id="m-type" class="form-select"></select></label>
         <div class="field"><span id="m-prio-label">Dringlichkeit</span>
           <div id="m-prio" class="radio-group prio" role="radiogroup" aria-labelledby="m-prio-label"></div></div>
@@ -343,7 +362,7 @@
           <span id="m-stichzeit-err" class="ferr" data-field="stichzeit"></span></label>
       </div>
 
-      <div class="row g-2">
+      <div class="row g-2 m-only">
         <label class="field col-md-7"><span class="req">Betreff</span><input id="m-subject" class="form-control" enterkeyhint="next" aria-describedby="m-subject-err">
           <span id="m-subject-err" class="ferr" data-field="subject"></span></label>
         <div class="field ac-field col-md-5"><label for="m-loc">Ort</label>
@@ -354,10 +373,10 @@
           <span id="m-text-5w" class="five-w" aria-hidden="true">Vollständig? Wer · Wann · Was · Wo · Wie</span>
           <span id="m-text-err" class="ferr" data-field="text"></span></label>
       </div>
-      <p id="m-exercise" class="mb-0 px-2 py-1 border-start border-4 border-warning-subtle bg-warning-subtle" hidden><b class="text-warning-emphasis">ÜBUNG:</b> Vor und nach dem Spruch: „ACHTUNG ÜBUNG“</p>
-      <label class="check align-self-start"><input type="checkbox" id="m-readback"> <span id="m-readback-label">Rücklesen erfolgt und vom Absender als richtig bestätigt</span></label>
+      <p id="m-exercise" class="m-only mb-0 px-2 py-1 border-start border-4 border-warning-subtle bg-warning-subtle" hidden><b class="text-warning-emphasis">ÜBUNG:</b> Vor und nach dem Spruch: „ACHTUNG ÜBUNG“</p>
+      <label class="check align-self-start m-only"><input type="checkbox" id="m-readback"> <span id="m-readback-label">Rücklesen erfolgt und vom Absender als richtig bestätigt</span></label>
 
-      <details id="m-more" class="more">
+      <details id="m-more" class="more m-only">
         <summary class="small text-body-secondary mb-1">Weitere Felder: Bezug, Verteiler, Ursprung, Anmerkungen</summary>
         <div class="d-flex flex-wrap align-items-start column-gap-3 row-gap-2">
           <div class="field mw-100"><span id="m-ref-label">Bezug</span>
@@ -467,6 +486,7 @@
           <dt class="col-sm-4"><kbd>Tab</kbd> / <kbd>Enter</kbd></dt><dd class="col-sm-8">nächstes Feld; <kbd>⇧</kbd>+<kbd>Tab</kbd> zurück. Im Inhalt macht <kbd>Enter</kbd> eine neue Zeile.</dd>
           <dt class="col-sm-4"><kbd>1</kbd>–<kbd>7</kbd>, <kbd>←</kbd> <kbd>→</kbd></dt><dd class="col-sm-8">in Richtung, Übermittlung und Dringlichkeit: Ziffer wählt die n-te Möglichkeit, Pfeiltasten wechseln</dd>
           <dt class="col-sm-4"><kbd>↓</kbd> <kbd>↑</kbd>, <kbd>Enter</kbd></dt><dd class="col-sm-8">in Funkstelle, Relais, Ort, Ursprungsstation und Ursprungsort: Vorschläge durchgehen, <kbd>Enter</kbd> übernimmt den markierten. Ohne Markierung übernimmt <kbd>Enter</kbd> nur einen Vorschlag, der das Getippte vervollständigt; sonst bleibt der getippte Text.<br>Im Bezug: Tippen oder <kbd>↓</kbd> zeigt die Meldungen dieses Einsatzes, die neuesten zuerst; das Getippte sucht in Nummer, Betreff, Inhalt und Gegenstelle. <kbd>↓</kbd> <kbd>↑</kbd> und <kbd>Enter</kbd> übernimmt die markierte Meldung; <kbd>Enter</kbd> oder <kbd>Tab</kbd> ohne Markierung lässt den getippten Text stehen (z. B. die Nummer einer anderen Station).</dd>
+          <dt class="col-sm-4"><kbd>!</kbd></dt><dd class="col-sm-8">als erstes Zeichen in Von oder Funkstelle: das Formular wird ein Operator-Kommentar (wie „Kommentar“ oben im Formular); der Text danach bleibt. Steht schon anderes im Formular, wird nicht gewechselt: erst speichern oder verwerfen. In der Kategorie wählt <kbd>1</kbd>–<kbd>5</kbd> die n-te, <kbd>⌫</kbd> leert sie; <kbd>⌫</kbd> im leeren Kommentar oder <kbd>Esc</kbd> führt zurück zur Meldung.</dd>
           <dt class="col-sm-4"><kbd>Leertaste</kbd></dt><dd class="col-sm-8">Kästchen setzen oder löschen (Rücklesen)</dd>
           <dt class="col-sm-4"><kbd>⇧</kbd>+<kbd>Enter</kbd>, <kbd>Strg</kbd>+<kbd>Enter</kbd></dt><dd class="col-sm-8">speichern, aus jedem Feld (am Mac auch <kbd>⌘</kbd>+<kbd>Enter</kbd>). Fehlt etwas, steht der Hinweis direkt am Feld. Gibt es nur Hinweise (z. B. Funkstelle fehlt), fragt das Formular nach; noch einmal <kbd>⇧</kbd>+<kbd>Enter</kbd> speichert trotzdem.</dd>
           <dt class="col-sm-4"><kbd>Esc</kbd></dt><dd class="col-sm-8">schließt zuerst offene Vorschläge. Danach bei ausgefülltem Formular: fragt „Eingabe verwerfen?“; noch einmal <kbd>Esc</kbd> heißt weiter erfassen. Nach dem Verwerfen ist „Rückgängig“ möglich. In einem Feld von „Einsatz“: stellt den Wert zurück, den es vor dem Bearbeiten hatte. In dieser Hilfe: schließt die Hilfe.</dd>
@@ -546,6 +566,7 @@
         <dl class="row">
           <dt class="col-sm-4">Notfunk-Nr.</dt><dd class="col-sm-8">unsere laufende Nummer, z. B. <span class="ex">W1-007</span>: lückenlos, wird nie doppelt vergeben, auch nicht nach Löschen.</dd>
           <dt class="col-sm-4">Referenz Meldesammelstelle</dt><dd class="col-sm-8">die Nummer, unter der die Meldesammelstelle die Meldung führt (Geschäftsbuch). Wird bei der Meldung nachgetragen, wenn sie zurückgemeldet wird. Nicht mit der Notfunk-Nr. verwechseln.</dd>
+          <dt class="col-sm-4">Operator-Kommentar</dt><dd class="col-sm-8">eine Zeile zum Betrieb selbst, z. B. <span class="ex">Pause</span>, <span class="ex">Betrieb aufgenommen</span>, <span class="ex">Notstrom läuft</span>: Zeit, Text und/oder Kategorie, ohne Nummer. Er nimmt keine Nummer und ändert die nächste nicht; im Meldebuch steht er als Band „Kommentar“ (nur unter „alle“), nicht in der Zusammenfassung, auf der Karte, im Bezug oder in Weiterleitungen. Im Geschäftsbuch (CSV) nur mit „mit Operator-Kommentaren“.</dd>
           <dt class="col-sm-4">Bezug</dt><dd class="col-sm-8">Antwort, Korrektur, Ergänzung oder Weiterleitung zu einer anderen Meldung: deren Nummer. Die Liste unter dem Feld zeigt die Meldungen dieses Einsatzes; Tippen sucht darin wie die Suche im Meldebuch. Eine Nummer, die nicht in diesem Einsatz ist, wird als Text gespeichert.</dd>
         </dl>
       </section>

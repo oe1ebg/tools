@@ -232,6 +232,44 @@ Rules: [`notfunk-form`](../../openspec/specs/notfunk-form/spec.md), [`notfunk-me
 - The wording of saved, draft and backup follows the same contract as the
   confirmation log (`../confirm/README.md`, Persistence).
 
+### Operator comments
+
+Rules: [`notfunk-messages`](../../openspec/specs/notfunk-messages/spec.md), [`notfunk-form`](../../openspec/specs/notfunk-form/spec.md), [`notfunk-book`](../../openspec/specs/notfunk-book/spec.md), [`notfunk-backup`](../../openspec/specs/notfunk-backup/spec.md) (issue #352).
+
+- A comment is a record of the `messages` store with `kind: 'comment'`
+  (`COMMENT_KIND` / `isComment()` of `../shared/js/commententry.js`):
+  `{ id, eventId, kind, ts, text, category, operator, created, updated,
+  deleted }`, plus `editedBy` / `deletedBy`. No `prefix`, `seq`, `number`,
+  `status`, `direction` or `replyTo`; no schema change.
+- `splitEntries()` in `js/model.js` is the one place that separates the two
+  kinds. `loadOp()` fills `state.msgs` and `state.comments` from it; numbering,
+  gaps, the summary, the map, the Bezug list and forwarding read
+  `state.msgs` only. **A new reader of the `messages` store must split too**
+  (`renderOps()` counts messages, `patchOperation()` locks the station code
+  on messages only, `checkBackup()` / `mergeBackup()` handle comments apart).
+- The form: the shared `commentEntry()` (`"!"` first in Von or Funkstelle,
+  the switch `#m-mode`, the categories `#m-ccat`); `.m-only` / `.c-only` in
+  `style.css` hide and show the fields. The form data has `kind`,
+  `commentText` and `category` (`FORM_DEFAULTS` in `js/form.js`; an older
+  draft is a message); `formToComment()` reads it, `commentToForm()` writes a
+  stored comment for an edit.
+- Writes: `saveNewComment()` in `js/ops.js` (one transaction, idempotent by
+  id, compare-and-set on the header for the operator); edit, delete and
+  restore through `updateMessage()` with `editComment()`, `softDelete()`,
+  `restoreDeleted()`. `editBaseOf()` keeps `entryFields()` of the opened
+  record, so drafts and conflicts work as for a message.
+- Book: `withComments()` puts the live comments at their time (within the
+  same minute in the order of entry) with the filter "alle"; `commentRow()` in
+  `js/app.js` builds the band. A comment opens on the route of a message
+  (`renderCommentDetail()`).
+- Backup: `backupVersion()` in `js/export.js` gives 2 when a comment is in
+  it, else 1; `toBackupTexts()` decides it once for all parts.
+  `BACKUP_VERSION` (2) is the highest that this version reads; a version 1
+  file with comments is read too.
+- CSV: comment rows only with `{ comments }` (the box `#csv-comments`, not
+  stored); the columns stay. Print: `bookSheet()` gives comment rows
+  (`comment: true`), `js/bookpdf.js` draws them as a grey band.
+
 ### Places and callsigns
 
 - **Named places** (issue #181): Lichtinseln, K-Vorsorgestandorte,
@@ -379,11 +417,13 @@ The manifest has no `id` on purpose; see `../confirm/README.md`, "App identity" 
   restore counters, gap check).
 - `js/model.js`: the message record (fields, validation, edit with revision,
   soft delete, status steps per direction, attempts, the announcement,
-  filters, time and frequency formatting).
+  filters, time and frequency formatting) and the operator comment
+  (`splitEntries()`, `newComment()`, `editComment()`).
 - `js/export.js`: Geschäftsbuch CSV (spreadsheet-safe cells via
   `../shared/js/csv.js`, rules in [`csv-export`](../../openspec/specs/csv-export/spec.md); the
-  book's status line says how many got a leading `'`), JSON backup, restore merge (by id,
-  newer `updated` wins, number clashes reported, counters never lowered).
+  book's status line says how many got a leading `'`), JSON backup (version
+  1, or 2 with a comment), restore merge (by id, newer `updated` wins, number
+  clashes reported, counters never lowered; comments by id only).
 - From `tools/shared/` (shared with the confirmation log): `storage.js`
   (IndexedDB, `atomic()` for the numbering), `offline.js` and `sw-core.js`
   (PWA and updates), `callsearch.js`, `repeaterui.js`, `locfield.js` and
@@ -397,6 +437,7 @@ The modules follow the single-file bundler rules (`scripts/single_file.py`):
 only `import { … } from './x.js'` and unique top-level names.
 
 Tests: `tests/notfunk-model.test.mjs`, `notfunk-numbering.test.mjs`,
+`notfunk-comments.test.mjs` (operator comments: numbering, backup, CSV, print),
 `notfunk-form.test.mjs` (form and printouts), `notfunk-paperpdf.test.mjs` (the form, Vordruck and book PDFs), `notfunk-offline.test.mjs`
 (no external URLs, bundle and precache); browser tests in
 `tests/e2e/notfunk.spec.mjs` and `offline.spec.mjs`.

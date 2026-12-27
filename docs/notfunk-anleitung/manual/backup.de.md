@@ -23,6 +23,17 @@ Sicherungsstand oben rechts sichert.
   Meldebuch „Zu groß für eine einzige Sicherung“, exportieren Sie das
   Geschäftsbuch (siehe unten) und beginnen für weitere Meldungen einen neuen
   Einsatz; heruntergeladen wird in diesem Fall nichts.
+- Eine Sicherung mit [Operator-Kommentaren](logbook.de.md#operator-kommentare)
+  hat ein neueres Format. **Bringen Sie vor einer Übung alle Geräte auf
+  dieselbe, aktuelle Version:** eine ältere Version des Meldebuchs lehnt eine
+  Sicherung mit Kommentaren ab („Sicherung stammt von einer neueren Version
+  des Werkzeugs“), auch jeden Teil einer geteilten Sicherung. Es geht dabei
+  nichts verloren, aber das ältere Gerät kann die Daten nicht übernehmen.
+  Öffnet eine ältere Version (bis v0.10.0) einen Einsatz, der schon
+  Kommentare hat, bleibt dort das Meldebuch leer, und die Einsatzliste zählt
+  die Kommentare als Meldungen mit. Neue Meldungen speichert sie mit der
+  richtigen Nummer, und ihre Sicherung enthält die Kommentare; die aktuelle
+  Version stellt sie vollständig wieder her.
 
 ## Wiederherstellen
 
@@ -47,6 +58,8 @@ auch auf einem anderen Gerät.
   Ältere Sicherungen ohne „Übung“ gelten als keine Übung.
 - Meldungen, deren Nummer schon für eine andere Meldung vergeben ist, werden
   unter „Nicht übernommen“ mit der Nummer aufgelistet.
+- Operator-Kommentare werden über ihre Kennung zusammengeführt; das Ergebnis
+  nennt sie getrennt („2 Kommentare neu“). Sie ändern keine Nummer.
 - Bücher mehrerer Geräte lassen sich so zusammenführen, wenn jedes Gerät sein
   eigenes Stationskürzel hat.
 
@@ -59,6 +72,11 @@ letzte Spalte „Übung“ sagt „ja“ bei einem als Übung markierten Einsatz
 sonst „nein“. Sie lässt sich in Excel oder LibreOffice öffnen. Alle Zeiten stehen in Ortszeit
 mit der Abweichung von UTC, z. B. `2026-10-08T14:05:00+02:00`; so sind sie
 auch in der Nacht der Zeitumstellung eindeutig.
+
+Mit dem Kästchen **„mit Operator-Kommentaren“** neben dem Knopf kommen auch
+die Kommentare dazu, jeder als eigene Zeile an seiner Zeit, mit „Kommentar“
+in der Spalte „Art“, der Kategorie im Betreff und dem Text im Inhalt; die
+Spalten bleiben dieselben. Das Kästchen ist nach jedem Laden der Seite aus.
 
 ## Daten schützen
 

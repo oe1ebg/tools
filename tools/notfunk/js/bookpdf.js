@@ -9,7 +9,9 @@
 // on white, 9-10 pt: readable at arm's length. Written with the shared PDF
 // writer; the arrows of the direction are drawn as shapes (not in WinAnsi).
 // An Einsatz flagged "Übung" (sheet.exercise): "ÜBUNG" in a thin frame after
-// the heading of every page and in the footer.
+// the heading of every page and in the footer. An operator comment is a band
+// over Gegenstelle, Betreff and Status, light grey, with "KOMMENTAR" in the
+// first column: the word says it, also in black and white.
 
 import { bookSheet } from './print.js';
 import { PDF_A4_LANDSCAPE, pdfCanvas, pdfDocument, pdfWrap, pdfTextWidth, pdfFooterUrl } from '../../shared/js/pdf.js';
@@ -38,13 +40,23 @@ const NBP_PRIO = {
 };
 const NBP_ROW_TINT = [0.988, 0.918, 0.918];
 const NBP_FRAME = { Notfall: 2.4, Dringend: 1.2 }; // pt
+const NBP_BAND_TINT = [0.93, 0.93, 0.93];
+const NBP_BAND_W = NBP_COLS.slice(1).reduce((n, c) => n + c.w, 0); // mm: a comment's text over three columns
+const NBP_COMMENT = 'KOMMENTAR';
 
 // A line of a cell: { t, bold, size, gray, arrow: 'in' | 'out' (drawn before the text) }
 const nbpLine = (t, o = {}) => ({ t, ...o });
 const nbpWrap = (text, col, size, o = {}) => pdfWrap(text, NBP_COLS[col].w - 2 * NBP_PADX, size, !!o.bold).map(t => nbpLine(t, { size, ...o }));
 
-// The cells of a row: an array of lines per column.
+// The cells of a row: an array of lines per column (a comment: two, the
+// second over the full width).
 function nbpCells(r) {
+  if (r.comment) {
+    const wrap = (text, size, o = {}) => pdfWrap(text, NBP_BAND_W - 2 * NBP_PADX, size, !!o.bold).map(t => nbpLine(t, { size, ...o }));
+    const band = [...(r.category ? wrap(r.category, 10, { bold: true }) : []), ...(r.text ? wrap(r.text, 9.5) : [])];
+    if (r.operator) band.push(nbpLine(`Op ${r.operator}`, { size: 8.5, gray: 0.2 }));
+    return [[nbpLine(NBP_COMMENT, { bold: true, size: 8.5 }), nbpLine(r.date, { size: 8.5 }), nbpLine(r.time, { size: 8.5 })], band];
+  }
   const nr = [nbpLine(r.number, { bold: true, size: 10 }), nbpLine(r.date, { size: 8.5 }), nbpLine(r.time, { size: 8.5 })];
   if (r.staffRef) nr.push(...nbpWrap(r.staffRef, 0, 8.5));
   if (r.reply) nr.push(...nbpWrap(`Bezug ${r.reply}`, 0, 8.5));
@@ -73,21 +85,23 @@ function nbpLayout(rows) {
     let cont = false;
     const urgent = r.priority === NBP_EMERGENCY;
     const prio = r.priority || '';
+    const comment = !!r.comment;
     for (;;) {
       const lines = Math.max(...cells.map(c => c.length));
       const fit = room();
       if (lines <= fit) {
-        pages.at(-1).push({ cells, cont, urgent, prio });
+        pages.at(-1).push({ cells, cont, urgent, prio, comment });
         used += height(lines);
         break;
       }
       // not here: a short row moves on, a long one is split (never fewer than 3 lines)
       if (pages.at(-1).length && (lines <= NBP_SHORT_ROW || fit < 3)) { next(); continue; }
       const head = cells.map(c => c.slice(0, fit));
-      pages.at(-1).push({ cells: head, cont, urgent, prio });
+      pages.at(-1).push({ cells: head, cont, urgent, prio, comment });
       used += height(fit);
       const rest = cells.map(c => c.slice(fit));
-      cells = [[nbpLine(r.number, { bold: true, size: 10 }), nbpLine('Fortsetzung', { size: 8.5, gray: 0.2 }), ...rest[0]], rest[1], rest[2], rest[3]];
+      const lead = comment ? nbpLine(NBP_COMMENT, { bold: true, size: 8.5 }) : nbpLine(r.number, { bold: true, size: 10 });
+      cells = [[lead, nbpLine('Fortsetzung', { size: 8.5, gray: 0.2 }), ...rest[0]], ...rest.slice(1)];
       cont = true;
       next();
     }
@@ -157,7 +171,7 @@ function nbpPage(b, rows, n, total) {
   if (!rows.length) cv.text('Keine Meldungen in diesem Zeitraum.', x0 + NBP_PADX, y + 7, { size: 10.5 });
   for (const row of rows) {
     const lines = Math.max(...row.cells.map(c => c.length));
-    if (row.urgent) cv.fill(x0, y, x1 - x0, lines * NBP_PITCH + 2 * NBP_PAD, NBP_ROW_TINT);
+    if (row.urgent || row.comment) cv.fill(x0, y, x1 - x0, lines * NBP_PITCH + 2 * NBP_PAD, row.comment ? NBP_BAND_TINT : NBP_ROW_TINT);
     row.cells.forEach((lns, i) => lns.forEach((l, k) => {
       const base = y + NBP_PAD + NBP_PITCH * (k + 0.78);
       let tx = xs[i] + NBP_PADX;

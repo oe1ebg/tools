@@ -13,6 +13,7 @@
 // revision; deletes are soft (`deleted` timestamp).
 
 import { wallClock, isoInZone, laterIso } from '../../shared/js/time.js';
+import { COMMENT_KIND, COMMENT_CATEGORIES, isComment } from '../../shared/js/commententry.js';
 
 export const DIRECTIONS = { in: 'Eingang', out: 'Ausgang' };
 export const CHANNELS = {
@@ -187,6 +188,92 @@ export function softDelete(msg, { operator, now }) {
 
 export function restoreDeleted(msg, { now }) {
   return { ...msg, deleted: null, updated: laterIso(msg.updated, now) };
+}
+
+// Operator comments (issue #352): a line for the operation itself
+// ("Pause", "Notstrom läuft") in the messages store, `kind: 'comment'`
+// (isComment() of the shared commententry.js). A comment has a time, a text
+// and/or a category (COMMENT_CATEGORIES), the operator, and NO prefix, seq
+// or number: it takes no number and is no message. splitEntries() is the
+// one place that separates the two kinds; numbering, gaps, the summary, the
+// map, the Bezug list and forwarding read only the messages it returns.
+export function splitEntries(records) {
+  const msgs = [], comments = [];
+  for (const r of records) (isComment(r) ? comments : msgs).push(r);
+  return { msgs, comments };
+}
+
+// The editable fields of a comment, normalised (the text like the Inhalt:
+// verbatim, trimmed). An unknown category is none.
+export function commentFields(f) {
+  return { ts: f.ts, text: normText(f.text), category: COMMENT_CATEGORIES.includes(f.category) ? f.category : '' };
+}
+
+// The editable fields of a stored record of either kind (an edit's base).
+export function entryFields(rec) {
+  return isComment(rec) ? commentFields(rec) : messageFields(rec);
+}
+
+// Problems that block saving a comment (German). lenient / keepText as for
+// validateMessage().
+export function validateComment(f, { lenient = false, keepText = null } = {}) {
+  const errs = [];
+  if (!ISO_RE.test(f.ts || '')) errs.push('Zeit fehlt oder ist ungültig');
+  if (!f.text && !f.category) errs.push('Kommentartext oder Kategorie fehlt');
+  if (!lenient && f.text.length > MESSAGE_TEXT_MAX && !(keepText != null && f.text === normText(keepText))) errs.push(`Kommentar ist zu lang (höchstens ${MESSAGE_TEXT_MAX} Zeichen, jetzt ${f.text.length})`);
+  return errs;
+}
+
+// A new comment record. meta: { id, opId, operator, now }.
+export function newComment(fields, meta) {
+  const f = commentFields(fields);
+  const errs = validateComment(f);
+  if (errs.length) throw new Error(errs.join('; '));
+  return {
+    id: meta.id, eventId: meta.opId, kind: COMMENT_KIND, ...f,
+    operator: trimmed(meta.operator).toUpperCase(),
+    created: meta.now, updated: meta.now, deleted: null,
+  };
+}
+
+// An edit of a comment: { next, revision }, as editMessage().
+export function editComment(c, changes, { revisionId, operator, now }) {
+  const f = commentFields({ ...c, ...changes });
+  const errs = validateComment(f, { keepText: c.text });
+  if (errs.length) throw new Error(errs.join('; '));
+  const next = { ...c, ...f, updated: laterIso(c.updated, now), editedBy: trimmed(operator).toUpperCase() };
+  return { next, revision: { id: revisionId, eventId: c.eventId, messageId: c.id, at: now, by: next.editedBy, old: c } };
+}
+
+// Live comments, oldest first (equal times in the order they were taken).
+export function liveComments(list) {
+  return list.filter(c => !c.deleted).sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : a.created < b.created ? -1 : a.created > b.created ? 1 : 0));
+}
+
+// Messages and comments in one list by time (both sorted, oldest first).
+// Times have whole minutes, so within the same time the order of entry
+// (created) decides; a message without created comes first. The book, its
+// PDF and the CSV.
+export function withComments(msgs, comments) {
+  const out = [];
+  let i = 0;
+  const before = (m, c) => m.ts < c.ts || (m.ts === c.ts && !(m.created > c.created));
+  for (const c of comments) {
+    while (i < msgs.length && before(msgs[i], c)) out.push(msgs[i++]);
+    out.push(c);
+  }
+  return out.concat(msgs.slice(i));
+}
+
+// The book's text search for a comment: text, category, operator and the
+// word "Kommentar". q as for matchesQuery().
+export function matchesComment(c, q) {
+  return !q || ['Kommentar', c.category, c.text, c.operator].join(' ').toLowerCase().includes(q);
+}
+
+// How a record is named in texts: its number, or "Kommentar <time>".
+export function entryLabel(x) {
+  return isComment(x) ? `Kommentar ${fmtVienna(x.ts)}`.trim() : x.number;
 }
 
 // The furthest state reached. The handover steps (forwarded, acknowledged)

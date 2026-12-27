@@ -33,6 +33,16 @@ details.hdr .body{ padding:0 1em 1em; }
 #msg-form{ border:2px solid var(--accent); border-radius:8px; background:var(--bg-raised); }
 #msg-form.editing{ border-color:var(--warn); }
 #msg-form.urgent:not(.editing){ border-color:var(--err); }
+/* operator comment mode (shared commententry.js): the message fields hidden,
+   the comment fields shown; !important beats the d-flex / .row of the field
+   wrappers (Bootstrap has no utility that a parent class switches) */
+#msg-form.comment-mode .m-only, #msg-form:not(.comment-mode) .c-only{ display:none !important; }
+#msg-form.comment-mode:not(.editing){ border-style:dashed; }
+/* a refused switch to a comment or back: what to do first */
+.mode-warn{ color:var(--warn); font-size:13.5px; font-weight:600; }
+.mode-warn:empty{ display:none; }
+/* basis 0: the comment text shares its line with the categories */
+#msg-form .c-text{ flex:1 1 0; min-width:min(100%, 16em); }
 /* widths in characters (Bootstrap has none): callsign fields as wide as a
    callsign, a station's at most 12 characters ("PP/AA0BBB/SS"), a
    repeater's and the Stationskürzel 6 (as in the confirmation log); the
@@ -170,6 +180,10 @@ table.book tbody tr[data-id]:hover td, table.book tr.fresh td{ background:var(--
 @media (min-width: 641px){
   table.book tbody tr.row-editing[data-id]:hover > td{ background:var(--warn-soft); }
 }
+/* an operator comment: a band over the whole row, dashed lines above and
+   below (not colour alone: the word "Kommentar" says what it is, SC 1.4.1) */
+table.book tr.comment-row > td{ background:var(--bg-raised); border-top:1px dashed var(--line-strong); border-bottom:1px dashed var(--line-strong); }
+table.book tr.comment-row .ctext{ white-space:pre-wrap; overflow-wrap:anywhere; }
 /* at most two lines of the message (no such utility in Bootstrap) */
 .clamp{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
 
@@ -265,7 +279,7 @@ body > footer .src-list > span:not(:empty) ~ span:not(:empty)::before{ content:"
   table.book tr > td.st-when .by{ margin-left:.5em; }
   table.book tr > td.act{ grid-area:4 / 2; }
   table.book .act-stack{ grid-auto-flow:column; }
-  table.book tr > td.empty{ grid-column:1 / -1; }
+  table.book tr > td:is(.empty, [colspan]){ grid-column:1 / -1; }
   table.book tr.urgent{ background:var(--err-soft); }
   table.book tr.urgent td{ background:none; }
   table.book tr.fresh, table.book tbody tr[data-id]:hover{ background:var(--accent-soft); }
