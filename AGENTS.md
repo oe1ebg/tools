@@ -60,6 +60,19 @@ Context: the tools are used while operating: during a live net or exercise, ofte
   - for new widgets, a screen-reader spot check (VoiceOver or NVDA).
   - Record unresolved findings in an issue with SC references.
 
+## Writing
+
+All English text that someone reads follows plain technical English, based on [ASD-STE100 Simplified Technical English](https://www.asd-ste100.org/) without its controlled dictionary: READMEs, `docs/`, specs, release notes, PR and issue bodies, commit bodies, code comments that explain, and user-facing strings. The `plain-technical-english` skill has the full rules, when it is installed.
+
+- Cut first: each fact once, no preamble and no recap. Link, do not copy.
+- A sentence has at most 25 words, or 20 in a procedure step. A code span, a path, a quote or a parenthesis counts as one word.
+- Write complete sentences in the active voice, and name the real actor (the tool, the operator, the browser, CI).
+- Use one term for each thing. Use verbs for actions, not nouns.
+- Do not use semicolons, contractions or Latin abbreviations (e.g., i.e., etc., via).
+- Write a procedure as a numbered list with one instruction for each step, and put the condition first.
+- Headings, table cells, labels and short list items can be fragments. Files for agents (`AGENTS.md`, skills) can use short notes, but keep one term for each thing and one instruction for each step.
+- Do not rewrite text that a change does not touch. Do not change code, commands, quoted text, identifiers, or strings that tests depend on.
+
 ## Specifications (OpenSpec)
 
 `openspec/specs/<capability>/spec.md` says what the tools do: requirements (SHALL) with WHEN/THEN scenarios, and the tests that cover them. A spec holds what and why; the tool's README holds how (implementation, code layout). When a README or an issue disagrees with a spec, the spec wins. When the code disagrees with a spec, report it and do not change either to match. The invariants above apply to every spec. There is no separate ADR folder: a change's `design.md` records its decisions, and a decision that outlives the change goes into `openspec/specs/<capability>/design.md`. `openspec/config.yaml` holds the writing rules for each artifact. Specs are in English (ASD-STE100). The baseline is being written now: a capability without a spec falls back to the nested `AGENTS.md` and README.
