@@ -1,7 +1,7 @@
 // scripts/build_location_data.py: an address list that the Vienna server
 // delivered only in part is refused, retried, and never replaces or becomes
 // the cached copy (issue #284). No network: urlopen is a stub, so the retry,
-// the check and the cache are the real ones.
+// the check and the cache (scripts/data_cache.py) are the real ones.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -67,7 +67,7 @@ with contextlib.redirect_stdout(log):
         out["error"] = str(e)
 out |= {
     "log": log.getvalue(), "waits": len(waits), "requests": requests, "minimum": MINIMUM,
-    "files": sorted(p.name for p in b.CACHE_DIR.glob("*")),
+    "files": sorted(p.name for p in b.CACHE_DIR.glob("*") if p.name != "manifest.json"),
     "unchanged": {k: path(k).read_bytes() == v for k, v in before.items()},
     "cached": {k: len(json.loads(path(k).read_text())["features"]) for k in MINIMUM if path(k).exists()},
 }
@@ -79,6 +79,7 @@ function run(input) {
   const dir = mkdtempSync(join(tmpdir(), 'location-data-'));
   const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1' };
   delete env.VIENNA_LOCATION_FORCE_REFRESH;
+  delete env.DATA_FALLBACK_REPORT;
   try {
     for (const [cmd, pre] of [['uv', ['run', '--no-project', 'python']], ['python3', []]]) {
       try {

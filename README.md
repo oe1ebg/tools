@@ -394,6 +394,47 @@ See the linked guide for the release checklist.
   offline bundles and the service-worker precache hash, so nobody can
   swap it in separately. A data refresh always means a rebuild of the whole
   bundle at a fixed code version.
+- **Saved Vienna downloads.** After a weekly rebuild that passed, `data.yml`
+  saves the raw downloads of the Vienna data as `vienna-downloads.tar.gz`,
+  with its `.sha256`, on `data-latest`. These are the addresses, the GIP
+  place names, the stops and the district borders. `release.yml` and
+  `data.yml` load this asset into `.cache/` first and then download each
+  source again. Only a source that fails uses its saved copy, up to 90 days
+  after its download. An older copy stops the build. The message names the
+  file, the source, the age and the limit. The build log and the release
+  notes ("Data from saved copies") name each saved copy with its age. A
+  missing asset or a wrong checksum gives a warning, and the build continues
+  with fresh downloads only. The download time of each file is in the
+  `manifest.json` of its cache directory (`scripts/data_cache.py`). It stays
+  the same through save, restore and repeated fallbacks. `data.yml` restores
+  and saves only for a release tag that contains `scripts/data_cache.py`.
+  The SOTA summits, the callsign list and the ÖVSV repeaters are not in the
+  asset and keep their own cache rules.
+
+  The four datasets are CC BY 4.0 in the data.gv.at catalogue, which allows
+  the unchanged data to be published again with attribution:
+
+  | Dataset | Layer | Catalogue id |
+  | --- | --- | --- |
+  | Adressen Standorte Wien | `ogdwien:ADRESSENOGD` | `1d5c2411-9719-4c8f-b99d-57a5f4a4ae41` |
+  | GIP.at Namen (Punkt) Wien | `ogdwien:GEONAMENOGD` | `ee97fa6e-e96c-4f37-ae3f-26b2ed3ada0d` |
+  | Haltestellen Standorte Wien | `ogdwien:HALTESTELLEWLOGD` | `21fca925-12ac-4215-ba1a-a9c73cb3b082` |
+  | Bezirksgrenzen Wien | `ogdwien:BEZIRKSGRENZEOGD` | `2ee6b8bf-6292-413c-bb8b-bd22dbb2ad4b` |
+
+  The record of a dataset is at
+  `https://www.data.gv.at/api/hub/search/datasets/<id>`. `ATTRIBUTION.md` in
+  the asset and the notes of `data-latest` give "Datenquelle: Stadt Wien –
+  data.wien.gv.at", the datasets and the licence.
+
+  **First saved copy (maintainers).** The change adds no data. To make the
+  first copy without a complete rebuild:
+
+  1. Use a local `.cache/` from a build that downloaded the Vienna data.
+  2. Run `uv run python scripts/data_cache.py pack --out /tmp/seed`.
+  3. Check the ages that the command prints.
+  4. Run `gh release upload data-latest /tmp/seed/vienna-downloads.tar.gz /tmp/seed/vienna-downloads.tar.gz.sha256 --clobber`.
+
+  The copy keeps the original download times, and the age limit applies to it.
 
 ## GitHub Pages previews
 

@@ -32,6 +32,10 @@ Residual risk: the list has no checksum for each file. If one file is replaced b
 
 It is several times larger than the tool, and an installed tool does not need it (code). A download goes to the server. In Firefox a download looks like the opening of a page, so the offline copy must not answer it with the start page.
 
+### Saved Vienna downloads (issue #365)
+
+The release and weekly builds use a saved copy of a Vienna source only when its download fails, up to 90 days after the download. Only the four Vienna datasets are saved, because their licence (CC BY 4.0, checked in the data.gv.at catalogue on 2026-12-28) allows publication of the unchanged data with attribution. The download time is in a `manifest.json`, not in the file time, because a copy or a restore changes the file time. `scripts/data_cache.py` owns these rules. The full record, with the catalogue ids, is in `openspec/changes/archive/2026-12-28-365-saved-vienna-downloads/design.md`.
+
 ## Consequences
 
 - A release must be complete on the server before the list of files changes.
