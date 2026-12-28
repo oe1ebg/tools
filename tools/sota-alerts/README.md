@@ -28,7 +28,7 @@ spec is right.
 | [`sota-alerts`](../../openspec/specs/sota-alerts/spec.md), [design](../../openspec/specs/sota-alerts/design.md) | the feed, date range, times, bands and modes, own callsigns, the list, languages, what is kept |
 | [`sota-summits`](../../openspec/specs/sota-summits/spec.md), [design](../../openspec/specs/sota-summits/design.md) | search, pins, reference and distance, links, shared links |
 | [`sota-map`](../../openspec/specs/sota-map/spec.md), [design](../../openspec/specs/sota-map/design.md) | layers, markers, popups, "all summits", the view, the location |
-| [`sota-panels`](../../openspec/specs/sota-panels/spec.md) | the panels that open in place |
+| [`sota-panels`](../../openspec/specs/sota-panels/spec.md), [design](../../openspec/specs/sota-panels/design.md) | the toolbar and its groups that open in place |
 
 ## SOTA API Terms of Service — read this before extending API usage further
 
@@ -251,7 +251,7 @@ summits" overlay, below) also writes `oe1ebg/tools/sota-alerts/data/summit-
 lookup.json`: a small, keyed sibling of `summits.json` — `[key, lat, lon,
 name, altM, points, bonusPoints]` tuples rather than one object per summit.
 It is ~9.8MB, compared with ~17.7MB for the same fields, purely because it does not repeat key names
-per entry. The order of the sources, the limits, "refresh summit data" and
+per entry. The order of the sources, the limits, "reload summit data" and
 shared links: [`sota-requests`](../../openspec/specs/sota-requests/spec.md), reasons in its
 [design](../../openspec/specs/sota-requests/design.md#stored-and-bundled-positions-first-the-sota-api-last).
 All of them go through `resolveSummits()` (`js/lookup.js`).
@@ -312,7 +312,7 @@ notebook-fetch pipeline just for that would defeat the point of `serve`
 being the fast path. `just build`/`just preview`/`docker build` all still
 run both.
 
-**Filters** (#344): the "summit filter" panel narrows the dots by points
+**Filters** (#344): the line of "all summits" in the group "summits" narrows the dots by points
 (min/max of the tiers 1–10, without the bonus), number of activations
 (min/max, "never") and activation this year by anyone (UTC). What a valid
 filter is and which dot passes it is in `summits.js`
@@ -320,8 +320,8 @@ filter is and which dot passes it is in `summits.js`
 as `sota-alerts-summit-filter`, and `share.js` writes it as `pts`, `act` and
 `year`. `map.js` applies it in `renderAllSummitsOverlay()` before the limit
 of 800. A list in which no summit has `activations` is from an older build.
-Then the activation filters do not act, and the panel says so. The counts
-and dates are as old as the build of the list. The panel shows the newest
+Then the activation filters do not act, and the group says so. The counts
+and dates are as old as the build of the list. The group shows the newest
 date. `summit-lookup.json` has no activations.
 
 **Rendering**: filtering the full dataset by the current viewport bounds is a
@@ -362,7 +362,8 @@ applies it.
     one-at-a-time refreshes (pure)
   - `lookup.js` — the static-first summit resolver and the lazy loads
   - `alerts.js` — normalising the feed, date window, grouping, band/mode
-    facets, own callsigns (pure)
+    facets and the bands that "filters" always offers (`OFFERED_BANDS`),
+    own callsigns (pure)
   - `format.js` — UTC/local times, the one-line alert summaries (pure)
   - `summits.js` — summit shapes, meta line, distance/elevation to the
     reference, points colours, links, the filters of "all summits" (pure)
@@ -374,7 +375,8 @@ applies it.
   - `view.js` — popups, lists, search results, facets, status bar, built
     with `el()` (no HTML strings)
   - `map.js` — Leaflet: base layers (with the hiking map), markers,
-    distance line, "all summits" overlay
+    distance line, "all summits" overlay, the "locate me" control below the
+    zoom buttons (its action is `onLocate` from `app.js`)
 - Tests: `tests/sota-alerts.test.mjs` (node, the pure modules, the
   resolver's order/`force`/pool/budget rules, deadlines, stale-result
   guards, the summit filters), `tests/sota-summits-build.test.mjs` (the
@@ -383,8 +385,16 @@ activation fields of `fetch_summits.py`), `tests/e2e/sota-alerts.spec.mjs` (Play
   a shared link over the limits).
 - Look: Bootstrap 5.3 (`../shared/vendor/bootstrap/`, CSS and JS bundle)
   with the shared theme (`../shared/README.md`, "Theme and CSS"). The
-  filters (below 768 px) and "bands/modes" are Bootstrap collapses. The
+  toolbar has four groups (#372) with the shared disclosure look:
+  "filters", "summits" and "share" are Bootstrap collapses, each directly
+  after its button in the DOM and shown below the row (`.order-last`). The
   page shows and hides the list with `hidden`, because it stands beside the map.
+  The date range is between "filters" and its collapse: below 768 px
+  `style.css` shows it only while "filters" is open, and Esc there closes
+  "filters". `setGroupLabel()` in `app.js` writes the label with its count
+  and keeps the icon. The header has the GitHub link as an icon inside
+  `.hdr-controls`, directly before the help (only in this tool), and the
+  "unofficial" line is at the start of the help.
   `style.css` — only what Bootstrap lacks: the window-high layout, the map,
   the pins, the popups and the list's rows.
 - `../shared/vendor/leaflet/` — vendored Leaflet 1.9.4 (`leaflet.js`,

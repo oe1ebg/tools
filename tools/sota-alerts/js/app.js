@@ -4,7 +4,7 @@
 
 import { localZoneText } from '../../shared/js/time.js';
 import { copyToClipboard, fill, trackExpanded } from '../../shared/js/dom.js';
-import { closeOnEscape } from '../../shared/js/panels.js';
+import { closeOnEscape, closePanel } from '../../shared/js/panels.js';
 import { commitUrl, extLink, releaseText } from '../../shared/js/sources.js';
 import { initHelpDialog } from '../../shared/js/helpdialog.js';
 import { tx, i18nInit, i18nApply, i18nToggle } from '../../shared/js/i18n.js';
@@ -12,7 +12,7 @@ import { isoDateFromText, isoBindDateField } from '../../shared/js/isodate.js';
 import { fetchAlerts, fetchSummit, searchSummits, searchOsmSummitsInView, fetchJson, SUMMIT_LOOKUP_URL, ALL_SUMMITS_URL } from './api.js';
 import {
   parseAlerts, computeDataBounds, filterAlertsByRange, capDefaultToDate, groupAlertsBySummit, alertSummitKey,
-  matchesBandModeFilter, facetsPresent, BAND_SORT_ORDER, MODE_SORT_ORDER, parseOwnCallsigns, isOwnAlert,
+  matchesBandModeFilter, facetsPresent, bandsOffered, BAND_SORT_ORDER, MODE_SORT_ORDER, parseOwnCallsigns, isOwnAlert,
 } from './alerts.js';
 import { formatAlertsBrief, timeDisplayPair } from './format.js';
 import {
@@ -364,12 +364,17 @@ function checkPastRangeNote(from, to){
   }
 }
 
+// A group button's label, with the number of its filters that are set; the
+// icon and the chevron of the button stay.
+function setGroupLabel(button, en, de, n){
+  button.querySelector('.group-label').textContent = n ? tx(`${en} (${n})`, `${de} (${n})`) : tx(en, de);
+}
+
 function renderBandModeFacets(alerts){
-  const { bands, modes } = facetsPresent(alerts);
-  renderFacetGroup($id('band-checks'), bands, BAND_SORT_ORDER, state.selectedBands);
-  renderFacetGroup($id('mode-checks'), modes, MODE_SORT_ORDER, state.selectedModes);
-  const active = state.selectedBands.size + state.selectedModes.size;
-  $id('btn-toggle-bandmode').textContent = active ? tx(`bands/modes (${active})`, `Bänder/Modes (${active})`) : tx('bands/modes', 'Bänder/Modes');
+  renderFacetGroup($id('band-checks'), bandsOffered(alerts), BAND_SORT_ORDER, state.selectedBands);
+  renderFacetGroup($id('mode-checks'), facetsPresent(alerts).modes, MODE_SORT_ORDER, state.selectedModes);
+  // own callsigns do not count: they filter nothing
+  setGroupLabel($id('btn-group-filters'), 'filters', 'Filter', state.selectedBands.size + state.selectedModes.size);
 }
 
 function updateStats(visible, groups, ownSet){
@@ -705,8 +710,7 @@ function renderSummitFilterPanel(){
   $id('sf-status').textContent = noData
     ? tx('this summit list has no activation data.', 'diese Gipfelliste hat keine Daten zu Aktivierungen.')
     : allSummitsInfo?.newest ? tx(`activations up to ${allSummitsInfo.newest}`, `Aktivierungen bis ${allSummitsInfo.newest}`) : '';
-  const n = countSetFilters(f);
-  $id('btn-toggle-summitfilter').textContent = n ? tx(`summit filter (${n})`, `Gipfelfilter (${n})`) : tx('summit filter', 'Gipfelfilter');
+  setGroupLabel($id('btn-group-summits'), 'summits', 'Gipfel', countSetFilters(f));
 }
 
 // A range is a pair of fields (min, max). The fields of the activations take
@@ -794,14 +798,6 @@ function wireEvents(){
   $id('btn-open-sotlas').addEventListener('click', () => {
     window.open(mapView.sotlasUrl(), '_blank', 'noopener');
   });
-  $id('btn-locate').addEventListener('click', async () => {
-    const btn = $id('btn-locate');
-    btn.disabled = true;
-    const loc = await tryGeolocate();
-    btn.disabled = false;
-    if (loc){ state.userLocation = loc; viewChosen(); mapView.map.setView([loc.lat, loc.lon], USER_LOCATION_ZOOM); warnings.drop('locate'); }
-    else warnings.add(tx('could not determine your location (denied, unavailable, or timed out).', 'der eigene Standort ließ sich nicht bestimmen (abgelehnt, nicht verfügbar oder zu langsam).'), 'locate');
-  });
   $id('btn-refresh-alerts').addEventListener('click', () => refreshing.run(async () => {
     const loaded = await loadAlerts();
     loadSummitLookup.retry(); // one more attempt if the built-in summit list failed before
@@ -815,18 +811,17 @@ function wireEvents(){
     await loadSummits(true);
     renderAll();
   }));
-  // The filters (phone), the bands/modes and the summit filter are Bootstrap collapses: their
+  // The groups "filters", "summits" and "share" are Bootstrap collapses: their
   // data-bs-toggle buttons open them and Bootstrap keeps aria-expanded, which the
-  // shared disclosure look (class "disclosure") shows. Esc in a panel closes it;
-  // on a phone with the filters closed, the panel's button is hidden in them.
-  const filtersButton = $id('btn-toggle-toolbar');
-  closeOnEscape($id('toolbar-controls'), filtersButton);
-  closeOnEscape($id('bandmode-panel'), $id('btn-toggle-bandmode'), { fallback: filtersButton });
-  closeOnEscape($id('summitfilter-panel'), $id('btn-toggle-summitfilter'), { fallback: filtersButton });
+  // shared disclosure look (class "disclosure") shows. Esc in a group closes it
+  // and focuses its button. The date range belongs to "filters" (on a phone
+  // it is inside it): Esc there closes an open "filters".
+  for (const name of ['filters', 'summits', 'share']) closeOnEscape($id(`${name}-panel`), $id(`btn-group-${name}`));
+  closeOnEscape($id('range-box'), $id('btn-group-filters'), { close: () => closePanel($id('filters-panel'), $id('btn-group-filters'), false) });
   // The list stands beside the map: no height to animate, so just hidden.
   trackExpanded($id('btn-toggle-list'), $id('list-panel'));
   $id('btn-toggle-list').addEventListener('click', () => { $id('list-panel').hidden = !$id('list-panel').hidden; });
-  closeOnEscape($id('list-panel'), $id('btn-toggle-list'), { close: () => { $id('list-panel').hidden = true; }, fallback: filtersButton });
+  closeOnEscape($id('list-panel'), $id('btn-toggle-list'), { close: () => { $id('list-panel').hidden = true; } });
   $id('btn-toggle-all-summits').addEventListener('click', e => setAllSummitsOn(e.currentTarget.getAttribute('aria-pressed') !== 'true'));
   wireSummitFilter();
   $id('btn-clear-bandmode').addEventListener('click', () => {
@@ -893,6 +888,13 @@ async function init(){
     allSummits: loadAllSummits.loaded,
     dotFilter,
     hasActivationData,
+    onLocate: async btn => {
+      btn.disabled = true;
+      const loc = await tryGeolocate();
+      btn.disabled = false;
+      if (loc){ state.userLocation = loc; viewChosen(); mapView.map.setView([loc.lat, loc.lon], USER_LOCATION_ZOOM); warnings.drop('locate'); }
+      else warnings.add(tx('could not determine your location (denied, unavailable, or timed out).', 'der eigene Standort ließ sich nicht bestimmen (abgelehnt, nicht verfügbar oder zu langsam).'), 'locate');
+    },
   });
   // the operator's own input on the map (drag, wheel, keys, zoom buttons)
   // chooses a view; moves by the tool (fitBounds, setView) do not

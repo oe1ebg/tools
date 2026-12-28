@@ -96,11 +96,26 @@ function markerIcon(isOwn, isRef, isCandidate){
   });
 }
 
+// the crosshair of "locate me", hidden from assistive technology
+function locateIcon(){
+  const svg = (tag, attrs, ...kids) => {
+    const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    n.append(...kids);
+    return n;
+  };
+  return svg('svg', { 'aria-hidden': 'true', focusable: 'false', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round' },
+    svg('circle', { cx: '12', cy: '12', r: '7' }),
+    svg('circle', { cx: '12', cy: '12', r: '2', fill: 'currentColor' }),
+    svg('path', { d: 'M12 1v4M12 19v4M1 12h4M19 12h4' }));
+}
+
 // app: { state, setReference(key|null), pin(cand, opts), unpin(key),
 //        setAllSummitsNote(text), setMapWarning(text|null) (about the base layer),
 //        allSummits() (the loaded overlay data or null),
 //        dotFilter() (a test for a record of the overlay data, or null for none),
-//        hasActivationData() (the loaded list has activations) }
+//        hasActivationData() (the loaded list has activations),
+//        onLocate(button) ("locate me" pressed) }
 export function createMap(container, app){
   const { state } = app;
   let distanceLine = null;   // the polyline+label currently shown between the reference and a hovered/opened summit
@@ -210,6 +225,24 @@ export function createMap(container, app){
     app.setMapWarning(null);
     saveBaseLayer(LAYERS.find(l => l.layer === e.layer)?.name || e.name);
   });
+  // "locate me" (#372): on the map below the zoom buttons, so it follows them
+  // in the Tab order. A native button (Leaflet's own controls are links),
+  // with a crosshair and its text as the name.
+  let locateButton = null;
+  const locate = L.control({ position: 'topleft' });
+  locate.onAdd = () => {
+    const box = L.DomUtil.create('div', 'leaflet-bar leaflet-control locate-control');
+    locateButton = L.DomUtil.create('button', '', box);
+    locateButton.type = 'button';
+    locateButton.id = 'btn-locate';
+    locateButton.append(locateIcon());
+    locateButton.addEventListener('click', () => app.onLocate(locateButton));
+    L.DomEvent.disableClickPropagation(box);
+    L.DomEvent.disableScrollPropagation(box);
+    return box;
+  };
+  locate.addTo(map);
+
   // Leaflet's own control texts (zoom, layers, the popup's close button,
   // the attribution prefix) in the page's language.
   const leafletTexts = () => {
@@ -219,6 +252,7 @@ export function createMap(container, app){
     set('.leaflet-control-zoom-in', 'aria-label', tx('Zoom in', 'Hineinzoomen'));
     set('.leaflet-control-zoom-out', 'title', tx('Zoom out', 'Herauszoomen'));
     set('.leaflet-control-zoom-out', 'aria-label', tx('Zoom out', 'Herauszoomen'));
+    for (const attr of ['title', 'aria-label']) locateButton.setAttribute(attr, tx('locate me', 'eigener Standort'));
     set('.leaflet-control-layers-toggle', 'title', tx('Layers', 'Kartenebenen'));
     set('.leaflet-control-layers-toggle', 'aria-label', tx('Layers', 'Kartenebenen'));
     set('.leaflet-popup-close-button', 'aria-label', tx('Close popup', 'Karte schließen'));

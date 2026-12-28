@@ -201,9 +201,9 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 
 ### Requirement: Content of a shared link
 
-"share" / "teilen" SHALL copy a link as readable text. The link SHALL have the date range, the reference, the pins, the selected bands and modes and the filters for "all summits" that are set. The link SHALL NOT have the own callsigns, the theme, the map layer, the language or the time zone.
+"copy link to this view" / "Link zu dieser Ansicht kopieren" SHALL copy a link as readable text. The link SHALL have the date range, the reference, the pins, the selected bands and modes and the filters for "all summits" that are set. The link SHALL NOT have the own callsigns, the theme, the map layer, the language or the time zone.
 
-Tests: `tests/sota-alerts.test.mjs` ("share link: round trip, and only what is set"; the filters: new). The button: no test.
+Tests: `tests/sota-alerts.test.mjs` ("share link: round trip, and only what is set"); `tests/e2e/sota-alerts.spec.mjs` ("all summits: a kept filter …").
 
 #### Scenario: Link with all parts
 

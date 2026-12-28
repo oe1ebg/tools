@@ -66,7 +66,7 @@ export function lazyRetryOnDemand(load){
 //   2. the static build-time lookup (same-origin, loaded once),
 //   3. the live per-summit API, through a small concurrency pool so a busy
 //      day doesn't fire 100+ requests at once.
-// `force` (the "refresh summit data" button) skips 1 and 2 and goes to the
+// `force` (the "reload summit data" button) skips 1 and 2 and goes to the
 // live API for every entry — it exists precisely to get authoritative
 // fresh data, not whatever the last weekly build happened to have.
 // Entries with no coordinates or a failed lookup are simply absent from
