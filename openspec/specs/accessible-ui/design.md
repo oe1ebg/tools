@@ -26,6 +26,10 @@ The switches in the header and the links in a text have 24 px, because a higher 
 
 Help is the last control in the first line of the header, so an operator finds it without a search in each tool (code).
 
+### A panel button shows its state from aria-expanded
+
+A button that opens a panel in place gets the class `disclosure`. The CSS draws a 12 px chevron from `aria-expanded` and gives an open button the fill of a pressed switch; no script writes "▾" or "▴" into a label, so the look cannot disagree with the state and the chevron is not in the name. Esc in the panel goes through one shared handler (`closeOnEscape`). Bootstrap's `.dropdown-toggle` caret was rejected: about 5 px, it does not turn, and it means a menu. The class is opt-in, so a tool changes only when it uses it. Decisions in detail: change `2026-12-27-371-disclosure-look`, issue #371.
+
 ## Consequences
 
 - A check that finds a fault makes an issue with the success criterion, and the correction adds a requirement or a scenario here.

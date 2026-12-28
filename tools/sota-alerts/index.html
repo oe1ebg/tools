@@ -59,7 +59,7 @@
      screen. The layout is on the inner box: padding on the collapse itself
      would make it jump at the start and the end of its animation. -->
 <div id="toolbar" class="navbar navbar-expand-md px-2 px-md-3 py-2">
-  <button type="button" id="btn-toggle-toolbar" class="btn btn-sm btn-outline-secondary d-md-none" data-bs-toggle="collapse" data-bs-target="#toolbar-controls" aria-expanded="false" aria-controls="toolbar-controls" data-de="Filter ▾">filters ▾</button>
+  <button type="button" id="btn-toggle-toolbar" class="btn btn-sm btn-outline-secondary disclosure d-md-none" data-bs-toggle="collapse" data-bs-target="#toolbar-controls" aria-expanded="false" aria-controls="toolbar-controls" data-de="Filter">filters</button>
   <div id="toolbar-controls" class="collapse navbar-collapse"><div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-2 flex-grow-1 pt-2 pt-md-0">
     <div class="col-12 col-md-auto d-flex flex-wrap align-items-center gap-2">
       <label for="range-from" class="small text-body-secondary" data-de="Zeitraum (UTC)">date range (UTC)</label>
@@ -89,13 +89,13 @@
       <button type="button" id="btn-locate" class="btn btn-sm btn-outline-secondary" title="center the map on your current location" data-de-title="die Karte auf den eigenen Standort setzen" data-de="eigener Standort">locate me</button>
       <button type="button" id="btn-refresh-alerts" class="btn btn-sm btn-primary" data-de="Alerts aktualisieren">refresh alerts</button>
       <button type="button" id="btn-refresh-summits" class="btn btn-sm btn-outline-secondary" title="force re-fetch of summit coordinates, bypassing the local cache" data-de-title="Gipfelkoordinaten neu laden, am lokalen Zwischenspeicher vorbei" data-de="Gipfeldaten aktualisieren">refresh summit data</button>
-      <button type="button" id="btn-toggle-bandmode" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#bandmode-panel" aria-expanded="false" aria-controls="bandmode-panel" data-de="Bänder/Modes ▾">bands/modes ▾</button>
+      <button type="button" id="btn-toggle-bandmode" class="btn btn-sm btn-outline-secondary disclosure" data-bs-toggle="collapse" data-bs-target="#bandmode-panel" aria-expanded="false" aria-controls="bandmode-panel" data-de="Bänder/Modes">bands/modes</button>
       <div class="btn-group btn-group-sm">
         <button type="button" id="btn-toggle-all-summits" class="btn" aria-pressed="false" title="show every SOTA summit in the current view (not just alerted/pinned ones) — built at site build time, no live SOTA API calls" data-de-title="jeden SOTA-Gipfel im Ausschnitt zeigen (nicht nur die mit Alert oder angeheftete) — beim Bauen erzeugt, keine Abfragen bei der SOTA-API" data-de="alle Gipfel">all summits</button>
       </div>
-      <button type="button" id="btn-toggle-summitfilter" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#summitfilter-panel" aria-expanded="false" aria-controls="summitfilter-panel" data-de="Gipfelfilter ▾">summit filter ▾</button>
+      <button type="button" id="btn-toggle-summitfilter" class="btn btn-sm btn-outline-secondary disclosure" data-bs-toggle="collapse" data-bs-target="#summitfilter-panel" aria-expanded="false" aria-controls="summitfilter-panel" data-de="Gipfelfilter">summit filter</button>
       <span id="all-summits-note" class="small text-body-secondary" role="status"></span>
-      <button type="button" id="btn-toggle-list" class="btn btn-sm btn-outline-secondary" aria-controls="list-panel" data-de="Liste ▾">list ▾</button>
+      <button type="button" id="btn-toggle-list" class="btn btn-sm btn-outline-secondary disclosure" aria-expanded="false" aria-controls="list-panel" data-de="Liste">list</button>
     </div>
   </div></div>
 </div>
@@ -189,13 +189,13 @@
       <section id="h-map" aria-labelledby="h-map-t">
         <h3 class="fs-6 mt-3" id="h-map-t">Map and alerts</h3>
         <p>The map shows the alerts that SOTA's feed currently lists, within the date range in the filters ("today" sets both dates to the current UTC date). Alerts of your own callsigns ("my callsign(s)" in the filters) are green. Times are in UTC or your local time zone (switch in the header).</p>
-        <p>Hovering a summit opens its card; a click keeps it open. On a phone, "filters ▾" opens the filters and the list.</p>
+        <p>Hovering a summit opens its card; a click keeps it open. On a phone, "filters" opens the filters and the list. Esc in an open panel closes it.</p>
         <p>The layer button at the top right of the map selects the map: "Outdoor (OpenTopoMap)" (the default), "Hiking (Maptoolkit)" with marked hiking routes, "Streets (OpenStreetMap)" or "Austria (basemap.at)". The page loads the hiking map's program only when you select it, and it needs WebGL 2. If it cannot be shown, the map shows OpenTopoMap and a warning; your choice stays for the next visit.</p>
       </section>
       <section id="h-compare" aria-labelledby="h-compare-t">
         <h3 class="fs-6 mt-3" id="h-compare-t">Comparing summits</h3>
         <p>"set as reference" in a summit's card (or a click on a list row) picks a reference summit (yellow). Any other summit's card then shows the distance and height difference, and a dashed line connects the two. Pinned summits (pink) stay on the map and in the list.</p>
-        <p>"all summits" shows every SOTA summit in the view as a dot (from zoom level 9, at most 800). "summit filter ▾" opens the filters for these dots: points (from, to), activations (from, to; "never" for summits without an activation) and "this year, by anyone" (the current year in UTC). The filters act only on the dots: alerts, pinned summits and the reference always stay. A change of a filter also switches "all summits" on. The activations are as old as the summit list of the page; the panel shows its newest date. The filters stay in this browser.</p>
+        <p>"all summits" shows every SOTA summit in the view as a dot (from zoom level 9, at most 800). "summit filter" opens the filters for these dots: points (from, to), activations (from, to; "never" for summits without an activation) and "this year, by anyone" (the current year in UTC). The filters act only on the dots: alerts, pinned summits and the reference always stay. A change of a filter also switches "all summits" on. The activations are as old as the summit list of the page; the panel shows its newest date. The filters stay in this browser.</p>
       </section>
       <section id="h-share" aria-labelledby="h-share-t">
         <h3 class="fs-6 mt-3" id="h-share-t">Sharing</h3>
@@ -210,13 +210,13 @@
       <section id="h-map-de" aria-labelledby="h-map-de-t">
         <h3 class="fs-6 mt-3" id="h-map-de-t">Karte und Alerts</h3>
         <p>Die Karte zeigt die Alerts, die der Feed von SOTA gerade führt, im Zeitraum aus den Filtern („heute“ setzt beide Daten auf das aktuelle UTC-Datum). Alerts der eigenen Rufzeichen („eigene Rufzeichen“ in den Filtern) sind grün. Zeiten in UTC oder in der eigenen Zeitzone (Schalter in der Kopfzeile).</p>
-        <p>Mit der Maus über einem Gipfel öffnet sich seine Karte; ein Klick hält sie offen. Am Handy öffnet „Filter ▾“ die Filter und die Liste.</p>
+        <p>Mit der Maus über einem Gipfel öffnet sich seine Karte; ein Klick hält sie offen. Am Handy öffnet „Filter“ die Filter und die Liste. Esc in einem offenen Feld schließt es.</p>
         <p>Der Knopf für die Kartenebenen rechts oben auf der Karte wählt die Karte: „Gelände (OpenTopoMap)“ (die Vorgabe), „Wandern (Maptoolkit)“ mit markierten Wanderwegen, „Straßen (OpenStreetMap)“ oder „Österreich (basemap.at)“. Das Programm der Wanderkarte lädt die Seite erst, wenn sie gewählt wird, und sie braucht WebGL 2. Lässt sie sich nicht zeigen, zeigt die Karte OpenTopoMap und eine Warnung; die Wahl bleibt für den nächsten Besuch.</p>
       </section>
       <section id="h-compare-de" aria-labelledby="h-compare-de-t">
         <h3 class="fs-6 mt-3" id="h-compare-de-t">Gipfel vergleichen</h3>
         <p>„als Bezug setzen“ in der Karte eines Gipfels (oder ein Klick auf eine Zeile der Liste) wählt einen Bezugsgipfel (gelb). Die Karte jedes anderen Gipfels zeigt dann Entfernung und Höhenunterschied, eine gestrichelte Linie verbindet die beiden. Angeheftete Gipfel (rosa) bleiben auf der Karte und in der Liste.</p>
-        <p>„alle Gipfel“ zeigt jeden SOTA-Gipfel im Ausschnitt als Punkt (ab Zoomstufe 9, höchstens 800). „Gipfelfilter ▾“ öffnet die Filter für diese Punkte: Punkte (von, bis), Aktivierungen (von, bis; „nie“ für Gipfel ohne Aktivierung) und „heuer, von irgendwem“ (das aktuelle Jahr in UTC). Die Filter wirken nur auf die Punkte: Alerts, angeheftete Gipfel und der Bezug bleiben immer. Eine Änderung eines Filters schaltet auch „alle Gipfel“ ein. Die Aktivierungen sind so alt wie die Gipfelliste der Seite; das Feld zeigt ihr neuestes Datum. Die Filter bleiben in diesem Browser.</p>
+        <p>„alle Gipfel“ zeigt jeden SOTA-Gipfel im Ausschnitt als Punkt (ab Zoomstufe 9, höchstens 800). „Gipfelfilter“ öffnet die Filter für diese Punkte: Punkte (von, bis), Aktivierungen (von, bis; „nie“ für Gipfel ohne Aktivierung) und „heuer, von irgendwem“ (das aktuelle Jahr in UTC). Die Filter wirken nur auf die Punkte: Alerts, angeheftete Gipfel und der Bezug bleiben immer. Eine Änderung eines Filters schaltet auch „alle Gipfel“ ein. Die Aktivierungen sind so alt wie die Gipfelliste der Seite; das Feld zeigt ihr neuestes Datum. Die Filter bleiben in diesem Browser.</p>
       </section>
       <section id="h-share-de" aria-labelledby="h-share-de-t">
         <h3 class="fs-6 mt-3" id="h-share-de-t">Teilen</h3>

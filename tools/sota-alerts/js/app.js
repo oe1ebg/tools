@@ -4,7 +4,7 @@
 
 import { localZoneText } from '../../shared/js/time.js';
 import { copyToClipboard, fill, trackExpanded } from '../../shared/js/dom.js';
-import { panelIsOpen } from '../../shared/js/panels.js';
+import { closeOnEscape } from '../../shared/js/panels.js';
 import { commitUrl, extLink, releaseText } from '../../shared/js/sources.js';
 import { initHelpDialog } from '../../shared/js/helpdialog.js';
 import { tx, i18nInit, i18nApply, i18nToggle } from '../../shared/js/i18n.js';
@@ -136,16 +136,10 @@ i18nApply();
 // in the warnings box keep their language.
 function relabel(){
   i18nApply();
-  labelFilters(panelIsOpen($id('btn-toggle-toolbar')));
   applyTimeDisplayButtons();
   renderSummitFilterPanel();
   mapView?.relabel();
   renderAll();
-}
-
-// The phone's filters button: its arrow says which way a press goes.
-function labelFilters(open){
-  $id('btn-toggle-toolbar').textContent = open ? tx('filters ▴', 'Filter ▴') : tx('filters ▾', 'Filter ▾');
 }
 
 // The date range fields hold typed text (ISO, ../shared/js/isodate.js):
@@ -366,7 +360,7 @@ function renderBandModeFacets(alerts){
   renderFacetGroup($id('band-checks'), bands, BAND_SORT_ORDER, state.selectedBands);
   renderFacetGroup($id('mode-checks'), modes, MODE_SORT_ORDER, state.selectedModes);
   const active = state.selectedBands.size + state.selectedModes.size;
-  $id('btn-toggle-bandmode').textContent = active ? tx(`bands/modes (${active}) ▾`, `Bänder/Modes (${active}) ▾`) : tx('bands/modes ▾', 'Bänder/Modes ▾');
+  $id('btn-toggle-bandmode').textContent = active ? tx(`bands/modes (${active})`, `Bänder/Modes (${active})`) : tx('bands/modes', 'Bänder/Modes');
 }
 
 function updateStats(visible, groups, ownSet){
@@ -702,7 +696,7 @@ function renderSummitFilterPanel(){
     ? tx('this summit list has no activation data.', 'diese Gipfelliste hat keine Daten zu Aktivierungen.')
     : allSummitsInfo?.newest ? tx(`activations up to ${allSummitsInfo.newest}`, `Aktivierungen bis ${allSummitsInfo.newest}`) : '';
   const n = countSetFilters(f);
-  $id('btn-toggle-summitfilter').textContent = n ? tx(`summit filter (${n}) ▾`, `Gipfelfilter (${n}) ▾`) : tx('summit filter ▾', 'Gipfelfilter ▾');
+  $id('btn-toggle-summitfilter').textContent = n ? tx(`summit filter (${n})`, `Gipfelfilter (${n})`) : tx('summit filter', 'Gipfelfilter');
 }
 
 // A range is a pair of fields (min, max). The fields of the activations take
@@ -808,12 +802,17 @@ function wireEvents(){
     renderAll();
   }));
   // The filters (phone), the bands/modes and the summit filter are Bootstrap collapses: their
-  // data-bs-toggle buttons open them and Bootstrap keeps aria-expanded.
-  $id('toolbar-controls').addEventListener('show.bs.collapse', () => labelFilters(true));
-  $id('toolbar-controls').addEventListener('hide.bs.collapse', () => labelFilters(false));
+  // data-bs-toggle buttons open them and Bootstrap keeps aria-expanded, which the
+  // shared disclosure look (class "disclosure") shows. Esc in a panel closes it;
+  // on a phone with the filters closed, the panel's button is hidden in them.
+  const filtersButton = $id('btn-toggle-toolbar');
+  closeOnEscape($id('toolbar-controls'), filtersButton);
+  closeOnEscape($id('bandmode-panel'), $id('btn-toggle-bandmode'), { fallback: filtersButton });
+  closeOnEscape($id('summitfilter-panel'), $id('btn-toggle-summitfilter'), { fallback: filtersButton });
   // The list stands beside the map: no height to animate, so just hidden.
   trackExpanded($id('btn-toggle-list'), $id('list-panel'));
   $id('btn-toggle-list').addEventListener('click', () => { $id('list-panel').hidden = !$id('list-panel').hidden; });
+  closeOnEscape($id('list-panel'), $id('btn-toggle-list'), { close: () => { $id('list-panel').hidden = true; }, fallback: filtersButton });
   $id('btn-toggle-all-summits').addEventListener('click', e => setAllSummitsOn(e.currentTarget.getAttribute('aria-pressed') !== 'true'));
   wireSummitFilter();
   $id('btn-clear-bandmode').addEventListener('click', () => {

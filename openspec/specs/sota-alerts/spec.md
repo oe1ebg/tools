@@ -221,7 +221,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 #### Scenario: Kept band without alerts
 
 - **WHEN** 23cm is kept from the visit before and no alert of today is on 23cm
-- **THEN** no alert is shown, the button says "bands/modes (1) ▾" / "Bänder/Modes (1) ▾", and "clear filter" shows the alerts again
+- **THEN** no alert is shown, the button says "bands/modes (1)" / "Bänder/Modes (1)", and "clear filter" shows the alerts again
 
 ### Requirement: Own callsigns
 

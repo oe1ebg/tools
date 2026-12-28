@@ -3,6 +3,7 @@
 // fixture's catch-all, so they take precedence), so the test never depends
 // on api2.sota.org.uk or a tile server being up.
 import { test, expect } from './fixtures.mjs';
+import { AXE, chromiumForcedColors, requireAxe } from './axe.mjs';
 
 // The map follows the browser's language (de-AT here: German); these tests
 // read the English texts (sota-i18n.spec.mjs covers German).
@@ -88,7 +89,7 @@ test('reference, filters, search, pins, popups and a shared link', async ({ page
   await expect(page.locator('#bandmode-panel')).toHaveClass(/\bshow\b/); // fully open: the driver also clicks a label still clipped
   await page.locator('#band-checks label', { hasText: '40m' }).click();
   await expect(stats).toHaveText('1 alerts · 1 summits on map · 0 yours');
-  await expect(page.locator('#btn-toggle-bandmode')).toHaveText('bands/modes (1) ▾');
+  await expect(page.locator('#btn-toggle-bandmode')).toHaveText('bands/modes (1)');
   await page.locator('#btn-clear-bandmode').click();
   await expect(stats).toHaveText('2 alerts · 2 summits on map · 0 yours');
 
@@ -663,7 +664,7 @@ test('panels: "filters" opens and closes its controls on a phone', async ({ page
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
   const button = page.locator('#btn-toggle-toolbar');
   const panel = page.locator('#toolbar-controls');
-  await expect(button).toHaveText('filters ▾');
+  await expect(button).toHaveText('filters');
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   await expect(panel).toBeHidden();
   // closed: the next Tab stop is behind the filters
@@ -674,7 +675,7 @@ test('panels: "filters" opens and closes its controls on a phone', async ({ page
   await button.focus();
   await page.keyboard.press('Enter');
   await expect(panel).toHaveClass(/\bshow\b/);
-  await expect(button).toHaveText('filters ▴');
+  await expect(button).toHaveText('filters');
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   expect(await active(page)).toBe('btn-toggle-toolbar');
   await pressTab(page, browserName);
@@ -683,7 +684,7 @@ test('panels: "filters" opens and closes its controls on a phone', async ({ page
   await button.focus();
   await page.keyboard.press('Enter');
   await expect(panel).toBeHidden();
-  await expect(button).toHaveText('filters ▾');
+  await expect(button).toHaveText('filters');
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   expect(await active(page)).toBe('btn-toggle-toolbar');
 });
@@ -716,6 +717,158 @@ for (const [name, id, panelId] of [['bands/modes', 'btn-toggle-bandmode', 'bandm
       await page.keyboard.press('Enter');
       expect(await active(page)).toBe(id);
     }
+  });
+}
+
+/* ---------- the disclosure look and Esc (#371) ---------- */
+
+// What the shared disclosure look shows (bootstrap-theme.css, .btn.disclosure):
+// the chevron (::after, 12 px, turned when open) and the fill of an open
+// button, beside aria-expanded. Keys only: a hovered button is filled too.
+const look = button => button.evaluate(b => {
+  const after = getComputedStyle(b, '::after');
+  return {
+    expanded: b.getAttribute('aria-expanded'), chevronUp: after.transform !== 'none',
+    size: `${after.width} ${after.height}`, filled: getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)',
+  };
+});
+const expectLook = (button, open) => expect.poll(() => look(button)).toEqual({ expanded: String(open), chevronUp: open, size: '12px 12px', filled: open });
+const settled = panel => expect(panel).not.toHaveClass(/\bcollapsing\b/);
+
+// [name, button, panel, a field in the panel and what to type there (null: not a text field), window width]
+const DISCLOSURES = [
+  ['filters', 'btn-toggle-toolbar', 'toolbar-controls', '#callsigns-input', 'OE1ABC', 390],
+  ['bands/modes', 'btn-toggle-bandmode', 'bandmode-panel', '#band-checks input', null, 1100],
+  ['summit filter', 'btn-toggle-summitfilter', 'summitfilter-panel', '#sf-act-min', '3', 1100],
+  ['list', 'btn-toggle-list', 'list-panel', '#list-items .list-item', null, 1100],
+];
+for (const [name, id, panelId, field, typed, width] of DISCLOSURES) {
+  test(`disclosure: "${name}" shows its state; Esc closes it, the focus goes back and the input stays`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await stubAll(page);
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+    const button = page.locator(`#${id}`);
+    const panel = page.locator(`#${panelId}`);
+    await expect(button).toHaveAccessibleName(name); // no chevron in the name
+    await expectLook(button, false);
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await settled(panel);
+    await expectLook(button, true);
+    await expect(button).toHaveAccessibleName(name);
+    const input = page.locator(field).first();
+    if (typed) await input.fill(typed); else await input.focus();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    expect(await active(page)).toBe(id);
+    await expectLook(button, false);
+    // open again: what was typed is still there
+    await page.keyboard.press('Enter');
+    await settled(panel);
+    await expectLook(button, true);
+    if (typed) await expect(input).toHaveValue(typed);
+    await page.keyboard.press('Enter');
+    await settled(panel);
+    await expect(panel).toBeHidden();
+    await expectLook(button, false);
+  });
+}
+
+test('disclosure: on a phone, Esc closes the inner panel first, then the filters', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  const filters = page.locator('#btn-toggle-toolbar');
+  const bandmode = page.locator('#btn-toggle-bandmode');
+  await filters.focus();
+  await page.keyboard.press('Enter');
+  await settled(page.locator('#toolbar-controls'));
+  await bandmode.focus();
+  await page.keyboard.press('Enter');
+  await settled(page.locator('#bandmode-panel'));
+  await page.locator('#band-checks input').first().focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#bandmode-panel')).toBeHidden();
+  expect(await active(page)).toBe('btn-toggle-bandmode');
+  await expectLook(filters, true);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#toolbar-controls')).toBeHidden();
+  expect(await active(page)).toBe('btn-toggle-toolbar');
+  await expectLook(filters, false);
+});
+
+for (const [name, id, panelId, field] of DISCLOSURES.slice(1)) {
+  test(`disclosure: on a phone with the filters closed, Esc closes "${name}" and focuses "filters"`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await stubAll(page);
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+    const filters = page.locator('#btn-toggle-toolbar');
+    const button = page.locator(`#${id}`);
+    const panel = page.locator(`#${panelId}`);
+    await filters.press('Enter');
+    await settled(page.locator('#toolbar-controls'));
+    await button.press('Enter');
+    await settled(panel);
+    await filters.press('Enter');
+    await expect(button).toBeHidden();
+    await expect(panel).toBeVisible();
+    await page.locator(field).first().focus();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(await active(page)).toBe('btn-toggle-toolbar');
+  });
+}
+
+test('disclosure: a language switch and a filter change keep the open look and the count', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  const button = page.locator('#btn-toggle-bandmode');
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await settled(page.locator('#bandmode-panel'));
+  await page.locator('#band-checks input').first().check();
+  await expect(button).toHaveText('bands/modes (1)');
+  await expectLook(button, true);
+  await page.locator('[data-lang="de"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(button).toHaveText('Bänder/Modes (1)');
+  await expect(button).toHaveAccessibleName('Bänder/Modes (1)');
+  await expectLook(button, true);
+  await expect(page.locator('#btn-toggle-summitfilter')).toHaveAccessibleName('Gipfelfilter');
+  await expectLook(page.locator('#btn-toggle-summitfilter'), false);
+});
+
+for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark', 'none'], ['forced colours', 'light', 'active']]) {
+  test(`disclosure: axe-core WCAG 2.2 A/AA on the toolbar and the open panels, ${label}`, async ({ page, browserName }) => {
+    requireAxe(test);
+    chromiumForcedColors(test, forced, browserName);
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.emulateMedia({ colorScheme: theme, forcedColors: forced });
+    await page.addInitScript({ content: AXE }); // an init script is not subject to the page's CSP
+    await stubAll(page);
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+    const axe = () => page.evaluate(async () => {
+      await Promise.all(document.getAnimations().map(x => x.finished.catch(() => {})));
+      // the toolbar and its panels: the map's attribution (Leaflet) is not part of this check
+      const include = ['#toolbar', '#bandmode-panel', '#summitfilter-panel', '#list-panel'].map(s => [s]);
+      const r = await globalThis.axe.run({ include }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
+      return r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+    });
+    expect(await axe()).toEqual([]);
+    for (const id of ['btn-toggle-bandmode', 'btn-toggle-summitfilter', 'btn-toggle-list']) {
+      await page.locator(`#${id}`).focus();
+      await page.keyboard.press('Enter');
+    }
+    await settled(page.locator('#bandmode-panel'));
+    await settled(page.locator('#summitfilter-panel'));
+    expect(await axe()).toEqual([]);
   });
 }
 
@@ -845,7 +998,8 @@ test('all summits: a filter switches the dots on and acts before the limit; mark
   await page.locator('#btn-sf-never').click();
   await expectDots(page, 14);
   expect((await dotKeys(page)).every(d => !d.activations)).toBe(true);
-  await expect(button).toHaveText('summit filter (2) ▾');
+  await expect(button).toHaveText('summit filter (2)');
+  await expectLook(button, true); // a filter change keeps the open look
   await expect(await dotPopupLine(page, 'ZZ/DT-000')).toHaveText('never activated');
 
   // after "never", a minimum of 5: it stays in its field while the operator
@@ -883,7 +1037,7 @@ test('all summits: a filter switches the dots on and acts before the limit; mark
 
   // "clear filter": all 900 again, over the limit
   await page.locator('#btn-clear-summitfilter').click();
-  await expect(button).toHaveText('summit filter ▾');
+  await expect(button).toHaveText('summit filter');
   await expect(page.locator('#all-summits-note')).toHaveText('900 summits in view — zoom in further to show them');
   await expectDots(page, 0);
   expect(loads.n).toBe(1);
@@ -898,13 +1052,13 @@ test('all summits: a kept filter loads nothing; a link sets its filter over the 
   });
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
-  await expect(page.locator('#btn-toggle-summitfilter')).toHaveText('summit filter (1) ▾');
+  await expect(page.locator('#btn-toggle-summitfilter')).toHaveText('summit filter (1)');
   await expect(page.locator('#btn-toggle-all-summits')).toHaveAttribute('aria-pressed', 'false');
   expect(loads.n).toBe(0);
 
   await page.goto('tools/sota-alerts/?pts=8-10');
   await expect(page.locator('#btn-toggle-all-summits')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#btn-toggle-summitfilter')).toHaveText('summit filter (2) ▾');
+  await expect(page.locator('#btn-toggle-summitfilter')).toHaveText('summit filter (2)');
   await expectDots(page, 14);
   expect(loads.n).toBe(1);
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('sota-alerts-summit-filter'))))

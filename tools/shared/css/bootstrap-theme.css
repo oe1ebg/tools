@@ -128,14 +128,41 @@ kbd{ color:inherit; background-color:transparent; font:12.5px var(--font-mono); 
 /* Segmented switch: <div class="btn-group" role="group"> of
    <button class="btn" aria-pressed>. The pressed one is filled and bold
    (not colour alone, WCAG 1.4.1). */
-.btn-group > .btn[aria-pressed="true"]{
+.btn-group > .btn[aria-pressed="true"],
+.btn.disclosure[aria-expanded="true"]{
   --bs-btn-color:var(--accent-contrast); --bs-btn-bg:var(--accent); --bs-btn-border-color:var(--accent);
   --bs-btn-hover-color:var(--accent-contrast); --bs-btn-hover-border-color:var(--accent);
   font-weight:700;
 }
 .btn-group > .btn[aria-pressed="false"]{ --bs-btn-bg:transparent; --bs-btn-color:var(--text-dim); }
 @media (forced-colors: active){
-  .btn-group > .btn[aria-pressed="true"]{ forced-color-adjust:none; background-color:Highlight; border-color:Highlight; color:HighlightText; }
+  .btn-group > .btn[aria-pressed="true"],
+  .btn.disclosure[aria-expanded="true"]{ forced-color-adjust:none; background-color:Highlight; border-color:Highlight; color:HighlightText; }
+}
+
+/* Disclosure: <button class="btn disclosure" aria-expanded aria-controls>
+   that opens a panel in place (WAI-ARIA APG disclosure). Bootstrap's collapse
+   sets aria-expanded but shows no state, and its .dropdown-toggle caret is
+   about 5 px, does not turn and means a dropdown menu. So the chevron comes
+   from aria-expanded, not from the label, and is not part of the accessible
+   name: 12 px in the text colour, down when closed, up when open. An open
+   button is also filled and bold (the rule above: not the chevron alone,
+   WCAG 1.4.1). No transition: nothing moves, also not for reduced motion.
+   Opt-in by the class: no other button changes. Esc: shared js/panels.js
+   (closeOnEscape). */
+.btn.disclosure{ display:inline-flex; align-items:center; gap:.35em; }
+.btn.disclosure::after{
+  --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 4 6 8.5 10.5 4' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  content:""; flex:none; width:12px; height:12px; background-color:currentColor;
+  /* Chrome before 120 knows only the prefixed mask */
+  -webkit-mask:var(--chevron) center/contain no-repeat;
+  mask:var(--chevron) center/contain no-repeat;
+}
+.btn.disclosure[aria-expanded="true"]::after{ transform:rotate(180deg); }
+/* forced colours replace a currentColor background: the system colours */
+@media (forced-colors: active){
+  .btn.disclosure::after{ forced-color-adjust:none; background-color:ButtonText; }
+  .btn.disclosure[aria-expanded="true"]::after{ background-color:HighlightText; }
 }
 
 /* Option chips: <div class="radio-group" role="radiogroup"> of Bootstrap's

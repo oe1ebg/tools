@@ -43,14 +43,14 @@ browser loads.
 | `js/mapgrid.js` | the Maidenhead and UTM grid lines and labels for the map (pure) | confirm, notfunk |
 | `js/locationui.js` | the "Standortsuche" panel (a Bootstrap collapse that `#btn-loc` toggles, and it needs the JS bundle) and the location index loader (UI). Its settings keep their `oe1ebg-confirm-*` keys | confirm, notfunk |
 | `js/locfield.js` | location input field with lookup, chip and suggestions (UI) | confirm, notfunk |
-| `js/panels.js` | panels that open in place (Bootstrap collapses): the focus goes to the first field, `openPanel()`/`closePanel()` also work while the panel still moves. The page loads Bootstrap's JS bundle | confirm, notfunk, netlog, and sota-alerts (`panelIsOpen()` only) |
+| `js/panels.js` | panels that open in place (Bootstrap collapses): the focus goes to the first field, `openPanel()`/`closePanel()` also work while the panel still moves. `closeOnEscape()`: Esc in an open panel closes it and focuses its button (look: `.btn.disclosure`, see *Theme and CSS*). The page loads Bootstrap's JS bundle | confirm, notfunk, netlog, and sota-alerts (`closeOnEscape()` only) |
 | `js/sources.js` | dataset/licence links, map links, version line. It is the only module with external URLs (links only, never fetched) | confirm, notfunk, netlog |
 | `js/offline.js` | offline readiness of a page: registers the tool's `sw.js`, version, user-triggered updates (UI). `chipState()` is the one writer of a status chip's `ok`/`warn`/`err` class | confirm, notfunk, netlog |
 | `js/sw-core.js` | service worker logic (cache-first, own caches only). A tool's `sw.js` sets `self.OE1EBG_SW` and imports it | confirm, notfunk, netlog |
 | `js/sw-move.js` | move worker for installs from before `/tools/` (see below). The site build stages it as `/confirm/sw.js` and `/notfunk/sw.js` | old installs of confirm, notfunk |
 | `css/tokens.css` | the colour and font tokens (light, dark), `box-sizing`, `[hidden]` | all tools, the manuals |
 | `css/custom.css` | what Bootstrap lacks, for the tools with log forms and the list dialogs. It has completion dropdowns, location search, offline map and pins, update bar, sticky column names, dense field labels and the 44 px touch size. Each rule carries a `needed by:` mark | confirm, notfunk, netlog, wavelog-import |
-| `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS. It sets Bootstrap's variables from the tokens (`--bs-primary` is the OE1EBG blue) and has reboot fixes. It also holds the shared look of `.btn`, `.btn-group`, option chips (`.btn-check`), `.badge.chip`, `.form-control`, `.table`, the `<dialog class="modal">` frame, and what the common header needs beyond Bootstrap | all tools |
+| `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS. It sets Bootstrap's variables from the tokens (`--bs-primary` is the OE1EBG blue) and has reboot fixes. It also holds the shared look of `.btn`, `.btn-group`, the disclosure button (`.btn.disclosure`), option chips (`.btn-check`), `.badge.chip`, `.form-control`, `.table`, the `<dialog class="modal">` frame, and what the common header needs beyond Bootstrap | all tools |
 | `data/` | build-time data, git-ignored (see below) | confirm, notfunk |
 | `vendor/leaflet/` | Leaflet 1.9.4, unmodified (BSD-2) | confirm, sota-alerts |
 | `vendor/bootstrap/` | Bootstrap 5.3.9 (MIT), pinned and unmodified except for the removed `sourceMappingURL` comment: `dist/css/bootstrap.min.css` and `dist/js/bootstrap.bundle.min.js` (with Popper). The UI base of every tool ("Theme and CSS"). A tool adds the JS bundle to its VENDOR block when it first uses a JS component (dropdown, collapse, offcanvas, toast). The precache and the single-file bundle take it from there | CSS: all tools. JS: confirm, notfunk, netlog, adif, sota-alerts |
@@ -583,7 +583,10 @@ API and service workers are missing on plain `http://` and `file://`.
   `aria-pressed`. Panel buttons carry `aria-expanded` + `aria-controls`
   (Bootstrap keeps them for a `data-bs-toggle="collapse"` or `"dropdown"`
   button. For a panel whose `hidden` the tool's own code sets, such as the
-  ADIF editor's issue list, use `trackExpanded()`). Every field has a `<label>` or `aria-label`.
+  ADIF editor's issue list, use `trackExpanded()`). A panel button gets the
+  class `disclosure` for the shared look: a chevron from `aria-expanded` and the
+  fill of a pressed switch when open, with no "▾" in its label. Its panel gets
+  `closeOnEscape()` (`panels.js`). Every field has a `<label>` or `aria-label`.
   Decorative glyphs are `aria-hidden`. Status lines are `role="status"` /
   `aria-live` and only rewritten when their text changes.
 - **Words for actions** (#108 C2, `AGENTS.md`, "UX and accessibility"):

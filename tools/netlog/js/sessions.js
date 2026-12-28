@@ -5,7 +5,7 @@
 
 import { $, el, fill } from '../../shared/js/dom.js';
 import { isoBindDateField, isoDateFromText } from '../../shared/js/isodate.js';
-import { onPanelOpen, openPanel, closePanel, panelIsOpen } from '../../shared/js/panels.js';
+import { onPanelOpen, openPanel, closePanel, panelIsOpen, closeOnEscape } from '../../shared/js/panels.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
 import { OWN_PREF, OPEN_PREF } from './settings.js';
 import { t } from './i18n.js';
@@ -82,12 +82,7 @@ export function initSessions(app) {
   };
   for (const [form, btn, cancel] of [[sForm, sBtn, '#btn-session-cancel'], [srForm, srBtn, '#btn-series-cancel']]) {
     $(cancel).addEventListener('click', () => closePanel(form, btn, true));
-    form.addEventListener('keydown', ev => {
-      if (ev.key !== 'Escape') return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      closePanel(form, btn, true);
-    });
+    closeOnEscape(form, btn);
   }
   $('#sf-series').addEventListener('change', () => suggestNumber(app));
   attachRepeaterField(app, $('#sf-repeater'), { freq: $('#sf-freq'), mode: $('#sf-mode'), hint: $('#sf-mode-hint') });
