@@ -252,9 +252,12 @@ const alertsTime = () => timeDisplayPair(alertsStatus.loadedAt.toISOString(), tr
 
 // True while the start's decision to frame the markers (no kept view, or a
 // shared link) is not yet carried out by a successful load of alerts. The
-// start sets it, each successful load clears it: a refresh keeps the view
-// unless it is the first successful load after a failed start.
+// start sets it. A successful load clears it, and so does the operator who
+// chooses a view (moves the map, changes the date range): a refresh keeps
+// the view unless it is the first successful load after a failed start and
+// the operator has not chosen a view meanwhile.
 let framingOwed = false;
+const viewChosen = () => { framingOwed = false; };
 
 // Returns whether new alerts were loaded. A failed refresh keeps the alerts
 // already shown (marked as stale) rather than emptying the map.
@@ -758,7 +761,7 @@ function wireEvents(){
   // first: a complete date is rewritten as YYYY-MM-DD before it is read
   for (const id of ['range-from', 'range-to']){
     isoBindDateField($id(id), document.querySelector(`button.date-pick[data-for="${id}"]`));
-    $id(id).addEventListener('change', () => renderAll(true));
+    $id(id).addEventListener('change', () => { viewChosen(); renderAll(true); });
   }
   $id('btn-today').addEventListener('click', () => {
     const todayUtc = new Date().toISOString().slice(0, 10);
@@ -766,6 +769,7 @@ function wireEvents(){
       $id(id).value = todayUtc;
       $id(id).removeAttribute('aria-invalid');
     }
+    viewChosen();
     renderAll(true); // date range change: re-frame the view, same as editing the fields directly
   });
   $id('callsigns-input').addEventListener('change', e => {
@@ -803,7 +807,7 @@ function wireEvents(){
     loadSummitLookup.retry(); // one more attempt if the built-in summit list failed before
     if (loaded) await loadSummits(false);
     // a refresh keeps the view, except when it is the first successful
-    // load and the start owed a framing (see framingOwed)
+    // load and the start still owes a framing (see framingOwed)
     renderAll(loaded && framingOwed);
     if (loaded) framingOwed = false;
   }));
@@ -890,6 +894,11 @@ async function init(){
     dotFilter,
     hasActivationData,
   });
+  // the operator's own input on the map (drag, wheel, keys, zoom buttons)
+  // chooses a view; moves by the tool (fitBounds, setView) do not
+  for (const type of ['pointerdown', 'wheel', 'keydown']){
+    mapView.map.getContainer().addEventListener(type, viewChosen, { passive: true });
+  }
   $id('callsigns-input').value = store.loadOwnCallsigns();
   wireEvents();
   renderSummitFilterPanel(); // a kept filter: shown, but no load of the list
