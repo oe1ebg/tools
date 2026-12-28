@@ -250,6 +250,15 @@ const refreshing = createExclusive(busy => {
 const alertsStatus = { loadedAt: null, stale: false };
 const alertsTime = () => timeDisplayPair(alertsStatus.loadedAt.toISOString(), true, state.timeDisplay).primary;
 
+// True while the start's decision to frame the markers (no kept view, or a
+// shared link) is not yet carried out by a successful load of alerts. The
+// start sets it. A successful load clears it, and so does the operator who
+// chooses a view (moves the map, "locate me", changes the date range): a
+// refresh keeps the view unless it is the first successful load after a
+// failed start and the operator has not chosen a view meanwhile.
+let framingOwed = false;
+const viewChosen = () => { framingOwed = false; };
+
 // Returns whether new alerts were loaded. A failed refresh keeps the alerts
 // already shown (marked as stale) rather than emptying the map.
 async function loadAlerts(){
@@ -377,7 +386,8 @@ function updateStats(visible, groups, ownSet){
 }
 
 // fitView: only true for triggers that legitimately change what should
-// be in view (initial load, alerts refresh, date range change) — see
+// be in view (a start without a kept view or with a shared link, paid by
+// the first successful load of alerts, and a date range change) — see
 // map.js renderMarkers() for why this matters.
 function renderAll(fitView = false){
   warnings.begin();
@@ -751,7 +761,7 @@ function wireEvents(){
   // first: a complete date is rewritten as YYYY-MM-DD before it is read
   for (const id of ['range-from', 'range-to']){
     isoBindDateField($id(id), document.querySelector(`button.date-pick[data-for="${id}"]`));
-    $id(id).addEventListener('change', () => renderAll(true));
+    $id(id).addEventListener('change', () => { viewChosen(); renderAll(true); });
   }
   $id('btn-today').addEventListener('click', () => {
     const todayUtc = new Date().toISOString().slice(0, 10);
@@ -759,6 +769,7 @@ function wireEvents(){
       $id(id).value = todayUtc;
       $id(id).removeAttribute('aria-invalid');
     }
+    viewChosen();
     renderAll(true); // date range change: re-frame the view, same as editing the fields directly
   });
   $id('callsigns-input').addEventListener('change', e => {
@@ -788,14 +799,17 @@ function wireEvents(){
     btn.disabled = true;
     const loc = await tryGeolocate();
     btn.disabled = false;
-    if (loc){ state.userLocation = loc; mapView.map.setView([loc.lat, loc.lon], USER_LOCATION_ZOOM); warnings.drop('locate'); }
+    if (loc){ state.userLocation = loc; viewChosen(); mapView.map.setView([loc.lat, loc.lon], USER_LOCATION_ZOOM); warnings.drop('locate'); }
     else warnings.add(tx('could not determine your location (denied, unavailable, or timed out).', 'der eigene Standort ließ sich nicht bestimmen (abgelehnt, nicht verfügbar oder zu langsam).'), 'locate');
   });
   $id('btn-refresh-alerts').addEventListener('click', () => refreshing.run(async () => {
     const loaded = await loadAlerts();
     loadSummitLookup.retry(); // one more attempt if the built-in summit list failed before
     if (loaded) await loadSummits(false);
-    renderAll(loaded); // whole alert set just changed, re-frame to it (a failed refresh keeps the view)
+    // a refresh keeps the view, except when it is the first successful
+    // load and the start still owes a framing (see framingOwed)
+    renderAll(loaded && framingOwed);
+    if (loaded) framingOwed = false;
   }));
   $id('btn-refresh-summits').addEventListener('click', () => refreshing.run(async () => {
     await loadSummits(true);
@@ -880,6 +894,11 @@ async function init(){
     dotFilter,
     hasActivationData,
   });
+  // the operator's own input on the map (drag, wheel, keys, zoom buttons)
+  // chooses a view; moves by the tool (fitBounds, setView) do not
+  for (const type of ['pointerdown', 'wheel', 'keydown']){
+    mapView.map.getContainer().addEventListener(type, viewChosen, { passive: true });
+  }
   $id('callsigns-input').value = store.loadOwnCallsigns();
   wireEvents();
   renderSummitFilterPanel(); // a kept filter: shown, but no load of the list
@@ -911,11 +930,14 @@ async function init(){
   // under the refresh guard: the refresh buttons wait until start-up is done
   await refreshing.run(async () => {
     appliedSharedState = await applySharedStateFromUrl();
-    await loadAlerts();
-    await loadSummits(false);
     // first-ever visit or a shared link: frame to whatever's there;
-    // otherwise (returning visitor, no shared link) keep their restored view
-    renderAll(appliedSharedState || !hasSavedView);
+    // otherwise (returning visitor, no shared link) keep their restored view.
+    // A failed load leaves the framing owed to the first successful refresh.
+    framingOwed = appliedSharedState || !hasSavedView;
+    const loaded = await loadAlerts();
+    await loadSummits(false);
+    renderAll(framingOwed);
+    if (loaded) framingOwed = false;
   });
 }
 
