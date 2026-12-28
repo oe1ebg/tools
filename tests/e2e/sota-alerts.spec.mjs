@@ -307,6 +307,31 @@ test('after a failed start, a view the operator chose stays after the first succ
   expect(await storedView(page)).toEqual(own);
 });
 
+test('after a failed start, "locate me" chooses a view that stays after the first successful refresh', async ({ page, context }) => {
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  let calls = 0;
+  await stubSota(page, {
+    '/api/alerts': route => (++calls === 1
+      ? route.fulfill({ contentType: 'text/html', body: '<html>busy</html>' })
+      : route.fulfill({ json: alertsIn(3) })),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+  });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#warnings')).toContainText('could not load SOTA alerts');
+  // granted only now: with it at the start, the start would locate by itself
+  await context.setGeolocation({ latitude: 40, longitude: -3.7 });
+  await context.grantPermissions(['geolocation']);
+  await showToolbar(page);
+  await page.locator('#btn-locate').click();
+  await expect.poll(() => storedView(page)).toEqual({ lat: 40, lng: -3.7, zoom: 9 });
+
+  await page.locator('#btn-refresh-alerts').click();
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  await expect(page.locator('#btn-refresh-alerts')).toBeEnabled();
+  await page.waitForTimeout(1000); // room for a late fitBounds animation
+  expect(await storedView(page)).toEqual({ lat: 40, lng: -3.7, zoom: 9 });
+});
+
 test('a kept view stays at the start; a date range change frames the markers', async ({ page }) => {
   await keepView(page, FAR_VIEW);
   await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));

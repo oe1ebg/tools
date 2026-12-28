@@ -253,9 +253,9 @@ const alertsTime = () => timeDisplayPair(alertsStatus.loadedAt.toISOString(), tr
 // True while the start's decision to frame the markers (no kept view, or a
 // shared link) is not yet carried out by a successful load of alerts. The
 // start sets it. A successful load clears it, and so does the operator who
-// chooses a view (moves the map, changes the date range): a refresh keeps
-// the view unless it is the first successful load after a failed start and
-// the operator has not chosen a view meanwhile.
+// chooses a view (moves the map, "locate me", changes the date range): a
+// refresh keeps the view unless it is the first successful load after a
+// failed start and the operator has not chosen a view meanwhile.
 let framingOwed = false;
 const viewChosen = () => { framingOwed = false; };
 
@@ -799,7 +799,7 @@ function wireEvents(){
     btn.disabled = true;
     const loc = await tryGeolocate();
     btn.disabled = false;
-    if (loc){ state.userLocation = loc; mapView.map.setView([loc.lat, loc.lon], USER_LOCATION_ZOOM); warnings.drop('locate'); }
+    if (loc){ state.userLocation = loc; viewChosen(); mapView.map.setView([loc.lat, loc.lon], USER_LOCATION_ZOOM); warnings.drop('locate'); }
     else warnings.add(tx('could not determine your location (denied, unavailable, or timed out).', 'der eigene Standort ließ sich nicht bestimmen (abgelehnt, nicht verfügbar oder zu langsam).'), 'locate');
   });
   $id('btn-refresh-alerts').addEventListener('click', () => refreshing.run(async () => {
