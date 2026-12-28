@@ -42,14 +42,20 @@ Tests: `tests/e2e/offline.spec.mjs` ("confirm-offline.html runs from file://", "
 
 ### Requirement: No data leaves the device without an action
 
-The entries of the operator SHALL stay in the browser. They SHALL leave it only with an action of the operator: a download, a copy, a print, a link that the operator opens, or a function of SOTA Alerts or the Wavelog import that sends a request.
+The entries of the operator SHALL stay in the browser. They SHALL leave it only with an action of the operator:
+
+- a download
+- a copy
+- a print
+- a link that the operator opens
+- a function of SOTA Alerts or the Wavelog import that sends a request
 
 Tests: `tests/netlog-offline.test.mjs` ("the lookup links are only link targets, no fetch/XHR anywhere in netlog"); `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly the hosts in its code").
 
 #### Scenario: Lookup of a station
 
 - **WHEN** Netlog shows the link to look up a callsign on another site
-- **THEN** nothing is sent until the operator opens the link
+- **THEN** Netlog sends nothing until the operator opens the link
 
 ### Requirement: Links to other sites
 
@@ -83,7 +89,8 @@ Tests: `tests/deploy-headers.test.mjs` ("htaccess.example sends the same headers
 #### Scenario: Worker of the hiking map
 
 - **WHEN** SOTA Alerts shows the hiking map on a server that uses one of the examples
-- **THEN** its worker comes from the own address, under `sota-alerts/`, and can load the tiles with paths and labels, and the policy permits no worker from another address
+- **THEN** its worker comes from the own address, under `sota-alerts/`, and can load the tiles with paths and labels
+- **AND** the policy permits no worker from another address
 
 ### Requirement: Inline scripts
 
@@ -99,7 +106,8 @@ Tests: `tests/deploy-headers.test.mjs` ("single-file …", "the inline …", "th
 #### Scenario: Style attributes
 
 - **WHEN** a page sets a style for one element
-- **THEN** the policy permits it, because Safari reports its own lists as blocked without this; style sheets only come from the bundle
+- **THEN** the policy permits it, because Safari reports its own lists as blocked without this
+- **AND** style sheets only come from the bundle
 
 ### Requirement: Pages in a frame
 

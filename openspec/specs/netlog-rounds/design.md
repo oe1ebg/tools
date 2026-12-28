@@ -2,7 +2,7 @@
 
 ## Context
 
-A net runs in rounds. In each round the stations speak in an order that depends on the kind of net: in a local net with a net control station (NCS) each station gives back to the NCS; in other nets the stations pass on in turn; in an informal net anyone speaks. Issue #68 asks for manual round boundaries, optional speaking turns, at most one NCS with recorded handovers, and no invented history when the operator joins late. Issue #91 adds the free-form net and the names of the three orders.
+A net runs in rounds. In each round the stations speak in an order that depends on the kind of net. In a local net with a net control station (NCS), each station gives back to the NCS. In other nets the stations pass on in turn. In an informal net anyone speaks. Issue #68 asks for manual round boundaries, optional speaking turns, and at most one NCS with recorded handovers. It also asks for no invented history when the operator joins late. Issue #91 adds the free-form net and the names of the three orders.
 
 ## Decisions
 
@@ -16,11 +16,11 @@ The panel shows who is on air and who is next, and when everyone has spoken it o
 
 ### Central control: the NCS opens each round and gets the turn back
 
-Before anyone has spoken the NCS has the turn, and after each station the turn goes back to it; the NCS's turns are recorded too (commits a10b03a3, 82fa2d76). Reason: so `.` goes NCS → first station, not "next" first and "speaking" one press later. Without an NCS, central control predicts nothing and asks for one; it does not fall back to a quiet round-robin (#91, commit eb513504), because a wrong prediction is worse than none.
+Before anyone has spoken the NCS has the turn, and after each station the turn goes back to it. The tool records the turns of the NCS too (commits a10b03a3, 82fa2d76). Reason: so `.` goes NCS → first station, not "next" first and "speaking" one press later. Without an NCS, central control predicts nothing and asks for one. It does not fall back to a quiet round-robin (#91, commit eb513504), because a wrong prediction is worse than none.
 
 ### Free-form predicts nothing
 
-Free-form has no next speaker, no "everyone has spoken" and needs no NCS; the button records that the selected station speaks, optionally and as often as needed (#91). Reason: in an informal net a prediction is wrong most of the time.
+Free-form has no next speaker and no "everyone has spoken", and it needs no NCS. The button records that the selected station speaks, optionally and as often as needed (#91). Reason: in an informal net a prediction is wrong most of the time.
 
 ### Selecting is only navigation
 
@@ -28,15 +28,15 @@ To select a station (click, `j`/`k`) never records a turn, hands over or starts 
 
 ### Typing a note records a turn
 
-When the operator types a note for a station, the tool records one turn of it (commit 87f79360 and later). The README gives no explicit reason; the reason worked out here: in most nets the operator writes about the station that speaks, so the tally follows the work without an extra press. Not for the own station or a skipped one.
+When the operator types a note for a station, the tool records one turn of it (commit 87f79360 and later). The README gives no explicit reason. The reason worked out here is that in most nets the operator writes about the station that speaks. So the tally follows the work without an extra press. The tool does not record a turn for the own station or a skipped one.
 
 ### The next-round button belongs to the net control's page
 
-When the round is complete, the green "▶ Start round N+1 · next: CALL" shows only on the page of the net control, or on every page when there is no net control (commit cf2fc1ea). Reason (README, "Running the round"): the net control decides on a new round; on the page of another station the button would invite a round boundary by mistake. A press starts the round and records the first station's turn at once, so the net moves on with one press.
+When the round is complete, the green "▶ Start round N+1 · next: CALL" shows only on the page of the net control. When there is no net control, it shows on every page (commit cf2fc1ea). Reason (README, "Running the round"): the net control decides on a new round. On the page of another station the button would invite a round boundary by mistake. A press starts the round and records the first station's turn at once, so the net moves on with one press.
 
 ### No round editing in the page
 
-The rounds block of Net Control was removed (commit 291947c5): the number and topic of a round are not edited and an earlier round cannot be made current from the page. The data model is unchanged, and stored topics are still shown. The README states the removal but gives no reason.
+The rounds block of Net Control was removed (commit 291947c5). The operator cannot edit the number and topic of a round and cannot make an earlier round current from the page. The data model is unchanged, and stored topics are still shown. The README states the removal but gives no reason.
 
 ### Turns are optional and can repeat
 
@@ -44,11 +44,11 @@ A note never needs a recorded turn, and a station can speak several times in one
 
 ### At most one NCS; handovers are events; nothing is invented
 
-Each change of the NCS is an event with the old and the new station; the first one has none, and no earlier handover is invented when the operator joins late (#68). A handover time can be corrected (a handover heard late is "estimated") with a revision and undo. Times are `{ iso, quality }` and an empty time is unknown, never a guess (`tools/netlog/AGENTS.md`: "never invent precision").
+Each change of the NCS is an event with the old and the new station. The first one has none, and the tool invents no earlier handover when the operator joins late (#68). The operator can correct a handover time (a handover heard late is "estimated") with a revision and undo. Times are `{ iso, quality }` and an empty time is unknown, never a guess (`tools/netlog/AGENTS.md`: "never invent precision").
 
 ### The series' usual NCS is only a suggestion
 
-The series' default NCS is copied into the session as a suggestion, not as a historical assignment (#68). When that station checks in and the session has no NCS, it becomes NCS by an ordinary handover, undone with the check-in (commit 396179e8); an existing NCS is never replaced. Reason: the usual net control is the NCS in most sessions, so this saves a step, but the tool must not overrule the operator.
+The tool copies the series' default NCS into the session as a suggestion, not as a historical assignment (#68). When that station checks in and the session has no NCS, it becomes NCS by an ordinary handover. An undo of the check-in undoes the handover (commit 396179e8). The tool never replaces an existing NCS. Reason: the usual net control is the NCS in most sessions, so this saves a step, but the tool must not overrule the operator.
 
 ## Consequences
 

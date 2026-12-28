@@ -2,11 +2,14 @@
 
 ## Purpose
 
-Every network request of SOTA Alerts, what starts it and where its limit is. Volunteers run the API of Summits On The Air (SOTA), without a promise that it is available, so the tool asks as little as possible. A request that is not in this spec needs a change of this spec first. Before that, read the decision on the terms of the SOTA API in `design.md` of this capability.
+This spec lists every network request of SOTA Alerts, what starts it and where its limit is. Volunteers run the API of Summits On The Air (SOTA), without a promise that it is available, so the tool asks as little as possible. A request that is not in this spec needs a change of this spec first. Before that, read the decision on the terms of the SOTA API in `design.md` of this capability.
 
 Scope: SOTA Alerts. What the tool does with the answers is in [sota-alerts](../sota-alerts/spec.md), [sota-summits](../sota-summits/spec.md) and [sota-map](../sota-map/spec.md). The fields of the answers and the bundled files are in `tools/sota-alerts/README.md`.
 
-Open, not a rule of this spec (conflicts 4 and 39 of the change `246-baseline-sota-wavelog`): when Overpass starts to answer and then stops, the text names an unexpected response and not the time limit; for an HTTP error without its own text, such as 500, the text has only the number and no advice.
+Open, not a rule of this spec (conflicts 4 and 39 of the change `246-baseline-sota-wavelog`):
+
+- When Overpass starts to answer and then stops, the text names an unexpected response and not the time limit.
+- For an HTTP error without its own text, such as 500, the text has only the number and no advice.
 
 ## Requirements
 
@@ -39,7 +42,7 @@ Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly t
 
 ### Requirement: No repeated requests without the operator
 
-The tool SHALL NOT repeat a request to the SOTA API or to Overpass on a timer, and SHALL NOT send a request again by itself after an error. New data SHALL need an action of the operator.
+The tool SHALL NOT repeat a request to the SOTA API or to Overpass on a timer. It SHALL NOT send a request again by itself after an error. New data SHALL need an action of the operator.
 
 Tests: `tests/sota-alerts-api.test.mjs` ("Overpass handles network/CORS failures, refusals and invalid responses without retrying"). SOTA API: no test.
 
@@ -83,7 +86,13 @@ Tests: `tests/sota-alerts.test.mjs` ("createExclusive: no overlapping runs, rele
 
 ### Requirement: Where a summit position comes from
 
-The position of a summit with an alert, or of a new pin from a shared link, SHALL come from the first source that has it: this browser, if stored less than 30 days ago; the bundled list; the SOTA API. For other pins see "Position of a pin".
+The position of a summit with an alert SHALL come from the first of these sources that has it:
+
+1. this browser, if stored less than 30 days ago
+2. the bundled list
+3. the SOTA API
+
+A new pin from a shared link SHALL get its position in the same way. For other pins see "Position of a pin".
 
 Tests: `tests/sota-alerts.test.mjs` ("summit lookup: cache, then the static lookup, the live API only for the rest", "summit lookup: no static load and no save when the cache has everything").
 
@@ -110,7 +119,8 @@ Tests: no test.
 
 #### Scenario: Pin from the area search
 
-- **WHEN** OE/NO-001 has no alert, is at 47.767, 15.806 in the bundled list and at 47.79, 15.75 in OpenStreetMap, and the operator pins it from the results of "find in view"
+- **WHEN** OE/NO-001 has no alert, is at 47.767, 15.806 in the bundled list and at 47.79, 15.75 in OpenStreetMap
+- **AND** the operator pins it from the results of "find in view"
 - **THEN** its marker is at 47.79, 15.75, also after "refresh alerts", and the tool sends no request for this summit
 
 #### Scenario: Alert for a pinned summit
@@ -131,7 +141,7 @@ Tests: `tests/sota-alerts.test.mjs` ("summit lookup: at most FETCH_POOL_SIZE liv
 
 ### Requirement: Refresh of the summit data
 
-"refresh summit data" / "Gipfeldaten aktualisieren" SHALL ask the SOTA API for each summit of the loaded alerts, also outside the date range and the filters, and SHALL NOT use stored positions or the bundled list. A summit whose request fails SHALL keep its known position.
+"refresh summit data" / "Gipfeldaten aktualisieren" SHALL ask the SOTA API for each summit of the loaded alerts, also outside the date range and the filters. It SHALL NOT use stored positions or the bundled list. A summit whose request fails SHALL keep its known position.
 
 Tests: `tests/sota-alerts.test.mjs` ("summit lookup: force goes to the live API for every entry"). Alerts outside the range, and the kept position: no test.
 
@@ -152,7 +162,7 @@ Tests: `tests/sota-alerts.test.mjs` ("summit lookup: force goes to the live API 
 
 ### Requirement: Bundled list not available
 
-While the bundled list cannot be loaded, the tool SHALL warn and SHALL ask the SOTA API for at most 20 summits in one visit. Alerts and a shared link SHALL use this number together; "refresh summit data" is not part of it.
+While the bundled list cannot be loaded, the tool SHALL warn and SHALL ask the SOTA API for at most 20 summits in one visit. Alerts and a shared link SHALL use this number together. "refresh summit data" is not part of it.
 
 Tests: `tests/sota-alerts.test.mjs` ("summit lookup: without the static list, live lookups are capped for the session"); `tests/e2e/sota-alerts.spec.mjs` ("the built-in summit list fails: live lookups capped, a warning, retried on refresh").
 
@@ -190,7 +200,7 @@ Tests: `tests/sota-alerts.test.mjs` ("summit shapes: malformed API, search and O
 
 ### Requirement: Limits for a shared link
 
-From a shared link the tool SHALL take at most 50 pins and SHALL ask the SOTA API for at most 10 summits, the reference first. A warning SHALL say how many were skipped.
+From a shared link the tool SHALL take at most 50 pins. For a shared link it SHALL ask the SOTA API for at most 10 summits, the reference first. A warning SHALL say how many were skipped.
 
 Tests: `tests/sota-alerts.test.mjs` ("share link: pins and reference validated, deduplicated and capped", "shared link: the reference is resolved first, so the live cap never cuts it"); `tests/e2e/sota-alerts.spec.mjs` ("a shared link: malformed and repeated pins skipped, live lookups capped").
 
@@ -218,7 +228,8 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popu
 #### Scenario: Two characters
 
 - **WHEN** the operator types `mo`
-- **THEN** nothing is sent; after Enter the tool searches for `mo`
+- **THEN** the tool sends nothing
+- **AND** after Enter the tool searches for `mo`
 
 #### Scenario: Field cut below 3 characters
 
@@ -323,7 +334,7 @@ Tests: `tests/sota-alerts.test.mjs` ("lazy: one load for concurrent callers; the
 #### Scenario: On, off and on
 
 - **WHEN** the operator switches the function on, off and on
-- **THEN** the file is loaded one time
+- **THEN** the tool loads the file one time
 
 ### Requirement: Large bundled files on a slow line
 
@@ -359,7 +370,7 @@ Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly t
 
 ### Requirement: Library of the hiking map
 
-The tool SHALL load the library for the hiking map from its own address, and only when this layer is selected or kept from the visit before.
+The tool SHALL load the library for the hiking map from its own address. It SHALL load the library only when this layer is selected or kept from the visit before.
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("hiking map: not loaded until chosen; …", "hiking map without WebGL 2 …").
 

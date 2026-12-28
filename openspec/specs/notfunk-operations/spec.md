@@ -2,7 +2,7 @@
 
 ## Purpose
 
-An operation ("Einsatz") of the Notfunk-Meldebuch: how it is made, what its header gives to new messages, how it is put away, and how it is marked as an exercise ("Übung"). Operators change shifts and frequencies while messages come in, so a change of the header must never change a message that is stored.
+This capability covers an operation ("Einsatz") of the Notfunk-Meldebuch. It covers how an operation is made and what its header gives to new messages. It also covers how an operation is put away and how it is marked as an exercise ("Übung"). Operators change shifts and frequencies while messages come in, so a change of the header must never change a message that is stored.
 
 Scope: Notfunk, also as the single file `notfunk-offline.html`. How the form for a new operation opens and closes is in [notfunk-panels](../notfunk-panels/spec.md), the location search in [location-search-panel](../location-search-panel/spec.md). The message form is in [notfunk-form](../notfunk-form/spec.md). The reasons for the design are in `design.md` of this capability.
 
@@ -10,19 +10,21 @@ Scope: Notfunk, also as the single file `notfunk-offline.html`. How the form for
 
 ### Requirement: A new operation needs a name and a station code
 
-"Einsatz anlegen" ("create operation") SHALL store an operation only with a name and a "Stationskürzel" ("station code"). The code SHALL have 1 to 6 letters A–Z or digits; small letters become capitals, and other characters are removed. All other fields MAY be empty. If one of the two is missing, its field SHALL get the focus with a message. (SC 3.3.1; issue #31.)
+"Einsatz anlegen" ("create operation") SHALL store an operation only with a name and a "Stationskürzel" ("station code"). The code SHALL have 1 to 6 letters A–Z or digits. Small letters become capitals, and other characters are removed. All other fields MAY be empty. If one of the two is missing, its field SHALL get the focus with a message. (SC 3.3.1; issue #31.)
 
 Tests: `tests/notfunk-numbering.test.mjs` ("format, parse, normalize"). The messages: no test.
 
 #### Scenario: Code is missing
 
 - **WHEN** the operator types a name, leaves "Stationskürzel" empty and activates "Einsatz anlegen"
-- **THEN** no operation is stored, "Stationskürzel" has the focus, and the browser shows its own message for a necessary field, in the language of the browser
+- **THEN** no operation is stored, and "Stationskürzel" has the focus
+- **AND** the browser shows its own message for a necessary field, in the language of the browser
 
 #### Scenario: Code without a letter or digit
 
 - **WHEN** the operator types a name and `--` as the code
-- **THEN** no operation is stored, the form says "Stationskürzel: 1–6 Buchstaben oder Ziffern, z. B. W1." ("1–6 letters or digits"), and "Stationskürzel" has the focus; a name of blanks only gives "Name des Einsatzes fehlt." ("name of the operation is missing")
+- **THEN** no operation is stored, the form says "Stationskürzel: 1–6 Buchstaben oder Ziffern, z. B. W1." ("1–6 letters or digits"), and "Stationskürzel" has the focus
+- **AND** a name of blanks only gives "Name des Einsatzes fehlt." ("name of the operation is missing")
 
 #### Scenario: Code in small letters
 
@@ -31,7 +33,7 @@ Tests: `tests/notfunk-numbering.test.mjs` ("format, parse, normalize"). The mess
 
 ### Requirement: The last values are offered again
 
-The form for a new operation SHALL start with the station code, station callsign, location, operator, "Für Stelle" ("for the post"), frequency, relay and default Leitstelle of the operation that was created last in this browser. Without such a value, "Für Stelle" SHALL be "Stab" ("staff"). The name is not offered. (SC 3.3.7.)
+The form for a new operation SHALL start with values of the operation that was created last in this browser. These values are the station code, station callsign, location, operator, "Für Stelle" ("for the post"), frequency, relay and default Leitstelle. Without such a value, "Für Stelle" SHALL be "Stab" ("staff"). The name is not offered. (SC 3.3.7.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("Standard-Leitstelle: …") for the default Leitstelle; no test for the other fields.
 
@@ -47,7 +49,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("Standard-Leitstelle: …") for the default
 
 ### Requirement: The header applies to new messages
 
-The panel "Einsatz" ("operation") SHALL change the header at any time. A change SHALL be stored when the operator leaves the field, and SHALL apply to new messages. Stored messages SHALL keep their number, operator, station callsign, frequency and relay. An empty name is not stored; the old name stays. (Issue #31.)
+The panel "Einsatz" ("operation") SHALL change the header at any time. A change SHALL be stored when the operator leaves the field, and SHALL apply to new messages. Stored messages SHALL keep their number, operator, station callsign, frequency and relay. An empty name is not stored, and the old name stays. (Issue #31.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("Einsatz header: …").
 
@@ -58,7 +60,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("Einsatz header: …").
 
 ### Requirement: An untouched default follows the header
 
-When the header changes, the frequency, the relay and the own post in the form of a new message SHALL follow, if they still have the old default. This SHALL also hold for a change that another tab made. Values that the operator typed SHALL stay. A stored message that is open for an edit SHALL NOT change.
+When the header changes, a value in the form of a new message SHALL follow if it still has the old default. These values are the frequency, the relay and the own post. This SHALL also hold for a change that another tab made. Values that the operator typed SHALL stay. A stored message that is open for an edit SHALL NOT change.
 
 Tests: `tests/notfunk-form.test.mjs` ("the header changed: …"); `tests/e2e/notfunk.spec.mjs` ("two tabs: typed text …", "two tabs: defaults …").
 
@@ -74,7 +76,8 @@ Tests: `tests/notfunk-form.test.mjs` ("the header changed: …"); `tests/e2e/not
 
 #### Scenario: Another tab changes the header during an edit
 
-- **WHEN** a stored message with the frequency `145,500` is open for an edit in tab A, tab B changes the frequency of the operation, and the operator saves the edit
+- **WHEN** a stored message with the frequency `145,500` is open for an edit in tab A
+- **AND** tab B changes the frequency of the operation, and the operator saves the edit
 - **THEN** the form did not change, and the message still has `145.500`
 
 #### Scenario: Reload after the form followed
@@ -95,7 +98,8 @@ Tests: `tests/notfunk-integrity.test.mjs` ("patchOperation: the station code …
 
 #### Scenario: Another tab changes the code before the first message
 
-- **WHEN** the operation has no message, tab B changes the code from `W1` to `W2`, then tab A saves a message and tab B saves one
+- **WHEN** the operation has no message, and tab B changes the code from `W1` to `W2`
+- **AND** then tab A saves a message and tab B saves one
 - **THEN** the messages are W2-001 and W2-002, also if tab A was not told of the change
 
 #### Scenario: Another tab has saved the first message
@@ -105,7 +109,7 @@ Tests: `tests/notfunk-integrity.test.mjs` ("patchOperation: the station code …
 
 ### Requirement: Esc puts a field back
 
-Esc in a text field of the panel "Einsatz" SHALL put back the value that the field had when it got the focus, and nothing SHALL be stored. An open list of suggestions takes the first Esc and closes; the text then stays.
+Esc in a text field of the panel "Einsatz" SHALL put back the value that the field had when it got the focus. Nothing SHALL be stored then. An open list of suggestions takes the first Esc and closes. The text then stays.
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("Einsatz panel: …").
 
@@ -116,7 +120,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("Einsatz panel: …").
 
 ### Requirement: Rückgängig restores the opened state
 
-"Rückgängig" ("undo") in the panel SHALL put back the fields changed in this tab since the panel was opened or the operation was loaded, and name them. What another tab changed SHALL stay, also a later change of the same field. The station code SHALL stay when a message exists. "Rückgängig" SHALL be disabled while there is nothing to put back. (SC 3.3.4; issue #282.)
+"Rückgängig" ("undo") in the panel SHALL put back the fields changed in this tab since the panel was opened or the operation was loaded. It SHALL name them. What another tab changed SHALL stay, also a later change of the same field. The station code SHALL stay when a message exists. "Rückgängig" SHALL be disabled while there is nothing to put back. (SC 3.3.4; issue #282.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("Einsatz panel: …", "Übung: header mark and reminder; …", "two tabs: Rückgängig …").
 
@@ -137,7 +141,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("Einsatz panel: …", "Übung: header mark 
 
 ### Requirement: Archive, trash and backup keep the header of another tab
 
-Archive, trash, their way back, and the time of a backup SHALL write only their own value, the panel "Einsatz" only the fields changed in this tab. All other fields that another tab wrote SHALL stay. A new message SHALL get the header stored at the moment of the save. (Issue #282.)
+Archive, trash, their way back, and the time of a backup SHALL write only their own value. The panel "Einsatz" SHALL write only the fields changed in this tab. All other fields that another tab wrote SHALL stay. A new message SHALL get the header stored at the moment of the save. (Issue #282.)
 
 Tests: `tests/notfunk-integrity.test.mjs` ("patchOperation …", "a new message is saved only …"); `tests/e2e/notfunk.spec.mjs` ("two tabs: a change …", "two tabs: a new message …"). Archive, trash: no test.
 
@@ -148,13 +152,15 @@ Tests: `tests/notfunk-integrity.test.mjs` ("patchOperation …", "a new message 
 
 #### Scenario: The panel in two tabs
 
-- **WHEN** an operation is open in two tabs, tab B changes the name and the frequency, and tab A then changes only the operator in its panel
+- **WHEN** an operation is open in two tabs
+- **AND** tab B changes the name and the frequency, and tab A then changes only the operator in its panel
 - **THEN** the operation has the operator from tab A and the name and the frequency from tab B, and tab A shows all three
 
 #### Scenario: Header changed in another tab
 
 - **WHEN** tab B changes the operator and the frequency, and the operator saves a message with untouched defaults in tab A without a reload
-- **THEN** the message has the new operator and the new frequency, also if tab A was not told of the change; with BroadcastChannel, tab A shows them already before the save
+- **THEN** the message has the new operator and the new frequency, also if tab A was not told of the change
+- **AND** with BroadcastChannel, tab A shows them already before the save
 
 #### Scenario: Two tabs change the same field
 
@@ -206,7 +212,7 @@ Tests: `tests/notfunk-form.test.mjs` ("printouts of an Einsatz flagged …"); `t
 
 ### Requirement: Suggestions for the header
 
-The operator and the station callsign SHALL be completed from earlier operations in this browser and from the callsign lists, the relay from the ÖVSV list, and the location from the offline places. A relay that is picked SHALL also set its frequency. A value that no list has SHALL stay as typed. ([callsign-store](../callsign-store/spec.md), [named-places](../named-places/spec.md).)
+The operator and the station callsign SHALL be completed from earlier operations in this browser and from the callsign lists. The relay SHALL come from the ÖVSV list, and the location from the offline places. A relay that is picked SHALL also set its frequency. A value that no list has SHALL stay as typed. ([callsign-store](../callsign-store/spec.md), [named-places](../named-places/spec.md).)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("Einsatz header: …", "callsign lists: …", "named places: …").
 
@@ -238,24 +244,27 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("two tabs: a change in the panel …", "two
 
 ### Requirement: A restored draft follows the header
 
-When a draft of a new message is restored, the frequency, the relay and the own post SHALL follow the current header, if they still have the default of the header that the draft was saved with. Typed values SHALL stay. A draft of an older version has no saved header: then no value SHALL follow. (Issue #299.)
+When a draft of a new message is restored, the frequency, the relay and the own post SHALL follow the current header under one condition. The condition is that the value still has the default of the header that the draft was saved with. Typed values SHALL stay. A draft of an older version has no saved header: then no value SHALL follow. (Issue #299.)
 
 Tests: `tests/notfunk-form.test.mjs` ("restored draft …"); `tests/e2e/notfunk.spec.mjs` ("restored draft: defaults follow …").
 
 #### Scenario: Restore after another tab changed the header
 
-- **WHEN** tab A has a draft with the default frequency `145,500`, the default post and a text, tab A is closed, tab B changes the frequency to `438,950` and "Für Stelle" to `S3`, and the operation is opened again in tab A
+- **WHEN** tab A has a draft with the default frequency `145,500`, the default post and a text
+- **AND** tab A is closed, and tab B changes the frequency to `438,950` and "Für Stelle" to `S3`
+- **AND** the operation is opened again in tab A
 - **THEN** the form has `438,950`, "An" has `S3`, the text stays, no banner shows, and the saved message has `438.950`
 
 ### Requirement: A kept value is named after a restore
 
-When a restored draft of a new message keeps a typed value, and the header changed for that field since the draft was saved, the banner "ENTWURF PRÜFEN" ("CHECK DRAFT") SHALL name the field, its value and the current header value. For an older draft, it SHALL name each value that differs from the header. (#299; SC 3.3.4.)
+The banner "ENTWURF PRÜFEN" ("CHECK DRAFT") SHALL name a typed value that a restored draft of a new message keeps. This holds if the header changed for that field since the draft was saved. The banner SHALL name the field, its value and the current header value. For an older draft, it SHALL name each value that differs from the header. (#299; SC 3.3.4.)
 
 Tests: `tests/notfunk-form.test.mjs` ("restored draft …"); `tests/e2e/notfunk.spec.mjs` ("restored draft: a typed …", "… of an older …").
 
 #### Scenario: Typed frequency kept after a restore
 
-- **WHEN** the draft has the typed frequency `433,500` and a text, and the frequency of the operation changed to `438,950` while no tab showed the draft
+- **WHEN** the draft has the typed frequency `433,500` and a text
+- **AND** the frequency of the operation changed to `438,950` while no tab showed the draft
 - **THEN** after the restore the form keeps `433,500` and the text, and before any save the banner shows "ENTWURF PRÜFEN – Seit dieser Entwurf gesichert wurde, wurde der Einsatz geändert. Diese Angaben haben Sie selbst eingetragen; sie bleiben: Frequenz 433,500 (Einsatz: 438,950). Bitte vor dem Speichern prüfen." ("CHECK DRAFT – The operation changed after this draft was saved. You typed these values; they stay: frequency 433,500 (operation: 438,950). Check them before you save.")
 
 #### Scenario: Older draft without a stored header

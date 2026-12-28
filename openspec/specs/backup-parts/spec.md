@@ -2,15 +2,15 @@
 
 ## Purpose
 
-A backup that is too large for one file must still be complete and restorable. Confirm and Notfunk divide it into parts, and a restore accepts only the complete set, so no operator gets a part of a log without knowing it.
+A backup that is too large for one file must still be complete and restorable. Confirm and Notfunk divide it into parts, and a restore accepts only the complete set. So no operator gets a part of a log without knowing it.
 
-Scope: Confirm and Notfunk. 1 MiB is 1,048,576 bytes; the messages of the tools say MB. The limits of one file and what a restore does with the data are in [confirm-persistence](../confirm-persistence/spec.md) and [notfunk-backup](../notfunk-backup/spec.md). Netlog has no parts (`tools/netlog/README.md`). The fields of the file are in the README of each tool. The reasons for the design are in `design.md` of this capability.
+Scope: Confirm and Notfunk. 1 MiB is 1,048,576 bytes. The messages of the tools say MB. The limits of one file and what a restore does with the data are in [confirm-persistence](../confirm-persistence/spec.md) and [notfunk-backup](../notfunk-backup/spec.md). Netlog has no parts (`tools/netlog/README.md`). The fields of the file are in the README of each tool. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
 ### Requirement: When a backup has parts
 
-Confirm and Notfunk SHALL write a backup as one file if it has at most 40 MiB and at most 80,000 records. A larger backup SHALL be written as several files. Each part SHALL keep these two limits, so a restore accepts each part. A record that is repeated in each part, such as the header of the log, is not counted. (Issue #15.)
+Confirm and Notfunk SHALL write a backup as one file if it has at most 40 MiB and at most 80,000 records. Confirm and Notfunk SHALL write a larger backup as several files. Each part SHALL keep these two limits, so a restore accepts each part. A record that each part repeats, such as the header of the log, does not count. (Issue #15.)
 
 Tests: `tests/backup-parts.test.mjs` ("notfunk: a backup of 1100 …", "notfunk: more records …", "confirm: a log beyond the …", "confirm: notes beyond …").
 
@@ -50,22 +50,25 @@ Tests: `tests/backup-parts.test.mjs` ("splitToFit: …", "exports at the real �
 #### Scenario: Backup above the limits
 
 - **WHEN** a backup needs more than 12 parts
-- **THEN** no file is downloaded, and the message starts with "Zu groß für eine einzige Sicherung" ("too large for a single backup"), says "Es wurde nichts heruntergeladen." ("nothing was downloaded"), and names another way: single logs in Confirm, the Geschäftsbuch as CSV and a new operation in Notfunk
+- **THEN** the tool downloads no file
+- **AND** the message starts with "Zu groß für eine einzige Sicherung" ("too large for a single backup") and says "Es wurde nichts heruntergeladen." ("nothing was downloaded")
+- **AND** the message names another way: single logs in Confirm, the Geschäftsbuch as CSV and a new operation in Notfunk
 
 ### Requirement: Long texts are cut and restored exactly
 
-When a backup has parts, a text above 1,048,576 characters SHALL be cut into numbered chunks, which can be in different parts. A part can have only chunks. After the restore each text SHALL be the same, character by character.
+When a backup has parts, the tool SHALL cut a text above 1,048,576 characters into numbered chunks, which can be in different parts. A part can have only chunks. After the restore each text SHALL be the same, character by character.
 
 Tests: `tests/backup-parts.test.mjs` ("confirm: a note, a comment and a …", "notfunk: an imported Inhalt …", "chunks: lone and split …", "chunks: a part may hold only chunks"); `tests/e2e/confirm.spec.mjs` ("a note beyond the per-file …").
 
 #### Scenario: A note of 60 MiB
 
-- **WHEN** an imported line has a note of 60 MiB, also in an earlier version, and the operator saves a backup and restores it in another browser
+- **WHEN** an imported line has a note of 60 MiB, also in an earlier version
+- **AND** the operator saves a backup and restores it in another browser
 - **THEN** the note and its earlier version are the same there
 
 ### Requirement: Only a complete set is restored
 
-All parts of a set SHALL be selected together. If a part is missing, is there two times, or names another number of parts, the tool SHALL write nothing and SHALL say why in German. Only the parts of the same tool SHALL be accepted.
+All parts of a set SHALL be selected together. If a part is missing, is there two times, or names another number of parts, the tool SHALL write nothing. It SHALL then say why in German. A tool SHALL accept only the parts of the same tool.
 
 Tests: `tests/backup-parts.test.mjs` ("part files: names, grouping, missing …"); `tests/e2e/confirm.spec.mjs` ("a split export is imported from all …"); `tests/e2e/notfunk.spec.mjs` ("a backup beyond the import limit is …"). Parts of the other tool: no test.
 
@@ -76,29 +79,37 @@ Tests: `tests/backup-parts.test.mjs` ("part files: names, grouping, missing …"
 
 ### Requirement: Damaged chunks refuse the set
 
-If a chunk is missing, is there two times, does not agree with the others, belongs to no record, or was changed, the tool SHALL refuse the complete set with a German message and SHALL write nothing. A chunk SHALL fill only the empty place that its record has for it.
+The tool SHALL refuse the complete set with a German message and SHALL write nothing if a chunk has one of these faults:
+
+- it is missing
+- it is there two times
+- it does not agree with the others
+- it belongs to no record
+- it was changed
+
+A chunk SHALL fill only the empty place that its record has for it.
 
 Tests: `tests/backup-parts.test.mjs` ("confirm: missing, duplicated, inconsistent and …", "chunks: a tampered kind, path or field is …", "chunks: a chunk may only fill the empty …").
 
 #### Scenario: Changed chunk
 
 - **WHEN** somebody changed a chunk so that it points to another field
-- **THEN** the set is refused, and the stored data stays as it was
+- **THEN** the tool refuses the set, and the stored data stays as it was
 
 ### Requirement: A set is checked and stored as one backup
 
-The tool SHALL put the parts and the texts together first, then check them as it checks a backup in one file, and then store all in one step.
+The tool SHALL put the parts and the texts together first. Then the tool SHALL check them as it checks a backup in one file. Then the tool SHALL store all in one step.
 
 Tests: `tests/backup-parts.test.mjs` ("confirm: a log beyond the record limit is exported in parts and restored with all ids and revisions"); the storage: [local-storage-recovery](../local-storage-recovery/spec.md).
 
 #### Scenario: A failure during the restore
 
-- **WHEN** the storage fails while the set is stored
-- **THEN** nothing of the set is stored
+- **WHEN** the storage fails while the tool stores the set
+- **THEN** the tool stores nothing of the set
 
 ### Requirement: The operator checks that all files arrived
 
-A browser can block more than one download. The page SHALL say how many downloads it started, and SHALL ask the operator to make sure that all files arrived and to select all of them together for a restore. It SHALL NOT record the time of a backup or an export.
+A browser can block more than one download. The page SHALL say how many downloads it started. The page SHALL ask the operator to make sure that all files arrived and to select all of them together for a restore. It SHALL NOT record the time of a backup or an export.
 
 Tests: `tests/e2e/confirm.spec.mjs` ("a split export is imported from all its parts together, one part alone is refused").
 
@@ -109,7 +120,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("a split export is imported from all its pa
 
 ### Requirement: The manuals warn about older versions
 
-The manuals of Confirm and Notfunk SHALL say, with the same words, that only a current version of the tool can import parts, and that an older version can read one part as an incomplete backup.
+The manuals of Confirm and Notfunk SHALL say that only a current version of the tool can import parts. The manuals SHALL also say that an older version can read one part as an incomplete backup. The two manuals SHALL use the same words for this.
 
 Tests: `tests/backup-parts.test.mjs` ("manuals: Confirm and Notfunk both warn that an older version can read one part alone").
 

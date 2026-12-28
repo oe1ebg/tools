@@ -12,11 +12,11 @@ It is not necessarily where the station is now. The list of the field offers it,
 
 ### The last place is a suggestion that the operator sees
 
-The tool puts the last place into the field, so that the operator does not type it at each net. It is marked, its text is selected, and typing replaces it. It comes when the operator leaves the callsign field, not while the callsign is typed, because half a callsign can be another station. (Worked out from the code.)
+The tool puts the last place into the field, so that the operator does not type it at each net. The tool marks it and selects its text, and typing replaces it. It comes when the operator leaves the callsign field, not while the operator types the callsign, because half a callsign can be another station. (This is worked out from the code.)
 
 ### An automatic match does not change the text
 
-The operator typed what the station said. The official name is beside it. Only a place that the operator chose, on purpose, replaces the text, and the typed text is stored also then.
+The operator typed what the station said. The official name is beside it. Only a place that the operator chose, on purpose, replaces the text, and the tool stores the typed text also then.
 
 ### Information is not a warning
 

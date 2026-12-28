@@ -19,8 +19,9 @@ None.
 
 ### Modified Capabilities
 
-- `sota-panels`: new requirements "A panel button shows if its panel is open" and "Esc closes a panel".
+- `sota-panels`: new requirements "A panel button shows if its panel is open", "Esc closes a panel" and "Esc while the filters of the phone are closed".
 - `accessible-ui`: new requirement "The look of a button that opens a panel" (the shared part).
+- `sota-alerts` ("Filter stays visible and kept") and `sota-map` ("State of the filters for the dots"): the labels of the buttons without "▾".
 
 ## Impact
 

@@ -799,6 +799,30 @@ test('disclosure: on a phone, Esc closes the inner panel first, then the filters
   await expectLook(filters, false);
 });
 
+for (const [name, id, panelId, field] of DISCLOSURES.slice(1)) {
+  test(`disclosure: on a phone with the filters closed, Esc closes "${name}" and focuses "filters"`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await stubAll(page);
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+    const filters = page.locator('#btn-toggle-toolbar');
+    const button = page.locator(`#${id}`);
+    const panel = page.locator(`#${panelId}`);
+    await filters.press('Enter');
+    await settled(page.locator('#toolbar-controls'));
+    await button.press('Enter');
+    await settled(panel);
+    await filters.press('Enter');
+    await expect(button).toBeHidden();
+    await expect(panel).toBeVisible();
+    await page.locator(field).first().focus();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(await active(page)).toBe('btn-toggle-toolbar');
+  });
+}
+
 test('disclosure: a language switch and a filter change keep the open look and the count', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 800 });
   await stubAll(page);

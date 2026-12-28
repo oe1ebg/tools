@@ -6,9 +6,9 @@ comes from, how often it is refreshed, and the attribution it requires.
 
 **How refreshes work.** The tools are released as a bundle with the data
 built in. Each release, and the weekly data rebuild of the current release,
-re-fetches the "weekly" datasets; the "monthly" ones are cached for up to
-30 days. Datasets marked *snapshot* are committed to the repository and only
-updated by hand; regular builds never contact their source. Datasets marked
+re-fetches the "weekly" datasets. The build caches the "monthly" ones for up to
+30 days. Datasets marked *snapshot* are committed to the repository, and the maintainers
+update them by hand. Regular builds never contact their source. Datasets marked
 *live* are fetched by your browser while you use the tool. A copy of the
 bundle on another server has the data of the day it was built
 (`manifest.json` in the bundle).
@@ -21,8 +21,8 @@ never contacts any of these sources. The tool's footer lists the same
 sources with the date of the data it contains.
 
 When online, a resolved location can also be opened in Google Maps or
-OpenStreetMap. These are plain links that you click; nothing is fetched
-from either service by the tool.
+OpenStreetMap. These are plain links that you click. The tool fetches nothing
+from either service.
 
 ### Austrian callsign list (Rufzeichenliste)
 
@@ -32,30 +32,29 @@ from either service by the tool.
   Austrian amateur radio station, about 7,200 OE calls. No street addresses,
   no licence class. Holders who opted out of publication appear as a bare
   callsign.
-- **Licence:** official publication under § 150 TKG 2021; the list carries
+- **Licence:** official publication under § 150 TKG 2021. The list carries
   no licence statement.
 - **Source:** "Rufzeichenliste österreichischer Amateurfunkstellen" (PDF),
   linked from
   [fb.gv.at – Amateurfunkdienst](https://www.fb.gv.at/Funk/amateurfunkdienst.html)
-- **Refresh:** weekly build (7-day cache); the authority republishes the
+- **Refresh:** weekly build (7-day cache). The authority republishes the
   list roughly monthly.
 - **Attribution:** "Rufzeichenliste (Fernmeldebüro), Stand ‹date›"
 
 ### ÖVSV repeater database
 
 - **Publisher:** ÖVSV (Österreichischer Versuchssenderverband)
-- **Used:** all Austrian voice repeaters (active, planned, inactive; about
+- **Used:** all Austrian voice repeaters (active, planned and inactive, about
   230): callsign, output/input frequency, modes, CTCSS, site name,
   coordinates, locator and altitude.
 - **Licence:** no data licence is stated. The database software is
   [Apache-2.0](https://github.com/oevsv/repeater-db/blob/main/LICENSE).
 - **Source:** [repeater.oevsv.at](https://repeater.oevsv.at/) (PostgREST API
-  `/api/trx` and `/api/site`; code at
+  `/api/trx` and `/api/site`, code at
   [github.com/oevsv/repeater-db](https://github.com/oevsv/repeater-db))
 - **Refresh:** weekly build (7-day cache).
-- **Local corrections:** known wrong values are patched by
-  `scripts/data/repeater-overrides.json`, each with reason and date; the
-  list is empty while upstream has no known errors.
+- **Local corrections:** `scripts/data/repeater-overrides.json` patches known wrong values, each with reason and date.
+  The list is empty while upstream has no known errors.
 - **Attribution:** "ÖVSV Repeater-Datenbank, Stand ‹date›, ‹n› Sprach-Relais,
   ‹k› lokal korrigiert"
 
@@ -84,14 +83,14 @@ from either service by the tool.
 
 - **Publisher:** OpenStreetMap contributors
 - **Used:** about 6,500 named landmarks inside Vienna (places, peaks,
-  stations, hospitals, parks, …; one point each) for the location lookup,
+  stations, hospitals, parks and so on, one point each) for the location lookup,
   and main roads and larger waters (Donau, Neue Donau, Donaukanal,
-  Alte Donau, …) for the offline map.
+  Alte Donau and others) for the offline map.
 - **Licence:** [ODbL](https://opendatacommons.org/licenses/odbl/)
 - **Source:** [OpenStreetMap](https://www.openstreetmap.org/copyright), queried
-  via the Overpass API
+  through the Overpass API
 - **Refresh:** *snapshot* (committed `location-pois.json` and
-  `map-osm.json`, current snapshots from October 2026), updated by hand.
+  `map-osm.json`, current snapshots from October 2026). The maintainers update it by hand.
 - **Attribution:** "© OpenStreetMap-Mitwirkende" (© OpenStreetMap
   contributors), ODbL
 
@@ -105,7 +104,7 @@ from either service by the tool.
 - **Source:** "Adresse Relationale Tabellen – Stichtagsdaten",
   [BEV Adressregister](https://www.bev.gv.at/Services/Produkte/Adressregister/Oesterreichisches-Adressregister.html)
 - **Refresh:** *snapshot* (committed `austria-areas.json`, Stichtag
-  01.04.2026), updated by hand; the BEV republishes the register twice a
+  01.04.2026). The maintainers update it by hand. The BEV republishes the register twice a
   year.
 - **Attribution:** "© Österreichisches Adressregister, Stichtagsdatum ‹date›"
 
@@ -121,8 +120,8 @@ from either service by the tool.
 ### Own data
 
 District names, landmarks missing from OpenStreetMap and common shorthand
-(e.g. "Steffl", "Hbf", "DI") are maintained in this repository
-(`location-aliases.toml`).
+(for example "Steffl", "Hbf", "DI") are in this repository
+(`location-aliases.toml`), and the maintainers keep them up to date.
 
 ## Notfunk-Meldebuch
 
@@ -136,7 +135,7 @@ outlines), the Austria-wide PLZ and Bezirke from the
 [BEV](#bev-osterreichisches-adressregister) and
 [Statistik Austria](#statistik-austria-politische-bezirke), and the
 [own data](#own-data). It has no datasets of its own and never contacts any
-of these sources; its footer lists the sources with the date of the data it
+of these sources. Its footer lists the sources with the date of the data it
 contains.
 
 ## SOTA Alerts Map
@@ -150,7 +149,7 @@ tiles and summit searches are loaded live.
 - **Used:** code, name, coordinates, altitude and points of every summit,
   for the "all summits" overlay and to place alerted summits without an API
   call.
-- **Licence:** no licence is stated; the data belongs to the SOTA programme.
+- **Licence:** no licence is stated. The data belongs to the SOTA programme.
 - **Source:** [storage.sota.org.uk/summitslist.csv](https://storage.sota.org.uk/summitslist.csv)
 - **Refresh:** weekly build (7-day cache), matching SOTA's own weekly
   update.
@@ -161,15 +160,15 @@ tiles and summit searches are loaded live.
 - **Publisher:** Summits On The Air (SOTA)
 - **Used:** upcoming activation alerts, details of single summits, and
   summit search by name or code.
-- **Licence:** subject to SOTA's API terms of use (no commercial use;
-  developers are asked to coordinate with the SOTA Management Team).
+- **Licence:** subject to SOTA's API terms of use (no commercial use, and
+  SOTA asks developers to coordinate with the SOTA Management Team).
 - **Source:** `api2.sota.org.uk` (`/api/alerts`, `/api/summits/…`)
 - **Refresh:** *live*.
 - **Attribution:** "alert & summit data via SOTA (unofficial)"
 
 ### Map tiles
 
-You choose one of three base layers; tiles are loaded *live*.
+You choose one of three base layers. The browser loads the tiles *live*.
 
 | Layer | Publisher | Licence | Attribution |
 |---|---|---|---|
@@ -188,7 +187,7 @@ You choose one of three base layers; tiles are loaded *live*.
 - **Attribution:** "© OpenStreetMap contributors"
 
 Summit popups also link to [sotl.as](https://sotl.as/) and
-[sotadata.org.uk](https://www.sotadata.org.uk/); these are links only.
+[sotadata.org.uk](https://www.sotadata.org.uk/). These are links only.
 
 ## ADIF Editor
 

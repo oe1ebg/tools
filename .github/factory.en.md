@@ -7,8 +7,8 @@ The factory changes GitHub issues into pull requests (PRs). It is the Archon Sof
 ## Sequence
 
 1. The owner puts an issue in the factory's order (label binding of the host).
-2. The factory plans the work, builds it in its own worktree from `main`, runs the checks of `AGENTS.md` and opens a PR from its GitHub App. It records the PR on the issue. A change of behaviour goes through the OpenSpec cycle of `AGENTS.md`, "Specifications (OpenSpec)": the PR contains the archived change in `openspec/changes/archive/` and the updated specs in `openspec/specs/`. Review the spec diff together with the code.
-3. The factory waits for the required check `ci-result` (all five browser projects). The browser tests are also the smoke test of the Pages preview (`https://oe1ebg.github.io/tools/pr/<N>/`); `pages.yml` posts the preview link.
+2. The factory plans the work and builds it in its own worktree from `main`. It runs the checks of `AGENTS.md` and opens a PR from its GitHub App. It records the PR on the issue. A change of behaviour goes through the OpenSpec cycle of `AGENTS.md`, "Specifications (OpenSpec)". The PR contains the archived change in `openspec/changes/archive/` and the updated specs in `openspec/specs/`. Review the spec diff together with the code.
+3. The factory waits for the required check `ci-result` (all five browser projects). The browser tests are also the smoke test of the Pages preview (`https://oe1ebg.github.io/tools/pr/<N>/`). `pages.yml` posts the preview link.
 4. The factory reports on the PR, with a list of manual tests.
 5. The owner tests the preview and reviews the PR. `land_gate` is `shadow`: the factory judges and asks, and the owner merges through the merge queue as a merge commit. The factory never tags and never pushes to `main`.
 
@@ -20,8 +20,8 @@ The label `factory: in work` is on the issue while the factory works on it. Ques
 
 ## Rules
 
-- The `main` ruleset requires a PR and the check `ci-result`. Do not keep more than three factory PRs open at the same time; the Pages site has space for approximately 13 previews.
-- A change to `.archon/`, `.github/`, `AGENTS.md`, `deploy/` or Docker files needs the owner's approval (profile). The generated data (`tools/shared/data/`, `tools/sota-alerts/data/`, `data-src/`) has no such protection; the owner's review is the check.
+- The `main` ruleset requires a PR and the check `ci-result`. Do not keep more than three factory PRs open at the same time. The Pages site has space for approximately 13 previews.
+- A change to `.archon/`, `.github/`, `AGENTS.md`, `deploy/` or Docker files needs the owner's approval (profile). The generated data (`tools/shared/data/`, `tools/sota-alerts/data/`, `data-src/`) has no such protection. The owner's review is the check.
 - The rules of each run are in `AGENTS.md`. A change to user text changes the German and the English text. English text follows ASD-STE100 Simplified Technical English.
 
 ## Operation
@@ -36,8 +36,13 @@ The label `factory: in work` is on the issue while the factory works on it. Ques
 
 ## Setup on the computer (one time, after the descriptor is on `main`)
 
-1. Remove the old SDLC bindings of tools: `~/.archon/triggers/sdlc-oe1ebg-tools-*`, `tools-handoff-*`, `tools-status-*`; the `archon-triage` label binding in `~/.archon/sources/github.json`; the build-pick timer; the symlink `~/.archon/workflows/oe1ebg-tools`; the concurrency entries `sdlc:…tools…` and `tools:*` in `~/.archon/config.yaml`.
+1. Remove the old SDLC bindings of tools:
+   - `~/.archon/triggers/sdlc-oe1ebg-tools-*`, `tools-handoff-*`, `tools-status-*`
+   - the `archon-triage` label binding in `~/.archon/sources/github.json`
+   - the build-pick timer
+   - the symlink `~/.archon/workflows/oe1ebg-tools`
+   - the concurrency entries `sdlc:…tools…` and `tools:*` in `~/.archon/config.yaml`
 2. Identity: add to the checkout's `.git/config` an `includeIf "onbranch:archon/**"` that points to the machine gitconfig (name, email, signing key of the automation identity), as in radio-cps-factory.
 3. Create the labels `factory` and `factory: in work` in the repository.
 4. Optional branch rule: required signed commits (the ruleset has none today). Check that the merge queue still works before you add it.
-5. Run the bindings plan; it must show `oe1ebg/tools` with profile `site` and no refusal. Then `--apply`, and order a first issue.
+5. Run the bindings plan. It must show `oe1ebg/tools` with profile `site` and no refusal. Then `--apply`, and order a first issue.

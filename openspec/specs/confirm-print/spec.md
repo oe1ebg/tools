@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The log on paper, and an empty form to write on when there is no device. A station files the printed log or gives it to an authority, so it must be complete and clear in black and white.
+This capability covers the log on paper, and an empty form to write on when there is no device. A station files the printed log or gives it to an authority, so it must be complete and clear in black and white.
 
 Scope: Confirm. The menus are in [confirm-menus](../confirm-menus/spec.md). The reasons for the design are in `design.md` of this capability.
 
@@ -21,7 +21,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("Drucken opens the log as a PDF, oldest fir
 
 ### Requirement: Lines of the printed log
 
-The PDF SHALL have all check-ins and comments that are not deleted, the oldest first, with the columns number, time, callsign, the fields of the template, repeater and note. A repeated check-in SHALL have its count. A log without lines SHALL say so.
+The PDF SHALL have all check-ins and comments that are not deleted, the oldest first. It SHALL have the columns number, time, callsign, the fields of the template, repeater and note. A repeated check-in SHALL have its count. A log without lines SHALL say so.
 
 Tests: `tests/confirm-logpdf.test.mjs` ("rows oldest first, deleted lines left out, a check-in number shows", "direct operation: …", "template ${tpl.key}: …").
 
@@ -32,7 +32,7 @@ Tests: `tests/confirm-logpdf.test.mjs` ("rows oldest first, deleted lines left o
 
 ### Requirement: Head and foot of each page
 
-Each page SHALL have the title, the template, the Betrieb, the period of the log, the zone of the times and the time of the print, and at the bottom "Seite x von y" (page x of y). So a single sheet stays clear.
+Each page SHALL have the title, the template, the Betrieb and the period of the log. It SHALL also have the zone of the times and the time of the print. At the bottom each page SHALL have "Seite x von y" (page x of y). So a single sheet stays clear.
 
 Tests: `tests/confirm-logpdf.test.mjs` ("header on every page with all Betrieb fields, range, zone, template; …", "local time mode states the zone").
 
@@ -43,7 +43,7 @@ Tests: `tests/confirm-logpdf.test.mjs` ("header on every page with all Betrieb f
 
 ### Requirement: Nothing is cut
 
-Notes and comments SHALL be printed completely. A row that does not fit on the page SHALL continue on the next page with its number.
+The tool SHALL print notes and comments completely. A row that does not fit on the page SHALL continue on the next page with its number.
 
 Tests: `tests/confirm-logpdf.test.mjs` ("a long note is wrapped and complete, and a long row continues on the next page").
 
@@ -54,7 +54,12 @@ Tests: `tests/confirm-logpdf.test.mjs` ("a long note is wrapped and complete, an
 
 ### Requirement: Clear in black and white
 
-The paper SHALL NOT use colour only (WCAG 2.2 SC 1.4.1). A comment SHALL have a bar and its category in capital letters. The repeater of a line SHALL have a dashed frame and the word "abweichend" (different) if the line has its own repeater, or came in direct while the Betrieb uses a repeater, or the opposite. A siren grade SHALL be a digit.
+The paper SHALL NOT use colour only (WCAG 2.2 SC 1.4.1). A comment SHALL have a bar and its category in capital letters. The repeater of a line SHALL have a dashed frame and the word "abweichend" (different) if the line:
+
+- has its own repeater
+- came in direct while the Betrieb uses a repeater, or the opposite
+
+A siren grade SHALL be a digit.
 
 Tests: `tests/confirm-logpdf.test.mjs` ("a comment is a full-width row …", "a Relais that differs from the Betrieb is framed and said in words").
 
@@ -65,7 +70,7 @@ Tests: `tests/confirm-logpdf.test.mjs` ("a comment is a full-width row …", "a 
 
 ### Requirement: Empty form for paper
 
-"Leerformular" (empty form) SHALL make a PDF with one A4 landscape page for a template, for a net without a device. It SHALL have the columns of the template and 15 empty lines, and nothing from a log. The operator SHALL get it from the list of logs for each template, and from a log for its own template. Where the menu is: spec `confirm-menus`.
+"Leerformular" (empty form) SHALL make a PDF with one A4 landscape page for a template, for a net without a device. It SHALL have the columns of the template and 15 empty lines, and nothing from a log. The operator SHALL get it from the list of logs for each template, and from a log for its own template. The menu is in the spec `confirm-menus`.
 
 Tests: `tests/confirm-paperpdf.test.mjs`; `tests/e2e/confirm.spec.mjs` ("the empty form (Leerformular) opens a one-page PDF").
 

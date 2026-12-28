@@ -1,7 +1,7 @@
 ## 1. Shared
 
 - [x] 1.1 `tools/shared/css/bootstrap-theme.css`: `.btn.disclosure` with the chevron from `aria-expanded`, the open fill grouped with the pressed switch, forced colours, no transition
-- [x] 1.2 `tools/shared/js/panels.js`: `closeOnEscape(panel, button, close)`
+- [x] 1.2 `tools/shared/js/panels.js`: `closeOnEscape(panel, button, { close, fallback })`
 - [x] 1.3 `tools/shared/README.md`: the table rows of `panels.js` and `bootstrap-theme.css`
 
 ## 2. SOTA Alerts
@@ -23,6 +23,7 @@
 - [x] 4.6 "Forced colours", "No motion": `tests/bootstrap.test.mjs` ("the chevron: 12 px, …"); the label in forced colours: the axe-core test (4.7)
 - [x] 4.7 axe-core in light, dark and forced colours with the panels open
 - [x] 4.8 The existing label checks read the labels without "▾"
+- [x] 4.9 "The filters are closed": "disclosure: on a phone with the filters closed, …" for each panel, and `tests/panels.test.mjs`
 
 ## 5. Checks
 

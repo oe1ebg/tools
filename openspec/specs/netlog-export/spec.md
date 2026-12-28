@@ -2,7 +2,15 @@
 
 ## Purpose
 
-The files and the printout of one Netlog session: the stations and the notes as CSV for a spreadsheet, the check-ins as ADIF for a log program, the roster and the facts of the net as a PDF, the Continuous Log as a PDF, and a printed report. Other people and programs read these files after the net, so each file says which times are estimated and never makes a time more exact than the record.
+The files and the printout of one Netlog session:
+
+- the stations and the notes as CSV for a spreadsheet
+- the check-ins as ADIF for a log program
+- the roster and the facts of the net as a PDF
+- the Continuous Log as a PDF
+- a printed report
+
+Other people and programs read these files after the net. So each file says which times are estimated and never makes a time more exact than the record.
 
 The notes are private by default. They go into a file only when the operator asks for them: the notes CSV, the log PDF, or the report with notes ticked. ADIF never has notes.
 
@@ -12,7 +20,7 @@ Scope: Netlog. The CSV cell rules (formula guard, quotation marks) are in [csv-e
 
 ### Requirement: The export card of a session
 
-Net Control SHALL have the card "Diese Sitzung exportieren" ("Export this session") with five buttons: stations CSV, notes CSV, ADIF, report and roster PDF; the scenario gives their texts. After a download it SHALL say "Export gestartet (Downloads prüfen)" ("Export started (check your downloads)") in the live region. (Issue #84.)
+Net Control SHALL have the card "Diese Sitzung exportieren" ("Export this session") with five buttons: stations CSV, notes CSV, ADIF, report and roster PDF. The scenario gives their texts. After a download it SHALL say "Export gestartet (Downloads prüfen)" ("Export started (check your downloads)") in the live region. (Issue #84.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("export: stations and notes as CSV, …"). The message: no test.
 
@@ -35,17 +43,17 @@ Tests: `tests/netlog-export.test.mjs` ("report data: …; file names"); `tests/e
 
 #### Scenario: Session of a series
 
-- **WHEN** session 12 of the series "Wiener Runde" on 2026-10-16 is exported as ADIF
+- **WHEN** the operator exports session 12 of the series "Wiener Runde" on 2026-10-16 as ADIF
 - **THEN** the file is `2026-10-16_wiener-runde-12_log.adi`
 
 #### Scenario: Ad-hoc session without a name
 
-- **WHEN** an ad-hoc session without a name or number is exported as stations CSV in English
+- **WHEN** the operator exports an ad-hoc session without a name or number as stations CSV in English
 - **THEN** the file is `<date>_netlog_stations.csv`
 
 ### Requirement: CSV files of a session
 
-The stations CSV and the notes CSV SHALL use `;` as separator, start with a byte order mark, end each line with CR LF, keep line breaks in a cell, and follow [csv-export](../csv-export/spec.md). Column titles and words in cells SHALL be in the interface language. Dates and times SHALL be UTC, `YYYY-MM-DD` and `HH:MM:SS`. (Issue #84.)
+The stations CSV and the notes CSV SHALL use `;` as separator, start with a byte order mark and end each line with CR LF. They SHALL keep line breaks in a cell and follow [csv-export](../csv-export/spec.md). Column titles and words in cells SHALL be in the interface language. Dates and times SHALL be UTC, `YYYY-MM-DD` and `HH:MM:SS`. (Issue #84.)
 
 Tests: `tests/netlog-export.test.mjs` ("stations CSV: every live station, …", "notes CSV: recorded order, …").
 
@@ -56,7 +64,7 @@ Tests: `tests/netlog-export.test.mjs` ("stations CSV: every live station, …", 
 
 ### Requirement: Columns of the stations CSV
 
-The stations CSV SHALL have one row for each live station of the session, also me and partial callsigns: the net control first, then the roster order. It SHALL have 13 columns in the order of the scenario. Check-in is the start of the first presence interval, check-out the end of the last one. (Issue #84.)
+The stations CSV SHALL have one row for each live station of the session, also me and partial callsigns. The net control SHALL be first, then the roster order. It SHALL have 13 columns in the order of the scenario. Check-in is the start of the first presence interval, and check-out is the end of the last one. (Issue #84.)
 
 Tests: `tests/netlog-export.test.mjs` ("stations CSV: every live station, …"); `tests/e2e/netlog.spec.mjs` ("export: …").
 
@@ -77,7 +85,7 @@ Tests: `tests/netlog-export.test.mjs` ("stations CSV: every live station, …");
 
 ### Requirement: Columns of the notes CSV
 
-The notes CSV SHALL have one row for each live note and operator comment in recorded order, with 11 columns: date, time, time quality, round number, callsign, name, note text, response state ("offen" / "erledigt", "open" / "done"), prepared reply, after-net task state, and kind ("Notiz" / "note", "Kommentar" / "comment"). Empty cells: no response, no task, no station. (Issues #84, #351.)
+The notes CSV SHALL have one row for each live note and operator comment in recorded order. It SHALL have 11 columns: date, time, time quality, round number, callsign, name, note text, response state ("offen" / "erledigt", "open" / "done"), prepared reply, after-net task state, and kind ("Notiz" / "note", "Kommentar" / "comment"). Empty cells: no response, no task, no station. (Issues #84, #351.)
 
 Tests: `tests/netlog-export.test.mjs` ("notes CSV: …"); `tests/e2e/netlog.spec.mjs` ("export: …").
 
@@ -104,7 +112,7 @@ Tests: `tests/netlog-export.test.mjs` ("stations CSV: …", "ADIF: one valid QSO
 
 ### Requirement: ADIF file of the check-ins
 
-"Check-ins (ADIF)" SHALL give an ADI file after ADIF 3.1.7: the line "Netlog: <net> <date>", then `ADIF_VER` 3.1.7, `PROGRAMID` OE1EBG, `PROGRAMVERSION` (the build) and `CREATED_TIMESTAMP`. Values SHALL be ASCII: ä becomes ae, ß ss, accents drop, other letters `?`. (ADIF 3.1.7, "ADI File Format", "Data Types: String".)
+"Check-ins (ADIF)" SHALL give an ADI file after ADIF 3.1.7: the line "Netlog: <net> <date>", then `ADIF_VER` 3.1.7, `PROGRAMID` OE1EBG, `PROGRAMVERSION` (the build) and `CREATED_TIMESTAMP`. Values SHALL be ASCII: ä becomes ae, ß becomes ss, accents drop, and other letters become `?`. (ADIF 3.1.7, "ADI File Format", "Data Types: String".)
 
 Tests: `tests/netlog-export.test.mjs` ("ADIF: one valid QSO …"); `tests/adif-crosscheck.test.mjs` ("cross-check Netlog check-in exports").
 
@@ -131,7 +139,7 @@ Tests: `tests/netlog-export.test.mjs` ("ADIF: one valid QSO …"); `tests/e2e/ne
 
 ### Requirement: Fields of an ADIF record
 
-A record SHALL have `CALL`, `QSO_DATE`, `TIME_ON`, `STATION_CALLSIGN` and `OPERATOR` (my callsign, if valid), `NAME`, `QTH`, `GRIDSQUARE` and `GRIDSQUARE_EXT` (a valid locator, else "locator <text>" in `COMMENT`), `COMMENT` (net, "NCS", "check-in time estimated") and `APP_OE1EBG_NET`. An empty value is left out. (ADIF 3.1.7, "QSO Fields", "Application-defined Fields".)
+A record SHALL have `CALL`, `QSO_DATE`, `TIME_ON`, `STATION_CALLSIGN` and `OPERATOR` (my callsign, if valid), `NAME`, `QTH`, `GRIDSQUARE` and `GRIDSQUARE_EXT` (a valid locator, else "locator <text>" in `COMMENT`), `COMMENT` (net, "NCS", "check-in time estimated") and `APP_OE1EBG_NET`. The export leaves out an empty value. (ADIF 3.1.7, "QSO Fields", "Application-defined Fields".)
 
 Tests: `tests/netlog-export.test.mjs` ("ADIF: one valid QSO …"); `tests/adif-crosscheck.test.mjs`.
 
@@ -142,7 +150,7 @@ Tests: `tests/netlog-export.test.mjs` ("ADIF: one valid QSO …"); `tests/adif-c
 
 ### Requirement: Frequency and band in ADIF
 
-A frequency in MHz SHALL give `FREQ` and `BAND`; a band name alone, for example "2m", SHALL give `BAND` without `FREQ`. For a repeater that the offline list finds (by call, and by output if typed), `FREQ` and `BAND` SHALL be its input, `FREQ_RX` and `BAND_RX` its output. (ADIF 3.1.7, "QSO Fields", "Enumerations: Band".)
+A frequency in MHz SHALL give `FREQ` and `BAND`. A band name alone, for example "2m", SHALL give `BAND` without `FREQ`. For a repeater that the offline list finds (by call, and by output if typed), `FREQ` and `BAND` SHALL be its input, and `FREQ_RX` and `BAND_RX` SHALL be its output. (ADIF 3.1.7, "QSO Fields", "Enumerations: Band".)
 
 Tests: `tests/netlog-export.test.mjs` ("frequency field: …", "ADIF of a direct 2m SSB net: …", "radio facts: …"); `tests/adif-crosscheck.test.mjs`.
 
@@ -158,7 +166,7 @@ Tests: `tests/netlog-export.test.mjs` ("frequency field: …", "ADIF of a direct
 
 ### Requirement: Repeater in ADIF
 
-When the repeater field has a callsign, each record SHALL have `PROP_MODE` `RPT` and `APP_OE1EBG_REPEATER` with that callsign, also when the list does not know it. Without a repeater callsign, a record SHALL have no `PROP_MODE`. (ADIF 3.1.7, "Enumerations: Propagation Mode", "Application-defined Fields".)
+When the repeater field has a callsign, each record SHALL have `PROP_MODE` `RPT` and `APP_OE1EBG_REPEATER` with that callsign. This SHALL apply also when the list does not know the callsign. Without a repeater callsign, a record SHALL have no `PROP_MODE`. (ADIF 3.1.7, "Enumerations: Propagation Mode", "Application-defined Fields".)
 
 Tests: `tests/netlog-export.test.mjs` ("ADIF of a direct 2m SSB net: …", "ADIF: one valid QSO …"); `tests/adif-crosscheck.test.mjs`.
 
@@ -190,7 +198,7 @@ Tests: `tests/netlog-export.test.mjs` ("radio facts: …"); `tests/adif-crossche
 
 ### Requirement: The card lists what ADIF leaves out or lacks
 
-Below the buttons, before the export and after each change, the card SHALL list a missing mode, a missing frequency and band, a missing or wrong own callsign, and each station that ADIF leaves out with the reason. It SHALL NOT list me or removed stations. The export SHALL still be possible. (Issue #84.)
+The card SHALL list, below the buttons, what ADIF lacks: a missing mode, a missing frequency and band, and a missing or wrong own callsign. It SHALL also list each station that ADIF leaves out, with the reason. The list SHALL be there before the export and after each change. It SHALL NOT list me or removed stations. The export SHALL still be possible. (Issue #84.)
 
 Tests: `tests/netlog-export.test.mjs` ("ADIF issues: …"); `tests/e2e/netlog.spec.mjs` ("export: …").
 
@@ -206,7 +214,7 @@ Tests: `tests/netlog-export.test.mjs` ("ADIF issues: …"); `tests/e2e/netlog.sp
 
 ### Requirement: The printed report
 
-"Bericht drucken…" ("Print report…") SHALL print only the report: the net and its facts, "Zeiten UTC (~ geschätzt)" ("times UTC (~ estimated)"), and the live stations with call, name, QTH, status and check-in time. The rounds with their notes SHALL be in it only when "mit Notizen und Antworten" ("with notes and replies") is ticked; it is unticked by default. (Issue #84.)
+"Bericht drucken…" ("Print report…") SHALL print only the report: the net and its facts, "Zeiten UTC (~ geschätzt)" ("times UTC (~ estimated)"), and the live stations with call, name, QTH, status and check-in time. The rounds with their notes SHALL be in it only when "mit Notizen und Antworten" ("with notes and replies") is ticked. This box is unticked by default. (Issue #84.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("export: …", "report: prints the same readable colours …").
 
@@ -251,7 +259,18 @@ Tests: `tests/netlog-rosterdata.test.mjs` ("rosterData: span to the net closed, 
 #### Scenario: Facts of the net
 
 - **WHEN** a session of a series has all facts
-- **THEN** the block has: the series (when the net's name does not say it), date, start, end, duration `hh:mm`, number of rounds, net control, my callsign, speaking order, the repeater with frequency and mode (else frequency and mode), the number of sessions of the series and its description
+- **THEN** the block has these facts:
+  - the series (when the net's name does not say it)
+  - date
+  - start
+  - end
+  - duration `hh:mm`
+  - number of rounds
+  - net control
+  - my callsign
+  - speaking order
+  - the repeater with frequency and mode (else frequency and mode)
+  - the number of sessions of the series and its description
 
 #### Scenario: Net not closed
 
@@ -276,7 +295,7 @@ Tests: `tests/netlog-rosterdata.test.mjs` ("rosterDur: hh:mm, …", "rosterData:
 
 ### Requirement: Presence timeline in the PDF
 
-The timeline SHALL have a row for each station: active solid, monitoring, paused and unconfirmed each with its own hatching and an outline, a gap while checked out, a strip while net control, and a tick for each note. The axis SHALL show the start and end of the net, and a key SHALL name each look. (WCAG 2.2 SC 1.4.1.)
+The timeline SHALL have a row for each station. The row SHALL show active as solid, and monitoring, paused and unconfirmed each with its own hatching and an outline. The row SHALL have a gap while checked out, a strip while net control, and a tick for each note. The axis SHALL show the start and end of the net, and a key SHALL name each look. (WCAG 2.2 SC 1.4.1.)
 
 Tests: `tests/netlog-rosterdata.test.mjs` ("rosterData: the timeline has stretches …"). The drawing: no test.
 
@@ -287,7 +306,7 @@ Tests: `tests/netlog-rosterdata.test.mjs` ("rosterData: the timeline has stretch
 
 ### Requirement: The Continuous Log as PDF
 
-"PDF" in the Continuous Log SHALL give each round, oldest first, with its live notes and events in recorded order. Notes of one station one after the other SHALL be one block with the call once and the time of the first note, or from–to when it ran 2 minutes or more. A flagged note SHALL be bold with "Antwort (offen / erledigt)" ("Response (open / done)") and the reply; a task SHALL be a grey line; an event a grey row. (Issue #68.)
+"PDF" in the Continuous Log SHALL give each round, oldest first, with its live notes and events in recorded order. Notes of one station one after the other SHALL be one block with the call once. The block SHALL have the time of the first note, or from–to when it ran 2 minutes or more. A flagged note SHALL be bold with "Antwort (offen / erledigt)" ("Response (open / done)") and the reply. A task SHALL be a grey line, and an event SHALL be a grey row. (Issue #68.)
 
 Tests: no test.
 
@@ -314,7 +333,7 @@ Tests: `tests/netlog-netpdf.test.mjs` ("rosterPdf: …"); manual check: the rost
 
 ### Requirement: Exported notes are plaintext
 
-The card SHALL say that the notes CSV has the notes and replies as plaintext, like a backup, and that the report has them only when "with notes and replies" is ticked. An export of a session SHALL NOT record a backup time. (Issue #84.)
+The card SHALL say that the notes CSV has the notes and replies as plaintext, like a backup. The card SHALL also say that the report has them only when "with notes and replies" is ticked. An export of a session SHALL NOT record a backup time. (Issue #84.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("export: stations and notes as CSV, …"). The hint text: no test.
 
@@ -325,7 +344,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("export: stations and notes as CSV, …"). T
 
 ### Requirement: Comments in the printed report
 
-With notes chosen, the printed report SHALL show the operator comments of a round as one group "Operator-Kommentare" ("Operator comments") at the place of the first one, never under a station "?". (Issue #351.)
+With notes chosen, the printed report SHALL show the operator comments of a round as one group "Operator-Kommentare" ("Operator comments") at the place of the first one. It SHALL NOT show them under a station "?". (Issue #351.)
 
 Tests: `tests/netlog-export.test.mjs` ("stations CSV and report: an operator comment is no station and no note of one").
 
@@ -336,7 +355,7 @@ Tests: `tests/netlog-export.test.mjs` ("stations CSV and report: an operator com
 
 ### Requirement: Comments in the log PDF
 
-The PDF of the Continuous Log SHALL show an operator comment as a row of its own, at its place in time, with its time and "Kommentar" ("Comment") in bold in place of the call. A comment SHALL end the block of a station and SHALL NOT join other comments. It SHALL have no response or task line. (Issue #351.)
+The PDF of the Continuous Log SHALL show an operator comment as a row of its own, at its place in time. The row SHALL have the time of the comment and "Kommentar" ("Comment") in bold in place of the call. A comment SHALL end the block of a station and SHALL NOT join other comments. It SHALL have no response or task line. (Issue #351.)
 
 Tests: `tests/netlog-netpdf.test.mjs` ("logPdf: an operator comment is its own row marked "Kommentar", …").
 

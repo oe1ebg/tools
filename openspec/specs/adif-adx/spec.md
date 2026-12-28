@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How the ADIF editor reads, checks and writes ADX, the XML form of ADIF. ADX keeps characters such as "ü" in the international fields, which ADI cannot. Operators load ADX logs, mix them with ADI logs and convert between the two, and nothing of the content must get lost without a question.
+This spec says how the ADIF editor reads, checks and writes ADX, the XML form of ADIF. ADX keeps characters such as "ü" in the international fields, which ADI cannot. Operators load ADX logs, mix them with ADI logs and convert between the two, and nothing of the content must get lost without a question.
 
 Scope: ADIF editor, also as the single file `adif-editor.html`. What applies to both formats (limits, progress, cancel, list of issues, decisions before an export) is in [adif-import](../adif-import/spec.md), [adif-validation](../adif-validation/spec.md) and [adif-export](../adif-export/spec.md). The reasons for the design are in `design.md` of this capability. Source: issue #24.
 
@@ -10,7 +10,7 @@ Scope: ADIF editor, also as the single file `adif-editor.html`. What applies to 
 
 ### Requirement: A wrong ADX file is refused as a whole
 
-The editor SHALL load no QSO of an ADX file that has one of the errors in this requirement, and a message SHALL give the code and the cause. Other files of the same load SHALL still load. (ADIF 3.1.8 IV.B.)
+The editor SHALL load no QSO of an ADX file that has one of the errors in this requirement. A message SHALL give the code and the cause. Other files of the same load SHALL still load. (ADIF 3.1.8 IV.B.)
 
 Tests: `tests/e2e/adif-adx.spec.mjs` ("malformed/prohibited XML …"); `tests/adif-adx.test.mjs` ("content detection …"). The codes as text: no test.
 
@@ -39,7 +39,7 @@ Tests: `tests/e2e/adif-adx.spec.mjs` ("malformed/prohibited XML …"); `tests/ad
 
 ### Requirement: Errors in fields do not refuse the file
 
-An ADX file with a correct structure SHALL load, also when fields or declarations have errors. These errors SHALL be in the list of issues. When a field is two times in one QSO, the last value SHALL be used. (ADIF 3.1.8 IV.B.2, IV.B.3.)
+An ADX file with a correct structure SHALL load, also when fields or declarations have errors. These errors SHALL be in the list of issues. When a field is two times in one QSO, the editor SHALL use the last value. (ADIF 3.1.8 IV.B.2, IV.B.3.)
 
 Tests: `tests/e2e/adif-adx.spec.mjs` ("native ADX mapping …"): `DUPLICATE_FIELD`. The other codes: no test.
 
@@ -50,7 +50,10 @@ Tests: `tests/e2e/adif-adx.spec.mjs` ("native ADX mapping …"): `DUPLICATE_FIEL
 
 #### Scenario: Wrong declaration
 
-- **WHEN** a USERDEF has no unique positive `FIELDID`, no unique name, no valid `TYPE`, both `ENUM` and `RANGE`, or a RECORD uses a name without a declaration
+- **WHEN** a file has one of these errors:
+  - a USERDEF has no unique positive `FIELDID`, no unique name or no valid `TYPE`
+  - a USERDEF has both `ENUM` and `RANGE`
+  - a RECORD uses a name without a declaration
 - **THEN** the file loads, and the list has the error `INVALID_USERDEF`
 
 #### Scenario: Wrong application-defined field
@@ -82,7 +85,7 @@ Tests: `tests/adif-adx.test.mjs` ("format-aware semantics …"); `tests/e2e/adif
 
 ### Requirement: Application-defined fields keep their identity
 
-ADX gives the program name and the field name in two attributes; ADI joins them to one name. The editor SHALL show the field as `APP_{PROGRAMID}_{FIELDNAME}` and SHALL keep the two names and the type for each QSO. An ADX export SHALL write them as they were. Without a type the field is MultilineString. (ADIF 3.1.8 IV.A.4, IV.B.2.)
+ADX gives the program name and the field name in two attributes. ADI joins them to one name. The editor SHALL show the field as `APP_{PROGRAMID}_{FIELDNAME}` and SHALL keep the two names and the type for each QSO. An ADX export SHALL write them as they were. Without a type the field is MultilineString. (ADIF 3.1.8 IV.A.4, IV.B.2.)
 
 Tests: `tests/e2e/adif-adx.spec.mjs` ("APP components …", "different source APP …").
 
@@ -93,7 +96,7 @@ Tests: `tests/e2e/adif-adx.spec.mjs` ("APP components …", "different source AP
 
 ### Requirement: Two application-defined fields with the same joined name
 
-When two fields of one file have the same joined name, each SHALL have its own column. The field whose program name has no underscore SHALL keep the joined name; without such a field, the first one in sorted order SHALL keep it. Each other field SHALL have a longer name. The longer name SHALL be in the header of a CSV export and SHALL NOT be in an ADI or ADX export.
+When two fields of one file have the same joined name, each SHALL have its own column. The field whose program name has no underscore SHALL keep the joined name. Without such a field, the first one in sorted order SHALL keep the joined name. Each other field SHALL have a longer name. The longer name SHALL be in the header of a CSV export and SHALL NOT be in an ADI or ADX export.
 
 Tests: `tests/e2e/adif-adx.spec.mjs` ("colliding APP identities …"). The sorted order and the CSV header: no test.
 
@@ -121,7 +124,7 @@ Tests: `tests/adif-adx.test.mjs` (schema; skips without lxml, CI requires it); `
 
 ### Requirement: Special characters in ADX
 
-An ADX export SHALL escape characters that have a meaning in XML, and SHALL write a CR as `&#13;`, so that a line break is the same after the next import. When a field of an international type has a character that XML does not allow, the export SHALL stop before the download and SHALL say so. In another field such a character needs a decision.
+An ADX export SHALL escape characters that have a meaning in XML. It SHALL write a CR as `&#13;`, so that a line break is the same after the next import. When a field of an international type has a character that XML does not allow, the export SHALL stop before the download. The export SHALL say so in this case. In another field such a character needs a decision.
 
 Tests: `tests/adif-adx.test.mjs` ("ADX escaping, …"); `tests/e2e/adif-adx.spec.mjs`. Characters that XML does not allow: no test.
 
@@ -143,10 +146,16 @@ Tests: `tests/e2e/adif-adx.spec.mjs` ("typed, representable values …", "offici
 
 #### Scenario: From ADI to ADX and back
 
-- **WHEN** a log with typed user-defined fields is saved as ADX, loaded, and saved as ADI
+- **WHEN** the operator saves a log with typed user-defined fields as ADX, loads it, and saves it as ADI
 - **THEN** the values, the types, the enumerations and the ranges are the same as at the start
 
 #### Scenario: What is not kept
 
-- **WHEN** a file is loaded and exported in one of the formats
-- **THEN** the new file does not keep the layout, the order of attributes, namespace prefixes, comments and processing instructions, the free text and the program information of the header, and the numbers of the USERDEF declarations
+- **WHEN** the operator loads a file and exports it in one of the formats
+- **THEN** the new file does not keep:
+  - the layout
+  - the order of attributes
+  - namespace prefixes
+  - comments and processing instructions
+  - the free text and the program information of the header
+  - the numbers of the USERDEF declarations

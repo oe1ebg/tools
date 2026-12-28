@@ -2,13 +2,13 @@
 
 ## Context
 
-The tool is a page without a server of its own. The alerts and the summits belong to Summits On The Air (SOTA). Volunteers run its API, without a promise that it is available. So each change is judged by the number of live requests that it costs, and data of summits comes from a static, built or stored source where this is possible.
+The tool is a page without a server of its own. The alerts and the summits belong to Summits On The Air (SOTA). Volunteers run its API, without a promise that it is available. So each change is judged by the number of live requests that it costs. Data of summits comes from a static, built or stored source where this is possible.
 
 ## Decisions
 
 ### Continue to use the SOTA API, with its terms known
 
-`api-db2.sota.org.uk/docs` has the terms of the SOTA API. The tool was looking for more endpoints when they were found, through a redirect of a deprecation notice; no obvious page links them. The key points, in other words:
+`api-db2.sota.org.uk/docs` has the terms of the SOTA API. The tool was looking for more endpoints when they were found, through a redirect of a deprecation notice. No obvious page links them. The key points, in other words:
 
 - **"No AI or 'Vibe-coding'":** no software made by AI may connect to the SOTA API without prior approval from the SOTA Management Team.
 - Developers of apps must be a member of the SOTA Reflector and its group "API-consumers".
@@ -17,11 +17,11 @@ The tool is a page without a server of its own. The alerts and the summits belon
 
 (The page also has a paragraph to AI crawlers. It is not one of the terms.)
 
-This tool was built with AI assistance and talks to `api2.sota.org.uk` directly, which is exactly what the first point is about. **Decision (made knowingly, not by omission): continue, on the basis that this is low-key personal use:** a planning tool for a single user on a personal docs site with little traffic, not a promoted public app.
+This tool was built with AI assistance and talks to `api2.sota.org.uk` directly, which is exactly what the first point is about. **Decision (made knowingly, not by omission): continue, on the basis that this is low-key personal use.** The tool is a planning tool for a single user on a personal docs site with little traffic, not a promoted public app.
 
-**Condition to revisit:** if the usage or the distribution of this tool changes materially, reach out to the SOTA management through `https://www.sota.org.uk/Contact` and/or join the group "API-consumers" of the SOTA Reflector before the tool is expanded further.
+**Condition to revisit:** the usage or the distribution of this tool changes materially. Then, before the tool is expanded further, reach out to the SOTA management through `https://www.sota.org.uk/Contact` and/or join the group "API-consumers" of the SOTA Reflector.
 
-The tool respects the request not to load the API heavily: it stores positions, has no polling, and loads alerts only at the start and after a click. Read this decision before a change of the spec that adds or widens a request to the SOTA API. The area search uses only OpenStreetMap and Overpass, so these terms do not apply to it.
+The tool respects the request not to load the API heavily. It stores positions, has no polling, and loads alerts only at the start and after a click. Read this decision before a change of the spec that adds or widens a request to the SOTA API. The area search uses only OpenStreetMap and Overpass, so these terms do not apply to it.
 
 ### Direct requests from the browser, no proxy
 
@@ -43,11 +43,11 @@ This determined the architecture. Alternative: load the complete list in the bro
 
 Before, an empty store meant one live request for each summit of the feed, about 470. This was the largest part of the traffic to SOTA. With the bundled list, a measurement with all alerts of one day sent one live request, for a code that does not exist (`ZL3/CB-XXX`). The live request stays for summits that are newer than the last build.
 
-Positions change rarely, so 30 days in the store are sufficient. "refresh summit data" goes around the store and the list, because its purpose is to get the data of SOTA itself and not that of the last build.
+Positions change rarely, so 30 days in the store are sufficient. "refresh summit data" goes around the store and the list. Its purpose is to get the data of SOTA itself and not that of the last build.
 
 ### A broken list must not cause many requests
 
-Without the bundled list each summit would go to the SOTA API. So there is a limit of 20 for a visit, and a file that loads but has the wrong format counts as broken, not as empty. The file is about 10 MB, so the tool does not load it again for each use, only after "refresh alerts". (#13)
+Without the bundled list each summit would go to the SOTA API. So there is a limit of 20 for a visit. A file that loads but has the wrong format counts as broken, not as empty. The file is about 10 MB, so the tool does not load it again for each use, only after "refresh alerts". (#13)
 
 ### A shared link has its own limits
 
@@ -55,7 +55,7 @@ A link is input from anyone. A link that somebody made with thousands of referen
 
 ### Time limit for API requests, only a stall limit for large files
 
-A server that hangs must not stop the start or a refresh (#13). The SOTA API usually answers in less than a second, so 15 and 20 s stop only a hanging request. The bundled files have 10 to 18 MB and can need minutes on a slow line. A total limit would stop a load that works, so only 30 s without data end it. `AbortSignal.timeout()` and `AbortSignal.any()` are not in all supported browsers; the code combines the signals itself.
+A server that hangs must not stop the start or a refresh (#13). The SOTA API usually answers in less than a second, so 15 and 20 s stop only a hanging request. The bundled files have 10 to 18 MB and can need minutes on a slow line. A total limit would stop a load that works, so only 30 s without data end it. `AbortSignal.timeout()` and `AbortSignal.any()` are not in all supported browsers, so the code combines the signals itself.
 
 ### Overpass for the summits of an area
 
@@ -65,7 +65,7 @@ Small areas only, one search at a time, no automatic retry and a pause after HTT
 
 ### Overpass gets the origin as referrer
 
-Overpass wants a referrer from browser clients ([operator guidance](https://github.com/drolbr/Overpass-API/issues/791)). The tool sends only the origin, because the path and the query of the page can have the content of a shared link. A privacy setting of the browser can still remove it; then Overpass can refuse, and the message says so. A refusal without CORS headers looks the same as no network, so the message names both.
+Overpass wants a referrer from browser clients ([operator guidance](https://github.com/drolbr/Overpass-API/issues/791)). The tool sends only the origin, because the path and the query of the page can have the content of a shared link. A privacy setting of the browser can still remove the referrer. Then Overpass can refuse, and the message says so. A refusal without CORS headers looks the same as no network, so the message names both.
 
 ## Consequences
 

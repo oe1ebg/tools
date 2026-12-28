@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The offline location search panel ("📍 Standort" in the page header) of Confirm and Notfunk. The operator looks up a place while logging, so the panel opens in place, keeps the entry form as it is and gives the focus back when it closes. Scope: Confirm, Notfunk.
+This spec is about the offline location search panel ("📍 Standort" in the page header) of Confirm and Notfunk. The operator looks up a place while logging. So the panel opens in place, keeps the entry form as it is and gives the focus back when it closes. Scope: Confirm, Notfunk.
 
 ## Requirements
 

@@ -2,9 +2,9 @@
 
 ## Purpose
 
-The list of the messages of an operation ("Meldebuch"): what a row says, how the operator finds a message, what is still open, the map of the messages, and the table for the staff (Geschäftsbuch CSV). During an exercise the operator looks at the list for a second between two messages, so the open work must be visible at once.
+This capability covers the list of the messages of an operation ("Meldebuch"). It covers what a row says, how the operator finds a message, and what is still open. It also covers the map of the messages, and the table for the staff (Geschäftsbuch CSV). During an exercise the operator looks at the list for a second between two messages, so the open work must be visible at once.
 
-Scope: Notfunk, also as the single file `notfunk-offline.html`. The status steps are in [notfunk-messages](../notfunk-messages/spec.md), the printed book in [notfunk-print](../notfunk-print/spec.md). The rules for CSV cells are in [csv-export](../csv-export/spec.md); the offline map is shared, see `tools/shared/README.md`. The reasons for the design are in `design.md` of this capability.
+Scope: Notfunk, also as the single file `notfunk-offline.html`. The status steps are in [notfunk-messages](../notfunk-messages/spec.md), the printed book in [notfunk-print](../notfunk-print/spec.md). The rules for CSV cells are in [csv-export](../csv-export/spec.md). The offline map is shared, see `tools/shared/README.md`. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
@@ -21,14 +21,14 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("numbers, status, reply, edit, delete and C
 
 ### Requirement: Content of a row
 
-A row SHALL have the number, the time, the reference of the Meldesammelstelle, the Bezug, the other party with its direction, the type, the priority if it is not Routine, the subject, two lines of the text, and the status with its time and operator. The own side SHALL be shown only if it differs from the usual one. Type, priority and status are words. (SC 1.4.1.)
+A row SHALL have the number, the time, the reference of the Meldesammelstelle, the Bezug, the other party with its direction, and the type. It SHALL have the priority if it is not Routine, the subject, two lines of the text, and the status with its time and operator. The own side SHALL be shown only if it differs from the usual one. Type, priority and status are words. (SC 1.4.1.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("Einsatz header: …", "handover: …", "book step dialog: …", "Bezug: …").
 
 #### Scenario: Answer before the handover
 
 - **WHEN** a message was answered at 14:10, and its handover is recorded after that with the time 14:20
-- **THEN** the row says "beantwortet" with 14:20 and the operator of the handover, because it shows the time and the operator of the step that was recorded last
+- **THEN** the row says "beantwortet" with 14:20 and the operator of the handover. This is because the row shows the time and the operator of the step that was recorded last
 
 #### Scenario: Direction for a screen reader
 
@@ -37,7 +37,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("Einsatz header: …", "handover: …", "bo
 
 ### Requirement: The date of another day
 
-A time in the book SHALL have its date in the cell if it is not on the day of the newest message in the list. The full date and time SHALL be in the tooltip of each time.
+A time in the book SHALL have its date in the cell if it is on another day than the newest message in the list. The full date and time SHALL be in the tooltip of each time.
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("book times: …").
 
@@ -55,7 +55,15 @@ Tests: `tests/notfunk-model.test.mjs` ("filters, replies, deleted messages hidde
 #### Scenario: Filters
 
 - **WHEN** the operator selects a filter
-- **THEN** the book shows: "alle" ("all") all messages; "offen" ("open") those without a confirmed takeover or receipt, also if they are answered; "↓ Eingang" and "↑ Ausgang" one direction; "Notfall + Dringend" ("emergency and urgent") both priorities; "noch weiterzugeben" ("still to pass on") the incoming messages with no handover and no takeover recorded
+- **THEN** the book shows the messages of this filter:
+
+| Filter | Messages |
+| --- | --- |
+| "alle" ("all") | all messages |
+| "offen" ("open") | those without a confirmed takeover or receipt, also if they are answered |
+| "↓ Eingang" and "↑ Ausgang" | one direction |
+| "Notfall + Dringend" ("emergency and urgent") | both priorities |
+| "noch weiterzugeben" ("still to pass on") | the incoming messages with no handover and no takeover recorded |
 
 #### Scenario: Search
 
@@ -69,7 +77,7 @@ Tests: `tests/notfunk-model.test.mjs` ("filters, replies, deleted messages hidde
 
 ### Requirement: The next step in the row
 
-A row SHALL have a button with the next step of the message. The button SHALL open a dialog with the inputs of this step. Enter SHALL record it; "Abbrechen" ("cancel") and Esc SHALL leave without a change. Then the row SHALL have the focus, on its next button, if it is still in the list. (SC 2.4.3.)
+A row SHALL have a button with the next step of the message. The button SHALL open a dialog with the inputs of this step. Enter SHALL record the step. "Abbrechen" ("cancel") and Esc SHALL leave without a change. Then the row SHALL have the focus, on its next button, if it is still in the list. (SC 2.4.3.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("book step dialog: …").
 
@@ -86,7 +94,8 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("book step dialog: …").
 #### Scenario: Esc with a list open
 
 - **WHEN** the dialog is open and the operator presses Esc
-- **THEN** an open time grid closes first and the dialog stays; with an open list of names the whole dialog closes
+- **THEN** an open time grid closes first and the dialog stays
+- **AND** with an open list of names the whole dialog closes
 
 ### Requirement: Open a message from its row
 
@@ -112,7 +121,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("the book row being edited is marked …").
 
 ### Requirement: Summary above the book
 
-The summary SHALL give, in words and numbers, the emergencies that are open, the messages without a confirmed takeover or receipt, all messages, the first and the last number of each code, and the gaps. It SHALL count the whole operation, not the filtered list. Deleted messages count only for the range and the gaps.
+The summary SHALL give, in words and numbers, the emergencies that are open, the messages without a confirmed takeover or receipt, and all messages. The summary SHALL also give, in words and numbers, the first and the last number of each code, and the gaps. The summary SHALL count the whole operation, not the filtered list. Deleted messages count only for the range and the gaps.
 
 Tests: `tests/notfunk-form.test.mjs` ("summary: …").
 
@@ -145,7 +154,7 @@ Tests: `tests/notfunk-map.test.mjs`; `tests/e2e/notfunk.spec.mjs` ("map: …", "
 
 ### Requirement: Pins of the map
 
-One pin SHALL stand for each place, with the number of messages if there are more than one, and in the colour of the highest priority among them. Its card SHALL name the messages and link to them; more than four are counted. The own station SHALL be a star, if its location has a match.
+One pin SHALL stand for each place, with the number of messages if there are more than one. The pin SHALL have the colour of the highest priority among them. Its card SHALL name the messages and link to them. More than four messages are counted. The own station SHALL be a star, if its location has a match.
 
 Tests: `tests/notfunk-map.test.mjs` ("messages at one place share a pin, …"); `tests/e2e/notfunk.spec.mjs` ("map: …", "message detail: …", "named places: …").
 
@@ -200,7 +209,7 @@ Tests: `tests/csv-export.test.mjs` ("Geschäftsbuch CSV: …"). The text on the 
 
 ### Requirement: Weiterleiten in the row
 
-The row of each incoming message with no handover and no takeover recorded SHALL have a button "Weiterleiten" ("forward") next to its next step, also on the card on a phone. It SHALL open the forwarding of the message in the form, with the focus on An (see notfunk-messages). The button SHALL go when the handover is recorded. (Issue #201; SC 2.4.3.)
+The row of each incoming message with no handover and no takeover recorded SHALL have a button "Weiterleiten" ("forward") next to its next step. The card on a phone SHALL have it too. The button SHALL open the forwarding of the message in the form, with the focus on An (see notfunk-messages). It SHALL go when the handover is recorded. (Issue #201; SC 2.4.3.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("forward from the status line and the row: …"); `tests/e2e/cards.spec.mjs` ("Notfunk on a phone: …").
 
@@ -243,13 +252,14 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("forward from the status line …").
 
 ### Requirement: The offer follows the stored message
 
-Before "Jetzt weiterleiten" opens the forwarding, it SHALL read the message again from the store, because another tab or window can forward it meanwhile. When a handover or a takeover is recorded, the offer SHALL go, open nothing, and the status line SHALL name what is recorded: a forwarding, a handover alone, or a takeover. A change loaded from another tab SHALL do the same. (Issue #327; SC 3.3.4, 4.1.3.)
+Before "Jetzt weiterleiten" opens the forwarding, it SHALL read the message again from the store, because another tab or window can forward it meanwhile. When a handover or a takeover is recorded, the offer SHALL go and open nothing. The status line SHALL then name what is recorded: a forwarding, a handover alone, or a takeover. A change loaded from another tab SHALL do the same. (Issue #327; SC 3.3.4, 4.1.3.)
 
 Tests: `tests/e2e/notfunk.spec.mjs` ("two tabs: \"Jetzt weiterleiten\" …").
 
 #### Scenario: Forwarded in another tab
 
-- **WHEN** the operator saves the Eingang V1-001, another tab forwards V1-001 and this tab is not told, and the operator then activates "Jetzt weiterleiten" or presses Alt+W
+- **WHEN** the operator saves the Eingang V1-001, another tab forwards V1-001 and this tab is not told
+- **AND** the operator then activates "Jetzt weiterleiten" or presses Alt+W
 - **THEN** no forwarding opens (the form stays an empty Eingang), the book has one forwarding of V1-001, and the status line says "V1-001 ist schon weitergeleitet." with no "Jetzt weiterleiten"
 
 #### Scenario: The other tab tells
@@ -264,7 +274,7 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("two tabs: \"Jetzt weiterleiten\" …").
 
 ### Requirement: A comment in the book
 
-The book SHALL show an operator comment at its time as a band over the full row, with the word "Kommentar" ("comment") in text, the category, the whole text, and the operator if not the one of the header. Its time SHALL open it. The word and dashed lines SHALL mark the band, not colour alone. Deleted comments SHALL NOT be shown. Comments SHALL NOT be in the summary or on the map. (Issue #352; SC 1.4.1.)
+The book SHALL show an operator comment at its time as a band over the full row. The band SHALL have the word "Kommentar" ("comment") in text, the category, the whole text, and the operator if not the one of the header. Its time SHALL open it. The word and dashed lines SHALL mark the band, not colour alone. Deleted comments SHALL NOT be shown. Comments SHALL NOT be in the summary or on the map. (Issue #352; SC 1.4.1.)
 
 Tests: `tests/e2e/notfunk.spec.mjs`; `tests/notfunk-comments.test.mjs`.
 
@@ -291,11 +301,12 @@ Tests: `tests/e2e/notfunk.spec.mjs` ("comment: "!" in Von …").
 
 ### Requirement: Comments in the CSV
 
-"Geschäftsbuch (CSV)" SHALL have operator comments only when the box "mit Operator-Kommentaren" next to the button is set; the box is off after each load. Then the file SHALL have a row for each comment that is not deleted,: "Kommentar" in "Art", the category in "Betreff", the text in "Inhalt", the date and times, "Aufgenommen von", "Erfasst" and "Übung"; the other cells empty. (Issue #352.)
+"Geschäftsbuch (CSV)" SHALL have operator comments only when the box "mit Operator-Kommentaren" next to the button is set. The box is off after each load. Then the file SHALL have a row for each comment that is not deleted: "Kommentar" in "Art", the category in "Betreff", the text in "Inhalt", the date and times, "Aufgenommen von", "Erfasst" and "Übung". The other cells SHALL be empty. (Issue #352.)
 
 Tests: `tests/notfunk-comments.test.mjs`; `tests/e2e/notfunk.spec.mjs` ("comment: CSV only …").
 
 #### Scenario: Comments only on request
 
 - **WHEN** the operation has the comment "Notstrom läuft" with the category "Technik", and the operator downloads the CSV first without the box and then with it
-- **THEN** the first file has no comment row; the second one has the row with "Technik", "Notstrom läuft" and "Kommentar" between the messages before and after it
+- **THEN** the first file has no comment row
+- **AND** the second one has the row with "Technik", "Notstrom läuft" and "Kommentar" between the messages before and after it

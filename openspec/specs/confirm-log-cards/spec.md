@@ -2,13 +2,13 @@
 
 ## Purpose
 
-The log of Confirm on a phone. Operators log in the field on small screens, so a row must be readable without sideways scrolling, with its row actions beside the callsign, and must stay a table for screen readers. Scope: Confirm.
+This capability covers the log of Confirm on a phone. Operators log in the field on small screens. So a row must be readable without sideways scrolling, with its row actions beside the callsign, and must stay a table for screen readers. Scope: Confirm.
 
 ## Requirements
 
 ### Requirement: Log rows as cards on a phone
 
-Below 641 CSS px, Confirm SHALL show each row of the log as a card: the time, the number, the callsign and the two row actions ("Bearbeiten", ✕) on the first line, the other columns below with their names, empty ones left out. The page and the table SHALL NOT scroll sideways at 360 px. (WCAG 1.4.10; issue #108 B1, #252.)
+Below 641 CSS px, Confirm SHALL show each row of the log as a card. The first line of the card SHALL have the time, the number, the callsign and the two row actions ("Bearbeiten", ✕). The other columns SHALL be below with their names, and the card SHALL leave out empty columns. The page and the table SHALL NOT scroll sideways at 360 px. (WCAG 1.4.10; issue #108 B1, #252.)
 
 Tests: `tests/e2e/cards.spec.mjs` ("Confirm on a phone: …").
 

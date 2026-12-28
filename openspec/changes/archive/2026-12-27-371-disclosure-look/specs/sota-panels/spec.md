@@ -36,3 +36,14 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("disclosure: … shows its state; Esc c
 
 - **WHEN** the window is narrower than 768 px, the filters and "bands/modes" are open, the focus is in "bands/modes", and the operator presses Esc two times
 - **THEN** the first Esc closes "bands/modes" and focuses its button, and the second Esc closes the filters and focuses "filters"
+
+### Requirement: Esc while the filters of the phone are closed
+
+Below 768 px, the button of an open panel can be hidden in the closed filters. Then Esc in this panel SHALL close it and SHALL move the focus to "filters" / "Filter". (WCAG 2.2 SC 2.4.3; issue #371.)
+
+Tests: `tests/e2e/sota-alerts.spec.mjs` ("disclosure: on a phone with the filters closed, …"); `tests/panels.test.mjs`.
+
+#### Scenario: The filters are closed
+
+- **WHEN** the window is narrower than 768 px, the filters are closed, "bands/modes", "summit filter" or the list is still open, the focus is in this panel, and the operator presses Esc
+- **THEN** the panel closes, its button has `aria-expanded="false"`, and the focus is on "filters"

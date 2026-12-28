@@ -12,7 +12,7 @@ Each browser scales a page and breaks it in its own way. The PDF has its own siz
 
 ### One page for the empty form
 
-The sheet is printed in advance, for a net without a device or when one fails. Each grade and "ok" or "fehlt" is a cell of its own to tick, so nobody has to write a word. (Worked out from the code.)
+The operator prints the sheet in advance, for a net without a device or when one fails. Each grade and "ok" or "fehlt" is a cell of its own to tick, so nobody has to write a word. (This is worked out from the code.)
 
 ## Consequences
 

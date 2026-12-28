@@ -2,17 +2,17 @@
 
 ## Purpose
 
-The place of a check-in. The operator types what the station says, and the tool adds the official name, the postcode, the coordinates and the locator. The log says where each place came from, because a place that nobody confirmed must not look like a report.
+This capability covers the place of a check-in. The operator types what the station says, and the tool adds the official name, the postcode, the coordinates and the locator. The log says where each place came from, because a place that nobody confirmed must not look like a report.
 
 Scope: the location fields of Confirm ("QTH", "Standort"). What a query gives is in [location-lookup](../location-lookup/spec.md). The place field of Notfunk has its own spec (issue #243).
 
-Open, not a rule of this spec (conflicts 20 and 28 of the change `242-baseline-confirm`): the days in "zuletzt …" and "früheres Log …" are not in the ISO format; and the last place of a station, when the tool suggests it, overwrites a PLZ that the operator typed. The reasons for the design are in `design.md` of this capability.
+These points are open and are not rules of this spec (conflicts 20 and 28 of the change `242-baseline-confirm`). The days in "zuletzt …" and "früheres Log …" are not in the ISO format. The last place of a station, when the tool suggests it, overwrites a PLZ that the operator typed. The reasons for the design are in `design.md` of this capability.
 
 ## Requirements
 
 ### Requirement: The place is found while typing
 
-The location field of a line SHALL search while the operator types and SHALL show up to 6 places under the field. What the search finds is in the spec `location-lookup`. A place at or above the level "Im Log automatisch übernehmen ab" (use in the log from) SHALL be used without a key press.
+The location field of a line SHALL search while the operator types and SHALL show up to 6 places under the field. What the search finds is in the spec `location-lookup`. The tool SHALL use a place at or above the level "Im Log automatisch übernehmen ab" (use in the log from) without a key press.
 
 Tests: `tests/confirm-locfield.test.mjs` ("location origin: search result keeps the typed text"). The field: no test.
 
@@ -50,7 +50,17 @@ Tests: `tests/confirm-export.test.mjs` ("location field: resolved location in CS
 
 ### Requirement: PLZ of the line
 
-In the template with a PLZ field, a place found from the typed text, or the offered place from a callsign list, SHALL fill the PLZ only if the field is empty or still has a value that the tool filled. A place chosen from the search results, or the last place of the station chosen from the list, SHALL set the PLZ if the place has one. When the tool only suggests the last place, it sets the PLZ too; this is open (see Purpose).
+These places SHALL fill the PLZ field of a template only if it is empty or still has a value that the tool filled:
+
+- a place found from the typed text
+- the offered place from a callsign list
+
+These places SHALL set the PLZ if the place has one:
+
+- a place chosen from the search results
+- the last place of the station chosen from the list
+
+When the tool only suggests the last place, it sets the PLZ too. This is open (see Purpose).
 
 Tests: no test.
 
@@ -72,7 +82,7 @@ Tests: `tests/e2e/confirm.spec.mjs` ("the entry form does not move while its inf
 
 ### Requirement: The last place of a station is suggested
 
-The tool SHALL remember the last place of each callsign over all logs. When the operator leaves the callsign field, it SHALL put this place into an empty location field, with the mark "↺ vorgeschlagen" (suggested). Typed text SHALL replace it. It SHALL NOT overwrite text in the location field and SHALL NOT come while a saved line is edited.
+The tool SHALL remember the last place of each callsign over all logs. When the operator leaves the callsign field, it SHALL put this place into an empty location field, with the mark "↺ vorgeschlagen" (suggested). Typed text SHALL replace it. It SHALL NOT overwrite text in the location field and SHALL NOT come while the operator edits a saved line.
 
 Tests: `tests/confirm-locfield.test.mjs` ("location origin: taking over an earlier location clears the old typed text"). The suggestion: no test.
 
@@ -118,7 +128,7 @@ Tests: `tests/confirm-locfield.test.mjs` ("location origin: keys, labels and tex
 
 ### Requirement: How the place was found
 
-If a place was found by another name, or if it is a corner, an area between two places, or a place outside Vienna, the log SHALL say so beside the place. This is information and not a warning.
+If the tool found a place by another name, the log SHALL say so beside the place. The log SHALL also say so if the place is a corner, an area between two places, or a place outside Vienna. This is information and not a warning.
 
 Tests: `tests/confirm-locfield.test.mjs` ("name type, matched name and Umland are stored and shown"); `tests/confirm-export.test.mjs` ("how a location was named goes into CSV, ADIF and KML").
 

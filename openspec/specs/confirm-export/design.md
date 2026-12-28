@@ -12,7 +12,7 @@ The same log goes to a spreadsheet, a log program, a map and a report. Each one 
 
 ### Nothing is lost in ADIF
 
-What has no field in ADIF (siren, AT-Alert, signalling, UTMREF) is in an application field for programs and in `COMMENT` for people. Alternative: application fields only. Rejected: people could not read them in a log program. (Worked out from the code.)
+What has no field in ADIF (siren, AT-Alert, signalling, UTMREF) is in an application field for programs and in `COMMENT` for people. Alternative: application fields only. Rejected: people could not read them in a log program. (This is worked out from the code.)
 
 ### Wrong values go into `COMMENT`
 

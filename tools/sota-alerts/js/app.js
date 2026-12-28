@@ -803,14 +803,16 @@ function wireEvents(){
   }));
   // The filters (phone), the bands/modes and the summit filter are Bootstrap collapses: their
   // data-bs-toggle buttons open them and Bootstrap keeps aria-expanded, which the
-  // shared disclosure look (class "disclosure") shows. Esc in a panel closes it.
-  for (const [panel, button] of [['toolbar-controls', 'btn-toggle-toolbar'], ['bandmode-panel', 'btn-toggle-bandmode'], ['summitfilter-panel', 'btn-toggle-summitfilter']]) {
-    closeOnEscape($id(panel), $id(button));
-  }
+  // shared disclosure look (class "disclosure") shows. Esc in a panel closes it;
+  // on a phone with the filters closed, the panel's button is hidden in them.
+  const filtersButton = $id('btn-toggle-toolbar');
+  closeOnEscape($id('toolbar-controls'), filtersButton);
+  closeOnEscape($id('bandmode-panel'), $id('btn-toggle-bandmode'), { fallback: filtersButton });
+  closeOnEscape($id('summitfilter-panel'), $id('btn-toggle-summitfilter'), { fallback: filtersButton });
   // The list stands beside the map: no height to animate, so just hidden.
   trackExpanded($id('btn-toggle-list'), $id('list-panel'));
   $id('btn-toggle-list').addEventListener('click', () => { $id('list-panel').hidden = !$id('list-panel').hidden; });
-  closeOnEscape($id('list-panel'), $id('btn-toggle-list'), () => { $id('list-panel').hidden = true; });
+  closeOnEscape($id('list-panel'), $id('btn-toggle-list'), { close: () => { $id('list-panel').hidden = true; }, fallback: filtersButton });
   $id('btn-toggle-all-summits').addEventListener('click', e => setAllSummitsOn(e.currentTarget.getAttribute('aria-pressed') !== 'true'));
   wireSummitFilter();
   $id('btn-clear-bandmode').addEventListener('click', () => {

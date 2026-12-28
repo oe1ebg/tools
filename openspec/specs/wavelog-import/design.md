@@ -2,17 +2,17 @@
 
 ## Context
 
-Operators with a logbook in Wavelog know many stations already. Netlog can offer their name, QTH and grid, and "already worked", if the QSOs are on the device (#82). Netlog itself must work without a network. Reasons with the mark (code) are in no document; they were worked out from the code.
+Operators with a logbook in Wavelog know many stations already. Netlog can offer their name, QTH and grid, and "already worked", if the QSOs are on the device (#82). Netlog itself must work without a network. Reasons with the mark (code) are in no document. They were worked out from the code.
 
 ## Decisions
 
 ### A page of its own
 
-The import is the only function that needs a network, so it is not a part of Netlog. Confirm, Notfunk and Netlog stay offline, and their security policy permits no foreign host. The address of the instance is typed in, so it cannot be in a list of permitted hosts. Only this page has the wide `connect-src https:`.
+The import is the only function that needs a network, so it is not a part of Netlog. Confirm, Notfunk and Netlog stay offline, and their security policy permits no foreign host. The operator types in the address of the instance, so it cannot be in a list of permitted hosts. Only this page has the wide `connect-src https:`.
 
 ### Only v2 tokens with two read scopes
 
-The v2 API of Wavelog does not accept the older v1 keys, so the page refuses them before it sends anything. `logbook:read` and `qso:read` are sufficient. Nothing is written to Wavelog, so a net check-in does not become a QSO there. The page names other scopes, because a token that can do less is a smaller loss. The check of the scopes is only help: if it does not work, the import itself shows what is missing.
+The v2 API of Wavelog does not accept the older v1 keys, so the page refuses them before it sends anything. `logbook:read` and `qso:read` are sufficient. The page writes nothing to Wavelog, so a net check-in does not become a QSO there. The page names other scopes, because a token that can do less is a smaller loss. The check of the scopes is only help: if it does not work, the import itself shows what is missing.
 
 ### The token is not stored
 
@@ -20,7 +20,7 @@ A token opens the logbook of the operator. It is necessary only for minutes, so 
 
 ### The complete logbook each time
 
-The API has `since_id`, which would bring only new QSOs. It is not used yet. A complete import also brings corrections of old QSOs (code). The list of QSOs is newest first, so an import that stops has the newest ones.
+The API has `since_id`, which would bring only new QSOs. The page does not use it yet. A complete import also brings corrections of old QSOs (code). The list of QSOs is newest first, so an import that stops has the newest ones.
 
 ### Store each page, keep a part
 
@@ -38,7 +38,7 @@ Wavelog has the data, and an import brings it again. A backup would have the log
 
 ### Limits
 
-2,000 pages stop an import that would never end because of a wrong answer. 60 s is the longest wait, because the operator looks at the page (code). The API permits up to 5,000 QSOs for each page; no document says why the page asks for 1,000.
+2,000 pages stop an import that would never end because of a wrong answer. 60 s is the longest wait, because the operator looks at the page (code). The API permits up to 5,000 QSOs for each page. No document says why the page asks for 1,000.
 
 ## Consequences
 
