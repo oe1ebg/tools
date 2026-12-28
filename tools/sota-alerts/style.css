@@ -57,6 +57,9 @@ html{ height:100%; }
   #btn-group-filters[aria-expanded="true"] ~ #range-box{ display:flex !important; }
   /* "refresh alerts" as its icon only, with the text as its name: Bootstrap's
      .visually-hidden has no responsive variant */
+  /* the closed row fits 320 px with the 44 px targets of touch: Bootstrap's
+     .btn-sm has no smaller padding */
+  #toolbar > .btn{ --bs-btn-padding-x:.25rem; }
   .refresh-label{ position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
 }
 /* the icons of the group buttons, "refresh alerts" and the source link:

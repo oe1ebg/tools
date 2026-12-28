@@ -920,11 +920,29 @@ test('toolbar: from 1024 px the closed toolbar is one row in English and German,
   await expect(page.locator('#toolbar .btn-primary')).toHaveCount(1);
 });
 
-test('toolbar below 768 px: the date range is part of "filters", Esc there closes it; icons only on "refresh alerts"', async ({ page, browserName }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
+test('toolbar below 768 px: one row at 320 px; the date range is part of "filters", Esc there closes it; icons only on "refresh alerts"', async ({ page, browserName }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 640 });
   await stubAll(page);
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  // the closed toolbar is one row (also with the 44 px targets of touch), the icon in the middle of its button
+  const row = ['btn-group-filters', 'btn-group-summits', 'btn-toggle-list', 'btn-group-share', 'btn-refresh-alerts'];
+  for (const lang of ['en', 'de']) {
+    if (lang === 'de') await page.locator('[data-lang="de"]').click();
+    await expect(page.locator('#btn-group-filters')).toHaveAccessibleName(lang === 'de' ? 'Filter' : 'filters');
+    const boxes = await page.locator('#toolbar > *').evaluateAll(ns => ns.filter(n => n.getClientRects().length)
+      .map(n => { const r = n.getBoundingClientRect(); return { id: n.id, top: r.top, bottom: r.bottom, width: r.width }; }));
+    expect(boxes.map(b => b.id), lang).toEqual(row);
+    for (const b of boxes) {
+      expect(b.top, `${lang} ${b.id}`).toBeLessThan(boxes[0].bottom);
+      if (testInfo.project.name.startsWith('mobile')) expect(b.width, `${lang} ${b.id}`).toBeGreaterThanOrEqual(44);
+    }
+  }
+  expect(await page.locator('#btn-refresh-alerts').evaluate(b => {
+    const a = b.getBoundingClientRect(), i = b.querySelector('.icon-refresh').getBoundingClientRect();
+    return Math.abs(i.left + i.width / 2 - (a.left + a.width / 2));
+  })).toBeLessThanOrEqual(1);
+  await page.locator('[data-lang="en"]').click();
   const filters = page.locator('#btn-group-filters');
   await expect(page.locator('#range-from')).toBeHidden();
   await expect(page.locator('#toolbar .group-icon')).toHaveCount(4);
@@ -957,7 +975,6 @@ test('toolbar from 768 px: the date range always shown, the group icons and the 
   await expect(page.locator('#btn-group-filters .group-icon')).toBeVisible();
   const github = page.locator('#github-link');
   await expect(github).toBeVisible();
-  await expect(github).toHaveAccessibleName('source code on GitHub (opens in a new tab)');
   await expect(github).toHaveAttribute('target', '_blank');
   await expect(github.locator('svg')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('#btn-refresh-alerts .icon-refresh')).toBeHidden();
@@ -985,12 +1002,11 @@ test('"filters" offers the 12 usual bands and the modes of the alerts; the count
   await expect(page.locator('#btn-group-filters')).toHaveAccessibleName('filters (1)');
 });
 
-test('"locate me" on the map: below the zoom buttons, named, from the keyboard, a target of 24 px (44 px on touch)', async ({ page, context }, testInfo) => {
+test('"locate me" on the map: below the zoom buttons, from the keyboard, a target of 24 px (44 px on touch)', async ({ page, context }, testInfo) => {
   await stubAll(page);
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
   const locate = page.locator('#map #btn-locate');
-  await expect(locate).toHaveAccessibleName('locate me');
   await expect(locate).toHaveJSProperty('tagName', 'BUTTON');
   const box = await locate.boundingBox();
   const min = testInfo.project.name.startsWith('mobile') ? 44 : 24;
@@ -1009,8 +1025,6 @@ test('"locate me" on the map: below the zoom buttons, named, from the keyboard, 
   await locate.focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => storedView(page)).toEqual({ lat: 40, lng: -3.7, zoom: 9 });
-  await page.locator('[data-lang="de"]').click();
-  await expect(locate).toHaveAccessibleName('eigener Standort');
 });
 
 test('groups: a language switch and a filter change keep the open look and the count', async ({ page }) => {

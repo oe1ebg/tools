@@ -61,7 +61,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("toolbar: from 1024 px …", "reflow: �
 
 ### Requirement: Toolbar on a phone
 
-Below 768 px, the date range SHALL be part of "filters" and SHALL be shown only while "filters" is open. "refresh alerts" SHALL show only its icon and SHALL keep its text as its name. From 768 px each group button SHALL show an icon before its text. The icons SHALL be hidden from assistive technology. (WCAG 2.2 SC 1.1.1, 4.1.2; #372)
+Below 768 px the date range SHALL show only while "filters" is open. "refresh alerts" SHALL show only its icon, with its text as its name. With no filter set, the closed toolbar SHALL be one row at 320 px. From 768 px each group button SHALL show an icon before its text. The icons SHALL be hidden from assistive technology. (WCAG 2.2 SC 1.1.1, 4.1.2; #372)
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("toolbar below 768 px: …", "toolbar from 768 px: …", "groups: disclosure buttons only, …").
 
@@ -69,6 +69,11 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("toolbar below 768 px: …", "toolbar f
 
 - **WHEN** the window is narrower than 768 px
 - **THEN** the date range is not shown, the group buttons have no icon, and "refresh alerts" shows an icon and has the name "refresh alerts"
+
+#### Scenario: One row at 320 px
+
+- **WHEN** the window is 320 px wide on a touch screen, no filter is set, and all groups are closed
+- **THEN** "Filter", "Gipfel", "Liste", "Teilen" and the icon of "refresh alerts" are on one row, and each is at least 44 px wide
 
 ### Requirement: Content of the groups
 

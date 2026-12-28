@@ -57,9 +57,9 @@ export function closePanel(panel, button, focusButton) {
 // (a completion list, revertOnEscape) handles it first and stops it or calls
 // preventDefault. close: how the panel closes; a Bootstrap collapse by default,
 // a panel shown by its hidden attribute passes its own. fallback: the button
-// that gets the focus while the panel's own is not shown (SOTA Alerts on a
-// phone: it is in the closed filters). With neither shown, Esc does nothing:
-// the phone's filters button in a wide window, where its panel is always visible.
+// that gets the focus while the panel's own button is not shown, for example
+// because it is inside another closed panel. With neither button shown, Esc
+// does nothing.
 export function closeOnEscape(panel, button, { close = () => closePanel(panel, button, false), fallback = null } = {}) {
   panel.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape' || ev.defaultPrevented || isComposing(ev) || !panelIsOpen(button)) return;
