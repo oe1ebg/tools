@@ -200,6 +200,15 @@ export function facetsPresent(alerts){
   return { bands, modes };
 }
 
+// The bands that "filters" always offers (#372): the usual SOTA bands, so a
+// band can be chosen before an alert on it is posted.
+export const OFFERED_BANDS = ['80m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m', '2m', '70cm', '23cm'];
+
+// The bands "filters" offers: OFFERED_BANDS and every other band of `alerts`.
+export function bandsOffered(alerts){
+  return new Set([...OFFERED_BANDS, ...facetsPresent(alerts).bands]);
+}
+
 export function sortByOrder(values, order){
   return [...values].sort((a, b) => {
     const ia = order.indexOf(a), ib = order.indexOf(b);

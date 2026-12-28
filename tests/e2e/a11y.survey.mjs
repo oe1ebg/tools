@@ -98,9 +98,8 @@ const VIEWS = [
     await p.goto(BASE + 'sota-alerts/'); await p.locator('#map.leaflet-container').waitFor();
     await p.locator('#stats').filter({ hasText: /alert|Alert/ }).waitFor({ timeout: 20000 }).catch(() => {});
   }],
-  ['sota-alerts', 'filters, bands/modes and the list', async p => {
-    if (await p.locator('#btn-toggle-toolbar').isVisible()) { await p.locator('#btn-toggle-toolbar').click(); await p.locator('#toolbar-controls.show').waitFor(); }
-    await p.locator('#btn-toggle-bandmode').click(); await p.locator('#bandmode-panel.show').waitFor();
+  ['sota-alerts', 'the groups filters, summits, share and the list', async p => {
+    for (const g of ['filters', 'summits', 'share']) { await p.locator(`#btn-group-${g}`).click(); await p.locator(`#${g}-panel.show`).waitFor(); }
     await p.locator('#btn-toggle-list').click(); await p.locator('#list-items .list-item').first().waitFor();
   }],
   ['sota-alerts', 'search results, a pin and a message', async p => {

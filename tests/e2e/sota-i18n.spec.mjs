@@ -62,3 +62,30 @@ test('the popup and the help in German', async ({ page }, testInfo) => {
   // the build at the foot of the help (build-info.js from build_site.py)
   await expect(page.locator('#build-line')).toContainText(/commit (dev|[0-9a-f]{7})/);
 });
+
+test('the groups of the toolbar, their buttons and the start of the help in both languages', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await stub(page);
+  await page.goto('tools/sota-alerts/');
+  const texts = {
+    'btn-group-filters': ['Filter', 'filters'], 'btn-group-summits': ['Gipfel', 'summits'], 'btn-toggle-list': ['Liste', 'list'],
+    'btn-group-share': ['Teilen', 'share'], 'btn-refresh-summits': ['Gipfeldaten neu laden', 'reload summit data'],
+    'summit-search': ['Suchen und anheften', 'find and pin'], 'btn-toggle-all-summits': ['Alle Gipfel', 'all summits'],
+    'btn-share': ['Link zu dieser Ansicht kopieren', 'copy link to this view'],
+    'btn-open-sotlas': ['diesen Ausschnitt auf sotl.as öffnen ↗', 'open this area on sotl.as ↗'],
+    'github-link': ['Quellcode auf GitHub (öffnet in neuem Tab)', 'source code on GitHub (opens in a new tab)'],
+    'btn-locate': ['eigener Standort', 'locate me'],
+  };
+  const start = ['inoffiziell · verwendet die öffentliche API von SOTA, nicht mit der SOTA Association verbunden',
+    "unofficial · uses SOTA's public API, not affiliated with the SOTA Association"];
+  await expect(page.locator('#stats')).toContainText('Alerts');
+  // open: a closed group's controls have no name for assistive technology
+  for (const g of ['summits', 'share']) { await page.locator(`#btn-group-${g}`).click(); await expect(page.locator(`#${g}-panel`)).toHaveClass(/\bshow\b/); }
+  for (const i of [0, 1]) {
+    for (const [id, t] of Object.entries(texts)) await expect(page.locator(`#${id}`), id).toHaveAccessibleName(t[i]);
+    await page.locator('#btn-help').click();
+    await expect(page.locator(`#help-dlg .help-content[lang="${['de', 'en'][i]}"] > :first-child`)).toHaveText(start[i]);
+    await page.locator('#help-close').click();
+    if (i === 0) await page.locator('#lang-toggle button[data-lang="en"]').click();
+  }
+});

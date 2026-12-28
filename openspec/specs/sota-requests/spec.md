@@ -27,13 +27,13 @@ Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly t
 | Request | For | Started by |
 | --- | --- | --- |
 | `GET api2.sota.org.uk/api/alerts` | the alerts | opening the page, "refresh alerts" / "Alerts aktualisieren" |
-| `GET api2.sota.org.uk/api/summits/{association}/{code}` | one summit that is neither stored nor in the bundled list, or any summit after "refresh summit data" / "Gipfeldaten aktualisieren" | loaded alerts, a shared link, "refresh summit data" |
+| `GET api2.sota.org.uk/api/summits/{association}/{code}` | one summit that is neither stored nor in the bundled list, or any summit after "reload summit data" / "Gipfeldaten neu laden" | loaded alerts, a shared link, "reload summit data" |
 | `GET api2.sota.org.uk/api/summits/search/{text}` | the summit search | typing, "search" / "suchen", Enter |
 | `POST overpass-api.de/api/interpreter` | summits with a SOTA reference in OpenStreetMap | "find in view" / "im Ausschnitt suchen" |
 | map tiles from `*.tile.opentopomap.org`, `tile.openstreetmap.org` or `mapsneu.wien.gv.at` | the background of the map | the map on the screen |
 | style, tiles, fonts and symbols from `styles.maptoolkit.org`, `tiles.maptoolkit.org`, `fonts.maptoolkit.org`, `icons.maptoolkit.org` and `tiles.mapterhorn.com` | the hiking map | the map on the screen, with this layer |
 | `GET data/summit-lookup.json` (bundled) | positions of summits | the first summit that is not stored |
-| `GET data/summits.json` (bundled) | "all summits" / "alle Gipfel" | the first use of this button or of a filter for it, a shared link with such a filter |
+| `GET data/summits.json` (bundled) | "all summits" / "Alle Gipfel" | the first use of this button or of a filter for it, a shared link with such a filter |
 
 #### Scenario: Links
 
@@ -75,14 +75,14 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("a hung alerts request runs into the de
 
 ### Requirement: One refresh at a time
 
-The start of the page, "refresh alerts" and "refresh summit data" SHALL NOT run at the same time. While one runs, both buttons SHALL be disabled. After it, also after an error, they SHALL be enabled.
+The start of the page, "refresh alerts" and "reload summit data" SHALL NOT run at the same time. While one runs, both buttons SHALL be disabled. After it, also after an error, they SHALL be enabled.
 
 Tests: `tests/sota-alerts.test.mjs` ("createExclusive: no overlapping runs, released after an error"); `tests/e2e/sota-alerts.spec.mjs` ("a hung alerts request runs into the deadline; refresh works afterwards").
 
 #### Scenario: Buttons during the start
 
 - **WHEN** the page still loads the alerts
-- **THEN** "refresh alerts" and "refresh summit data" are disabled, and they are enabled when the start ends
+- **THEN** "refresh alerts" and "reload summit data" are disabled, and they are enabled when the start ends
 
 ### Requirement: Where a summit position comes from
 
@@ -141,7 +141,7 @@ Tests: `tests/sota-alerts.test.mjs` ("summit lookup: at most FETCH_POOL_SIZE liv
 
 ### Requirement: Refresh of the summit data
 
-"refresh summit data" / "Gipfeldaten aktualisieren" SHALL ask the SOTA API for each summit of the loaded alerts, also outside the date range and the filters. It SHALL NOT use stored positions or the bundled list. A summit whose request fails SHALL keep its known position.
+"reload summit data" / "Gipfeldaten neu laden" SHALL ask the SOTA API for each summit of the loaded alerts, also outside the date range and the filters. It SHALL NOT use stored positions or the bundled list. A summit whose request fails SHALL keep its known position.
 
 Tests: `tests/sota-alerts.test.mjs` ("summit lookup: force goes to the live API for every entry"). Alerts outside the range, and the kept position: no test.
 
@@ -162,7 +162,7 @@ Tests: `tests/sota-alerts.test.mjs` ("summit lookup: force goes to the live API 
 
 ### Requirement: Bundled list not available
 
-While the bundled list cannot be loaded, the tool SHALL warn and SHALL ask the SOTA API for at most 20 summits in one visit. Alerts and a shared link SHALL use this number together. "refresh summit data" is not part of it.
+While the bundled list cannot be loaded, the tool SHALL warn and SHALL ask the SOTA API for at most 20 summits in one visit. Alerts and a shared link SHALL use this number together. "reload summit data" is not part of it.
 
 Tests: `tests/sota-alerts.test.mjs` ("summit lookup: without the static list, live lookups are capped for the session"); `tests/e2e/sota-alerts.spec.mjs` ("the built-in summit list fails: live lookups capped, a warning, retried on refresh").
 
@@ -322,7 +322,7 @@ Tests: `tests/sota-alerts-api.test.mjs` ("Overpass handles network/CORS failures
 
 ### Requirement: Data of all summits
 
-The tool SHALL load the data for "all summits" / "alle Gipfel" when it goes on for the first time, and only one time in a visit. It goes on with its button, with a change of one of its filters, or with a shared link that has such a filter. This function SHALL send no request to the SOTA API. After a failed load the next press SHALL try again.
+The tool SHALL load the data for "all summits" / "Alle Gipfel" when it goes on for the first time, and only one time in a visit. It goes on with its button, with a change of one of its filters, or with a shared link that has such a filter. This function SHALL send no request to the SOTA API. After a failed load the next press SHALL try again.
 
 Tests: `tests/sota-alerts.test.mjs` ("lazy: one load for concurrent callers; the fallback is kept, a plain failure retried"). The button: no test.
 

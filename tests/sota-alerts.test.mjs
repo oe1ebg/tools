@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizeAlert, parseAlerts, isValidAlert, computeDataBounds, filterAlertsByRange, capDefaultToDate, groupAlertsBySummit,
-  parseFrequencyFacets, alertBandsModes, matchesBandModeFilter, facetsPresent, sortByOrder, BAND_SORT_ORDER,
+  parseFrequencyFacets, alertBandsModes, matchesBandModeFilter, facetsPresent, sortByOrder, BAND_SORT_ORDER, bandsOffered, OFFERED_BANDS,
   normalizeCallsignBase, parseOwnCallsigns, isOwnAlert,
 } from '../tools/sota-alerts/js/alerts.js';
 import { timeDisplayPair, formatAlertsBrief } from '../tools/sota-alerts/js/format.js';
@@ -77,6 +77,14 @@ test('band/mode filter: empty sets show all, otherwise both must match', () => {
   const present = facetsPresent([a, alert('2026-10-07', { frequency: 'xyz' })]);
   assert.deepEqual(sortByOrder(present.bands, BAND_SORT_ORDER), ['40m', 'other']);
   assert.deepEqual(sortByOrder(['other', 'zz', 'HF', '2m', 'aa'], BAND_SORT_ORDER), ['2m', 'HF', 'other', 'aa', 'zz']);
+});
+
+test('bands offered: the 12 usual bands, plus each other band of the alerts, in band order', () => {
+  assert.deepEqual(sortByOrder(bandsOffered([]), BAND_SORT_ORDER), OFFERED_BANDS);
+  const alerts = ['3cm ssb', 'tba', '40m', '145-fm'].map(frequency => alert('2026-10-07', { frequency }));
+  assert.deepEqual(sortByOrder(bandsOffered(alerts), BAND_SORT_ORDER), [...OFFERED_BANDS, 'other', '3cm']);
+  assert.ok(!bandsOffered(alerts).has('60m'));
+  assert.ok(bandsOffered([alert('2026-10-07', { frequency: '5.355-ssb' })]).has('60m'));
 });
 
 test('own callsigns: base call, portable prefixes and suffixes', () => {

@@ -85,11 +85,10 @@ test('reference, filters, search, pins, popups and a shared link', async ({ page
   await expect(rows.filter({ hasText: 'OE/WI-001' })).toHaveAttribute('aria-pressed', 'true');
 
   // band filter
-  await page.locator('#btn-toggle-bandmode').click();
-  await expect(page.locator('#bandmode-panel')).toHaveClass(/\bshow\b/); // fully open: the driver also clicks a label still clipped
-  await page.locator('#band-checks label', { hasText: '40m' }).click();
+  await openGroups(page, ['btn-group-filters']); // fully open: the driver also clicks a label still clipped
+  await page.locator('#band-checks label', { hasText: /^40m$/ }).click();
   await expect(stats).toHaveText('1 alerts · 1 summits on map · 0 yours');
-  await expect(page.locator('#btn-toggle-bandmode')).toHaveText('bands/modes (1)');
+  await expect(page.locator('#btn-group-filters')).toHaveText('filters (1)');
   await page.locator('#btn-clear-bandmode').click();
   await expect(stats).toHaveText('2 alerts · 2 summits on map · 0 yours');
 
@@ -99,6 +98,7 @@ test('reference, filters, search, pins, popups and a shared link', async ({ page
   await expect(stats).toHaveText('2 alerts · 2 summits on map · 1 yours');
 
   // search and pin
+  await openGroups(page, ['btn-group-summits']);
   await page.locator('#summit-search').fill('test');
   const result = page.locator('#search-panel .search-result', { hasText: 'ZZ/TE-002' });
   await expect(result).toContainText('Test Two');
@@ -108,6 +108,10 @@ test('reference, filters, search, pins, popups and a shared link', async ({ page
   await expect(page.locator('#candidates-items')).toContainText('pinned summits');
   await expect(page.locator('#candidates-items .list-item')).toContainText('Test Two');
   await expect(stats).toHaveText('2 alerts · 3 summits on map · 1 yours');
+  // the groups closed again: the map gets its room back for the popup
+  for (const id of ['btn-group-filters', 'btn-group-summits']) await page.locator(`#${id}`).click();
+  await expect(page.locator('#filters-panel')).toBeHidden();
+  await expect(page.locator('#summits-panel')).toBeHidden();
 
   // a marker's popup: text from the API stays text; its buttons work
   // (from the keyboard: the marker can sit under the attribution control)
@@ -152,12 +156,11 @@ const searchHit = (code, name) => [{ summitCode: code, name, altM: 800, points: 
 // Answering a request the page has aborted meanwhile throws; that's expected.
 const release = (route, json) => route.fulfill({ json }).catch(() => {});
 const AGE = /^alerts as of \d{4}-\d\d-\d\d \d\d:\d\dZ$/;
-// On a phone the toolbar controls sit behind the "filters" toggle.
-async function showToolbar(page) {
-  const toggle = page.locator('#btn-toggle-toolbar');
-  if (!(await toggle.isVisible())) return;
-  await toggle.click();
-  await expect(page.locator('#toolbar-controls')).toHaveClass(/\bshow\b/); // fully open: the buttons no longer move
+// Below 768 px the date range is part of "filters" (#372).
+async function showRange(page) {
+  if (await page.locator('#range-from').isVisible()) return;
+  await page.locator('#btn-group-filters').click();
+  await expect(page.locator('#filters-panel')).toHaveClass(/\bshow\b/); // fully open: nothing moves any more
 }
 
 test('a hung alerts request runs into the deadline; refresh works afterwards', async ({ page }) => {
@@ -170,7 +173,6 @@ test('a hung alerts request runs into the deadline; refresh works afterwards', a
   });
   await page.goto('tools/sota-alerts/');
   await expect.poll(() => calls).toBe(1);
-  await showToolbar(page);
   const refresh = page.locator('#btn-refresh-alerts');
   await expect(refresh).toBeDisabled(); // start-up is still loading
   await page.clock.fastForward('00:25');
@@ -200,7 +202,6 @@ test('a failed refresh keeps the last-known alerts, marked as such', async ({ pa
   await expect(age).toHaveText(AGE);
   await expect(age).not.toHaveClass(/stale/);
 
-  await showToolbar(page);
   const refresh = page.locator('#btn-refresh-alerts');
   await refresh.click();
   await expect(page.locator('#warnings')).toContainText('could not refresh SOTA alerts (alerts request failed: not a JSON response); still showing the alerts loaded at');
@@ -256,7 +257,6 @@ test('a successful refresh keeps the centre and zoom', async ({ page }) => {
   await expect.poll(() => storedView(page)).not.toEqual(framed);
   const own = await settledView(page);
 
-  await showToolbar(page);
   await page.locator('#btn-refresh-alerts').click();
   await expect.poll(() => calls).toBe(2);
   await expect(page.locator('#btn-refresh-alerts')).toBeEnabled();
@@ -276,7 +276,6 @@ test('the first successful load frames the markers when the start failed', async
   });
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#warnings')).toContainText('could not load SOTA alerts');
-  await showToolbar(page);
   await page.locator('#btn-refresh-alerts').click();
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
   await expect.poll(async () => framesMarkers((await storedView(page)) || {})).toBe(true);
@@ -299,7 +298,6 @@ test('after a failed start, a view the operator chose stays after the first succ
   await expect.poll(() => storedView(page)).not.toBeNull();
   const own = await settledView(page);
 
-  await showToolbar(page);
   await page.locator('#btn-refresh-alerts').click();
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
   await expect(page.locator('#btn-refresh-alerts')).toBeEnabled();
@@ -321,7 +319,6 @@ test('after a failed start, "locate me" chooses a view that stays after the firs
   // granted only now: with it at the start, the start would locate by itself
   await context.setGeolocation({ latitude: 40, longitude: -3.7 });
   await context.grantPermissions(['geolocation']);
-  await showToolbar(page);
   await page.locator('#btn-locate').click();
   await expect.poll(() => storedView(page)).toEqual({ lat: 40, lng: -3.7, zoom: 9 });
 
@@ -343,7 +340,7 @@ test('a kept view stays at the start; a date range change frames the markers', a
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
   expect(await settledView(page)).toEqual(FAR_VIEW);
 
-  await showToolbar(page);
+  await showRange(page);
   const from = page.locator('#range-from');
   await from.fill(new Date(Date.now() - 86400_000).toISOString().slice(0, 10));
   await from.press('Tab');
@@ -374,7 +371,7 @@ test('summit search: an older search never replaces a newer result or reopens a 
   });
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('0 alerts · 0 summits on map · 0 yours');
-  await showToolbar(page);
+  await openGroups(page, ['btn-group-summits']);
   const input = page.locator('#summit-search');
   const panel = page.locator('#search-panel');
   const fresh = panel.locator('.search-result', { hasText: 'ZZ/TE-002' });
@@ -480,7 +477,6 @@ test('the built-in summit list fails: live lookups capped, a warning, retried on
   await expect(page.locator('#stats')).toHaveText('25 alerts · 20 summits on map · 0 yours');
   expect(live).toHaveLength(20);
 
-  await showToolbar(page);
   await page.locator('#btn-refresh-alerts').click();
   await expect(page.locator('#stats')).toHaveText('25 alerts · 25 summits on map · 0 yours');
   await expect(warnings).not.toContainText('built-in summit list');
@@ -507,7 +503,6 @@ test('malformed alert responses are failed refreshes; the next valid one recover
   const age = page.locator('#alerts-age');
   const warnings = page.locator('#warnings');
   await expect(stats).toHaveText('2 alerts · 2 summits on map · 0 yours');
-  await showToolbar(page);
   const refresh = page.locator('#btn-refresh-alerts');
 
   for (const reason of ['unexpected response (no valid alerts)', 'unexpected response (not a list of alerts)', 'alerts request failed: not a JSON response']) {
@@ -581,8 +576,7 @@ test('a closed position warning stays closed for the same summits and comes back
 
   // a filter that hides the alert and shows it again, a language change and
   // a refresh with the same feed: still closed
-  await showToolbar(page);
-  await page.locator('#btn-toggle-bandmode').click();
+  await openGroups(page, ['btn-group-filters']);
   await page.locator('label[for="band-checks-40m"]').click();
   await expect(page.locator('#stats')).toHaveText(/^1 alerts? /);
   await page.locator('label[for="band-checks-40m"]').click();
@@ -615,7 +609,7 @@ test('closing one of two warnings from the keyboard: the other stays, the focus 
   });
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText(/^3 alerts /);
-  await showToolbar(page);
+  await showRange(page);
   const from = page.locator('#range-from');
   const earlier = new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 10);
   await from.fill(earlier);
@@ -638,7 +632,7 @@ test('closing one of two warnings from the keyboard: the other stays, the focus 
     && document.activeElement.classList.contains('warning-close'))).toBe(true);
 
   // a filter change: the range warning stays closed
-  await page.locator('#btn-toggle-bandmode').click();
+  await openGroups(page, ['btn-group-filters']);
   await page.locator('label[for="band-checks-40m"]').click();
   await expect(page.locator('#stats')).toHaveText(/^1 alerts? /);
   await page.locator('label[for="band-checks-40m"]').click();
@@ -667,7 +661,6 @@ test('a closed warning about a failed refresh comes back when the refresh fails 
   const box = page.locator('#warnings');
   const age = page.locator('#alerts-age');
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
-  await showToolbar(page);
   const refresh = page.locator('#btn-refresh-alerts');
 
   await refresh.click();
@@ -755,16 +748,18 @@ const stubAll = async page => {
   });
 };
 
-// The Tab stops with every panel open, a reference and a pin, from "← All
+// The Tab stops with every group open, a reference and a pin, from "← All
 // tools" to the last row of the list, by id or by the hook the code uses
-// (never a look class). Taken from the page before its move to Bootstrap.
-const TAB_ORDER = ['home-link', 'a', 'timeChoice=utc', 'timeChoice=local', 'lang=de', 'lang=en',
-  'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'btn-help',
-  'range-from', 'for=range-from', 'range-to', 'for=range-to', 'btn-today', 'callsigns-input',
-  'summit-search', 'btn-summit-search', 'btn-area-search', 'btn-share', 'btn-open-sotlas', 'btn-locate',
-  'btn-refresh-alerts', 'btn-refresh-summits', 'btn-toggle-bandmode', 'btn-toggle-all-summits', 'btn-toggle-summitfilter', 'btn-toggle-list',
+// (never a look class). Each group's content follows its button (#372).
+const BANDS = ['80m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m', '2m', '70cm', '23cm'];
+const TAB_ORDER = ['home-link', 'timeChoice=utc', 'timeChoice=local', 'lang=de', 'lang=en',
+  'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'github-link', 'btn-help',
+  'btn-group-filters', 'range-from', 'for=range-from', 'range-to', 'for=range-to', 'btn-today',
+  ...BANDS.map(b => `band-checks-${b}`), 'mode-checks-CW', 'mode-checks-FM', 'callsigns-input', 'btn-clear-bandmode',
+  'btn-group-summits', 'summit-search', 'btn-summit-search', 'btn-area-search', 'btn-refresh-summits',
+  'btn-toggle-all-summits', 'sf-pts-min', 'sf-pts-max', 'sf-act-min', 'sf-act-max', 'btn-sf-never', 'sf-year-any', 'btn-clear-summitfilter',
+  'btn-toggle-list', 'btn-group-share', 'btn-share', 'btn-open-sotlas', 'btn-refresh-alerts',
   'btn-clear-ref-toolbar', 'setrefCandKey=ZZ/TE-002',
-  'band-checks-40m', 'band-checks-2m', 'mode-checks-CW', 'mode-checks-FM', 'btn-clear-bandmode',
   'map', 'toggleRef=', 'removeCandidate=ZZ/TE-002', 'row ZZ/TE-001', 'row OE/WI-001'];
 const tabStop = () => {
   const e = document.activeElement;
@@ -774,14 +769,23 @@ const tabStop = () => {
   for (const k of ['timeChoice', 'lang', 'themeChoice', 'for', 'setrefCandKey', 'pinCandKey', 'toggleRef', 'removeCandidate']) if (e.dataset[k] !== undefined) return `${k}=${e.dataset[k]}`;
   return e.dataset.summitKey ? `row ${e.dataset.summitKey}` : e.tagName.toLowerCase();
 };
+const GROUPS = ['btn-group-filters', 'btn-group-summits', 'btn-group-share'];
+const openGroups = async (page, ids = GROUPS) => {
+  for (const id of ids) {
+    const button = page.locator(`#${id}`);
+    if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+    await expect(page.locator(`#${await button.getAttribute('aria-controls')}`)).toHaveClass(/\bshow\b/); // fully open: nothing moves any more
+  }
+};
 
-test('keyboard: the Tab order with every panel open', async ({ page, browserName }, testInfo) => {
+test('keyboard: the Tab order with every group open', async ({ page, browserName }, testInfo) => {
   test.skip(testInfo.project.name.startsWith('mobile'), 'the order of the desktop layout');
+  await page.setViewportSize({ width: 1100, height: 900 });
   await stubAll(page);
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
   await page.locator('#btn-toggle-list').click();
-  await page.locator('#btn-toggle-bandmode').click();
+  await openGroups(page);
   await page.locator('#summit-search').fill('test');
   await page.locator('#search-panel').getByRole('button', { name: '+ pin' }).click();
   await page.locator('#list-items .list-item', { hasText: 'ZZ/TE-001' }).click();
@@ -791,7 +795,7 @@ test('keyboard: the Tab order with every panel open', async ({ page, browserName
   const order = TAB_ORDER.filter(n => picker || !n.startsWith('for='));
   await page.locator('#home-link').focus();
   const out = [];
-  for (let i = 0; i < 80 && out.at(-1) !== order.at(-1); i++) {
+  for (let i = 0; i < 120 && out.at(-1) !== order.at(-1); i++) {
     const stop = await page.evaluate(tabStop);
     if (stop !== 'in map') out.push(stop); // pins and Leaflet's own controls
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari: Option+Tab reaches links and buttons
@@ -802,70 +806,7 @@ test('keyboard: the Tab order with every panel open', async ({ page, browserName
 const active = page => page.evaluate(() => document.activeElement.id);
 const pressTab = (page, browserName) => page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
 
-test('panels: "filters" opens and closes its controls on a phone', async ({ page, browserName }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
-  await stubAll(page);
-  await page.goto('tools/sota-alerts/');
-  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
-  const button = page.locator('#btn-toggle-toolbar');
-  const panel = page.locator('#toolbar-controls');
-  await expect(button).toHaveText('filters');
-  await expect(button).toHaveAttribute('aria-expanded', 'false');
-  await expect(panel).toBeHidden();
-  // closed: the next Tab stop is behind the filters
-  await button.focus();
-  await pressTab(page, browserName);
-  expect(await page.evaluate(() => !!document.activeElement.closest('#toolbar-controls'))).toBe(false);
-
-  await button.focus();
-  await page.keyboard.press('Enter');
-  await expect(panel).toHaveClass(/\bshow\b/);
-  await expect(button).toHaveText('filters');
-  await expect(button).toHaveAttribute('aria-expanded', 'true');
-  expect(await active(page)).toBe('btn-toggle-toolbar');
-  await pressTab(page, browserName);
-  expect(await active(page)).toBe('range-from');
-
-  await button.focus();
-  await page.keyboard.press('Enter');
-  await expect(panel).toBeHidden();
-  await expect(button).toHaveText('filters');
-  await expect(button).toHaveAttribute('aria-expanded', 'false');
-  expect(await active(page)).toBe('btn-toggle-toolbar');
-});
-
-test('panels: from 768 px the filters are always visible', async ({ page }) => {
-  await stubAll(page);
-  await page.setViewportSize({ width: 768, height: 800 });
-  await page.goto('tools/sota-alerts/');
-  await expect(page.locator('#range-from')).toBeVisible();
-  await expect(page.locator('#btn-toggle-toolbar')).toBeHidden();
-  await page.setViewportSize({ width: 767, height: 800 });
-  await expect(page.locator('#range-from')).toBeHidden();
-  await expect(page.locator('#btn-toggle-toolbar')).toBeVisible();
-});
-
-for (const [name, id, panelId] of [['bands/modes', 'btn-toggle-bandmode', 'bandmode-panel'], ['summit filter', 'btn-toggle-summitfilter', 'summitfilter-panel'], ['list', 'btn-toggle-list', 'list-panel']]) {
-  test(`panels: "${name}" opens and closes in place, the focus stays`, async ({ page }) => {
-    await page.setViewportSize({ width: 1100, height: 800 });
-    await stubAll(page);
-    await page.goto('tools/sota-alerts/');
-    await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
-    const button = page.locator(`#${id}`);
-    const panel = page.locator(`#${panelId}`);
-    for (const open of [false, true, false]) {
-      await expect(button).toHaveAttribute('aria-expanded', String(open));
-      await expect(panel).not.toHaveClass(/\bcollapsing\b/); // (a moving panel ignores its button)
-      if (open) await expect(panel).toBeVisible();
-      else await expect(panel).toBeHidden(); // hidden: no Tab stops
-      await button.focus();
-      await page.keyboard.press('Enter');
-      expect(await active(page)).toBe(id);
-    }
-  });
-}
-
-/* ---------- the disclosure look and Esc (#371) ---------- */
+/* ---------- the groups of the toolbar (#371, #372) ---------- */
 
 // What the shared disclosure look shows (bootstrap-theme.css, .btn.disclosure):
 // the chevron (::after, 12 px, turned when open) and the fill of an open
@@ -880,28 +821,44 @@ const look = button => button.evaluate(b => {
 const expectLook = (button, open) => expect.poll(() => look(button)).toEqual({ expanded: String(open), chevronUp: open, size: '12px 12px', filled: open });
 const settled = panel => expect(panel).not.toHaveClass(/\bcollapsing\b/);
 
-// [name, button, panel, a field in the panel and what to type there (null: not a text field), window width]
+// [name, button, panel, a field in the panel and what to type there (null:
+// not a text field), the first Tab stop after the open button (null: the
+// list stands beside the map, after it)]
 const DISCLOSURES = [
-  ['filters', 'btn-toggle-toolbar', 'toolbar-controls', '#callsigns-input', 'OE1ABC', 390],
-  ['bands/modes', 'btn-toggle-bandmode', 'bandmode-panel', '#band-checks input', null, 1100],
-  ['summit filter', 'btn-toggle-summitfilter', 'summitfilter-panel', '#sf-act-min', '3', 1100],
-  ['list', 'btn-toggle-list', 'list-panel', '#list-items .list-item', null, 1100],
+  ['filters', 'btn-group-filters', 'filters-panel', '#callsigns-input', 'OE1ABC', 'range-from'],
+  ['summits', 'btn-group-summits', 'summits-panel', '#sf-act-min', '3', 'summit-search'],
+  ['list', 'btn-toggle-list', 'list-panel', '#list-items .list-item', null, null],
+  ['share', 'btn-group-share', 'share-panel', '#btn-share', null, 'btn-share'],
 ];
-for (const [name, id, panelId, field, typed, width] of DISCLOSURES) {
-  test(`disclosure: "${name}" shows its state; Esc closes it, the focus goes back and the input stays`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
+for (const [name, id, panelId, field, typed, first] of DISCLOSURES) {
+  test(`groups: "${name}" opens in place, the focus stays, its content follows; Esc closes it, the focus goes back and the input stays`, async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
     await stubAll(page);
     await page.goto('tools/sota-alerts/');
     await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
     const button = page.locator(`#${id}`);
     const panel = page.locator(`#${panelId}`);
-    await expect(button).toHaveAccessibleName(name); // no chevron in the name
+    await expect(button).toHaveAccessibleName(name); // no chevron and no icon in the name
+    await expect(button).toHaveAttribute('aria-controls', panelId);
     await expectLook(button, false);
+    await expect(panel).toBeHidden(); // hidden: no Tab stops
+    await button.focus();
+    await pressTab(page, browserName);
+    expect(await panel.evaluate(p => p.contains(document.activeElement))).toBe(false);
+
     await button.focus();
     await page.keyboard.press('Enter');
     await settled(panel);
+    await expect(panel).toBeVisible();
+    expect(await active(page)).toBe(id);
     await expectLook(button, true);
     await expect(button).toHaveAccessibleName(name);
+    // opens in place: the button keeps its place and stays uncovered (SC 2.4.11)
+    expect(await button.evaluate(b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b || b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })).toBe(true);
+    if (first) {
+      await pressTab(page, browserName);
+      expect(await active(page)).toBe(first);
+    }
     const input = page.locator(field).first();
     if (typed) await input.fill(typed); else await input.focus();
     await page.keyboard.press('Escape');
@@ -917,80 +874,168 @@ for (const [name, id, panelId, field, typed, width] of DISCLOSURES) {
     await settled(panel);
     await expect(panel).toBeHidden();
     await expectLook(button, false);
+    expect(await active(page)).toBe(id);
   });
 }
 
-test('disclosure: on a phone, Esc closes the inner panel first, then the filters', async ({ page }) => {
+test('groups: disclosure buttons only, no menu or toolbar roles; the icons are hidden from assistive technology', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#toolbar [role="menu"], #toolbar [role="menubar"], #toolbar [role="toolbar"], #toolbar[role]')).toHaveCount(0);
+  for (const id of [...GROUPS, 'btn-toggle-list']) {
+    const button = page.locator(`#${id}`);
+    await expect(button).toHaveJSProperty('tagName', 'BUTTON');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button.locator('svg.group-icon')).toBeVisible();
+    await expect(button.locator('svg.group-icon')).toHaveAttribute('aria-hidden', 'true');
+  }
+});
+
+test('toolbar: from 1024 px the closed toolbar is one row in English and German, "refresh alerts" last', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'a phone has the 44 px buttons of touch');
+  await page.setViewportSize({ width: 1024, height: 800 });
+  // two-digit counts: every offered band, three filters of the dots
+  await page.addInitScript(bands => {
+    localStorage.setItem('sota-alerts-band-filter', JSON.stringify(bands));
+    localStorage.setItem('sota-alerts-summit-filter', JSON.stringify({ pts: { min: 6 }, act: { max: 3 }, year: 'yes' }));
+  }, BANDS);
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  const row = ['btn-group-filters', 'range-box', 'btn-group-summits', 'btn-toggle-list', 'btn-group-share', 'btn-refresh-alerts'];
+  for (const [lang, filters, summits] of [['en', 'filters (12)', 'summits (3)'], ['de', 'Filter (12)', 'Gipfel (3)']]) {
+    if (lang === 'de') await page.locator('[data-lang="de"]').click();
+    await expect(page.locator('#btn-group-filters')).toHaveAccessibleName(filters);
+    await expect(page.locator('#btn-group-summits')).toHaveAccessibleName(summits);
+    await expect(page.locator('#range-from')).toHaveValue(/^\d{4}-\d\d-\d\d$/);
+    const boxes = await page.locator('#toolbar > *').evaluateAll(ns => ns.filter(n => n.getClientRects().length)
+      .map(n => { const r = n.getBoundingClientRect(); return { id: n.id, top: r.top, bottom: r.bottom, left: r.left }; }));
+    expect(boxes.map(b => b.id), lang).toEqual(row);
+    const first = boxes[0];
+    for (const b of boxes) expect(b.top, `${lang} ${b.id}`).toBeLessThan(first.bottom); // one row
+    expect([...boxes].sort((a, b) => a.left - b.left).map(b => b.id), lang).toEqual(row);
+    // a date fits its field
+    expect(await page.locator('#range-from').evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  await expect(page.locator('#toolbar .btn-primary')).toHaveCount(1);
+});
+
+test('toolbar below 768 px: the date range is part of "filters", Esc there closes it; icons only on "refresh alerts"', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await stubAll(page);
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
-  const filters = page.locator('#btn-toggle-toolbar');
-  const bandmode = page.locator('#btn-toggle-bandmode');
+  const filters = page.locator('#btn-group-filters');
+  await expect(page.locator('#range-from')).toBeHidden();
+  await expect(page.locator('#toolbar .group-icon')).toHaveCount(4);
+  for (const icon of await page.locator('#toolbar .group-icon').all()) await expect(icon).toBeHidden();
+  await expect(page.locator('#github-link')).toBeHidden();
+  const refresh = page.locator('#btn-refresh-alerts');
+  await expect(refresh).toHaveAccessibleName('refresh alerts');
+  await expect(refresh.locator('.icon-refresh')).toBeVisible();
+  expect((await refresh.locator('.refresh-label').boundingBox()).width).toBeLessThanOrEqual(1);
+
   await filters.focus();
   await page.keyboard.press('Enter');
-  await settled(page.locator('#toolbar-controls'));
-  await bandmode.focus();
-  await page.keyboard.press('Enter');
-  await settled(page.locator('#bandmode-panel'));
-  await page.locator('#band-checks input').first().focus();
+  await settled(page.locator('#filters-panel'));
+  await expect(page.locator('#range-from')).toBeVisible();
+  expect(await active(page)).toBe('btn-group-filters');
+  await pressTab(page, browserName);
+  expect(await active(page)).toBe('range-from');
   await page.keyboard.press('Escape');
-  await expect(page.locator('#bandmode-panel')).toBeHidden();
-  expect(await active(page)).toBe('btn-toggle-bandmode');
-  await expectLook(filters, true);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#toolbar-controls')).toBeHidden();
-  expect(await active(page)).toBe('btn-toggle-toolbar');
+  await expect(page.locator('#filters-panel')).toBeHidden();
+  await expect(page.locator('#range-from')).toBeHidden();
+  expect(await active(page)).toBe('btn-group-filters');
   await expectLook(filters, false);
 });
 
-for (const [name, id, panelId, field] of DISCLOSURES.slice(1)) {
-  test(`disclosure: on a phone with the filters closed, Esc closes "${name}" and focuses "filters"`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
-    await stubAll(page);
-    await page.goto('tools/sota-alerts/');
-    await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
-    const filters = page.locator('#btn-toggle-toolbar');
-    const button = page.locator(`#${id}`);
-    const panel = page.locator(`#${panelId}`);
-    await filters.press('Enter');
-    await settled(page.locator('#toolbar-controls'));
-    await button.press('Enter');
-    await settled(panel);
-    await filters.press('Enter');
-    await expect(button).toBeHidden();
-    await expect(panel).toBeVisible();
-    await page.locator(field).first().focus();
-    await page.keyboard.press('Escape');
-    await expect(panel).toBeHidden();
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(await active(page)).toBe('btn-toggle-toolbar');
-  });
-}
+test('toolbar from 768 px: the date range always shown, the group icons and the source link visible', async ({ page }) => {
+  await stubAll(page);
+  await page.setViewportSize({ width: 768, height: 800 });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#range-from')).toBeVisible();
+  await expect(page.locator('#btn-group-filters .group-icon')).toBeVisible();
+  const github = page.locator('#github-link');
+  await expect(github).toBeVisible();
+  await expect(github).toHaveAccessibleName('source code on GitHub (opens in a new tab)');
+  await expect(github).toHaveAttribute('target', '_blank');
+  await expect(github.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('#btn-refresh-alerts .icon-refresh')).toBeHidden();
+  await expect(page.locator('#btn-refresh-alerts')).toHaveText('refresh alerts');
+  // directly before the help
+  expect(await github.evaluate(a => a.nextElementSibling.id)).toBe('btn-help');
+  await page.setViewportSize({ width: 767, height: 800 });
+  await expect(page.locator('#range-from')).toBeHidden();
+  await expect(github).toBeHidden();
+});
 
-test('disclosure: a language switch and a filter change keep the open look and the count', async ({ page }) => {
+test('"filters" offers the 12 usual bands and the modes of the alerts; the count leaves out own callsigns', async ({ page }) => {
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  await openGroups(page, ['btn-group-filters']);
+  await expect(page.locator('#band-checks input')).toHaveCount(12);
+  expect(await page.locator('#band-checks input').evaluateAll(ns => ns.map(n => n.value))).toEqual(BANDS);
+  expect(await page.locator('#mode-checks input').evaluateAll(ns => ns.map(n => n.value))).toEqual(['CW', 'FM']);
+  await page.locator('#callsigns-input').fill('OE1ABC');
+  await page.locator('#callsigns-input').press('Tab');
+  await expect(page.locator('#btn-group-filters')).toHaveAccessibleName('filters');
+  await page.locator('label[for="band-checks-23cm"]').click();
+  await expect(page.locator('#stats')).toHaveText(/^0 alerts /);
+  await expect(page.locator('#btn-group-filters')).toHaveAccessibleName('filters (1)');
+});
+
+test('"locate me" on the map: below the zoom buttons, named, from the keyboard, a target of 24 px (44 px on touch)', async ({ page, context }, testInfo) => {
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  const locate = page.locator('#map #btn-locate');
+  await expect(locate).toHaveAccessibleName('locate me');
+  await expect(locate).toHaveJSProperty('tagName', 'BUTTON');
+  const box = await locate.boundingBox();
+  const min = testInfo.project.name.startsWith('mobile') ? 44 : 24;
+  expect(box.width).toBeGreaterThanOrEqual(min);
+  expect(box.height).toBeGreaterThanOrEqual(min);
+  const zoomOut = await page.locator('.leaflet-control-zoom-out').boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(zoomOut.y + zoomOut.height);
+  expect(Math.abs(box.x + box.width / 2 - (zoomOut.x + zoomOut.width / 2))).toBeLessThan(8);
+  // the next Tab stop after the zoom buttons
+  expect(await page.evaluate(() => {
+    const all = [...document.querySelectorAll('#map a[href], #map button')];
+    return all[all.indexOf(document.querySelector('.leaflet-control-zoom-out')) + 1]?.id;
+  })).toBe('btn-locate');
+  await context.setGeolocation({ latitude: 40, longitude: -3.7 });
+  await context.grantPermissions(['geolocation']);
+  await locate.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => storedView(page)).toEqual({ lat: 40, lng: -3.7, zoom: 9 });
+  await page.locator('[data-lang="de"]').click();
+  await expect(locate).toHaveAccessibleName('eigener Standort');
+});
+
+test('groups: a language switch and a filter change keep the open look and the count', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 800 });
   await stubAll(page);
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
-  const button = page.locator('#btn-toggle-bandmode');
+  const button = page.locator('#btn-group-filters');
   await button.focus();
   await page.keyboard.press('Enter');
-  await settled(page.locator('#bandmode-panel'));
+  await settled(page.locator('#filters-panel'));
   await page.locator('#band-checks input').first().check();
-  await expect(button).toHaveText('bands/modes (1)');
+  await expect(button).toHaveAccessibleName('filters (1)');
   await expectLook(button, true);
   await page.locator('[data-lang="de"]').focus();
   await page.keyboard.press('Enter');
-  await expect(button).toHaveText('Bänder/Modes (1)');
-  await expect(button).toHaveAccessibleName('Bänder/Modes (1)');
+  await expect(button).toHaveAccessibleName('Filter (1)');
+  await expect(button.locator('.group-icon')).toBeVisible(); // the label changes, the icon stays
   await expectLook(button, true);
-  await expect(page.locator('#btn-toggle-summitfilter')).toHaveAccessibleName('Gipfelfilter');
-  await expectLook(page.locator('#btn-toggle-summitfilter'), false);
+  await expect(page.locator('#btn-group-summits')).toHaveAccessibleName('Gipfel');
+  await expectLook(page.locator('#btn-group-summits'), false);
 });
 
 for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark', 'none'], ['forced colours', 'light', 'active']]) {
-  test(`disclosure: axe-core WCAG 2.2 A/AA on the toolbar and the open panels, ${label}`, async ({ page, browserName }) => {
+  test(`groups: axe-core WCAG 2.2 A/AA on the toolbar, closed and with every group open, ${label}`, async ({ page, browserName }) => {
     requireAxe(test);
     chromiumForcedColors(test, forced, browserName);
     await page.setViewportSize({ width: 1100, height: 800 });
@@ -1001,42 +1046,34 @@ for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark
     await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
     const axe = () => page.evaluate(async () => {
       await Promise.all(document.getAnimations().map(x => x.finished.catch(() => {})));
-      // the toolbar and its panels: the map's attribution (Leaflet) is not part of this check
-      const include = ['#toolbar', '#bandmode-panel', '#summitfilter-panel', '#list-panel'].map(s => [s]);
+      // the header, the toolbar, the list and "locate me": the map's attribution (Leaflet) is not part of this check
+      const include = ['#site-header', '#toolbar', '#list-panel', '.locate-control'].map(s => [s]);
       const r = await globalThis.axe.run({ include }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
       return r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
     });
     expect(await axe()).toEqual([]);
-    for (const id of ['btn-toggle-bandmode', 'btn-toggle-summitfilter', 'btn-toggle-list']) {
-      await page.locator(`#${id}`).focus();
-      await page.keyboard.press('Enter');
-    }
-    await settled(page.locator('#bandmode-panel'));
-    await settled(page.locator('#summitfilter-panel'));
+    await page.locator('#btn-toggle-list').click();
+    await openGroups(page);
     expect(await axe()).toEqual([]);
   });
 }
 
 // No sideways scroll at 320 CSS px (WCAG 1.4.10): not of the page, and not
 // inside the boxes that scroll themselves (the page's width hides those).
-test('reflow: the page, its open panels and the help fit 320 px', async ({ page }) => {
+test('reflow: the page, every open group and the help fit 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await stubAll(page);
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
   const fits = async sel => expect(await page.locator(sel).evaluate(e => e.scrollWidth - e.clientWidth), sel).toBeLessThanOrEqual(0);
   await fits('html');
-  await page.locator('#btn-toggle-toolbar').click();
-  await expect(page.locator('#toolbar-controls')).toHaveClass(/\bshow\b/);
-  await page.locator('#btn-toggle-bandmode').click();
-  await expect(page.locator('#bandmode-panel')).toHaveClass(/\bshow\b/);
-  await page.locator('#btn-toggle-summitfilter').click();
-  await expect(page.locator('#summitfilter-panel')).toHaveClass(/\bshow\b/);
+  await openGroups(page);
   await page.locator('#btn-toggle-list').click();
   await page.locator('#summit-search').fill('test');
   await expect(page.locator('#search-panel')).toContainText('Test Two');
   await expect(page.locator('#list-panel')).toBeVisible();
-  for (const sel of ['html', '#search-panel', '#summitfilter-panel', '#list-panel']) await fits(sel);
+  await expect(page.locator('#range-from')).toBeVisible();
+  for (const sel of ['html', '#toolbar', '#search-panel', '#list-panel']) await fits(sel);
   await page.locator('#btn-help').click();
   await expect(page.locator('#help-dlg')).toBeVisible();
   await fits('#help-dlg .modal-body');
@@ -1105,16 +1142,15 @@ async function dotPopupLine(page, key) {
 }
 
 test('all summits: a filter switches the dots on and acts before the limit; markers stay; "never"; a wrong entry; the popup', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout: the toolbar without the phone toggle');
+  test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout: the dots in a wide view');
   const loads = await stubDots(page);
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
   expect(loads.n).toBe(0);
   const allBtn = page.locator('#btn-toggle-all-summits');
-  const button = page.locator('#btn-toggle-summitfilter');
+  const button = page.locator('#btn-group-summits');
   await expect(allBtn).toHaveAttribute('aria-pressed', 'false');
-  await button.click();
-  await expect(page.locator('#summitfilter-panel')).toHaveClass(/\bshow\b/);
+  await openGroups(page, ['btn-group-summits']);
 
   // a filter while the dots are off: on, and 40 of 900 without a note
   await page.locator('#sf-pts-min').selectOption('8');
@@ -1143,7 +1179,7 @@ test('all summits: a filter switches the dots on and acts before the limit; mark
   await page.locator('#btn-sf-never').click();
   await expectDots(page, 14);
   expect((await dotKeys(page)).every(d => !d.activations)).toBe(true);
-  await expect(button).toHaveText('summit filter (2)');
+  await expect(button).toHaveText('summits (2)');
   await expectLook(button, true); // a filter change keeps the open look
   await expect(await dotPopupLine(page, 'ZZ/DT-000')).toHaveText('never activated');
 
@@ -1182,7 +1218,7 @@ test('all summits: a filter switches the dots on and acts before the limit; mark
 
   // "clear filter": all 900 again, over the limit
   await page.locator('#btn-clear-summitfilter').click();
-  await expect(button).toHaveText('summit filter');
+  await expect(button).toHaveText('summits');
   await expect(page.locator('#all-summits-note')).toHaveText('900 summits in view — zoom in further to show them');
   await expectDots(page, 0);
   expect(loads.n).toBe(1);
@@ -1197,17 +1233,18 @@ test('all summits: a kept filter loads nothing; a link sets its filter over the 
   });
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
-  await expect(page.locator('#btn-toggle-summitfilter')).toHaveText('summit filter (1)');
+  await expect(page.locator('#btn-group-summits')).toHaveText('summits (1)');
   await expect(page.locator('#btn-toggle-all-summits')).toHaveAttribute('aria-pressed', 'false');
   expect(loads.n).toBe(0);
 
   await page.goto('tools/sota-alerts/?pts=8-10');
   await expect(page.locator('#btn-toggle-all-summits')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#btn-toggle-summitfilter')).toHaveText('summit filter (2)');
+  await expect(page.locator('#btn-group-summits')).toHaveText('summits (2)');
   await expectDots(page, 14);
   expect(loads.n).toBe(1);
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('sota-alerts-summit-filter'))))
     .toEqual({ pts: { min: 8, max: 10 }, act: { min: 0, max: 0 }, year: 'any' });
+  await openGroups(page, ['btn-group-share']);
   await page.locator('#btn-share').click();
   await expect(page.locator('#share-status')).toHaveText('share link copied to the clipboard');
   expect(new URL(await page.evaluate(() => window.__copied)).search).toMatch(/[?&]pts=8-10&act=0-0(&|$)/);
@@ -1219,10 +1256,10 @@ test('all summits: a list without activation data ignores those filters and says
   await stubDots(page, { records: old, keep: { act: { min: 0, max: 0 } } });
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
+  await openGroups(page, ['btn-group-summits']);
   await page.locator('#btn-toggle-all-summits').click();
   // "never" does not act: all 900, over the limit
   await expect(page.locator('#all-summits-note')).toHaveText('900 summits in view — zoom in further to show them');
-  await page.locator('#btn-toggle-summitfilter').click();
   await expect(page.locator('#sf-status')).toHaveText('this summit list has no activation data.');
   for (const id of ['sf-act-min', 'sf-act-max', 'btn-sf-never', 'sf-year-yes']) await expect(page.locator(`#${id}`)).toBeDisabled();
   // the points still work
@@ -1325,9 +1362,11 @@ test('hiking map: chosen, drawn by the worker below the markers, with logo and c
   await expect(logo).toHaveAccessibleName('Maptoolkit');
   expect((await logo.locator('img').boundingBox()).height).toBe(24);
 
-  // the markers are above the map: what is at a pin's point is the pin
+  // the markers are above the map: what is at a pin's point is the pin (one
+  // step out first: the framing can put a pin under a control on a phone)
+  await page.locator('.leaflet-control-zoom-out').click();
   const pin = page.locator('.leaflet-marker-icon[aria-label^="ZZ/TE-001:"]');
-  expect(await pin.evaluate(p => {
+  await expect.poll(() => pin.evaluate(p => {
     const r = p.getBoundingClientRect();
     return p.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 3));
   })).toBe(true);

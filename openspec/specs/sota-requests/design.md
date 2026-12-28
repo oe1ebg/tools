@@ -43,7 +43,7 @@ This determined the architecture. Alternative: load the complete list in the bro
 
 Before, an empty store meant one live request for each summit of the feed, about 470. This was the largest part of the traffic to SOTA. With the bundled list, a measurement with all alerts of one day sent one live request, for a code that does not exist (`ZL3/CB-XXX`). The live request stays for summits that are newer than the last build.
 
-Positions change rarely, so 30 days in the store are sufficient. "refresh summit data" goes around the store and the list. Its purpose is to get the data of SOTA itself and not that of the last build.
+Positions change rarely, so 30 days in the store are sufficient. "reload summit data" goes around the store and the list. Its purpose is to get the data of SOTA itself and not that of the last build.
 
 ### A broken list must not cause many requests
 
@@ -71,4 +71,4 @@ Overpass wants a referrer from browser clients ([operator guidance](https://gith
 
 - A new request, or a higher limit, changes the spec and is visible in a review.
 - The tool works only with a network.
-- Positions of summits with an alert are as old as the last build, until the operator presses "refresh summit data". A pin keeps its position, so a pin from "find in view" has the one of OpenStreetMap, which can be different from the one of SOTA.
+- Positions of summits with an alert are as old as the last build, until the operator presses "reload summit data". A pin keeps its position, so a pin from "find in view" has the one of OpenStreetMap, which can be different from the one of SOTA.
