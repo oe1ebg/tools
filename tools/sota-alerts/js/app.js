@@ -250,6 +250,12 @@ const refreshing = createExclusive(busy => {
 const alertsStatus = { loadedAt: null, stale: false };
 const alertsTime = () => timeDisplayPair(alertsStatus.loadedAt.toISOString(), true, state.timeDisplay).primary;
 
+// True while the start's decision to frame the markers (no kept view, or a
+// shared link) is not yet carried out by a successful load of alerts. The
+// start sets it, each successful load clears it: a refresh keeps the view
+// unless it is the first successful load after a failed start.
+let framingOwed = false;
+
 // Returns whether new alerts were loaded. A failed refresh keeps the alerts
 // already shown (marked as stale) rather than emptying the map.
 async function loadAlerts(){
@@ -377,7 +383,8 @@ function updateStats(visible, groups, ownSet){
 }
 
 // fitView: only true for triggers that legitimately change what should
-// be in view (initial load, alerts refresh, date range change) — see
+// be in view (a start without a kept view or with a shared link, paid by
+// the first successful load of alerts, and a date range change) — see
 // map.js renderMarkers() for why this matters.
 function renderAll(fitView = false){
   warnings.begin();
@@ -795,7 +802,10 @@ function wireEvents(){
     const loaded = await loadAlerts();
     loadSummitLookup.retry(); // one more attempt if the built-in summit list failed before
     if (loaded) await loadSummits(false);
-    renderAll(loaded); // whole alert set just changed, re-frame to it (a failed refresh keeps the view)
+    // a refresh keeps the view, except when it is the first successful
+    // load and the start owed a framing (see framingOwed)
+    renderAll(loaded && framingOwed);
+    if (loaded) framingOwed = false;
   }));
   $id('btn-refresh-summits').addEventListener('click', () => refreshing.run(async () => {
     await loadSummits(true);
@@ -911,11 +921,14 @@ async function init(){
   // under the refresh guard: the refresh buttons wait until start-up is done
   await refreshing.run(async () => {
     appliedSharedState = await applySharedStateFromUrl();
-    await loadAlerts();
-    await loadSummits(false);
     // first-ever visit or a shared link: frame to whatever's there;
-    // otherwise (returning visitor, no shared link) keep their restored view
-    renderAll(appliedSharedState || !hasSavedView);
+    // otherwise (returning visitor, no shared link) keep their restored view.
+    // A failed load leaves the framing owed to the first successful refresh.
+    framingOwed = appliedSharedState || !hasSavedView;
+    const loaded = await loadAlerts();
+    await loadSummits(false);
+    renderAll(framingOwed);
+    if (loaded) framingOwed = false;
   });
 }
 

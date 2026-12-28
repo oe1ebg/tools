@@ -373,10 +373,11 @@ export function createMap(container, app){
       bounds.push([summit.lat, summit.lon]);
     }
     // Only re-frame the view on triggers that actually changed *what
-    // should be in view* (initial load, alerts refresh, date range
-    // change) — not on every render, or incidental UI actions (setting a
-    // reference, toggling a band/mode filter, pinning a candidate) would
-    // keep yanking the zoom/pan around.
+    // should be in view* (a start without a kept view or with a shared
+    // link, date range change; see app.js framingOwed) — not on every
+    // render, or incidental UI actions (setting a reference, toggling a
+    // band/mode filter, pinning a candidate) would keep yanking the
+    // zoom/pan around.
     if (!fitView) return;
     if (bounds.length){
       map.fitBounds(bounds, { padding: [30, 30], maxZoom: 11 });

@@ -217,6 +217,101 @@ test('a failed refresh keeps the last-known alerts, marked as such', async ({ pa
   expect(calls).toBe(3);
 });
 
+// The view of the map (#370), as Leaflet keeps it on each move (also a
+// programmatic one): an unchanged stored view means the map did not move.
+const storedView = page => page.evaluate(() => JSON.parse(localStorage.getItem('sota-alerts-map-view')));
+// Waits until the view stops moving (fitBounds can animate) and returns it.
+async function settledView(page) {
+  let view;
+  await expect(async () => {
+    view = await storedView(page);
+    await page.waitForTimeout(300);
+    expect(view).not.toBeNull();
+    expect(await storedView(page)).toEqual(view);
+  }).toPass();
+  return view;
+}
+// The stub alerts are on OE/WI-001 (48.27, 16.29) and ZZ/TE-001 (47.5, 15.5).
+const framesMarkers = v => v.lat > 47.5 && v.lat < 48.3 && v.lng > 15.5 && v.lng < 16.3 && v.zoom <= 11;
+const FAR_VIEW = { lat: 40, lng: -3, zoom: 6 };
+const keepView = (page, view) => page.addInitScript(v => localStorage.setItem('sota-alerts-map-view', JSON.stringify(v)), view);
+
+test('a successful refresh keeps the centre and zoom', async ({ page }) => {
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  let calls = 0;
+  await stubSota(page, {
+    '/api/alerts': route => { calls++; return route.fulfill({ json: alertsIn(3) }); },
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+  });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  const framed = await settledView(page);
+  expect(framesMarkers(framed)).toBe(true); // a first visit frames the markers
+
+  // the operator zooms out and pans with the keyboard (Leaflet's map keys)
+  await page.locator('#map').focus();
+  await page.keyboard.press('-');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => storedView(page)).not.toEqual(framed);
+  const own = await settledView(page);
+
+  await showToolbar(page);
+  await page.locator('#btn-refresh-alerts').click();
+  await expect.poll(() => calls).toBe(2);
+  await expect(page.locator('#btn-refresh-alerts')).toBeEnabled();
+  await expect(page.locator('#alerts-age')).toHaveText(AGE);
+  await page.waitForTimeout(1000); // room for a late fitBounds animation
+  expect(await storedView(page)).toEqual(own);
+});
+
+test('the first successful load frames the markers when the start failed', async ({ page }) => {
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  let calls = 0;
+  await stubSota(page, {
+    '/api/alerts': route => (++calls === 1
+      ? route.fulfill({ contentType: 'text/html', body: '<html>busy</html>' })
+      : route.fulfill({ json: alertsIn(3) })),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+  });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#warnings')).toContainText('could not load SOTA alerts');
+  await showToolbar(page);
+  await page.locator('#btn-refresh-alerts').click();
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  await expect.poll(async () => framesMarkers((await storedView(page)) || {})).toBe(true);
+});
+
+test('a kept view stays at the start; a date range change frames the markers', async ({ page }) => {
+  await keepView(page, FAR_VIEW);
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  await stubSota(page, {
+    '/api/alerts': route => route.fulfill({ json: alertsIn(3) }),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+  });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  expect(await settledView(page)).toEqual(FAR_VIEW);
+
+  await showToolbar(page);
+  const from = page.locator('#range-from');
+  await from.fill(new Date(Date.now() - 86400_000).toISOString().slice(0, 10));
+  await from.press('Tab');
+  await expect.poll(async () => framesMarkers(await storedView(page))).toBe(true);
+});
+
+test('a shared link frames the markers, also with a kept view', async ({ page }) => {
+  await keepView(page, FAR_VIEW);
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  await stubSota(page, {
+    '/api/alerts': route => route.fulfill({ json: alertsIn(3) }),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+  });
+  await page.goto('tools/sota-alerts/?ref=OE/WI-001');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  await expect.poll(async () => framesMarkers(await storedView(page))).toBe(true);
+});
+
 test('summit search: an older search never replaces a newer result or reopens a cleared panel', async ({ page }) => {
   await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
   const held = {};
