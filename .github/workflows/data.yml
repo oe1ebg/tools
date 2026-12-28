@@ -10,7 +10,10 @@ name: Weekly data rebuild
 # download from there; anyone who wants a fixed state uses the release of
 # the tag itself. As for a release, the tarball is published only after
 # validate-dist.yml has checked it (HTML check and browser tests against
-# the unpacked tarball under nginx).
+# the unpacked tarball under nginx). The same run saves the raw Vienna
+# downloads as vienna-downloads.tar.gz on data-latest: the next release or
+# weekly build uses a saved copy, up to 90 days old, for a Vienna source that
+# fails (scripts/data_cache.py, README "Releases and data refresh").
 
 on:
   schedule:
@@ -31,6 +34,7 @@ jobs:
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
       sha: ${{ steps.sha.outputs.sha }}
+      saved: ${{ steps.saved.outputs.saved }}
     steps:
       - name: Find the newest release tag
         id: tag
@@ -57,6 +61,18 @@ jobs:
         if: steps.tag.outputs.tag != ''
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
+      # Every problem with the asset is a warning: the build then uses fresh
+      # downloads only. Tags from before scripts/data_cache.py skip this.
+      - name: Restore saved Vienna downloads
+        if: steps.tag.outputs.tag != '' && hashFiles('scripts/data_cache.py') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release download data-latest --repo "$REPO" --pattern 'vienna-downloads.tar.gz*' --dir "$RUNNER_TEMP/saved" \
+            || echo "::warning title=Saved data::no saved Vienna downloads on data-latest"
+          uv run python scripts/data_cache.py restore "$RUNNER_TEMP/saved/vienna-downloads.tar.gz"
+
       - name: Set up Node.js
         if: steps.tag.outputs.tag != ''
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -82,6 +98,8 @@ jobs:
       # cross-checks must run and pass too, as for a release.
       # GIT_SHA: the tag's commit (github.sha is the default branch's here);
       # BUILD_RUN_URL: this run, the ADIF editor's build provenance.
+      # *_FORCE_REFRESH: download each Vienna source again; a restored copy
+      # is used only for a source that fails (listed in DATA_FALLBACK_REPORT).
       - name: Build with fresh data
         if: steps.tag.outputs.tag != ''
         env:
@@ -93,6 +111,9 @@ jobs:
           # from before that ignore this
           MANUAL_IMAGES: require
           GIT_SHA: ${{ steps.sha.outputs.sha }}
+          VIENNA_LOCATION_FORCE_REFRESH: '1'
+          VIENNA_MAP_FORCE_REFRESH: '1'
+          DATA_FALLBACK_REPORT: ${{ runner.temp }}/data-fallbacks.json
         run: |
           # Older release tags have no XML test group yet.
           if grep -q '^xml-tests =' pyproject.toml; then
@@ -112,6 +133,26 @@ jobs:
             dist/*.tar.gz
             dist/*.sha256
             dist/SHA256SUMS
+          retention-days: 7
+          if-no-files-found: error
+
+      # Only after the build and the tests passed. Each file keeps its
+      # download time. A separate artifact: validate-dist.yml expects one
+      # tarball in `dist`.
+      - name: Pack the saved Vienna downloads
+        id: saved
+        if: steps.tag.outputs.tag != '' && hashFiles('scripts/data_cache.py') != ''
+        run: |
+          uv run python scripts/data_cache.py pack --out saved
+          uv run python scripts/data_cache.py notes --report "$RUNNER_TEMP/data-fallbacks.json" --attribution > saved/notes.md
+          echo "saved=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the saved Vienna downloads
+        if: steps.saved.outputs.saved == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: saved-downloads
+          path: saved/
           retention-days: 7
           if-no-files-found: error
 
@@ -141,6 +182,17 @@ jobs:
       - name: Check the checksums
         run: cd dist && sha256sum -c SHA256SUMS
 
+      - name: Download the saved Vienna downloads
+        if: needs.rebuild.outputs.saved == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: saved-downloads
+          path: saved
+
+      - name: Check the saved downloads
+        if: needs.rebuild.outputs.saved == 'true'
+        run: cd saved && sha256sum -c vienna-downloads.tar.gz.sha256
+
       # The asset names stay the same every week (sites download them by
       # name), and GitHub can't replace an asset in place: `upload --clobber`
       # deletes the old one first and leaves the name missing for the whole
@@ -149,21 +201,30 @@ jobs:
       # renamed, two API calls per file. The name is still missing for that
       # moment (not zero), and a download in it can pair last week's tarball
       # with this week's checksum, which then fails the check rather than
-      # passing a wrong file. Assets of an older version go last.
+      # passing a wrong file. Assets of an older version go last. The saved
+      # Vienna downloads are never deleted: a week without a new pack keeps
+      # the last one.
       - name: Upload to data-latest
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           TAG: ${{ needs.rebuild.outputs.tag }}
           SHA: ${{ needs.rebuild.outputs.sha }}
+          SAVED: ${{ needs.rebuild.outputs.saved }}
         run: |
           set -euo pipefail
+          notes="Weekly rebuild (data.yml) of the newest release with fresh data. Replaced every week."
           if ! gh release view data-latest --repo "$REPO" >/dev/null 2>&1; then
             gh release create data-latest --repo "$REPO" --prerelease --latest=false \
               --target "$SHA" --title "Data rebuild of the newest release" \
-              --notes "Weekly rebuild (data.yml) of the newest release with fresh data. Replaced every week."
+              --notes "$notes"
           fi
+          saved=(vienna-downloads.tar.gz vienna-downloads.tar.gz.sha256)
           files=("oe1ebg-tools-$TAG.tar.gz" "oe1ebg-tools-$TAG.tar.gz.sha256" SHA256SUMS)
+          if [ "$SAVED" = true ]; then
+            cp "${saved[@]/#/saved/}" dist/
+            files+=("${saved[@]}")
+          fi
           mkdir -p next
           for f in "${files[@]}"; do cp "dist/$f" "next/$f.next"; done
           gh release upload data-latest --repo "$REPO" --clobber next/*.next
@@ -179,7 +240,13 @@ jobs:
             gh api -X PATCH "repos/$REPO/releases/assets/$new" -f name="$f" >/dev/null
           done
           # Last week's assets of other versions are stale now: keep only this one.
+          keep=()
+          for f in "${files[@]}" "${saved[@]}"; do keep+=(-e "$f"); done
           gh release view data-latest --repo "$REPO" --json assets --jq '.assets[].name' |
-            { grep -v -x -F -e "${files[0]}" -e "${files[1]}" -e "${files[2]}" || true; } |
+            { grep -v -x -F "${keep[@]}" || true; } |
             while read -r a; do gh release delete-asset data-latest "$a" --repo "$REPO" --yes; done
+          if [ "$SAVED" = true ]; then
+            { echo "$notes"; cat saved/notes.md; } > "$RUNNER_TEMP/notes.md"
+            gh release edit data-latest --repo "$REPO" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
           echo "data-latest: oe1ebg-tools-$TAG.tar.gz rebuilt $(date -u +%FT%TZ)" >> "$GITHUB_STEP_SUMMARY"

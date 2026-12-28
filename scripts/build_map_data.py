@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import json
 import math
-import os
 import sys
 import time
 import urllib.parse
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+
+import data_cache
 
 # Offline basemap for the confirmation log's map view (tools/confirm/,
 # "Karte"): vector outlines only, no tiles — drawn by the vendored Leaflet.
@@ -16,8 +16,9 @@ from pathlib import Path
 #
 # Sources:
 # - Stadt Wien WFS ogdwien:BEZIRKSGRENZEOGD (CC BY 4.0) — the 23 district
-#   boundaries, fetched in WGS84 at build time (cached 30 days,
-#   VIENNA_MAP_FORCE_REFRESH=1; a failed refresh falls back to the cache).
+#   boundaries, fetched in WGS84 at build time. scripts/data_cache.py owns
+#   the cache, the retry and the fallback to a saved copy up to 90 days old
+#   (VIENNA_MAP_FORCE_REFRESH=1 always tries a download).
 # - OpenStreetMap (ODbL) — main roads and the larger waters (Donau, Neue
 #   Donau, Donaukanal, Alte Donau, ...). Overpass is often overloaded and CI
 #   has no cache, so the processed result is a COMMITTED snapshot,
@@ -46,7 +47,6 @@ area["ISO3166-2"="AT-9"]["admin_level"="4"]->.w;
 );
 out geom qt;
 """
-CACHE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
 # Simplification tolerances in metres.
 TOL_DISTRICT_M = 8
 TOL_WATER_M = 8
@@ -54,19 +54,13 @@ TOL_ROAD_M = 10
 MIN_WATER_AREA_M2 = 20_000  # drop tiny ponds/fragments
 
 OE1EBG_DIR = Path(__file__).resolve().parent.parent
-CACHE_DIR = OE1EBG_DIR / ".cache" / "vienna-map"
+CACHE_DIR = data_cache.VIENNA_MAP
 OSM_SNAPSHOT_PATH = OE1EBG_DIR / "data-src" / "map-osm.json"
 OUTPUT_PATH = OE1EBG_DIR / "tools" / "shared" / "data" / "vienna-map.json"
 
 
 def log(msg: str) -> None:
     print(f"build_map_data: {msg}")
-
-
-def http_get_json(url: str, data: bytes | None = None, timeout: int = 300):
-    req = urllib.request.Request(url, data=data, headers={"User-Agent": "oe1ebg.at build (confirm tool)"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
 
 
 # --- geometry -----------------------------------------------------------
@@ -222,7 +216,7 @@ def fetch_overpass() -> list[dict]:
     for url in OVERPASS_URLS:
         try:
             log(f"querying {url} (can take a few minutes)")
-            return http_get_json(url, data=body, timeout=400)["elements"]
+            return data_cache.http_get_json(url, data=body, timeout=400, attempts=1)["elements"]
         except Exception as e:  # noqa: BLE001 — try the next mirror
             last = e
             log(f"Overpass {url} failed: {e}")
@@ -232,22 +226,12 @@ def fetch_overpass() -> list[dict]:
 # --- districts --------------------------------------------------------------
 
 def fetch_districts() -> tuple[list[dict], float]:
-    path = CACHE_DIR / "districts.json"
-    force = os.environ.get("VIENNA_MAP_FORCE_REFRESH") == "1"
-    if path.exists() and not force and time.time() - path.stat().st_mtime < CACHE_MAX_AGE_SECONDS:
-        return json.loads(path.read_text(encoding="utf-8"))["features"], path.stat().st_mtime
-    try:
-        data = http_get_json(WFS_URL)
-        if len(data.get("features", [])) != 23:
-            raise RuntimeError(f"expected 23 districts, got {len(data.get('features', []))}")
-    except Exception as e:  # noqa: BLE001 — fall back to cache
-        if path.exists():
-            log(f"WARNING: refresh failed ({e}); using cached districts")
-            return json.loads(path.read_text(encoding="utf-8"))["features"], path.stat().st_mtime
-        raise
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data), encoding="utf-8")
-    return data["features"], time.time()
+    """The 23 district borders and their download unix time (scripts/data_cache.py)."""
+    data, fetched = data_cache.cached_fetch(
+        CACHE_DIR, "districts.json", WFS_URL, "district borders",
+        check=lambda a: data_cache.require_complete(a, "district borders", 23, 23),
+        force_env="VIENNA_MAP_FORCE_REFRESH")
+    return data["features"], fetched
 
 
 def build_districts(features: list[dict]) -> list[dict]:

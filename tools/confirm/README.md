@@ -329,8 +329,10 @@ fires.
 | `oe1ebg/location-aliases.toml` | district names, landmarks missing from OSM (VIC/UNO City), shorthand (DI, Steffl, Hbf), street families ("Gürtel", "Ring", "Kai", "Lände"), street names found in almost every Austrian municipality ("Hauptstraße", "Bahnhofstraße") | (own) |
 
 - **Address data.** Cached in `.cache/vienna-location/` for 30 days
-  (`VIENNA_LOCATION_FORCE_REFRESH=1` forces a refresh, and a failed refresh
-  falls back to the cache). The script checks an answer before it caches it
+  (`VIENNA_LOCATION_FORCE_REFRESH=1` forces a refresh). A failed refresh uses
+  the saved copy up to 90 days after its download, and an older copy stops
+  the build. `scripts/data_cache.py` owns these rules for all Vienna sources
+  (root `README.md`, "Releases and data refresh"). The script checks an answer before it caches it
   and when it reads it from the cache. The answer needs all the features
   that it says it matched, and the minimum of its district (`MIN_ADDRESSES` in the script).
   A short answer counts as a failed refresh. Without a complete copy the
@@ -546,7 +548,8 @@ What the map shows: spec [`confirm-map`](../../openspec/specs/confirm-map/spec.m
   530 KiB:
   - the 23 district boundaries from Stadt Wien (WFS
     `ogdwien:BEZIRKSGRENZEOGD`, CC BY 4.0), cached for 30 days
-    (`VIENNA_MAP_FORCE_REFRESH=1` forces a refresh)
+    (`VIENNA_MAP_FORCE_REFRESH=1` forces a refresh), with the same retry,
+    check and saved-copy rules as the address data
   - main roads and the larger waters (Donau, Neue Donau, Donaukanal, Alte
     Donau, …) from OpenStreetMap (ODbL), as a **committed snapshot**
     `oe1ebg/map-osm.json`, refreshed with `just refresh-map`. Overpass is

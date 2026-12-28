@@ -1,14 +1,16 @@
 name: Release
 
-# On a version tag vX.Y.Z: build the bundle with fresh data (no download
-# cache) and run the unit tests (ADIF cross-checks and the real-data checks
-# required), validate the exact tarball (validate-dist.yml: unpacked,
-# served by nginx with deploy/nginx.conf.example, Nu Html Checker and
-# Playwright in every browser project), and only then publish
+# On a version tag vX.Y.Z: build the bundle with fresh data and run the
+# unit tests (ADIF cross-checks and the real-data checks required),
+# validate the exact tarball (validate-dist.yml: unpacked, served by nginx
+# with deploy/nginx.conf.example, Nu Html Checker and Playwright in every
+# browser project), and only then publish
 # dist/oe1ebg-tools-vX.Y.Z.tar.gz, its .sha256 and SHA256SUMS as the GitHub
 # release of that tag. The release assets are immutable; data.yml rebuilds
 # the newest release with fresh data every week into the rolling release
-# `data-latest`.
+# `data-latest`. A Vienna source that fails uses its saved copy from
+# data-latest, up to 90 days old; the release notes name it
+# (scripts/data_cache.py, README "Releases and data refresh").
 
 on:
   push:
@@ -38,6 +40,17 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
+      # Every problem with the asset is a warning: the build then uses fresh
+      # downloads only.
+      - name: Restore saved Vienna downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release download data-latest --repo "$REPO" --pattern 'vienna-downloads.tar.gz*' --dir "$RUNNER_TEMP/saved" \
+            || echo "::warning title=Saved data::no saved Vienna downloads on data-latest"
+          uv run python scripts/data_cache.py restore "$RUNNER_TEMP/saved/vienna-downloads.tar.gz"
+
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -58,6 +71,8 @@ jobs:
       # checks of the fresh data (callsign and repeater lists, location gold
       # set, basemap; tests/real-data.mjs). BUILD_RUN_URL: this run, shown
       # as the build's provenance in the ADIF editor (scripts/build_adif.py).
+      # *_FORCE_REFRESH: download each Vienna source again; a restored copy
+      # is used only for a source that fails (listed in DATA_FALLBACK_REPORT).
       - name: Build the release tarball
         env:
           GIT_SHA: ${{ github.sha }}
@@ -69,6 +84,9 @@ jobs:
           # the manuals' screenshots are made by the build (in the pinned
           # Playwright image) and not committed: a release needs them
           MANUAL_IMAGES: require
+          VIENNA_LOCATION_FORCE_REFRESH: '1'
+          VIENNA_MAP_FORCE_REFRESH: '1'
+          DATA_FALLBACK_REPORT: ${{ runner.temp }}/data-fallbacks.json
         run: |
           uv sync --locked --group xml-tests
           uvx --from rust-just just dist
@@ -83,6 +101,19 @@ jobs:
             dist/*.tar.gz
             dist/*.sha256
             dist/SHA256SUMS
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Name the saved copies for the release notes
+        run: |
+          mkdir -p data-notes
+          uv run python scripts/data_cache.py notes --report "$RUNNER_TEMP/data-fallbacks.json" > data-notes/fallbacks.md
+
+      - name: Upload the release-notes text
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: data-notes
+          path: data-notes/fallbacks.md
           retention-days: 7
           if-no-files-found: error
 
@@ -117,6 +148,12 @@ jobs:
       - name: Check the checksums
         run: cd dist && sha256sum -c SHA256SUMS
 
+      - name: Download the release-notes text
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: data-notes
+          path: data-notes
+
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -127,4 +164,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
-        run: gh release create "$TAG" dist/*.tar.gz dist/*.sha256 dist/SHA256SUMS --repo "$REPO" --verify-tag --generate-notes --notes-file "releases/$TAG.md" --title "$TAG"
+        run: |
+          cat "releases/$TAG.md" data-notes/fallbacks.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" dist/*.tar.gz dist/*.sha256 dist/SHA256SUMS --repo "$REPO" --verify-tag --generate-notes --notes-file "$RUNNER_TEMP/notes.md" --title "$TAG"
