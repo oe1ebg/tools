@@ -942,6 +942,13 @@ test('groups: "share" is a menu over the map; a choice, Esc and a click outside 
   await expect(menu).toBeHidden();
   await expect(button).toBeFocused();
   await expectLook(button, false);
+
+  // a click on Leaflet's zoom button (Leaflet stops its click): the map
+  // moves, the menu closes, and the focus stays on the zoom button
+  await open();
+  await page.locator('.leaflet-control-zoom-in').click();
+  await expect(menu).toBeHidden();
+  await expectLook(button, false);
 });
 
 test('toolbar: the buttons are as high as the date fields; the controls of a row in "filters" and "summits" share one centre line', async ({ page }, testInfo) => {

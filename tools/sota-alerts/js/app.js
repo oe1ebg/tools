@@ -846,6 +846,9 @@ function wireEvents(){
   // Closed by a choice, Esc or a click outside, the focus goes back to
   // "share" when it was in the menu or is nowhere now. It stays where the
   // operator put it meanwhile (a control that was clicked, a Tab).
+  // Leaflet's zoom buttons stop their clicks before Bootstrap sees a click
+  // outside: a move or a zoom of the map closes the menu too
+  mapView.map.on('movestart', closeShareMenu);
   $id('btn-group-share').addEventListener('hidden.bs.dropdown', e => {
     const at = document.activeElement;
     if (at === document.body || $id('share-panel').contains(at)) e.currentTarget.focus();
