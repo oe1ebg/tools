@@ -225,6 +225,85 @@ Version 6 of MapLibre has ES modules only. The binding expects the global
 - Section 7: the map must not be used in print, PDFs or offline documents.
   So no manual and no README has a screenshot of it.
 
+## Path check (#408)
+
+The button "path check" / "Funkstrecke prüfen" in the popup of a summit opens a
+sheet for the path between this summit and the reference. It shows the terrain
+profile and an estimate for SSB, FM, CW, DV and FT8 on 2 m, 70 cm and 23 cm,
+from two models side by side: ITU-R P.1812 first, and ITM (Longley-Rice) as the second opinion. The rules:
+[`sota-path-check`](../../openspec/specs/sota-path-check/spec.md). The reasons:
+`design.md` of the change `408-sota-path-check` (after the archive:
+`openspec/specs/sota-path-check/design.md`).
+
+**Modules** (`js/`, flat):
+
+- `pathcheck.js` — the sheet: controller and view, built with `el()`. It holds
+  the summit by key, because `renderAll()` rebuilds lists and markers.
+- `propagation.js` — loads the two WebAssembly modules and calls them
+  (`loadModels()`, `p1812()`, `itm()`).
+- `terrain.js` — the profile from the tiles: plan, zoom, sampling (pure).
+- `pathgeom.js` — earth bulge, Fresnel zone, line of sight, highest obstacle (pure).
+- `linkbudget.js` — bands, modes, needed signal, margin, verdict (pure).
+- `store.js` — the station values under `sota-alerts-path-station`.
+- `api.js` — the terrain tile requests (`terrainTileUrl()`, `loadTerrainTiles()`).
+
+**Request** (all in `api.js`, the list is in
+[`sota-requests`](../../openspec/specs/sota-requests/spec.md)):
+`GET https://tiles.mapterhorn.com/{z}/{x}/{y}.webp`, started by "path check"
+only. Limits: at most 80 tiles for a check, 6 at the same time, 15 s for each
+tile, one load for each tile in a visit, no request above 300 km, and a new
+check cancels the one before. A change of the band or of a station value
+sends no request. A path needs 15 to 22 tiles of about 2 to 3 MB in total.
+The host is in `connect-src` already (hiking map).
+
+**Models** (`vendor/propagation/`): `p1812.js` and `p1812.wasm` (ITU-R P.1812
+from crc-covlib, MIT) and `itm.js` and `itm.wasm` (NTIA ITM, public domain in
+the USA), with `LICENSE-*.txt`. Both are about 106 kB with their glue, and about
+60 kB with gzip. The browser loads them when the first path check opens. The
+glue is named `.js`, not `.mjs`, because servers can lack a MIME type for
+`.mjs`. The server must send `application/wasm` for `.wasm`, and the policy of
+`sota-alerts/` needs `'wasm-unsafe-eval'` (Chrome 97, Firefox 102, Safari 16).
+Safari 15 cannot run the models. The sheet says so, and the rest of the tool
+works. The focus goes to the heading of the sheet when it opens. When it
+closes, the focus goes to "path check" in the popup, to the marker of the
+summit, or to the map.
+
+**Rebuild:** `scripts/build_propagation.sh` compiles both modules from the
+unchanged sources under `third_party/` in the pinned `emscripten/emsdk` image
+(about 11 s for each). Change the `.wasm` files only through this script.
+`tests/sota-propagation.test.mjs` runs them against the fixtures of ITU and
+NTIA (within 0.1 dB) and fails for a wrong binary.
+
+**Parameters.** P.1812: 50 % time, 50 % locations, ΔN 45, N0 325, inland, no
+clutter. ITM: climate 5, N_0 301, ε 15, σ 0.005, time, location and
+confidence 50 %, mdvar 12 (mode 12 gives the same loss as mode 10 at these
+values). The tool does not bundle the digital maps of ITU
+(ITU copyright, no licence for redistribution found, no CORS headers), so ΔN
+and N0 are fixed. The effect is about 1 dB on 2 m and about 2 dB on 23 cm.
+
+**Why P.1812 is first.** It is steadier across the three bands, includes
+troposcatter and ducting, and reacts to the ground next to the antenna. The
+free-path result of ITM is clipped to free space. ITM is the second opinion.
+
+**Limits of the estimate.** The models differ: about 7 dB on free paths (P.1812
+counts flat ground next to a low antenna as an obstacle, and the terrain grid
+makes nearly every summit flat for one step), and more than 20 dB on a path
+deep in terrain. The sheet shows both. It marks a row (left border and a "≠"
+note) when the verdicts differ or the margins are more than 10 dB apart. The estimate has no clutter, no antenna
+pattern, no heading, and no HF, 6 m or 4 m. The error of a model on an
+obstructed path is 10 dB or more. It is an estimate and no promise. The sheet does
+not show the internal mode of ITM, because it names "line of sight" by the
+horizon of the smooth earth and not by the real obstacle.
+
+**Credits.** Terrain: [Mapterhorn](https://mapterhorn.com/attribution) with
+its sources (for Austria BEV, CC BY 4.0, and Copernicus GLO-30). NTIA made ITM.
+The Communications Research Centre Canada made crc-covlib. The sources of the
+data: `docs/data-sources.md`.
+
+**Follow-ups** (#408): fine terrain tiles near the ends, the antenna position
+relative to the summit, the confidence range of ITM, a third model for single
+ridges, and P.1812-8 against the P.1812-7 that crc-covlib implements.
+
 ## Geolocation
 
 The rules: [`sota-map`](../../openspec/specs/sota-map/spec.md), reasons in its
@@ -415,6 +494,8 @@ activation fields of `fetch_summits.py`), `tests/e2e/sota-alerts.spec.mjs` (Play
   `leaflet.css`, `LICENSE`), shared with the confirmation log.
 - `vendor/maplibre-gl/` — MapLibre GL, its binding for Leaflet and the logo
   of Maptoolkit, for the hiking map only (above).
+- `vendor/propagation/` — the two WebAssembly models of the path check
+  (above).
 
 `scripts/build_site.py` copies this directory into the bundle
 (`site/tools/sota-alerts/`) at build time without its Markdown files, and
@@ -459,5 +540,7 @@ the help says "commit dev".
 
 Leaflet is BSD-2-Clause (see `../shared/vendor/leaflet/LICENSE`). MapLibre GL
 is BSD-3-Clause and its binding ISC (`vendor/maplibre-gl/`). The logo is
-Maptoolkit's. The rest of this page is under the MIT licence of the
-repository.
+Maptoolkit's. ITM (NTIA, public domain in the USA, acknowledgement kept) and
+crc-covlib (MIT, Communications Research Centre Canada) are in
+`vendor/propagation/` with their licence files. The rest of this page is under
+the MIT licence of the repository.

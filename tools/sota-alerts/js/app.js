@@ -25,6 +25,7 @@ import { createLatest, createExclusive, isAbort } from './request.js';
 import * as store from './store.js';
 import { createWarnings } from './warnings.js';
 import { createMap, USER_LOCATION_ZOOM } from './map.js';
+import { createPathCheck } from './pathcheck.js';
 import {
   renderAlertList, renderCandidatesList, renderSearchResults, setSearchHint, renderFacetGroup, renderStats, renderRefIndicator,
   renderFoldCount, renderFoldSign,
@@ -132,6 +133,18 @@ const LANG_PREF = 'oe1ebg-sota-lang';
 i18nInit(LANG_PREF);
 i18nApply();
 
+// The path check (#408): the sheet beside the map. It holds the summit by
+// its key: an alert, a pin or a dot of "all summits".
+const pathCheck = createPathCheck({
+  panel: $id('path-panel'),
+  getState: () => ({
+    referenceKey: state.referenceKey,
+    summit: key => state.summitMap.get(key) || loadAllSummits.loaded()?.find(s => s.key === key) || null,
+  }),
+  // the map takes the room back
+  onClose: () => mapView?.map.invalidateSize({ animate: false }),
+});
+
 // The language switch: every text built here again (the map's layer names
 // and credits too); the view, the filters and the pins stay. Notes already
 // in the warnings box keep their language.
@@ -141,6 +154,7 @@ function relabel(){
   renderSummitFilterPanel();
   mapView?.relabel();
   renderAll();
+  pathCheck.relabel();
 }
 
 // The date range fields hold typed text (ISO, ../shared/js/isodate.js):
@@ -442,6 +456,7 @@ function renderAllParts(fitView){
   renderCandidatesList($id('candidates-items'), state.candidates, ctx, { hover: mapView.hover, unpin: unpinCandidate });
   mapView.renderAllSummitsOverlay(); // re-exclude/-include summits that just became (un)pinned or the reference
   updateStats(visible, groups, ownSet);
+  pathCheck.refresh(); // a new or cleared reference, or moved summit data
 }
 
 /* ---------- summit search / pin panel ---------- */
@@ -933,6 +948,10 @@ async function init(){
     allSummits: loadAllSummits.loaded,
     dotFilter,
     hasActivationData,
+    pathCheck: (key, opener) => {
+      pathCheck.open(key, opener);
+      mapView.map.invalidateSize({ animate: false }); // the sheet took room from the map
+    },
     onLocate: async btn => {
       btn.disabled = true;
       const loc = await tryGeolocate();

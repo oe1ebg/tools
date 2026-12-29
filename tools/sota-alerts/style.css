@@ -188,6 +188,94 @@ input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); 
 .sota-pin.reference path{ fill:var(--route); }
 .sota-pin circle{ fill:#fff; }
 
+/* ---------- the path check (#408, js/pathcheck.js) ---------- */
+/* The sheet stands beside the map like the list, below it on a phone, where
+   the map keeps its 240 px: Bootstrap's offcanvas is always modal and would
+   cover the map. Its head stays at the top while the sheet scrolls, so
+   "close" is one tap away. The wide table needs 40rem (from 1400 px). */
+#path-panel{ flex:none; width:min(26rem, 42vw); border-left:1px solid var(--line); font-size:14px; background:var(--bg); }
+@media (min-width: 1400px){ #path-panel{ width:40rem; } }
+@media (max-width: 767.98px){
+  #path-panel{ width:auto; max-height:70vh; border-left:0; border-top:1px solid var(--line); }
+}
+.path-head{ position:sticky; top:0; z-index:1; background:var(--bg); }
+/* a <label class="btn"> centres its text in the 44 px of touch only as flex */
+#path-band > .btn{ display:inline-flex; align-items:center; }
+/* The result table: denser cells than the theme's table, so the five
+   columns fit 320 px. */
+.pc-table > :not(caption) > * > *{ padding:.3em .25em; vertical-align:middle; }
+.pc-table caption{ color:var(--text-dim); }
+.pc-model, .pc-apart{ white-space:nowrap; }
+.pc-apart{ text-align:right; }
+/* the head of the scale: the two pins on two lines */
+.pc-key > span[aria-hidden]{ display:block; line-height:1.25; white-space:nowrap; }
+/* The lamp of a verdict: a disc in the colour of the state with ✓, ~ or ✕
+   in it, beside the word: colour, symbol and text (WCAG 1.4.1). Bootstrap's
+   badge is a pill for text, not a disc with a symbol. */
+.pc-lamp{ display:inline-grid; place-items:center; width:1.35em; height:1.35em; margin-right:.3em; border-radius:50%; color:var(--bg); font-size:.85em; font-weight:700; line-height:1; vertical-align:-.1em; }
+.pc-likely .pc-lamp{ background:var(--ok); }
+.pc-marginal .pc-lamp{ background:var(--warn); }
+.pc-unlikely .pc-lamp{ background:var(--err); }
+/* The scale −30 … +30 dB of a row (an SVG, aria-hidden: the cells carry the
+   numbers): the three zones, P.1812's pin above, ITM's below, the bar
+   between them. Its axis under the last row has the same width; the outer
+   labels stand inside the ends, so nothing sticks out of the table. */
+.pc-scale{ display:block; width:7.5rem; height:22px; }
+.pc-zone-likely{ fill:var(--ok); }
+.pc-zone-marginal{ fill:var(--warn); }
+.pc-zone-unlikely{ fill:var(--err); }
+.pc-pin, .pc-span{ fill:var(--text); }
+.pc-axis-labels{ display:flex; justify-content:space-between; width:7.5rem; font-size:12px; color:var(--text-dim); }
+.pc-axis-labels > span{ width:0; display:flex; justify-content:center; white-space:nowrap; }
+.pc-axis-labels > span:first-child{ justify-content:flex-start; }
+.pc-axis-labels > span:last-child{ justify-content:flex-end; }
+/* A row where the models give different words, or margins more than 10 dB
+   apart: a bar at its left edge, and the line under it (.pc-note) says it in
+   words. A border, not a shadow: forced colours keep borders. */
+.pc-split > *{ border-bottom-width:0; }
+.pc-split > th, .pc-note > td{ border-left:3px solid var(--text); padding-left:.5em; }
+.pc-note > td{ padding-top:0; }
+/* ≠ and = before a summary or a note: a sign in a box, so it reads as a mark */
+.pc-flag{ display:inline-grid; place-items:center; width:1.3em; height:1.3em; border:1.5px solid currentColor; border-radius:3px; font-weight:700; line-height:1; }
+/* Below 1400 px the sheet is narrow: the verdict word, "dB" and the long
+   model names ("ITU-R", "(Longley-Rice)") only for
+   screen readers (Bootstrap's .visually-hidden has no responsive variant),
+   "apart" only in the notes, a shorter scale. */
+@media (max-width: 1399.98px){
+  .pc-word, .pc-unit, .pc-long{ position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+  .pc-apart{ display:none; }
+  .pc-scale, .pc-axis-labels{ width:5rem; }
+  /* four labels do not fit under the shorter scale: the two ends stay */
+  .pc-axis-labels > span:not(:first-child):not(:last-child){ display:none; }
+}
+/* The terrain profile (an inline SVG, Bootstrap has no chart): its box keeps
+   the aspect ratio while the terrain loads, so nothing moves. Blocked
+   terrain is hatched with a thick outline, not only red. */
+.path-chart{ aspect-ratio:48 / 30; }
+.path-chart svg{ display:block; width:100%; height:100%; }
+.path-chart text{ font-family:var(--font-ui); font-size:12px; fill:var(--text); }
+.pc-terrain{ fill:var(--line-strong); stroke:var(--text-dim); stroke-width:1; }
+.pc-grid{ stroke:var(--line); stroke-width:1; }
+.pc-axis{ stroke:var(--text-dim); stroke-width:1; }
+.pc-los{ fill:none; stroke:var(--accent-text); stroke-width:2; }
+.pc-fresnel{ fill:none; stroke:var(--accent-text); stroke-width:1.5; stroke-dasharray:6 4; }
+.pc-hatch{ stroke:var(--err); stroke-width:1.5; }
+.pc-blocked{ fill:none; stroke:var(--err); stroke-width:3.5; stroke-linejoin:round; }
+.pc-mark{ stroke:var(--text); stroke-width:2; }
+/* forced colours: the system colours, set here, so the lamp, the scale and
+   the chart keep their shapes and lines */
+@media (forced-colors: active){
+  .pc-lamp, .pc-scale, .path-chart svg{ forced-color-adjust:none; }
+  .pc-model .pc-lamp{ background:Canvas; color:CanvasText; border:1px solid CanvasText; }
+  .pc-zone-likely, .pc-zone-marginal, .pc-zone-unlikely{ fill:GrayText; }
+  .pc-pin, .pc-span{ fill:CanvasText; }
+  .path-chart text{ fill:CanvasText; }
+  .pc-terrain{ fill:Canvas; stroke:CanvasText; }
+  .pc-grid{ stroke:GrayText; }
+  .pc-axis, .pc-mark, .pc-hatch, .pc-blocked{ stroke:CanvasText; }
+  .pc-los, .pc-fresnel{ stroke:Highlight; }
+}
+
 /* ---------- touch ---------- */
 @media (pointer: coarse){
   /* iOS zooms into a field with text under 16px */

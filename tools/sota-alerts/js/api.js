@@ -2,7 +2,7 @@
 // before adding one: SOTA's API is volunteer-run, be gentle on it.
 
 import { summitFromApi } from './summits.js';
-import { withDeadline, isAbort, ALERTS_TIMEOUT_MS, SUMMIT_TIMEOUT_MS, SEARCH_TIMEOUT_MS, DATA_STALL_MS, readJson } from './request.js';
+import { withDeadline, isAbort, ALERTS_TIMEOUT_MS, SUMMIT_TIMEOUT_MS, SEARCH_TIMEOUT_MS, TERRAIN_TILE_TIMEOUT_MS, DATA_STALL_MS, readJson, TimeoutError, abortError } from './request.js';
 import { tx } from '../../shared/js/i18n.js';
 
 export const ALERTS_URL = 'https://api2.sota.org.uk/api/alerts';
@@ -120,4 +120,90 @@ export async function searchOsmSummitsInView(bounds){
     clearTimeout(timeout);
     overpassBusy = false;
   }
+}
+
+// Terrain tiles of the path check (terrain.js plans which ones). Mapterhorn
+// serves 512 px Terrarium tiles as WebP; only tiles of a check that the
+// operator opened are requested, at most 80 for each check.
+export const terrainTileUrl = (z, x, y) => `https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`;
+const TERRAIN_POOL = 6;
+const TILE_PX = 512;
+const terrainCache = new Map(); // 'z/x/y' -> pixels, for the whole visit
+let canvasChecked = false;
+
+// Error codes: 'tile' (HTTP error, network or decode), 'timeout', 'canvas-noise'
+// (the browser alters pixels, for example a privacy setting: heights would be wrong).
+export class TerrainError extends Error {
+  constructor(code, tile){
+    super(code === 'timeout' ? tx(`tile ${tile} timed out`, `Kachel ${tile} antwortet nicht rechtzeitig`)
+      : code === 'canvas-noise' ? tx('the browser changes canvas pixels', 'der Browser verändert Canvas-Pixel')
+      : tx(`tile ${tile} did not load`, `Kachel ${tile} nicht geladen`));
+    this.name = 'TerrainError';
+    this.code = code;
+    this.tile = tile;
+  }
+}
+
+// A canvas that a privacy setting or an extension randomises (fingerprint
+// protection) would give wrong heights: write known values, read them back.
+function checkCanvas(){
+  if (canvasChecked) return;
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const img = ctx.createImageData(4, 4);
+  for (let i = 0; i < img.data.length; i++) img.data[i] = i % 4 === 3 ? 255 : (i * 37 + 11) & 255;
+  ctx.putImageData(img, 0, 0);
+  const back = ctx.getImageData(0, 0, 4, 4).data;
+  for (let i = 0; i < back.length; i++) if (back[i] !== img.data[i]) throw new TerrainError('canvas-noise', '');
+  canvasChecked = true;
+}
+
+// blob -> Uint8ClampedArray (512 x 512 RGBA), colours and alpha untouched.
+async function decodeTile(blob){
+  checkCanvas();
+  const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const ctx = Object.assign(document.createElement('canvas'), { width: TILE_PX, height: TILE_PX }).getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0);
+  return ctx.getImageData(0, 0, TILE_PX, TILE_PX).data;
+}
+
+// tiles: [{ z, x, y }] -> Map 'z/x/y' -> pixels. Pool of 6, a deadline for each
+// tile, no retry; the first failure stops the rest. `decode` and `timeoutMs`
+// are for tests.
+export async function loadTerrainTiles(tiles, { signal, decode = decodeTile, timeoutMs = TERRAIN_TILE_TIMEOUT_MS } = {}){
+  const result = new Map();
+  const todo = [];
+  for (const t of tiles){
+    const name = `${t.z}/${t.x}/${t.y}`;
+    if (terrainCache.has(name)) result.set(name, terrainCache.get(name)); else todo.push([name, t]);
+  }
+  const stop = new AbortController();
+  const onAbort = () => stop.abort();
+  if (signal) signal.aborted ? stop.abort() : signal.addEventListener('abort', onAbort);
+  let next = 0;
+  const worker = async () => {
+    while (next < todo.length && !stop.signal.aborted){
+      const [name, t] = todo[next++];
+      try {
+        const pixels = await withDeadline(timeoutMs, stop.signal, async s => {
+          const res = await fetch(terrainTileUrl(t.z, t.x, t.y), { signal: s });
+          if (!res.ok) throw new TerrainError('tile', name);
+          return decode(await res.blob());
+        });
+        terrainCache.set(name, pixels);
+        result.set(name, pixels);
+      } catch (err){
+        stop.abort();
+        if (isAbort(err)) throw err;
+        if (err instanceof TerrainError) throw err.tile ? err : new TerrainError(err.code, name);
+        throw new TerrainError(err instanceof TimeoutError ? 'timeout' : 'tile', name);
+      }
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(TERRAIN_POOL, todo.length) }, worker));
+  } finally {
+    if (signal) signal.removeEventListener('abort', onAbort);
+  }
+  if (signal && signal.aborted) throw abortError();
+  return result;
 }

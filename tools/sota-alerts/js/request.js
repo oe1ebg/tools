@@ -17,6 +17,7 @@ import { tx } from '../../shared/js/i18n.js';
 export const ALERTS_TIMEOUT_MS = 20_000;
 export const SUMMIT_TIMEOUT_MS = 15_000;
 export const SEARCH_TIMEOUT_MS = 15_000;
+export const TERRAIN_TILE_TIMEOUT_MS = 15_000; // one terrain tile, fetch and decode
 export const DATA_STALL_MS = 30_000;
 
 export class TimeoutError extends Error {

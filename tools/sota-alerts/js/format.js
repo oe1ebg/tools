@@ -39,3 +39,11 @@ export function formatAlertsBrief(alerts, mode, cap = 3){
   if (!alerts.length) return null;
   return alerts.slice(0, cap).map(a => formatAlertBrief(a, mode)).join('; ') + (alerts.length > cap ? tx(` +${alerts.length - cap} more`, ` +${alerts.length - cap} weitere`) : '');
 }
+
+// A number with `digits` decimals: the decimal comma in German (de-AT), and a
+// real minus sign (−) for a negative value; no sign for a value that rounds to 0.
+export function formatDecimal(n, digits = 1){
+  const s = Math.abs(n).toFixed(digits);
+  const text = n < 0 && Number(s) !== 0 ? `−${s}` : s;
+  return tx(text, text.replace('.', ','));
+}

@@ -5,7 +5,8 @@ Apply the root `AGENTS.md`. What the tool does is in the specs
 [`sota-alerts`](../../openspec/specs/sota-alerts/spec.md),
 [`sota-summits`](../../openspec/specs/sota-summits/spec.md),
 [`sota-map`](../../openspec/specs/sota-map/spec.md) and
-[`sota-panels`](../../openspec/specs/sota-panels/spec.md). Before extending API usage, read the
+[`sota-panels`](../../openspec/specs/sota-panels/spec.md) and
+[`sota-path-check`](../../openspec/specs/sota-path-check/spec.md). Before extending API usage, read the
 [decision on SOTA's API terms](../../openspec/specs/sota-requests/design.md#continue-to-use-the-sota-api-with-its-terms-known).
 APIs, data files, Leaflet and the code layout are in
 `tools/sota-alerts/README.md`. Paths below are relative to the repository
@@ -26,6 +27,13 @@ In the code:
   (the hosts named in Maptoolkit's style). A new host needs both deployment
   examples. Keep MapLibre and its worker under `tools/sota-alerts/vendor/`:
   a worker follows the policy of its own address.
+- The path check (#408) has its terrain request in `api.js` too. Its models
+  are the unchanged upstream sources of crc-covlib (P.1812, first) and ITM as WebAssembly in
+  `tools/sota-alerts/vendor/propagation/`. Rebuild the `.wasm` files only with
+  `scripts/build_propagation.sh`. `tests/sota-propagation.test.mjs` checks
+  them against the upstream fixtures. The policy of `sota-alerts/` needs
+  `'wasm-unsafe-eval'` for them, and no page may get `'unsafe-eval'`. The
+  specification is [`sota-path-check`](../../openspec/specs/sota-path-check/spec.md).
 - SOTA calls and bundled JSON use the shared helpers in `request.js`;
   Overpass has its own timeout and cooldown in `api.js`. Keep body reading
   inside the deadlines. Do not replace the manual signal composition with

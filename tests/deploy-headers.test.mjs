@@ -209,13 +209,24 @@ test('the SOTA Alerts Map may reach exactly the hosts in its code', () => {
   assert.deepEqual(style, ['https://styles.maptoolkit.org']);
   const hiking = [...style, 'https://tiles.maptoolkit.org', 'https://fonts.maptoolkit.org', 'https://icons.maptoolkit.org', 'https://tiles.mapterhorn.com'];
   const others = name => directive(p, name).filter(s => s.startsWith('https:')).sort();
-  assert.deepEqual(others('connect-src'), [...api, ...hiking].sort(), 'connect-src');
+  // tiles.mapterhorn.com is in both lists: the hiking style names it and the
+  // path check (api.js) loads its terrain tiles from it, so compare without duplicates.
+  assert.deepEqual(others('connect-src'), [...new Set([...api, ...hiking])].sort(), 'connect-src');
   assert.deepEqual(others('img-src'), tiles, 'img-src');
   assert.ok(!directive(p, 'img-src').includes('blob:'), 'img-src: no blob:');
   // the worker only from the own address (vendor/maplibre-gl/)
   assert.deepEqual(directive(p, 'worker-src'), ["'self'"]);
   // nothing of that outside sota-alerts/
   assert.ok(!CSP.default.includes('https:') && !CSP.default.includes('worker-src'));
+});
+
+// The path check runs ITM and P.1812 as WebAssembly. 'wasm-unsafe-eval'
+// allows compiling it and nothing else; 'unsafe-eval' is never allowed.
+test("only the SOTA Alerts policy has 'wasm-unsafe-eval', and no policy has 'unsafe-eval'", () => {
+  const all = [CSP.default, ...CSP.rules.map(r => r[1])];
+  for (const p of all) assert.ok(!p.includes("'unsafe-eval'"), p);
+  const withWasm = all.filter(p => directive(p, 'script-src').includes("'wasm-unsafe-eval'"));
+  assert.deepEqual(withWasm, [policyFor('/tools/sota-alerts/index.html')]);
 });
 
 test('the Wavelog import page may reach any https host (the user types the address); nothing else is widened', () => {

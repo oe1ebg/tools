@@ -2,7 +2,7 @@
 // which survives blocked storage). The save functions that the user should
 // hear about return false when the write didn't stick.
 
-import { prefGet, prefSet } from '../../shared/js/prefs.js';
+import { prefGet, prefSet, prefRemove } from '../../shared/js/prefs.js';
 import { normalizeSummitFilter } from './summits.js';
 
 const KEY = {
@@ -16,6 +16,7 @@ const KEY = {
   baseLayer: 'sota-alerts-base-layer',
   mapView: 'sota-alerts-map-view',
   controls: 'sota-alerts-controls',
+  pathStation: 'sota-alerts-path-station',
 };
 
 // prefSet() swallows a failed write (storage full or blocked); where
@@ -81,3 +82,23 @@ export const saveMapView = (lat, lng, zoom) => prefSet(KEY.mapView, JSON.stringi
 // the storage is blocked.
 export const loadControlsFolded = () => prefGet(KEY.controls) === 'folded';
 export const saveControlsFolded = folded => prefSet(KEY.controls, folded ? 'folded' : 'open');
+
+// Station values of the path check: { a: summit, b: reference } with power in
+// W, antenna gain in dBi and antenna height above ground in m. A bad field
+// falls back to its default.
+export const PATH_STATION_DEFAULT = Object.freeze({ powerW: 5, gainDbi: 2, heightM: 2 });
+const PATH_STATION_LIMITS = { powerW: [0, 1500], gainDbi: [-20, 40], heightM: [0, 100] };
+
+function normalizeEnd(v){
+  const out = { ...PATH_STATION_DEFAULT };
+  for (const [name, [min, max]] of Object.entries(PATH_STATION_LIMITS)){
+    const n = v && typeof v[name] === 'number' ? v[name] : NaN;
+    // power must be above 0, the others may sit on their limits
+    if (Number.isFinite(n) && n <= max && (name === 'powerW' ? n > min : n >= min)) out[name] = n;
+  }
+  return out;
+}
+export const normalizePathStation = v => ({ a: normalizeEnd(v && v.a), b: normalizeEnd(v && v.b) });
+export const loadPathStation = () => normalizePathStation(loadJson(KEY.pathStation, null));
+export const savePathStation = v => prefSetChecked(KEY.pathStation, JSON.stringify(normalizePathStation(v)));
+export const clearPathStation = () => prefRemove(KEY.pathStation);

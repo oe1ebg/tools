@@ -5,6 +5,7 @@
 
 import { distanceMeters } from '../../shared/js/geo.js';
 import { tx } from '../../shared/js/i18n.js';
+import { formatDecimal } from './format.js';
 
 // The search endpoint returns a combined "ASSOC/CODE" summitCode (unlike
 // the alerts feed, which has associationCode/summitCode as separate
@@ -130,7 +131,7 @@ export function referenceDiff(summit, referenceKey, summitMap){
 export function referenceDiffText(diff){
   if (!diff) return '';
   const height = diff.heightDiffM != null ? `, ${diff.heightDiffM > 0 ? '+' : ''}${diff.heightDiffM} m` : '';
-  const km = tx(diff.distKm.toFixed(1), diff.distKm.toFixed(1).replace('.', ','));
+  const km = formatDecimal(diff.distKm);
   return tx(`${km} km${height} from reference (${diff.refName})`, `${km} km${height} vom Bezug (${diff.refName})`);
 }
 

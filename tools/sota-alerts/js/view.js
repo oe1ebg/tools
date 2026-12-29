@@ -20,6 +20,12 @@ const pinButton = (pinned, { pin, unpin }) => pinned
   ? el('button', { type: 'button', class: `${BTN} danger`, onclick: unpin }, tx('remove pin', 'Pin entfernen'))
   : el('button', { type: 'button', class: BTN, onclick: pin }, tx('pin this summit', 'diesen Gipfel anheften'));
 
+// "path check" (#408, pathcheck.js): only with a reference, and not in the
+// reference's own card. The button is the opener, the focus goes back to it.
+const pathButton = (show, { pathCheck }) => show
+  ? el('button', { type: 'button', class: BTN, 'data-path-check': '', onclick: e => pathCheck(e.currentTarget) }, tx('path check', 'Funkstrecke prüfen'))
+  : null;
+
 const diffLine = diff => diff ? el('div', { class: 'ref-diff' }, referenceDiffText(diff)) : null;
 
 function popupHead(name, key, meta, assoc, code){
@@ -34,7 +40,7 @@ function popupHead(name, key, meta, assoc, code){
 
 // Popup of an alerted, pinned or reference summit.
 // ctx: { ownSet, referenceKey, summitMap, isCandidate, timeDisplay }
-// on: { setRef, clearRef, pin, unpin }
+// on: { setRef, clearRef, pin, unpin, pathCheck(opener) }
 export function alertPopup(group, summit, ctx, on){
   const rows = group.alerts.slice()
     .sort((a, b) => a.dateActivated.localeCompare(b.dateActivated))
@@ -52,19 +58,20 @@ export function alertPopup(group, summit, ctx, on){
     // distance/elevation-vs-reference needs to live — the connecting line
     // is purely the visual/spatial aid, not a second copy of this text.
     diffLine(referenceDiff(summit, isRef ? null : ctx.referenceKey, ctx.summitMap)),
-    el('div', { class: 'd-flex flex-wrap gap-1 my-2' }, refButton(isRef, on), pinButton(ctx.isCandidate, on)),
+    el('div', { class: 'd-flex flex-wrap gap-1 my-2' }, refButton(isRef, on), pinButton(ctx.isCandidate, on), pathButton(!!ctx.referenceKey && !isRef, on)),
     rows.length ? rows : el('div', { class: 'border-top py-1 text-body-secondary' }, tx('no alerts in the current date range', 'keine Alerts im gewählten Zeitraum')));
 }
 
 // Popup of a dot in the "all summits" overlay; hasActivationData: whether
-// the loaded list has activations at all (summits.js activationLine()).
-export function allSummitPopup(entry, { pinned, isRef, hasActivationData }, on){
+// the loaded list has activations at all (summits.js activationLine());
+// hasRef: a reference is set.
+export function allSummitPopup(entry, { pinned, isRef, hasRef, hasActivationData }, on){
   const { assoc, code } = splitSummitKey(entry.key);
   const activations = activationLine(entry, hasActivationData);
   return el('div', { class: 'sota-popup' },
     popupHead(entry.name, entry.key, summitMetaLine(entry), assoc, code),
     activations ? el('div', { class: 'activations' }, activations) : null,
-    el('div', { class: 'd-flex flex-wrap gap-1 mt-2' }, refButton(isRef, on), pinButton(pinned, on)));
+    el('div', { class: 'd-flex flex-wrap gap-1 mt-2' }, refButton(isRef, on), pinButton(pinned, on), pathButton(hasRef && !isRef, on)));
 }
 
 // Hovering a list row previews the same reference distance/elevation line

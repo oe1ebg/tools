@@ -341,7 +341,7 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch 
 
 The tool SHALL keep only the values below in this browser, and the colour theme that all tools share. The tool SHALL NOT keep the reference, the date range, the alerts and the search results.
 
-Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; …"; language and layer); `tests/e2e/sota-alerts.spec.mjs` ("the built-in summit list fails: …"; positions; "controls: kept for the next visit, …"; the area above the map). Others: no test.
+Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; …"); `tests/e2e/sota-alerts.spec.mjs` ("the built-in summit list fails: …", "controls: kept for the next visit, …"); `tests/e2e/sota-pathcheck.spec.mjs` ("station values stay …"). Others: no test.
 
 #### Scenario: Kept values
 
@@ -359,6 +359,7 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; …"; langu
 | map layer | `sota-alerts-base-layer` |
 | centre and zoom of the map | `sota-alerts-map-view` |
 | area above the map folded in | `sota-alerts-controls` |
+| station values of the path check | `sota-alerts-path-station` |
 | language | `oe1ebg-sota-lang` |
 
 #### Scenario: Kept filter for all summits
@@ -370,6 +371,11 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; …"; langu
 
 - **WHEN** the operator folds in the area above the map, copies a link with "copy link to this view", and opens the page again
 - **THEN** the area is folded in, the link has no part for it, and the area is open on the first visit
+
+#### Scenario: Path check not kept
+
+- **WHEN** the operator closes the page after a path check and opens it again
+- **THEN** the page has no open sheet, band, terrain or result, and only the station values are there
 
 ### Requirement: Storage full or blocked
 

@@ -176,6 +176,34 @@ You choose one of three base layers. The browser loads the tiles *live*.
 | Streets | [OpenStreetMap](https://www.openstreetmap.org/copyright) | data [ODbL](https://opendatacommons.org/licenses/odbl/), tiles under the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/) | "© OpenStreetMap contributors" |
 | Austria | [basemap.at](https://basemap.at/) (Austrian provinces and partners) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | "Grundkarte: basemap.at" |
 
+### Path check: terrain and propagation models
+
+The path check opens from the popup of a summit when a reference is set. It
+loads terrain *live* and calculates in the browser.
+
+- **Terrain:** [Mapterhorn](https://mapterhorn.com/) tiles
+  (`tiles.mapterhorn.com`, Terrarium coding), 15 to 22 tiles for a path, at
+  most 80. The data comes from open sources. For Austria these are BEV
+  (Bundesamt für Eich- und Vermessungswesen, "Digitales Geländehöhenmodell",
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and the
+  provinces, and elsewhere Copernicus GLO-30 (Copernicus full, free and open
+  licence). The list of all sources:
+  [mapterhorn.com/attribution](https://mapterhorn.com/attribution).
+- **Licence of the service:** Mapterhorn permits use of the tile endpoint. It
+  states no rate limit today. The tool loads each tile once in a visit.
+- **Attribution:** "Terrain: Mapterhorn, BEV (CC BY 4.0), Copernicus GLO-30"
+  with a link to the list.
+- **Models:** ITU-R P.1812 through crc-covlib (MIT, Communications Research
+  Centre Canada) and the Irregular Terrain Model of NTIA (public domain in the
+  USA, with acknowledgement of NTIA), compiled unchanged to WebAssembly.
+  ITU-R P.525, P.526 and P.453 are references only. The tool copies no text of
+  the recommendations.
+- **ITU digital maps:** not bundled. The maps for ΔN and N0 are ITU copyright,
+  and no licence for redistribution was found. The tool uses the fixed values
+  ΔN 45 and N0 325.
+- **Refresh:** *live* for the terrain, on request. The models are in the
+  bundle.
+
 ### OpenStreetMap SOTA tags (area search)
 
 - **Publisher:** OpenStreetMap contributors
@@ -198,6 +226,12 @@ picker and help texts are derived from the field list of the
 
 ## Software libraries
 
+- **crc-covlib (ITU-R P.1812) and NTIA ITM** – the two propagation models of
+  the path check of the SOTA Alerts Map, compiled to WebAssembly and vendored
+  with their licence files (`tools/sota-alerts/vendor/propagation/`).
+  crc-covlib: MIT, © 2025 His Majesty the King in Right of Canada,
+  [ic-crc/crc-covlib](https://github.com/ic-crc/crc-covlib). ITM: public
+  domain in the USA, [NTIA/itm](https://github.com/NTIA/itm).
 - **Leaflet 1.9.4** – map library, vendored (one copy, used by the confirmation
   log and the SOTA Alerts Map, with its licence file).
   © 2010–2023 Volodymyr Agafonkin, © 2010–2011 CloudMade.
