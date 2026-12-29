@@ -27,6 +27,7 @@ import { createWarnings } from './warnings.js';
 import { createMap, USER_LOCATION_ZOOM } from './map.js';
 import {
   renderAlertList, renderCandidatesList, renderSearchResults, setSearchHint, renderFacetGroup, renderStats, renderRefIndicator,
+  renderFoldCount, renderFoldSign,
 } from './view.js';
 
 const $id = id => document.getElementById(id);
@@ -322,13 +323,16 @@ async function loadSummits(force){
   state.summitMap = resolved;
 }
 
+// The age of the alerts in the status line; old ones also as a sign of the
+// folded-in area (#373), with the same text for a screen reader.
 function renderAlertsAge(){
   const age = $id('alerts-age');
-  if (!alertsStatus.loadedAt){ age.textContent = ''; return; }
   age.classList.toggle('stale', alertsStatus.stale);
-  age.textContent = alertsStatus.stale
-    ? tx(`⚠ alerts as of ${alertsTime()} (refresh failed)`, `⚠ Alerts von ${alertsTime()} (Aktualisieren fehlgeschlagen)`)
-    : tx(`alerts as of ${alertsTime()}`, `Alerts von ${alertsTime()}`);
+  age.textContent = !alertsStatus.loadedAt ? ''
+    : alertsStatus.stale
+      ? tx(`⚠ alerts as of ${alertsTime()} (refresh failed)`, `⚠ Alerts von ${alertsTime()} (Aktualisieren fehlgeschlagen)`)
+      : tx(`alerts as of ${alertsTime()}`, `Alerts von ${alertsTime()}`);
+  renderFoldSign($id('fold-stale'), alertsStatus.stale, tx('⚠ old', '⚠ alt'), age.textContent);
 }
 
 /* ---------- rendering ---------- */
@@ -370,11 +374,21 @@ function setGroupLabel(button, en, de, n){
   button.querySelector('.group-label').textContent = n ? tx(`${en} (${n})`, `${de} (${n})`) : tx(en, de);
 }
 
+// The numbers of set filters: on the buttons of their groups, and as the
+// sign of the folded-in area (#373). Own callsigns do not count: they filter
+// nothing.
+function renderFilterCounts(){
+  const filters = state.selectedBands.size + state.selectedModes.size;
+  const summits = countSetFilters(state.summitFilter);
+  setGroupLabel($id('btn-group-filters'), 'filters', 'Filter', filters);
+  setGroupLabel($id('btn-group-summits'), 'summits', 'Gipfel', summits);
+  renderFoldSign($id('fold-filter'), filters + summits > 0, tx('filter', 'Filter'), tx('filters are set', 'Filter gesetzt'));
+}
+
 function renderBandModeFacets(alerts){
   renderFacetGroup($id('band-checks'), bandsOffered(alerts), BAND_SORT_ORDER, state.selectedBands);
   renderFacetGroup($id('mode-checks'), facetsPresent(alerts).modes, MODE_SORT_ORDER, state.selectedModes);
-  // own callsigns do not count: they filter nothing
-  setGroupLabel($id('btn-group-filters'), 'filters', 'Filter', state.selectedBands.size + state.selectedModes.size);
+  renderFilterCounts();
 }
 
 function updateStats(visible, groups, ownSet){
@@ -383,6 +397,7 @@ function updateStats(visible, groups, ownSet){
     onMap: [...groups.values()].filter(g => state.summitMap.has(g.key)).length,
     mine: visible.filter(a => isOwnAlert(a, ownSet)).length,
   });
+  renderFoldCount($id('fold-count'), visible.length);
   renderAlertsAge();
   const ref = state.referenceKey ? state.summitMap.get(state.referenceKey) : null;
   renderRefIndicator($id('ref-indicator'),
@@ -710,7 +725,7 @@ function renderSummitFilterPanel(){
   $id('sf-status').textContent = noData
     ? tx('this summit list has no activation data.', 'diese Gipfelliste hat keine Daten zu Aktivierungen.')
     : allSummitsInfo?.newest ? tx(`activations up to ${allSummitsInfo.newest}`, `Aktivierungen bis ${allSummitsInfo.newest}`) : '';
-  setGroupLabel($id('btn-group-summits'), 'summits', 'Gipfel', countSetFilters(f));
+  renderFilterCounts();
 }
 
 // A range is a pair of fields (min, max). The fields of the activations take
@@ -756,6 +771,27 @@ function wireSummitFilter(){
     keepSummitFilter(EMPTY_SUMMIT_FILTER);
     mapView.renderAllSummitsOverlay();
   });
+}
+
+/* ---------- "controls": the area above the map (#373) ---------- */
+
+// Folds in or out what "controls" names in aria-controls (index.html), and
+// shows the summary while it is folded in. What stands after the button in
+// the header keeps its room (Bootstrap's .invisible: no Tab stop, not read),
+// so the button keeps its place. trackExpanded() (wireEvents) sets
+// aria-expanded from #controls-area. Leaflet sees only a change of the window
+// by itself: invalidateSize() gives the map its new size at once and keeps
+// the centre and the zoom.
+function setControlsOpen(open){
+  const button = $id('btn-controls');
+  for (const id of button.getAttribute('aria-controls').split(' ')){
+    const part = $id(id);
+    const after = part.parentElement === button.parentElement && button.compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING;
+    if (after) part.classList.toggle('invisible', !open);
+    else part.hidden = !open;
+  }
+  $id('fold-summary').hidden = open;
+  mapView?.map.invalidateSize({ animate: false });
 }
 
 function wireEvents(){
@@ -818,6 +854,13 @@ function wireEvents(){
   // it is inside it): Esc there closes an open "filters".
   for (const name of ['filters', 'summits', 'share']) closeOnEscape($id(`${name}-panel`), $id(`btn-group-${name}`));
   closeOnEscape($id('range-box'), $id('btn-group-filters'), { close: () => closePanel($id('filters-panel'), $id('btn-group-filters'), false) });
+  // "controls": the focus stays on the button, which keeps its place
+  trackExpanded($id('btn-controls'), $id('controls-area'));
+  $id('btn-controls').addEventListener('click', () => {
+    const open = $id('controls-area').hidden;
+    setControlsOpen(open);
+    store.saveControlsFolded(!open);
+  });
   // The list stands beside the map: no height to animate, so just hidden.
   trackExpanded($id('btn-toggle-list'), $id('list-panel'));
   $id('btn-toggle-list').addEventListener('click', () => { $id('list-panel').hidden = !$id('list-panel').hidden; });
@@ -878,6 +921,8 @@ async function init(){
   i18nToggle(LANG_PREF, relabel);
   initHelpDialog(); // "? Help" in the header, ? outside text fields
   showBuild();
+  // before the map: it starts at its size (a shared link does not carry this)
+  setControlsOpen(!store.loadControlsFolded());
   mapView = createMap($id('map'), {
     state,
     setReference,

@@ -15,6 +15,7 @@ const KEY = {
   timeDisplay: 'sota-alerts-time-display',
   baseLayer: 'sota-alerts-base-layer',
   mapView: 'sota-alerts-map-view',
+  controls: 'sota-alerts-controls',
 };
 
 // prefSet() swallows a failed write (storage full or blocked); where
@@ -74,3 +75,9 @@ export function loadMapView(){
   return null;
 }
 export const saveMapView = (lat, lng, zoom) => prefSet(KEY.mapView, JSON.stringify({ lat, lng, zoom }));
+
+// "controls" (#373): the area above the map folded in or not; open when
+// nothing is kept. Non-essential, like the time display: no warning when
+// the storage is blocked.
+export const loadControlsFolded = () => prefGet(KEY.controls) === 'folded';
+export const saveControlsFolded = folded => prefSet(KEY.controls, folded ? 'folded' : 'open');

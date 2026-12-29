@@ -395,6 +395,20 @@ activation fields of `fetch_summits.py`), `tests/e2e/sota-alerts.spec.mjs` (Play
   and keeps the icon. The header has the GitHub link as an icon inside
   `.hdr-controls`, directly before the help (only in this tool), and the
   "unofficial" line is at the start of the help.
+  "controls" (#373) is before the GitHub link. Its `aria-controls` names
+  everything that folds in: `#controls-area` (the toolbar, the status line
+  and the search results), the three switches and the GitHub link.
+  `setControlsOpen()` in `app.js` sets `hidden` on each of them and on
+  `#fold-summary`, and calls Leaflet's `invalidateSize()`. The GitHub link
+  stands after the button, so it gets Bootstrap's `.invisible` and keeps
+  its room: the button keeps its place. The title shows from 992 px, so
+  the open header is one line from 768 px. Leaflet itself
+  sees only a change of the window. `trackExpanded()` sets `aria-expanded`
+  from `#controls-area`. The renderers that own the facts also fill the
+  summary: `updateStats()` the number of alerts, `renderAlertsAge()` the
+  sign for old alerts, and `renderFilterCounts()` the counts of the group
+  buttons and the filter sign. Below 768 px `style.css` keeps "controls" on
+  the first line of the shared phone header.
   `style.css` — only what Bootstrap lacks: the window-high layout, the map,
   the pins, the popups and the list's rows.
 - `../shared/vendor/leaflet/` — vendored Leaflet 1.9.4 (`leaflet.js`,

@@ -341,7 +341,7 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch 
 
 The tool SHALL keep only the values below in this browser, and the colour theme that all tools share. The tool SHALL NOT keep the reference, the date range, the alerts and the search results.
 
-Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; …"; language and layer); `tests/e2e/sota-alerts.spec.mjs` ("the built-in summit list fails: …"; positions). Others: no test.
+Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; …"; language and layer); `tests/e2e/sota-alerts.spec.mjs` ("the built-in summit list fails: …"; positions; "controls: kept for the next visit, …"; the area above the map). Others: no test.
 
 #### Scenario: Kept values
 
@@ -358,12 +358,18 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; …"; langu
 | UTC or local time | `sota-alerts-time-display` |
 | map layer | `sota-alerts-base-layer` |
 | centre and zoom of the map | `sota-alerts-map-view` |
+| area above the map folded in | `sota-alerts-controls` |
 | language | `oe1ebg-sota-lang` |
 
 #### Scenario: Kept filter for all summits
 
 - **WHEN** a filter for "all summits" is kept and the operator opens the page without a shared link
 - **THEN** the button shows the filter, "all summits" is off, and `data/summits.json` is not loaded
+
+#### Scenario: Area above the map folded in
+
+- **WHEN** the operator folds in the area above the map, copies a link with "copy link to this view", and opens the page again
+- **THEN** the area is folded in, the link has no part for it, and the area is open on the first visit
 
 ### Requirement: Storage full or blocked
 

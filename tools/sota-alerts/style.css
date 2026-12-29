@@ -41,6 +41,24 @@
    <body> needs a height here */
 html{ height:100%; }
 
+/* ---------- "controls" in the header (#373) ---------- */
+/* Below 768 px the shared header (bootstrap-theme.css) puts every control
+   but the help on the second line. "controls" and the summary of the
+   folded-in area stay on the first line, before the help: so the button
+   keeps its place in both states. */
+@media (max-width: 767.98px){
+  .hdr-controls > #fold-summary, .hdr-controls > #btn-controls{ order:1; }
+  .hdr-controls > #btn-controls{ margin-left:auto; }
+  .hdr-controls > #btn-help{ margin-left:0; }
+  /* The folded line fits 320 px, also in German with both signs and in the
+     wider font of Safari: the narrow padding of the toolbar's buttons, and
+     the summary takes the room that is left. Its basis 0 lets the header
+     shrink it, and its parts go on short lines (index.html), before the help
+     goes on the next line. */
+  .hdr-controls > #btn-controls{ --bs-btn-padding-x:.25rem; gap:.2em; }
+  .hdr-controls > #fold-summary{ flex:1 1 0; }
+}
+
 /* ---------- the bars above the map ---------- */
 /* the raised ground and the quiet hairline of the tokens: Bootstrap's
    .bg-body-* read its own rgb copies, and its .border-bottom is as strong as
