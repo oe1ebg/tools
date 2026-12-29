@@ -67,7 +67,7 @@ export function createPlaceLists({ service } = {}) {
         : `Liste „${list.name}“ hinzugefügt: ${placeListsNum(parsed.rows.length)} Orte.${skipped ? ` ${skipped}.` : ''}`, skipped ? 'warn' : 'ok');
     } catch (e) {
       console.warn(e);
-      say(`Die Liste konnte nicht gespeichert werden: ${e.message || e}. Die Daten bleiben unverändert.`, 'err');
+      say(`Das Tool konnte die Liste nicht speichern: ${e.message || e}. Die Daten bleiben unverändert.`, 'err');
     }
   }
 
@@ -151,7 +151,7 @@ export function createPlaceLists({ service } = {}) {
       say(done, 'ok');
     } catch (e) {
       console.warn(e);
-      say(`Die Änderung konnte nicht gespeichert werden: ${e.message || e}. Die Daten bleiben unverändert.`, 'err');
+      say(`Das Tool konnte die Änderung nicht speichern: ${e.message || e}. Die Daten bleiben unverändert.`, 'err');
     }
     // the rows are rebuilt: keep the focus on the same kind of control
     const again = ui.rows.querySelector(`[data-act="${a}"][data-id="${CSS.escape(id)}"]`)

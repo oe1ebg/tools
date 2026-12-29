@@ -17,6 +17,7 @@ Short status fragments in the passive stay as they are, for example "Offline-Kop
 | Es wurde nichts geändert. / Nothing was changed. | Die Daten bleiben unverändert. / Nothing changed. |
 | …; es wurde nichts importiert. | … Das Tool hat nichts importiert. |
 | Es wurde nichts heruntergeladen. | Das Tool hat nichts heruntergeladen. |
+| Die Liste konnte nicht gespeichert werden: … / The list could not be saved: … | Das Tool konnte die Liste nicht speichern: … / The tool could not save the list: … (the same form for "die Änderung" / "the change" and "die laufende Eingabe") |
 | …? Das lässt sich nicht rückgängig machen; die Originaldatei bleibt unberührt. / This cannot be undone; the original file is not touched. | …? Das lässt sich nicht rückgängig machen. Die Originaldatei bleibt unberührt. / You cannot undo this. The original file stays as it is. |
 | …; Wavelog bleibt unberührt. / …; Wavelog is not touched. | … Wavelog bleibt unberührt. / … Wavelog stays as it is. |
 | Diese Offline-Datei hat einen eigenen Speicher; … | Diese Offline-Datei hat einen eigenen Speicher. … |

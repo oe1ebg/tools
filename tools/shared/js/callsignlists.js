@@ -76,7 +76,7 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
         : tx(`List "${src.name}" added: ${parsed.rows.length} entries (${skipped} lines skipped).`, `Liste „${src.name}“ hinzugefügt: ${parsed.rows.length} Einträge (${skipped} Zeilen übersprungen).`), 'ok');
     } catch (e) {
       console.warn(e);
-      say(tx(`The list could not be saved: ${e.message || e}. Nothing changed.`, `Die Liste konnte nicht gespeichert werden: ${e.message || e}. Die Daten bleiben unverändert.`), 'err');
+      say(tx(`The tool could not save the list: ${e.message || e}. Nothing changed.`, `Das Tool konnte die Liste nicht speichern: ${e.message || e}. Die Daten bleiben unverändert.`), 'err');
     }
   }
 
@@ -182,7 +182,7 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
     } catch (e) {
       console.warn(e);
       lang();
-      say(tx(`The change could not be saved: ${e.message || e}. Nothing changed.`, `Die Änderung konnte nicht gespeichert werden: ${e.message || e}. Die Daten bleiben unverändert.`), 'err');
+      say(tx(`The tool could not save the change: ${e.message || e}. Nothing changed.`, `Das Tool konnte die Änderung nicht speichern: ${e.message || e}. Die Daten bleiben unverändert.`), 'err');
     }
     if (key) {
       const again = ui.rows.querySelector(`[data-act="${key[0]}"][data-id="${CSS.escape(key[1])}"]:not([disabled])`)
