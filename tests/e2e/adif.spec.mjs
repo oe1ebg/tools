@@ -1445,6 +1445,13 @@ test('toolbar: two labelled groups, every control visible', { tag: '@adif' }, as
     for (const id of ['filename-input', 'btn-export', 'btn-export-adx', 'btn-export-csv', 'sota-mode', 'btn-export-sota']) await expect(exportGroup.locator(`#${id}`)).toBeVisible();
     await expect(page.locator('#toolbar > #btn-toggle-tools')).toBeVisible(); // in no group, last
   }
+  // one below the other, the groups are further apart than the rows in a group
+  await page.setViewportSize({ width: 390, height: 800 });
+  const gaps = await page.locator('#toolbar').evaluate(() => {
+    const box = id => document.getElementById(id).getBoundingClientRect();
+    return { between: box('tb-export').top - box('tb-log').bottom, inside: parseFloat(getComputedStyle(document.getElementById('tb-log')).rowGap) };
+  });
+  expect(gaps.between).toBeGreaterThan(gaps.inside);
 });
 
 // The rows of the toolbar (#369): the number of distinct vertical centres

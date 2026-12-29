@@ -57,11 +57,12 @@
 <noscript><div class="alert alert-danger">The ADIF editor needs JavaScript. · Der ADIF-Editor benötigt JavaScript.</div></noscript>
 
 <!-- The toolbar (#369): the log and the export, two named groups with
-     more room between them than inside them; "tools" belongs to neither and
+     more room between them than inside them, side by side and one below
+     the other (column-gap-3, row-gap-3; gap-2 inside); "tools" belongs to neither and
      stays last, so the next Tab goes into its panel. Every control stays
      visible. The icons only help to find a button, the text stays (from
      768 px, below it there is no room). -->
-<div id="toolbar" class="d-flex flex-wrap align-items-center column-gap-3 row-gap-2 px-2 px-md-3 py-2">
+<div id="toolbar" class="d-flex flex-wrap align-items-center column-gap-3 row-gap-3 px-2 px-md-3 py-2">
   <div id="tb-log" class="d-flex flex-wrap align-items-center gap-2" role="group" aria-label="log" data-de-aria-label="Log">
     <button type="button" id="btn-open" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"><svg class="tb-icon d-none d-md-inline" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg><span data-de="Datei(en) hinzufügen…">add file(s)…</span></button>
     <button type="button" id="btn-new" class="btn btn-sm btn-outline-secondary" title="start an empty log" data-de-title="ein leeres Log beginnen" data-de="neu">new</button>
