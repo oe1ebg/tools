@@ -246,7 +246,7 @@ Tests: `tests/sota-alerts.test.mjs` ("share link: pins and reference validated, 
 #### Scenario: Two wrong pins and a repeated one
 
 - **WHEN** a link has `ZZ/TE-100`, `zz/te-100`, `../../etc` and `nope`
-- **THEN** one summit is pinned, and the warning starts with "3 pins from the shared link were skipped" / "3 Pin(s) aus dem geteilten Link übersprungen"
+- **THEN** one summit is pinned, and the warning starts with "the page skipped 3 pins from the shared link" / "die Seite hat 3 Pins aus dem geteilten Link übersprungen"
 
 ### Requirement: Open a link: summit not found
 
@@ -257,7 +257,7 @@ Tests: no test.
 #### Scenario: Reference without a position
 
 - **WHEN** nobody knows the reference ZZ/TE-999 of a link
-- **THEN** a warning is "the shared link's reference summit (ZZ/TE-999) couldn't be found." / "der Bezugsgipfel des geteilten Links (ZZ/TE-999) wurde nicht gefunden."
+- **THEN** a warning is "the page could not find the reference summit of the shared link (ZZ/TE-999)." / "die Seite hat den Bezugsgipfel des geteilten Links (ZZ/TE-999) nicht gefunden."
 
 ### Requirement: Open a link: bands and modes
 

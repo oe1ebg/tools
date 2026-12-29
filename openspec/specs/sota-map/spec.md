@@ -52,7 +52,7 @@ Tests: `tests/e2e/sota-i18n.spec.mjs` ("German for a German browser; the switch 
 #### Scenario: OpenTopoMap
 
 - **WHEN** the layer is OpenTopoMap
-- **THEN** the map names OpenStreetMap, SRTM, OpenTopoMap with CC-BY-SA, and "alert & summit data via SOTA (unofficial)" / "Alert- und Gipfeldaten über SOTA (inoffiziell)"
+- **THEN** the map names OpenStreetMap, SRTM, OpenTopoMap with CC-BY-SA, and "alert & summit data from SOTA (unofficial)" / "Alert- und Gipfeldaten von SOTA (inoffiziell)"
 
 #### Scenario: Maptoolkit
 
@@ -332,7 +332,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("\"locate me\" on the map: …", "after
 #### Scenario: Refused
 
 - **WHEN** the operator refuses
-- **THEN** the map does not move, and the warning is "could not determine your location (denied, unavailable, or timed out)." / "der eigene Standort ließ sich nicht bestimmen (abgelehnt, nicht verfügbar oder zu langsam)."
+- **THEN** the map does not move, and the warning is "could not determine your location (denied, unavailable, or timed out)." / "die Seite konnte den eigenen Standort nicht bestimmen (abgelehnt, nicht verfügbar oder zu langsam)."
 
 ### Requirement: Use of the location
 
@@ -508,7 +508,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("hiking map without WebGL 2 …", "hiki
 #### Scenario: Style not available
 
 - **WHEN** the hiking map is kept, and `styles.maptoolkit.org` answers with HTTP 503 at the start
-- **THEN** the map shows OpenTopoMap with its credits, and the warning is "the hiking map is not available, so OpenTopoMap is shown." / "die Wanderkarte ist nicht verfügbar, daher wird OpenTopoMap gezeigt."
+- **THEN** the map shows OpenTopoMap with its credits, and the warning is "the hiking map is not available, so the map shows OpenTopoMap." / "die Wanderkarte ist nicht verfügbar, daher zeigt die Karte OpenTopoMap."
 
 #### Scenario: Browser without WebGL 2
 

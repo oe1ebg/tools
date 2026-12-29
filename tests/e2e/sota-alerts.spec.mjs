@@ -204,7 +204,7 @@ test('a failed refresh keeps the last-known alerts, marked as such', async ({ pa
 
   const refresh = page.locator('#btn-refresh-alerts');
   await refresh.click();
-  await expect(page.locator('#warnings')).toContainText('could not refresh SOTA alerts (alerts request failed: not a JSON response); still showing the alerts loaded at');
+  await expect(page.locator('#warnings')).toContainText('could not refresh SOTA alerts (alerts request failed: not a JSON response). The map still shows the alerts loaded at');
   await expect(stats).toHaveText('2 alerts · 2 summits on map · 0 yours');
   await expect(age).toHaveClass(/stale/);
   await expect(age).toHaveText(/^⚠ alerts as of .+ \(refresh failed\)$/);
@@ -422,8 +422,8 @@ test('a shared link: malformed and repeated pins skipped, live lookups capped', 
   const pins = Array.from({ length: 12 }, (_, i) => `ZZ/TE-1${String(i).padStart(2, '0')}`);
   await page.goto(`tools/sota-alerts/?pins=${[...pins, 'zz/te-100', '../../etc', 'nope'].join(',')}`);
   const warnings = page.locator('#warnings');
-  await expect(warnings).toContainText('3 pins from the shared link were skipped');
-  await expect(warnings).toContainText('2 summits from the shared link were skipped: not in the built-in summit list, and a shared link looks up at most 10 summits');
+  await expect(warnings).toContainText('the page skipped 3 pins from the shared link');
+  await expect(warnings).toContainText('the page skipped 2 summits from the shared link: not in the built-in summit list, and a shared link looks up at most 10 summits');
   await expect(page.locator('#candidates-items .list-item')).toHaveCount(10);
   expect(live).toHaveLength(10);
 });
@@ -445,7 +445,7 @@ test('a shared link: the reference comes first, the live-lookup cap never cuts i
   const pins = Array.from({ length: 12 }, (_, i) => `ZZ/TE-1${String(i).padStart(2, '0')}`);
   await page.goto(`tools/sota-alerts/?pins=${pins.join(',')}&ref=ZZ/TE-200`);
   await expect(page.locator('#ref-indicator')).toContainText('reference: Peak TE-200 (ZZ/TE-200)');
-  await expect(page.locator('#warnings')).toContainText('3 summits from the shared link were skipped');
+  await expect(page.locator('#warnings')).toContainText('the page skipped 3 summits from the shared link');
   expect(live).toHaveLength(10);
   expect(live[0]).toBe('TE-200');
 });
@@ -472,7 +472,7 @@ test('the built-in summit list fails: live lookups capped, a warning, retried on
   });
   await page.goto('tools/sota-alerts/');
   const warnings = page.locator('#warnings');
-  await expect(warnings).toContainText('the built-in summit list could not be loaded');
+  await expect(warnings).toContainText('could not load the built-in summit list');
   await expect(warnings).toContainText('at most 20 per visit');
   await expect(page.locator('#stats')).toHaveText('25 alerts · 20 summits on map · 0 yours');
   expect(live).toHaveLength(20);
@@ -509,7 +509,7 @@ test('malformed alert responses are failed refreshes; the next valid one recover
     const before = calls;
     await refresh.click();
     await expect.poll(() => calls).toBe(before + 1);
-    await expect(warnings).toContainText(`could not refresh SOTA alerts (${reason}); still showing the alerts loaded at`);
+    await expect(warnings).toContainText(`could not refresh SOTA alerts (${reason}). The map still shows the alerts loaded at`);
     await expect(stats).toHaveText('2 alerts · 2 summits on map · 0 yours');
     await expect(age).toHaveClass(/stale/);
     await expect(refresh).toBeEnabled();
@@ -519,7 +519,7 @@ test('malformed alert responses are failed refreshes; the next valid one recover
   await expect(age).not.toHaveClass(/stale/);
   await expect(age).toHaveText(AGE);
   await expect(stats).toHaveText('2 alerts · 2 summits on map · 0 yours');
-  await expect(warnings.locator('span')).toHaveText("⚠ 2 alerts in SOTA's feed were malformed and skipped.");
+  await expect(warnings.locator('span')).toHaveText("⚠ the page skipped 2 malformed alerts in SOTA's feed.");
 });
 
 /* ---------- closing a warning (#366) ---------- */
@@ -551,7 +551,7 @@ test('a closed position warning stays closed for the same summits and comes back
   });
   await page.goto('tools/sota-alerts/');
   const box = page.locator('#warnings');
-  await expect(box).toHaveText(/couldn't be placed on the map \(summit lookup failed for: W6\/ND-XXX\)/);
+  await expect(box).toHaveText(/could not place 1 alert on the map \(summit lookup failed for: W6\/ND-XXX\)/);
   const close = page.getByRole('button', { name: 'dismiss warning' });
   await expect(close).toHaveCount(1);
 
@@ -1632,7 +1632,7 @@ test('hiking map: chosen, drawn by the worker below the markers, with logo and c
   const credits = page.locator('.leaflet-bottom.leaflet-right .leaflet-control-attribution');
   await expect(credits.locator('a[href="https://www.maptoolkit.com/copyright/"]')).toHaveText('Maptoolkit');
   await expect(credits.locator('a[href="https://www.openstreetmap.org/copyright"]')).toHaveText('OpenStreetMap');
-  await expect(credits).toContainText('alert & summit data via SOTA (unofficial)');
+  await expect(credits).toContainText('alert & summit data from SOTA (unofficial)');
   await expect(credits).not.toContainText('OpenTopoMap');
   const logo = page.locator('.leaflet-bottom.leaflet-left a.maptoolkit-logo');
   await expect(logo).toHaveAttribute('href', 'https://www.maptoolkit.org/');
@@ -1693,7 +1693,7 @@ test('hiking map without WebGL 2: OpenTopoMap and a warning, the library not loa
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
   await chooseLayer(page, HIKING);
-  await expect(page.locator('#warnings span')).toHaveText('⚠ the hiking map is not available, so OpenTopoMap is shown.');
+  await expect(page.locator('#warnings span')).toHaveText('⚠ the hiking map is not available, so the map shows OpenTopoMap.');
   await expect(page.getByLabel('Outdoor (OpenTopoMap)')).toBeChecked();
   await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenTopoMap');
   await expect(page.locator('.maptoolkit-logo')).toHaveCount(0);
@@ -1710,7 +1710,7 @@ test('hiking map kept, the style answers 503: OpenTopoMap and a warning; the nex
   await page.goto('tools/sota-alerts/');
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [LAYER_KEY, HIKING]);
   await page.reload();
-  await expect(page.locator('#warnings span')).toHaveText('⚠ the hiking map is not available, so OpenTopoMap is shown.');
+  await expect(page.locator('#warnings span')).toHaveText('⚠ the hiking map is not available, so the map shows OpenTopoMap.');
   await expect(page.getByLabel('Outdoor (OpenTopoMap)')).toBeChecked();
   await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenTopoMap');
   await expect(page.locator('.maptoolkit-logo')).toHaveCount(0);

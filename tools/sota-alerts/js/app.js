@@ -56,7 +56,7 @@ function warnUnless(ok, key, msg){
   else warnings.add(msg, key);
 }
 const saveCandidates = () => warnUnless(store.saveCandidates(state.candidates), 'store-pins',
-  tx('could not save your pinned summits locally (storage full or blocked).', 'die angehefteten Gipfel ließen sich nicht lokal speichern (Speicher voll oder gesperrt).'));
+  tx('could not save your pinned summits locally (storage full or blocked).', 'die Seite konnte die angehefteten Gipfel nicht lokal speichern (Speicher voll oder gesperrt).'));
 
 /* ---------- summit lookup (lookup.js; the order is in AGENTS.md) ---------- */
 
@@ -77,7 +77,7 @@ const hasActivationData = () => allSummitsInfo?.newest != null;
 const resolveSummits = createSummitResolver({
   loadCache: store.loadSummitCache,
   saveCache: cache => warnUnless(store.saveSummitCache(cache), 'store-cache',
-    tx('summit coordinate cache could not be saved locally (storage full or blocked); it will be re-fetched every visit.', 'der Zwischenspeicher der Gipfelkoordinaten ließ sich nicht lokal speichern (Speicher voll oder gesperrt); er wird bei jedem Besuch neu geladen.')),
+    tx('could not save the summit coordinate cache locally (storage full or blocked). The page loads the coordinates again at each visit.', 'die Seite konnte den Zwischenspeicher der Gipfelkoordinaten nicht lokal speichern (Speicher voll oder gesperrt). Sie lädt die Koordinaten bei jedem Besuch neu.')),
   loadLookup: loadSummitLookup,
   fetchSummit,
 });
@@ -86,7 +86,7 @@ const resolveSummits = createSummitResolver({
 // unavailable, drop the warning once it loaded.
 function noteLookupStatus(resolved){
   if (resolved.lookupError){
-    warnings.add(tx(`the built-in summit list could not be loaded (${resolved.lookupError.message}), so summits are looked up from the SOTA API instead — at most ${FALLBACK_LIVE_BUDGET} per visit, the rest can't be placed on the map. "refresh alerts" tries loading the list again.`, `die eingebaute Gipfelliste ließ sich nicht laden (${resolved.lookupError.message}), daher werden Gipfel stattdessen bei der SOTA-API nachgeschlagen — höchstens ${FALLBACK_LIVE_BUDGET} pro Besuch, der Rest kann nicht auf die Karte. „Alerts aktualisieren“ versucht die Liste erneut zu laden.`), 'summit-lookup');
+    warnings.add(tx(`could not load the built-in summit list (${resolved.lookupError.message}). The page looks up summits from the SOTA API instead, at most ${FALLBACK_LIVE_BUDGET} per visit. The map cannot show the other summits. "refresh alerts" tries to load the list again.`, `die Seite konnte die eingebaute Gipfelliste nicht laden (${resolved.lookupError.message}). Sie fragt die Gipfel stattdessen bei der SOTA-API ab, höchstens ${FALLBACK_LIVE_BUDGET} pro Besuch. Die übrigen Gipfel kann die Karte nicht zeigen. „Alerts aktualisieren“ versucht die Liste erneut zu laden.`), 'summit-lookup');
   } else if (loadSummitLookup.loaded()){
     warnings.drop('summit-lookup');
   }
@@ -191,9 +191,9 @@ async function applySharedStateFromUrl(){
 
   // ref and pins are validated, deduplicated and capped by parseShareSearch()
   if (shared.dropped){
-    warnings.add(tx(`${shared.dropped} pin${shared.dropped === 1 ? '' : 's'} from the shared link ${shared.dropped === 1 ? 'was' : 'were'} skipped (not a summit reference like OE/WI-001, repeated, or over the limit of ${MAX_SHARED_PINS} pins).`, `${shared.dropped} Pin(s) aus dem geteilten Link übersprungen (keine Gipfelkennung wie OE/WI-001, doppelt oder über der Grenze von ${MAX_SHARED_PINS} Pins).`), 'shared-pins');
+    warnings.add(tx(`the page skipped ${shared.dropped} pin${shared.dropped === 1 ? '' : 's'} from the shared link (not a summit reference like OE/WI-001, repeated, or over the limit of ${MAX_SHARED_PINS} pins).`, `die Seite hat ${shared.dropped} ${shared.dropped === 1 ? 'Pin' : 'Pins'} aus dem geteilten Link übersprungen (keine Gipfelkennung wie OE/WI-001, doppelt oder über der Grenze von ${MAX_SHARED_PINS} Pins).`), 'shared-pins');
   }
-  if (shared.badRef) warnings.add(tx("the shared link's reference isn't a summit reference like OE/WI-001 and was skipped.", 'der Bezug im geteilten Link ist keine Gipfelkennung wie OE/WI-001 und wurde übersprungen.'), 'shared-ref');
+  if (shared.badRef) warnings.add(tx('the reference in the shared link is not a summit reference like OE/WI-001. The page skipped it.', 'der Bezug im geteilten Link ist keine Gipfelkennung wie OE/WI-001. Die Seite hat ihn übersprungen.'), 'shared-ref');
   const refKey = shared.ref;
   // The reference always needs its own marker to mean anything (distance/
   // elevation math needs its coordinates), so it gets resolved as a pin
@@ -218,16 +218,16 @@ async function applySharedStateFromUrl(){
     else if (!overBudget.has(e.key)) anyMissing = true;
   }
   if (toFetch.length) saveCandidates();
-  if (anyMissing) warnings.add(tx("some summits from the shared link couldn't be found and were skipped.", 'einige Gipfel aus dem geteilten Link wurden nicht gefunden und übersprungen.'), 'shared-link');
+  if (anyMissing) warnings.add(tx('the page could not find some summits from the shared link and skipped them.', 'die Seite hat einige Gipfel aus dem geteilten Link nicht gefunden und übersprungen.'), 'shared-link');
   if (overBudget.size){
-    const n = tx(`${overBudget.size} summit${overBudget.size === 1 ? '' : 's'} from the shared link ${overBudget.size === 1 ? 'was' : 'were'} skipped`, `${overBudget.size} Gipfel aus dem geteilten Link übersprungen`);
+    const n = tx(`the page skipped ${overBudget.size} summit${overBudget.size === 1 ? '' : 's'} from the shared link`, `die Seite hat ${overBudget.size} Gipfel aus dem geteilten Link übersprungen`);
     warnings.add(resolvedMap.lookupError
-      ? tx(`${n}: the built-in summit list isn't available, and live SOTA API lookups are limited meanwhile.`, `${n}: Die eingebaute Gipfelliste ist nicht verfügbar, und Abfragen bei der SOTA-API sind solange begrenzt.`)
+      ? tx(`${n}: the built-in summit list is not available, and live SOTA API lookups are limited meanwhile.`, `${n}: Die eingebaute Gipfelliste ist nicht verfügbar, und Abfragen bei der SOTA-API sind solange begrenzt.`)
       : tx(`${n}: not in the built-in summit list, and a shared link looks up at most ${MAX_SHARED_LIVE_LOOKUPS} summits from the SOTA API.`, `${n}: nicht in der eingebauten Gipfelliste, und ein geteilter Link fragt höchstens ${MAX_SHARED_LIVE_LOOKUPS} Gipfel bei der SOTA-API ab.`), 'shared-budget');
   }
 
   if (refKey && state.candidates.has(refKey)) state.referenceKey = refKey;
-  else if (refKey) warnings.add(tx(`the shared link's reference summit (${refKey}) couldn't be found.`, `der Bezugsgipfel des geteilten Links (${refKey}) wurde nicht gefunden.`), 'shared-ref');
+  else if (refKey) warnings.add(tx(`the page could not find the reference summit of the shared link (${refKey}).`, `die Seite hat den Bezugsgipfel des geteilten Links (${refKey}) nicht gefunden.`), 'shared-ref');
 
   // Strip the query string once applied — otherwise it'd linger and go
   // stale the moment anything changes locally; "share" always builds a
@@ -275,9 +275,9 @@ async function loadAlerts(){
     console.warn('could not load SOTA alerts:', err);
     if (alertsStatus.loadedAt){
       alertsStatus.stale = true;
-      warnings.add(tx(`could not refresh SOTA alerts (${err.message}); still showing the alerts loaded at ${alertsTime()}. Try "refresh alerts" again later.`, `SOTA-Alerts ließen sich nicht aktualisieren (${err.message}); weiter angezeigt: die Alerts von ${alertsTime()}. „Alerts aktualisieren“ später erneut versuchen.`), 'alerts');
+      warnings.add(tx(`could not refresh SOTA alerts (${err.message}). The map still shows the alerts loaded at ${alertsTime()}. Try "refresh alerts" again later.`, `die Seite konnte die SOTA-Alerts nicht aktualisieren (${err.message}). Die Karte zeigt weiter die Alerts von ${alertsTime()}. „Alerts aktualisieren“ später erneut versuchen.`), 'alerts');
     } else {
-      warnings.add(tx(`could not load SOTA alerts (${err.message}). If this persists it may be a CORS/network problem — check the browser console, then try "refresh alerts".`, `SOTA-Alerts ließen sich nicht laden (${err.message}). Bleibt das so, ist es womöglich ein CORS- oder Netzproblem — die Browser-Konsole prüfen, dann „Alerts aktualisieren“ versuchen.`), 'alerts');
+      warnings.add(tx(`could not load SOTA alerts (${err.message}). If this persists it may be a CORS/network problem — check the browser console, then try "refresh alerts".`, `die Seite konnte die SOTA-Alerts nicht laden (${err.message}). Wenn das so bleibt, ist es vielleicht ein CORS- oder Netzproblem. Die Browser-Konsole prüfen, dann „Alerts aktualisieren“ versuchen.`), 'alerts');
     }
     return false;
   }
@@ -287,7 +287,7 @@ async function loadAlerts(){
   alertsStatus.stale = false;
   warnings.drop('alerts');
   if (parsed.skipped){
-    warnings.add(tx(`${parsed.skipped} alert${parsed.skipped === 1 ? '' : 's'} in SOTA's feed ${parsed.skipped === 1 ? 'was' : 'were'} malformed and skipped.`, `${parsed.skipped} Alert(s) im SOTA-Feed fehlerhaft und übersprungen.`), 'alerts-skipped');
+    warnings.add(tx(`the page skipped ${parsed.skipped} malformed alert${parsed.skipped === 1 ? '' : 's'} in SOTA's feed.`, `die Seite hat ${parsed.skipped} ${parsed.skipped === 1 ? 'fehlerhaften Alert' : 'fehlerhafte Alerts'} im SOTA-Feed übersprungen.`), 'alerts-skipped');
   } else {
     warnings.drop('alerts-skipped');
   }
@@ -350,21 +350,21 @@ function alertsForSummitInRange(key){
 function checkRangeWarning(from, to, bounds){
   if (!bounds) return;
   if (from < bounds.min || to > bounds.max){
-    warnings.render('range', [`${from}..${to}`], tx(`SOTA's public alerts feed currently only covers ${bounds.min} – ${bounds.max}; there's no data outside that window (it's a rolling near-term feed, not a historical archive).`, `Der öffentliche Alert-Feed von SOTA umfasst derzeit nur ${bounds.min} – ${bounds.max}; außerhalb gibt es keine Daten (ein laufender Feed der nächsten Tage, kein Archiv).`));
+    warnings.render('range', [`${from}..${to}`], tx(`SOTA's public alerts feed currently only covers ${bounds.min} – ${bounds.max}. It has no data outside this range: it is a rolling feed of the next days, not an archive.`, `Der öffentliche Alert-Feed von SOTA umfasst derzeit nur ${bounds.min} – ${bounds.max}. Außerhalb davon hat er keine Daten: Er ist ein laufender Feed der nächsten Tage, kein Archiv.`));
   }
 }
 
 function checkMissingSummits(groups, summitMap){
   const missing = [...groups.values()].filter(g => !summitMap.has(g.key));
   if (missing.length){
-    warnings.render('missing', missing.map(g => g.key), tx(`${missing.length} alert${missing.length === 1 ? '' : 's'} couldn't be placed on the map (summit lookup failed for: ${missing.map(g => g.key).join(', ')}).`, `${missing.length} Alert(s) ließen sich nicht auf die Karte setzen (Gipfel nicht gefunden: ${missing.map(g => g.key).join(', ')}).`));
+    warnings.render('missing', missing.map(g => g.key), tx(`could not place ${missing.length} alert${missing.length === 1 ? '' : 's'} on the map (summit lookup failed for: ${missing.map(g => g.key).join(', ')}).`, `die Seite konnte ${missing.length} ${missing.length === 1 ? 'Alert' : 'Alerts'} nicht auf die Karte setzen (Gipfel nicht gefunden: ${missing.map(g => g.key).join(', ')}).`));
   }
 }
 
 function checkPastRangeNote(from, to){
   const todayUtc = new Date().toISOString().slice(0, 10);
   if (to && to < todayUtc){
-    warnings.render('past-range', [`${from}..${to}`], tx(`You're viewing a fully past date range — SOTA's alerts feed only shows planned activations, not confirmed ones (and this tool doesn't have a historical archive). For a summit's actual activation history, open its popup and use the "sotadata ↗" or "sotl.as ↗" link.`, `Der Zeitraum liegt ganz in der Vergangenheit — der Alert-Feed von SOTA zeigt nur geplante Aktivierungen, keine bestätigten (und dieses Werkzeug hat kein Archiv). Für die tatsächlichen Aktivierungen eines Gipfels seine Karte öffnen und „sotadata ↗“ oder „sotl.as ↗“ verwenden.`));
+    warnings.render('past-range', [`${from}..${to}`], tx(`The date range is fully in the past. SOTA's alerts feed shows only planned activations, not confirmed ones, and this tool has no archive. For the actual activations of a summit, open its card and use the "sotadata ↗" or "sotl.as ↗" link.`, `Der Zeitraum liegt ganz in der Vergangenheit. Der Alert-Feed von SOTA zeigt nur geplante Aktivierungen, keine bestätigten, und dieses Werkzeug hat kein Archiv. Für die tatsächlichen Aktivierungen eines Gipfels seine Karte öffnen und „sotadata ↗“ oder „sotl.as ↗“ verwenden.`));
   }
 }
 
@@ -528,7 +528,7 @@ async function doAreaSearch(){
   finally { btn.disabled = false; }
   if (!run.isCurrent()) return;
   const cands = elements.map(candidateFromOsmElement).filter(Boolean);
-  showCandidates(cands, tx('no OSM-tagged SOTA summits found in this view (coverage is partial — most summits aren\'t tagged in OSM yet).', 'keine in OSM markierten SOTA-Gipfel in diesem Ausschnitt (die Abdeckung ist lückenhaft — die meisten Gipfel sind in OSM noch nicht markiert).'));
+  showCandidates(cands, tx('no OSM-tagged SOTA summits found in this view (coverage is partial — most summits are not tagged in OSM yet).', 'keine in OSM markierten SOTA-Gipfel in diesem Ausschnitt (die Abdeckung ist lückenhaft — die meisten Gipfel sind in OSM noch nicht markiert).'));
 }
 
 /* ---------- geolocation ---------- */
@@ -666,7 +666,7 @@ async function setAllSummitsOn(on){
     catch (err) {
       btn.setAttribute('aria-pressed', 'false');
       mapView.setAllSummits(false);
-      warnings.add(tx(`could not load the all-summits data (${err.message}). It's a build-time-generated file — if you're running this locally without having run "just fetch", it won't exist yet.`, `die Daten aller Gipfel ließen sich nicht laden (${err.message}). Die Datei entsteht beim Bauen — lokal ohne „just fetch“ gibt es sie noch nicht.`), 'all-summits');
+      warnings.add(tx(`could not load the all-summits data (${err.message}). The build makes this file. If you run the page locally without "just fetch", the file does not exist yet.`, `die Seite konnte die Daten aller Gipfel nicht laden (${err.message}). Die Datei entsteht beim Bauen. Wenn die Seite lokal ohne „just fetch“ läuft, gibt es sie noch nicht.`), 'all-summits');
       setAllSummitsNote('');
       return;
     }
@@ -814,7 +814,7 @@ function wireEvents(){
   });
   $id('callsigns-input').addEventListener('change', e => {
     warnUnless(store.saveOwnCallsigns(e.target.value), 'store-callsigns',
-      tx('could not save your callsign(s) locally (storage full or blocked) — you\'ll need to re-enter them next visit.', 'die eigenen Rufzeichen ließen sich nicht lokal speichern (Speicher voll oder gesperrt) — beim nächsten Besuch erneut eingeben.'));
+      tx('could not save your callsign(s) locally (storage full or blocked). Enter them again at your next visit.', 'die Seite konnte die eigenen Rufzeichen nicht lokal speichern (Speicher voll oder gesperrt). Beim nächsten Besuch die Rufzeichen erneut eingeben.'));
     renderAll();
   });
   $id('btn-share').addEventListener('click', async () => {
@@ -938,7 +938,7 @@ async function init(){
       const loc = await tryGeolocate();
       btn.disabled = false;
       if (loc){ state.userLocation = loc; viewChosen(); mapView.map.setView([loc.lat, loc.lon], USER_LOCATION_ZOOM); warnings.drop('locate'); }
-      else warnings.add(tx('could not determine your location (denied, unavailable, or timed out).', 'der eigene Standort ließ sich nicht bestimmen (abgelehnt, nicht verfügbar oder zu langsam).'), 'locate');
+      else warnings.add(tx('could not determine your location (denied, unavailable, or timed out).', 'die Seite konnte den eigenen Standort nicht bestimmen (abgelehnt, nicht verfügbar oder zu langsam).'), 'locate');
     },
   });
   // the operator's own input on the map (drag, wheel, keys, zoom buttons)
