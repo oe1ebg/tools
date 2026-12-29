@@ -42,6 +42,26 @@ test('every literal key in the code and the page exists', () => {
   assert.deepEqual(missing, []);
 });
 
+// The page's static text shows before the app starts or when it fails to
+// start. It is a copy of the English table, so lang-en.js stays the one
+// owner of the English text.
+test('index.html fallback text equals the English table', () => {
+  const html = readFileSync(join(DIR, 'index.html'), 'utf8');
+  const decode = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const differ = [];
+  for (const [, tag, text] of html.matchAll(/(<[a-z][^>]*>)([^<]*)/g)) {
+    const key = tag.match(/data-i18n="([\w.]+)"/)?.[1];
+    if (key && decode(text) !== LANG_EN[key]) differ.push(`${key}: "${text}"`);
+    const spec = tag.match(/data-i18n-attr="([^"]+)"/)?.[1];
+    for (const part of spec ? spec.split(';') : []) {
+      const [attr, k] = part.split(':').map(x => x.trim());
+      const value = tag.match(new RegExp(`\\s${attr}="([^"]*)"`))?.[1];
+      if (value !== undefined && decode(value) !== LANG_EN[k]) differ.push(`${k} (${attr}): "${value}"`);
+    }
+  }
+  assert.deepEqual(differ, []);
+});
+
 test('t(): placeholders, plurals, fallback to English and the key', () => {
   useLang('de');
   assert.equal(t('roster.stats', { n: 1, active: 1 }), '1 Station · 1 aktiv');

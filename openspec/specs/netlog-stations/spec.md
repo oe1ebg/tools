@@ -58,7 +58,7 @@ Tests: `tests/netlog-model.test.mjs` ("partial and unknown callsigns …"); `tes
 #### Scenario: The hint in the station head
 
 - **WHEN** the operator selects OE0QX?
-- **THEN** the head says "Rufzeichen noch unbestätigt: korrigieren, sobald bekannt; die Notizen bleiben bei der Station" ("Callsign not confirmed yet: correct it once known; notes stay with the station")
+- **THEN** the head says "Rufzeichen noch unbestätigt: korrigieren, sobald bekannt. Die Notizen bleiben bei der Station" ("Callsign not confirmed yet: correct it once known. The notes stay with the station")
 
 ### Requirement: Suggestions at check-in
 
@@ -222,7 +222,7 @@ Tests: `tests/netlog-history.test.mjs` ("possible matches: …", ""same station"
 #### Scenario: The list of possible matches
 
 - **WHEN** the history has possible matches
-- **THEN** they are under "Möglicherweise dieselbe Station (entscheiden; nichts wird von selbst verknüpft):" ("Possibly the same station (decide; nothing is linked by itself):"), each with its reason, "Same station", "Not the same" and "↗" to open it in its session
+- **THEN** they are under "Möglicherweise dieselbe Station (du entscheidest, nichts wird von selbst verknüpft):" ("Possibly the same station (you decide, nothing is linked by itself):"), each with its reason, "Same station", "Not the same" and "↗" to open it in its session
 
 #### Scenario: Not the same
 
@@ -320,7 +320,7 @@ Tests: `tests/netlog-erase.test.mjs`; `tests/netlog-backup.test.mjs`; `tests/e2e
 #### Scenario: The two questions
 
 - **WHEN** the operator selects "Erase all Netlog data…"
-- **THEN** Netlog asks "ALLE Netlog-Sitzungen, Serien, Stationen, Profile, Notizen, Verläufe und Entwürfe auf diesem Gerät löschen, dazu die Netlog-Einstellungen und das eigene Rufzeichen? Die Wavelog-Adresse bleibt. Das lässt sich nicht rückgängig machen; exportierte Sicherungen sind nicht betroffen." ("Erase ALL Netlog sessions, series, stations, profiles, notes, history and drafts on this device, and also the Netlog settings and your own callsign? The Wavelog address stays. This cannot be undone; exported backups are not affected.") and then "Wirklich alles löschen? Bitte vorher sichern, falls du etwas davon noch brauchst." ("Really erase everything? Make sure you have a backup if you may need any of it.")
+- **THEN** Netlog asks "ALLE Netlog-Sitzungen, Serien, Stationen, Profile, Notizen, Verläufe und Entwürfe auf diesem Gerät löschen, dazu die Netlog-Einstellungen und das eigene Rufzeichen? Die Wavelog-Adresse bleibt. Das lässt sich nicht rückgängig machen. Exportierte Sicherungen sind nicht betroffen." ("Erase ALL Netlog sessions, series, stations, profiles, notes, history and drafts on this device, and also the Netlog settings and your own callsign? The Wavelog address stays. This cannot be undone. Exported backups are not affected.") and then "Wirklich alles löschen? Bitte vorher sichern, falls du etwas davon noch brauchst." ("Really erase everything? Make sure you have a backup if you may need any of it.")
 - **AND** only after both confirmations it says "Alle Netlog-Daten auf diesem Gerät wurden gelöscht." ("All Netlog data on this device was erased.")
 
 #### Scenario: Settings and the own callsign

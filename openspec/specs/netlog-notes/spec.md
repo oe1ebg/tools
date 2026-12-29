@@ -194,7 +194,7 @@ Tests: no test.
 #### Scenario: Text deleted by accident
 
 - **WHEN** the operator deletes all text of a note and presses Enter
-- **THEN** the note keeps its stored text, and the tool says "Eine leere Notiz wird nicht gespeichert; der gespeicherte Text bleibt (× löscht die Notiz)." ("An empty note is not saved; the saved text stays (× deletes the note).")
+- **THEN** the note keeps its stored text, and the tool says "Netlog speichert keine leere Notiz. Der gespeicherte Text bleibt (× löscht die Notiz)." ("Netlog does not save an empty note. The saved text stays (× deletes the note).")
 
 ### Requirement: Deleting a note
 
@@ -346,7 +346,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("open follow-ups from earlier sessions: …"
 #### Scenario: Free task
 
 - **WHEN** the operator adds the task "Send the minutes" under "Aufgaben nach der Runde" ("After-net tasks")
-- **THEN** it is in that list and not in My Turn, and the list says "Nacharbeiten für nach der Runde; sie erscheinen nicht in „Ich bin dran“." ("Follow-ups for after the net; they do not appear in My Turn.")
+- **THEN** it is in that list and not in My Turn, and the list says "Nacharbeiten für nach der Runde. Diese Aufgaben erscheinen nicht in „Ich bin dran“." ("Follow-ups for after the net. These tasks do not appear in My Turn.")
 
 ### Requirement: A deleted note leaves the queue
 

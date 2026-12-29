@@ -41,7 +41,7 @@ Tests: `tests/e2e/netlog-statistics.spec.mjs` ("statistics card: leaderboard ord
 #### Scenario: A read fails
 
 - **WHEN** the records cannot be read
-- **THEN** the status says "Die Statistik konnte nicht gelesen werden. Gespeicherte Daten sind unverändert; bitte erneut öffnen." ("The statistics could not be read. Stored data is unchanged; please open it again.")
+- **THEN** the status says "Die Statistik konnte nicht gelesen werden. Gespeicherte Daten sind unverändert. Bitte erneut öffnen." ("The statistics could not be read. Stored data is unchanged. Please open it again.")
 
 ### Requirement: Derived from live records, never stored
 
