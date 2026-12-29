@@ -108,7 +108,7 @@ test('netlog-offline.html is one self-contained, parseable file', () => {
     const actual = statSync(join(DIR, 'netlog-offline.html')).size / 1e6;
     for (const lang of ['en', 'de']) {
       const text = readFileSync(join(DIR, 'js', `lang-${lang}.js`), 'utf8');
-      const stated = Number(/'offlineFile\.text': '[^']*?(?:about|ca\.) (\d+) MB/.exec(text)[1]);
+      const stated = Number(/'offlineFile\.text': '[^']*?(?:about|etwa) (\d+) MB/.exec(text)[1]);
       assert.ok(Math.abs(stated - actual) < 1, `${lang}: says ~${stated} MB, the file has ${actual.toFixed(1)} MB`);
     }
   }
