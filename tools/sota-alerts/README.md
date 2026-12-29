@@ -386,9 +386,14 @@ activation fields of `fetch_summits.py`), `tests/e2e/sota-alerts.spec.mjs` (Play
 - Look: Bootstrap 5.3 (`../shared/vendor/bootstrap/`, CSS and JS bundle)
   with the shared theme (`../shared/README.md`, "Theme and CSS"). The
   toolbar has four groups (#372) with the shared disclosure look:
-  "filters", "summits" and "share" are Bootstrap collapses, each directly
-  after its button in the DOM and shown below the row (`.order-last`). The
-  page shows and hides the list with `hidden`, because it stands beside the map.
+  "filters" and "summits" are Bootstrap collapses, each directly
+  after its button in the DOM and shown below the row (`.order-last`).
+  "share" is a Bootstrap dropdown over the map (#400). Its auto-close is
+  "outside", and `closeShareMenu()` in `app.js` closes it after a choice.
+  The page shows and hides the list with `hidden`, because it stands beside
+  the map. The callsign field is at the top of the list.
+  `style.css` gives the buttons of the toolbar and the control rows of the
+  groups (`.panel-row`) the height of a small field.
   The date range is between "filters" and its collapse: below 768 px
   `style.css` shows it only while "filters" is open, and Esc there closes
   "filters". `setGroupLabel()` in `app.js` writes the label with its count

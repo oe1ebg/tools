@@ -648,29 +648,29 @@ function wireFacetGroup(containerId, selected, save){
   });
 }
 
-// The one place that switches "all summits" on or off: the button, a change
+// The one place that switches "all summits" on or off: the switch, a change
 // of its filters and a shared link all come here. The first time on loads
-// the list (lazy(): a second call meanwhile waits for the same load).
+// the list (lazy(): a second call meanwhile waits for the same load). The
+// switch stays enabled meanwhile, so it keeps the focus: switched off during
+// the load, renderAllSummitsOverlay() (map.js) shows no dots.
 async function setAllSummitsOn(on){
   const btn = $id('btn-toggle-all-summits');
-  btn.setAttribute('aria-pressed', String(on));
+  btn.checked = on;
   mapView.setAllSummits(on);
   if (!on){
     setAllSummitsNote('');
     return;
   }
   if (!loadAllSummits.loaded()){
-    btn.disabled = true;
     setAllSummitsNote(tx('loading…', 'lädt…'));
     try { await loadAllSummits(); warnings.drop('all-summits'); }
     catch (err) {
-      btn.setAttribute('aria-pressed', 'false');
+      btn.checked = false;
       mapView.setAllSummits(false);
       warnings.add(tx(`could not load the all-summits data (${err.message}). The build makes this file. If you run the page locally without "just fetch", the file does not exist yet.`, `die Seite konnte die Daten aller Gipfel nicht laden (${err.message}). Die Datei entsteht beim Bauen. Wenn die Seite lokal ohne „just fetch“ läuft, gibt es sie noch nicht.`), 'all-summits');
       setAllSummitsNote('');
       return;
     }
-    finally { btn.disabled = false; }
     renderSummitFilterPanel(); // the age of the data, or the controls it has no data for
   }
   mapView.renderAllSummitsOverlay();
@@ -794,6 +794,10 @@ function setControlsOpen(open){
   mapView?.map.invalidateSize({ animate: false });
 }
 
+// "share" is a menu for a moment: a choice closes it (its auto-close is
+// "outside", so a click inside does not).
+const closeShareMenu = () => bootstrap.Dropdown.getOrCreateInstance($id('btn-group-share')).hide();
+
 function wireEvents(){
   // A changed date range is a deliberate re-scope, so re-frame the view
   // (unlike most other listeners below, which pass no argument and so
@@ -829,10 +833,22 @@ function wireEvents(){
     // the button's text change isn't announced by screen readers; this is
     const status = $id('share-status');
     status.textContent = copied ? tx('share link copied to the clipboard', 'Link in die Zwischenablage kopiert') : '';
-    setTimeout(() => { btn.textContent = original; status.textContent = ''; }, 2000);
+    // the menu closes after the operator could read the text
+    setTimeout(() => { btn.textContent = original; status.textContent = ''; closeShareMenu(); }, 1200);
   });
   $id('btn-open-sotlas').addEventListener('click', () => {
     window.open(mapView.sotlasUrl(), '_blank', 'noopener');
+    closeShareMenu();
+  });
+  // Opened by a click, Enter or Space, the first entry has the focus, as
+  // with ↓ (Bootstrap moves it only on ↓), as "Exportieren" in Confirm
+  $id('btn-group-share').addEventListener('shown.bs.dropdown', () => $id('share-panel').querySelector('.dropdown-item').focus());
+  // Closed by a choice, Esc or a click outside, the focus goes back to
+  // "share" when it was in the menu or is nowhere now. It stays where the
+  // operator put it meanwhile (a control that was clicked, a Tab).
+  $id('btn-group-share').addEventListener('hidden.bs.dropdown', e => {
+    const at = document.activeElement;
+    if (at === document.body || $id('share-panel').contains(at)) e.currentTarget.focus();
   });
   $id('btn-refresh-alerts').addEventListener('click', () => refreshing.run(async () => {
     const loaded = await loadAlerts();
@@ -847,12 +863,13 @@ function wireEvents(){
     await loadSummits(true);
     renderAll();
   }));
-  // The groups "filters", "summits" and "share" are Bootstrap collapses: their
+  // The groups "filters" and "summits" are Bootstrap collapses: their
   // data-bs-toggle buttons open them and Bootstrap keeps aria-expanded, which the
   // shared disclosure look (class "disclosure") shows. Esc in a group closes it
   // and focuses its button. The date range belongs to "filters" (on a phone
-  // it is inside it): Esc there closes an open "filters".
-  for (const name of ['filters', 'summits', 'share']) closeOnEscape($id(`${name}-panel`), $id(`btn-group-${name}`));
+  // it is inside it): Esc there closes an open "filters". "share" is a
+  // Bootstrap dropdown: Bootstrap closes it on Esc and a click outside.
+  for (const name of ['filters', 'summits']) closeOnEscape($id(`${name}-panel`), $id(`btn-group-${name}`));
   closeOnEscape($id('range-box'), $id('btn-group-filters'), { close: () => closePanel($id('filters-panel'), $id('btn-group-filters'), false) });
   // "controls": the focus stays on the button, which keeps its place
   trackExpanded($id('btn-controls'), $id('controls-area'));
@@ -865,7 +882,7 @@ function wireEvents(){
   trackExpanded($id('btn-toggle-list'), $id('list-panel'));
   $id('btn-toggle-list').addEventListener('click', () => { $id('list-panel').hidden = !$id('list-panel').hidden; });
   closeOnEscape($id('list-panel'), $id('btn-toggle-list'), { close: () => { $id('list-panel').hidden = true; } });
-  $id('btn-toggle-all-summits').addEventListener('click', e => setAllSummitsOn(e.currentTarget.getAttribute('aria-pressed') !== 'true'));
+  $id('btn-toggle-all-summits').addEventListener('change', e => setAllSummitsOn(e.currentTarget.checked));
   wireSummitFilter();
   $id('btn-clear-bandmode').addEventListener('click', () => {
     state.selectedBands.clear();
