@@ -354,7 +354,7 @@ Abstand zu UTC, etwa „Europe/Vienna (UTC+2)“. Gespeichert wird immer die gen
 | --- | --- |
 | <kbd>Tab</kbd> / <kbd>Enter</kbd> | nächstes Feld |
 | <kbd>↓</kbd>, dann <kbd>Enter</kbd> | Vorschlag übernehmen (Rufzeichen, Standort, Relais) |
-| <kbd>1</kbd> – <kbd>5</kbd>, <kbd>⌫</kbd> | Auswahlfelder (z. B. Sirene, Kategorie) setzen bzw. leeren |
+| <kbd>1</kbd> – <kbd>5</kbd>, <kbd>⌫</kbd> | Auswahlfelder (zum Beispiel Sirene, Kategorie) setzen (Ziffer) oder leeren (⌫) |
 | <kbd>⇧</kbd>+<kbd>Enter</kbd> | Zeile speichern, aus jedem Feld |
 | <kbd>Esc</kbd> | Zeile verwerfen (mit „Rückgängig“) |
 | `!` am Anfang des Rufzeichens | Operator-Kommentar statt Check-in |

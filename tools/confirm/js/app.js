@@ -125,7 +125,7 @@ function applyTimeMode() {
   // the local choice names the device's zone and its offset now
   const local = document.querySelector('#time-toggle button[data-time-mode="local"]');
   if (local) local.textContent = localZoneAbbrText('Lokal', nowIso());
-  $('#f-time').title = `Leer lassen = Zeitpunkt des Speicherns (die laufende Uhrzeit im Feld). Korrektur: HH:MM oder JJJJ-MM-TT HH:MM (${mode === 'local' ? `Lokalzeit, ${localZoneAbbrText('lokal', nowIso())}` : 'UTC'}). Gespeichert wird immer ein ISO-Zeitstempel.`;
+  $('#f-time').title = `Leer lassen = Zeitpunkt des Speicherns (die laufende Uhrzeit im Feld). Korrektur: HH:MM oder JJJJ-MM-TT HH:MM (${mode === 'local' ? `Lokalzeit, ${localZoneAbbrText('lokal', nowIso())}` : 'UTC'}). Das Werkzeug speichert immer einen ISO-Zeitstempel.`;
   $('#time-help').textContent = $('#f-time').title;
   tickClock();
   if (state.event) {
@@ -171,12 +171,12 @@ function startOffline() {
       const draft = await flushDraft();
       const header = await flushHeader();
       if (draft && header) return true;
-      const what = !draft && !header ? 'Die halb getippte Zeile und der Kopf des Logs' : draft ? 'Der Kopf des Logs' : 'Die halb getippte Zeile';
+      const what = !draft && !header ? 'die halb getippte Zeile und den Kopf des Logs' : draft ? 'den Kopf des Logs' : 'die halb getippte Zeile';
       const lost = !draft && !header ? 'Die halb getippte Zeile und nicht gespeicherte Änderungen am Kopf gehen verloren.'
         : draft ? 'Nicht gespeicherte Änderungen am Kopf (Titel, Angaben) gehen verloren.'
           : 'Die halb getippte Zeile geht verloren.';
       return {
-        message: `${what} konnte nicht im Browser gespeichert werden (Speicher voll oder gesperrt). Kopieren Sie den Text oder exportieren Sie das Log (CSV/JSON), solange die Seite offen ist. `,
+        message: `Der Browser konnte ${what} nicht speichern (Speicher voll oder gesperrt). Kopieren Sie den Text oder exportieren Sie das Log (CSV/JSON), solange die Seite offen ist. `,
         actions: [{
           label: 'Eingabe in die Zwischenablage kopieren',
           run: async () => {
@@ -446,7 +446,7 @@ function renderHeaderHints(container) {
     setText(info, `✓ ${locatorPrecisionName(g.length)}${grid.dataset.autofill === grid.value ? ' (aus QTH)' : ''}`);
   } else {
     info.classList.add('warn');
-    setText(info, isLocatorPrefix(g) ? 'unvollständig (z. B. JN88ee)' : 'kein gültiger Locator (z. B. JN88ee)');
+    setText(info, isLocatorPrefix(g) ? 'unvollständig (zum Beispiel JN88ee)' : 'kein gültiger Locator (zum Beispiel JN88ee)');
   }
   info.title = info.textContent;
 }
@@ -548,7 +548,7 @@ async function renderEventList() {
       actions.push(el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => duplicateEvent(ev) }, 'Duplizieren'));
       actions.push(el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => updateEvent(ev, { archived: !ev.archived }) }, ev.archived ? 'Reaktivieren' : 'Archivieren'));
       actions.push(el('button', { type: 'button', class: 'btn btn-outline-secondary danger', onclick: () => {
-        if (confirm(`„${ev.title}“ in den Papierkorb verschieben? (Kann wiederhergestellt werden.)`)) updateEvent(ev, { deleted: nowIso() });
+        if (confirm(`„${ev.title}“ in den Papierkorb verschieben? („Wiederherstellen“ im Papierkorb holt es zurück.)`)) updateEvent(ev, { deleted: nowIso() });
       } }, 'Löschen'));
     } else {
       actions.push(el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => updateEvent(ev, { deleted: null }) }, 'Wiederherstellen'));
@@ -771,7 +771,7 @@ function acquireLock(steal) {
   return new Promise(resolve => {
     navigator.locks.request(`oe1ebg-confirm-event-${ev.id}`, steal ? { steal: true } : { ifAvailable: true }, lock => {
       if (!lock) {
-        setReadOnly(true, 'Dieses Log ist in einem anderen Tab/Fenster geöffnet – hier nur Ansicht, damit nichts überschrieben wird.');
+        setReadOnly(true, 'Dieses Log ist in einem anderen Tab/Fenster geöffnet – hier nur Ansicht, damit kein Tab die Änderungen des anderen überschreibt.');
         resolve();
         return undefined;
       }
@@ -887,7 +887,7 @@ async function flushMarkers({ openForEdit = true } = {}) {
   const inHeader = $('#log-header').contains(document.activeElement) || document.activeElement === document.body;
   if (openForEdit && inHeader && !state.editingId && !commentForm.on() && formIsEmpty(readForm())) {
     startEdit(made[made.length - 1].id, { focus: false, scroll: false });
-    fill(status, el('span', { class: 'edit-tag' }, `✓ Marker gespeichert (${fmtTime(ts, false)}) – ${what}. Text ergänzen, Shift+Enter; Esc lässt ihn so.`));
+    fill(status, el('span', { class: 'edit-tag' }, `✓ Marker gespeichert (${fmtTime(ts, false)}) – ${what}. Text ergänzen, Shift+Enter. Esc lässt ihn so.`));
   } else {
     logStatus(`Marker gespeichert (${fmtTime(ts, false)}) – ${what} `,
       el('button', { type: 'button', class: 'btn btn-link p-0', onclick: () => startEdit(made[made.length - 1].id) }, 'Text ergänzen'));
@@ -1628,7 +1628,7 @@ function startEdit(id, { focus = true, scroll = true } = {}) {
     $('#btn-discard').textContent = 'Bearbeitung abbrechen (Esc)';
     setSaveLabel('Kommentar speichern');
     $('#form-status').className = '';
-    fill($('#form-status'), el('span', { class: 'edit-tag' }, `Bearbeite ${lineLabel(e)} – die alte Fassung wird aufbewahrt.`));
+    fill($('#form-status'), el('span', { class: 'edit-tag' }, `Bearbeite ${lineLabel(e)} – die alte Fassung bleibt gespeichert.`));
     renderLog();
     scheduleDraft();
     if (focus) focusEntryStart();
@@ -1648,7 +1648,7 @@ function startEdit(id, { focus = true, scroll = true } = {}) {
   $('#btn-discard').textContent = 'Bearbeitung abbrechen (Esc)';
   setSaveLabel(`Nr. ${e.seq} speichern`);
   $('#form-status').className = '';
-  fill($('#form-status'), el('span', { class: 'edit-tag' }, `Bearbeite Nr. ${e.seq} – die alte Fassung wird aufbewahrt.`));
+  fill($('#form-status'), el('span', { class: 'edit-tag' }, `Bearbeite Nr. ${e.seq} – die alte Fassung bleibt gespeichert.`));
   updateCallFeedback();
   scheduleDraft();
   if (focus) $('#f-call').focus();
@@ -1812,8 +1812,8 @@ function renderLog(highlightCall) {
     th('Nr', 'laufende Nummer im Log', 'col-nr'), th('Zeit', timeMode() === 'local' ? `Ortszeit (${zoneAbbr(nowIso())})` : 'UTC', 'col-time'),
     th('Rufzeichen', nameField(tpl) ? 'Rufzeichen der Gegenstation' : 'Rufzeichen der Gegenstation, darunter der Name laut Rufzeichenliste', 'col-call'),
     columns.map(c => th(c.head, c.title, `col-${c.kind}`)),
-    th('Relais', 'Über welches Relais die Station kam, oder direkt; gestrichelt umrandet: anders als im Betrieb', 'col-rpt'),
-    th('Notiz', 'Notiz; der Operator nur, wenn er vom Betrieb des Logs abweicht', 'col-note'),
+    th('Relais', 'Über welches Relais die Station kam, oder direkt. Gestrichelt umrandet: anders als im Betrieb', 'col-rpt'),
+    th('Notiz', 'Notiz, dazu der Operator, wenn er vom Betrieb des Logs abweicht', 'col-note'),
     el('th', { scope: 'col', class: 'act' }, el('span', { class: 'visually-hidden' }, 'Aktionen')))));
 
   const body = $('#log-body');
@@ -2083,7 +2083,7 @@ async function importFiles(files) {
   if (tooBig) { showImportMsg('err', el('strong', {}, 'Nicht importiert: '), tooBig); return; }
   for (const file of files) {
     if (file.size > BACKUP_MAX_BYTES) {
-      bad(file.name, `ist ${Math.round(file.size / 1048576)} MB groß; mehr als ${BACKUP_MAX_BYTES / 1048576} MB werden nicht importiert (zu groß für diesen Browser) – es wurde nichts geändert.`);
+      bad(file.name, `ist ${Math.round(file.size / 1048576)} MB groß. Das Werkzeug importiert höchstens ${BACKUP_MAX_BYTES / 1048576} MB (mehr ist zu groß für diesen Browser). Es hat nichts geändert.`);
       continue;
     }
     try {
@@ -2114,7 +2114,7 @@ async function importData(name, data, check) {
     return fail(`„${name}“ ist keine Sicherung des Bestätigungsverkehrs (Datei von „Sichern (JSON)“ / „Alles sichern (JSON)“).`);
   }
   if (!check.ok) {
-    return fail(`„${name}“ ist keine gültige Sicherung – es wurde nichts geändert.`, el('ul', {}, check.errors.map(m => el('li', {}, m))));
+    return fail(`„${name}“ ist keine gültige Sicherung – das Werkzeug hat nichts geändert.`, el('ul', {}, check.errors.map(m => el('li', {}, m))));
   }
   // Collision check and writes in ONE transaction: all logs of the file or
   // none, and nothing stored can change between the check and the write.
@@ -2130,7 +2130,7 @@ async function importData(name, data, check) {
     });
   } catch (e) {
     showSaveError(e);
-    return fail('Beim Speichern ist ein Fehler aufgetreten – es wurde nichts importiert und nichts verändert.');
+    return fail('Fehler beim Speichern – das Werkzeug hat nichts importiert und nichts verändert.');
   }
   const imported = result.imported, copies = result.copies;
   const warnings = [...check.warnings, ...result.warnings];
@@ -2139,8 +2139,8 @@ async function importData(name, data, check) {
   return {
     kind: 'warn',
     content: [el('strong', {}, `${imported} ${imported === 1 ? 'Log' : 'Logs'} importiert.`),
-      copies ? ` ${copies} davon als Kopie („(Import)“), weil ${copies === 1 ? 'es' : 'sie'} schon vorhanden ${copies === 1 ? 'war' : 'waren'}; nichts wurde überschrieben.` : '',
-      warnings.length ? el('ul', {}, ['Hinweise zur Sicherung (alles wurde übernommen wie gespeichert):', ...warnings].map((m, i) => el('li', {}, i ? m : el('b', {}, m)))) : ''],
+      copies ? ` ${copies} davon als Kopie („(Import)“), weil ${copies === 1 ? 'es' : 'sie'} schon vorhanden ${copies === 1 ? 'war' : 'waren'}. Das Werkzeug hat nichts überschrieben.` : '',
+      warnings.length ? el('ul', {}, ['Hinweise zur Sicherung (das Werkzeug hat alles so übernommen, wie es gespeichert war):', ...warnings].map((m, i) => el('li', {}, i ? m : el('b', {}, m)))) : ''],
   };
 }
 
@@ -2260,7 +2260,7 @@ function showCsvGuarded(n) {
   const box = $('#export-msg');
   const ok = alertButton('OK', () => { box.hidden = true; });
   fill(box, el('strong', {}, `CSV: ${n} ${n === 1 ? 'Wert' : 'Werte'} mit vorangestelltem ' `),
-    "Sie beginnen mit =, +, -, @ oder einem Steuerzeichen; Tabellenprogramme würden sie sonst als Formel ausführen. Zahlen wie -10 bleiben unverändert; ADIF und JSON-Sicherung enthalten die Werte ohne '.",
+    "Sie beginnen mit =, +, -, @ oder einem Steuerzeichen. Ohne ' führen Tabellenprogramme sie als Formel aus. Zahlen wie -10 bleiben unverändert. ADIF und JSON-Sicherung enthalten die Werte ohne '.",
     ok);
   box.hidden = false;
 }
@@ -2272,7 +2272,7 @@ function showAdifIssues(issues) {
   const shown = issues.slice(0, 8);
   const go = alertButton('Trotzdem exportieren', () => { box.hidden = true; doExport('adif', true); });
   fill(box, el('strong', {}, `ADIF: ${issues.length} Zeile(n) unvollständig. `),
-    'Logbuchprogramme brauchen Frequenz und Betriebsart; Werte, die kein Rufzeichen oder Locator sind, landen im Kommentar.',
+    'Logbuchprogramme brauchen Frequenz und Betriebsart. Werte, die kein Rufzeichen oder Locator sind, landen im Kommentar.',
     el('ul', { class: 'mb-0' }, shown.map(i => el('li', {}, `Nr. ${i.nr} ${i.call}: ${i.problems.join(', ')}`)),
       issues.length > shown.length ? el('li', {}, `… und ${issues.length - shown.length} weitere`) : null),
     go,
@@ -2395,7 +2395,7 @@ async function downloadBackup(items, base) {
     if (i) await new Promise(r => setTimeout(r, 400)); // browsers ask before many downloads at once
     download(text, partFileName(base, i + 1, texts.length), 'application/json');
   }
-  return { note: `Download von ${texts.length} Dateien gestartet (die Sicherung ist groß und geteilt). Prüfen Sie, dass alle ${texts.length} angekommen sind – der Browser fragt eventuell, ob mehrere Downloads erlaubt sind. Beim Import alle Teile gemeinsam auswählen.` };
+  return { note: `Download von ${texts.length} Dateien gestartet (die Sicherung ist groß und geteilt). Prüfen Sie, dass alle ${texts.length} angekommen sind. Der Browser fragt vielleicht, ob er mehrere Downloads erlauben soll. Beim Import alle Teile gemeinsam auswählen.` };
 }
 
 /* ---------------------------------------------------------------- cross-tab sync */
@@ -2623,7 +2623,7 @@ async function main() {
   globalThis.CONFIRM_STARTED = true;
   state.store = await openStorageWithNotices(openStorage, $('#banner'));
   if (!state.store) {
-    showFatal('Dieser Browser erlaubt keine lokale Speicherung (privater Modus?). Ohne Speicher kann nichts sicher geloggt werden.');
+    showFatal('Dieser Browser erlaubt keine lokale Speicherung (privater Modus?). Ohne Speicher kann das Werkzeug nichts sicher loggen.');
     return;
   }
   $('#st-backend').textContent = state.store.kind === 'indexeddb' ? 'IndexedDB' : 'localStorage (Ersatzspeicher)';

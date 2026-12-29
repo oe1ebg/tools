@@ -30,7 +30,7 @@ test('not a backup / unsupported version', () => {
   assert.equal(validateBackup({ format: BACKUP_FORMAT, events: {} }).notBackup, true);
   const v = validateBackup({ format: BACKUP_FORMAT, version: 2, events: [] });
   assert.equal(v.ok, false);
-  assert.match(v.errors[0], /Version 2 wird nicht unterstützt/);
+  assert.match(v.errors[0], /unterstützt Version 2 nicht/);
   assert.equal(validateBackup({ format: BACKUP_FORMAT, events: [] }).ok, false);
 });
 

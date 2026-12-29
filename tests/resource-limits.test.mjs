@@ -14,7 +14,7 @@ const confirmBackup = entries => ({ format: BACKUP_FORMAT, version: 1, exported:
 test('confirm: too many records refuse the whole file, long texts import', () => {
   const many = validateBackup(confirmBackup(Array.from({ length: BACKUP_MAX_RECORDS + 1 }, (_, i) => entry(`a${i}`, i + 1))));
   assert.equal(many.ok, false);
-  assert.match(many.errors[0], /nicht importiert/);
+  assert.match(many.errors[0], /importiert höchstens/);
   assert.equal(validateBackup(confirmBackup(Array.from({ length: 50 }, (_, i) => entry(`a${i}`, i + 1)))).ok, true);
   // no limit on a line's text: what was stored and exported imports again
   assert.equal(validateBackup(confirmBackup([entry('a', 1, { note: 'x'.repeat(300000), text: 'y'.repeat(300000) })])).ok, true);
