@@ -31,7 +31,7 @@ from offline_tool import RELEASE_TAG_RE
 # Runs after the data and bundle steps (they write into tools/). Every link
 # inside the bundle is relative and stays inside it, so site/tools/ works
 # from any directory on any static webserver, including offline ones; the
-# tools reach the manuals as ../confirm-anleitung/ and ../data-sources/.
+# tools reach the manuals as ../<name>-anleitung/ and ../data-sources/.
 #
 # `just e2e` and `just vnu` serve site/ (so the tools are at /tools/<tool>/,
 # as on oe1ebg.at), `just dist` packs site/tools/.
@@ -59,6 +59,7 @@ IGNORE = shutil.ignore_patterns("*.md", ".*", "__pycache__")
 MANUALS = {
     "confirm-anleitung": "Bestätigungsverkehr: Anleitung",
     "notfunk-anleitung": "Notfunk-Meldebuch",
+    "netlog-anleitung": "Netlog: Anleitung",
     "data-sources": "Datenquellen",
 }
 

@@ -17,7 +17,7 @@ const read = p => readFileSync(join(ROOT, p), 'utf8');
 // docs/*.md and the manuals' sub pages (docs/<manual>/*.md link ../img/…)
 const used = new Set(readdirSync(join(ROOT, 'docs'), { recursive: true }).filter(n => n.endsWith('.md'))
   .flatMap(n => [...read(`docs/${n}`).matchAll(/\]\((?:\.\.\/)*img\/([A-Za-z0-9._-]+)\)/g)].map(m => m[1])));
-const generated = new Set([...read('tests/e2e/manual.shots.mjs').matchAll(/'((?:confirm|notfunk)-[a-z0-9-]+)'/g)].map(m => `${m[1]}.png`));
+const generated = new Set([...read('tests/e2e/manual.shots.mjs').matchAll(/'([a-z0-9]+(?:-[a-z0-9]+)+)'/g)].map(m => `${m[1]}.png`));
 const staticImgs = new Set(existsSync(join(ROOT, 'docs/static')) ? readdirSync(join(ROOT, 'docs/static')) : []);
 
 test('every image the manuals use is made by the generator or committed in docs/static/', () => {

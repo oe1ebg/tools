@@ -546,6 +546,16 @@ same keys (`tests/netlog-i18n.test.mjs`). The choice is the pref
 `initOffline({ strings })` and `setOfflineText()` in
 `../shared/js/offline.js`.
 
+## Manual
+
+The manual with screenshots is `docs/netlog-anleitung.md`, in German only
+(owner decision, issue #88). The build publishes it at
+`/tools/netlog-anleitung/`, and the help links it ("Ausführliche Anleitung
+mit Bildern (online)"). The offline file hides the link. Its screenshots come
+from `tests/e2e/manual.shots.mjs` with `examples/backups/netlog-full.json`.
+The manual names each control with its text in `js/lang-de.js`: a change of
+such a text also changes the manual.
+
 ## Data model
 
 IndexedDB database `oe1ebg-netlog` (version 1, `js/db.js`) on the shared

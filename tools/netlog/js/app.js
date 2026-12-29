@@ -944,7 +944,7 @@ async function main() {
     build: globalThis.NETLOG_BUILD,
     beforeReload,
     strings: offlineStrings(),
-    fileHidden: ['#offline-file-link', '#offline-card', '#home-link'],
+    fileHidden: ['#offline-file-link', '#offline-card', '#home-link', '#help-manual'],
   });
   fill($('#st-source'), ' · ', repoLink(t('footer.source'), 'tools/netlog'));
   loadCallbook();
