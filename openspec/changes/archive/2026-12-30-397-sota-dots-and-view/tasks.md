@@ -7,7 +7,7 @@
 
 ## 2. Tests
 
-- [x] 2.1 "Zoom level 8", "Too many", "Filter below the limit": "all summits: dots at level 8, smaller; …"
+- [x] 2.1 "Zoom level 8", "Too many", "Filter below the limit" (900 of 10,001 pass): "all summits: dots at level 8, smaller; …"
 - [x] 2.2 "Few at level 10", "Many at level 10": "all summits: a filter switches the dots on …". "Zoomed out": "all summits: dots at level 8, smaller; …"
 - [x] 2.3 "Remove a pin", "Alert filtered out": "all summits: the dot comes back after \"remove pin\" …"
 - [x] 2.4 "Pin a dot": manual check

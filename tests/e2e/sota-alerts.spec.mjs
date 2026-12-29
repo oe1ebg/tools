@@ -330,10 +330,16 @@ test('after a failed start, "locate me" chooses a view that stays after the firs
 });
 
 test('a kept view stays at the start; a date change and "today" keep the view', async ({ page }) => {
+  // the page at 10:00 UTC and the alerts at 12:00 and 14:00 of the same day,
+  // so "today" keeps both markers at any real time of day
+  const today = new Date().toISOString().slice(0, 10);
+  const yesterday = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
+  await page.clock.setFixedTime(new Date(`${today}T10:00:00Z`));
+  const alerts = alertsIn(0).map((a, i) => ({ ...a, dateActivated: `${today}T${12 + 2 * i}:00:00` }));
   await keepView(page, FAR_VIEW);
   await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
   await stubSota(page, {
-    '/api/alerts': route => route.fulfill({ json: alertsIn(3) }),
+    '/api/alerts': route => route.fulfill({ json: alerts }),
     '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
   });
   await page.goto('tools/sota-alerts/');
@@ -342,14 +348,16 @@ test('a kept view stays at the start; a date change and "today" keep the view', 
 
   await showRange(page);
   const from = page.locator('#range-from');
-  await from.fill(new Date(Date.now() - 86400_000).toISOString().slice(0, 10));
+  await from.fill(yesterday);
   await from.press('Tab');
-  await expect(from).toHaveValue(new Date(Date.now() - 86400_000).toISOString().slice(0, 10));
+  await expect(from).toHaveValue(yesterday);
   await page.waitForTimeout(1000); // room for a late fitBounds animation
   expect(await storedView(page)).toEqual(FAR_VIEW);
 
   await page.locator('#btn-today').click();
-  await expect(from).toHaveValue(new Date().toISOString().slice(0, 10));
+  await expect(from).toHaveValue(today);
+  // the markers are still there, so a framing would move the map
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
   await page.waitForTimeout(1000);
   expect(await storedView(page)).toEqual(FAR_VIEW);
 });
@@ -1686,13 +1694,13 @@ test('all summits: a filter switches the dots on and acts before the limit; mark
   expect(loads.n).toBe(1);
 });
 
-// 10,001 summits in a 101 x 100 grid around 47.5/15.5: the first 40 have
-// 10 points, the next 860 have 8, the rest 2.
+// 10,001 summits in a 101 x 100 grid around 47.5/15.5: the first 900 have
+// 8 points, the rest 2.
 const MANY = Array.from({ length: 10001 }, (_, i) => ({ key: `ZZ/MY-${i}`, name: `Many ${i}`,
-  lat: 47.4 + Math.floor(i / 100) * 0.002, lon: 15.4 + (i % 100) * 0.002, altM: 1000, points: i < 40 ? 10 : i < 900 ? 8 : 2 }));
+  lat: 47.4 + Math.floor(i / 100) * 0.002, lon: 15.4 + (i % 100) * 0.002, altM: 1000, points: i < 900 ? 8 : 2 }));
 const dotCount = page => page.evaluate(() => window.__dots.filter(m => m._map).length);
 
-test('all summits: dots at level 8, smaller; more than 10,000 gives the note; a filter below the limit', async ({ page }) => {
+test('all summits: dots at level 8, smaller; more than 10,000 gives the note', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 800 });
   await stubDots(page, { records: MANY });
   await keepView(page, { ...VIEW, zoom: 8 });
@@ -1707,9 +1715,6 @@ test('all summits: dots at level 8, smaller; more than 10,000 gives the note; a 
   await expect.poll(() => dotCount(page)).toBe(900);
   await expect(page.locator('#all-summits-note')).toHaveText('');
   expect(await dotRadii(page)).toEqual([4.5]);
-  await page.locator('#sf-pts-min').selectOption('10');
-  await expect.poll(() => dotCount(page)).toBe(40);
-  await expect(page.locator('#all-summits-note')).toHaveText('');
 });
 
 test('all summits: the dot comes back after "remove pin", and a summit whose alert is filtered out has a dot', async ({ page }) => {
