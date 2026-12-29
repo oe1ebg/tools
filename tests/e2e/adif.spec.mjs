@@ -738,8 +738,12 @@ test('new and clear wait while a file loads', { tag: '@adif' }, async ({ page })
   await expect(page.locator('#btn-clear')).toBeEnabled();
 });
 
+// (at most 1024 px: there the status line has two rows, so folding saves room)
+const foldWidth = page => page.setViewportSize({ width: Math.min(1024, page.viewportSize().width), height: page.viewportSize().height });
+
 test('the parts above the table fold away while it is scrolled down, and come back at the top', { tag: '@adif' }, async ({ page }) => {
   const recs = Array.from({ length: 300 }, (_, i) => ({ CALL: `OE${i % 9 + 1}AB`, QSO_DATE: '20260901', TIME_ON: '1200', BAND: '20m', MODE: 'SSB' }));
+  await foldWidth(page);
   await page.goto('tools/adif/');
   await page.locator('#file-input').setInputFiles(adiFile('many.adi', recs));
   await expect(page.locator('#stats')).toContainText('300 QSOs');
@@ -777,6 +781,7 @@ test('the parts above the table fold away while it is scrolled down, and come ba
 });
 
 test('a table that would stop scrolling once folded does not fold', { tag: '@adif' }, async ({ page }) => {
+  await foldWidth(page);
   await page.goto('tools/adif/');
   await page.locator('#file-input').setInputFiles(adiFile('few.adi', Array.from({ length: 30 }, (_, i) => ({ CALL: `OE${i % 9 + 1}AB`, QSO_DATE: '20260901', TIME_ON: '1200' }))));
   await expect(page.locator('#stats')).toContainText('30 QSOs');
@@ -1107,8 +1112,12 @@ const WIDE_QSO = { CALL: 'OE1ABC', QSO_DATE: '20260901', TIME_ON: '1200', BAND: 
 test('remove: a double click on × opens the question and does not confirm it', { tag: '@adif' }, async ({ page }) => {
   await page.setViewportSize({ width: 1728, height: 900 });
   await page.goto('tools/adif/');
-  await page.locator('#file-input').setInputFiles(adiFile('wide.adi', Array(20).fill(WIDE_QSO)));
-  await expect(page.locator('#stats')).toContainText('20 QSOs');
+  await page.locator('#file-input').setInputFiles(adiFile('wide.adi', Array(60).fill(WIDE_QSO)));
+  await expect(page.locator('#stats')).toContainText('60 QSOs');
+  // scrolled down, the overview folds away and the toolbar has one row:
+  // then the head of the table lies under the dialog's buttons
+  await page.locator('#drop').evaluate(d => { d.scrollTop = 200; });
+  await expect(page.locator('body')).toHaveClass(/\bcompact\b/);
   const order = await heads(page);
   const { x, y } = await coveredColumnX(page);
   const dlg = page.locator('#confirm-dlg');
@@ -1244,7 +1253,7 @@ test('remove: a no finds the × again when a re-check rendered the table anew', 
 // The Tab stops with a log loaded, from "← All tools" to the first cells,
 // by id or by the hook the code uses (never a look class). Taken from the
 // page before its move to Bootstrap.
-const TAB_ORDER = ['home-link', 'a', 'a', 'a', 'lang=de', 'lang=en', 'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'btn-help',
+const TAB_ORDER = ['home-link', 'a', 'a', 'lang=de', 'lang=en', 'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'github-link', 'btn-help',
   'btn-open', 'btn-new', 'btn-clear', 'colOrder=core', 'colOrder=file', 'filename-input', 'btn-export', 'btn-export-adx', 'btn-export-csv',
   'sota-mode', 'btn-export-sota', 'btn-toggle-tools',
   'flt-text', 'flt-text-field', 'flt-status', 'flt-file', 'flt-from', 'for=flt-from', 'flt-to', 'for=flt-to', 'flt-add-cond', 'flt-clear',
@@ -1271,7 +1280,9 @@ test('keyboard: the Tab order of the page with a log', { tag: '@adif' }, async (
   await expect(page.locator('#btn-issues')).toBeVisible();
   // no browser calendar: no calendar buttons (isodate.js)
   const picker = await page.evaluate(() => 'showPicker' in HTMLInputElement.prototype);
-  const order = TAB_ORDER.filter(n => picker || !n.startsWith('for='));
+  // the GitHub link is hidden below 768 px (the help links the project)
+  const github = await page.locator('#github-link').isVisible();
+  const order = TAB_ORDER.filter(n => (picker || !n.startsWith('for=')) && (github || n !== 'github-link'));
   await page.locator('#home-link').focus();
   const out = [];
   while (out.length < 90) {
@@ -1378,6 +1389,104 @@ test('tools panel: the template fills the blank COMMENTs', { tag: '@adif' }, asy
   await page.getByLabel('fill blank COMMENT:').fill('{MODE} tnx');
   await page.getByRole('button', { name: 'apply' }).click();
   await expect(cell(page, 0, 'COMMENT')).toHaveText('FM tnx');
+});
+
+test('tools panel: Esc in the template field closes it, the focus goes to "tools", the text stays', { tag: '@adif' }, async ({ page }) => {
+  const button = await openTools(page);
+  await page.locator('#tpl-input').fill('{MODE} tnx');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#tools-panel')).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  // (Bootstrap ignores a click while the panel still moves)
+  await expect(page.locator('#tools-panel')).not.toHaveClass(/collapsing/);
+  await button.click();
+  await expect(page.locator('#tpl-input')).toHaveValue('{MODE} tnx');
+});
+
+// The shared disclosure look (bootstrap-theme.css, .btn.disclosure): the
+// chevron comes from aria-expanded and is no part of the name (#369).
+test('tools panel / issues: the chevron follows aria-expanded and no label has ▾ or ▴', { tag: '@adif' }, async ({ page }) => {
+  await page.goto('tools/adif/');
+  await page.locator('#file-input').setInputFiles(INVALID_DATE);
+  const tools = page.locator('#btn-toggle-tools');
+  const issues = page.locator('#btn-issues');
+  await expect(issues).toBeVisible();
+  const look = b => b.evaluate(n => ({ text: n.textContent.trim(), turned: getComputedStyle(n, '::after').transform !== 'none', expanded: n.getAttribute('aria-expanded') }));
+  const check = async (b, open, names) => {
+    const l = await look(b);
+    expect(l.text).not.toMatch(/[▾▴]/);
+    expect(names).toContain(l.text);
+    expect(l).toMatchObject({ turned: open, expanded: String(open) });
+  };
+  for (const lang of ['en', 'de']) {
+    await page.locator(`#lang-toggle [data-lang=${lang}]`).click();
+    await check(tools, false, ['tools', 'Werkzeuge']);
+    await check(issues, false, ['show issues', 'Befunde zeigen']);
+    await tools.click();
+    await page.locator('#tools-panel.show').waitFor();
+    await issues.click();
+    await check(tools, true, ['tools', 'Werkzeuge']);
+    await check(issues, true, ['hide issues', 'Befunde ausblenden']);
+    await tools.click();
+    await expect(page.locator('#tools-panel')).toBeHidden();
+    await expect(page.locator('#tools-panel')).not.toHaveClass(/collapsing/);
+    await issues.click();
+  }
+});
+
+test('toolbar: two labelled groups, every control visible', { tag: '@adif' }, async ({ page }) => {
+  await page.goto('tools/adif/');
+  for (const [lang, log, exp] of [['en', 'log', 'export'], ['de', 'Log', 'Export']]) {
+    await page.locator(`#lang-toggle [data-lang=${lang}]`).click();
+    const logGroup = page.getByRole('group', { name: log, exact: true });
+    const exportGroup = page.getByRole('group', { name: exp, exact: true });
+    for (const id of ['btn-open', 'btn-new', 'btn-clear', 'col-order', 'stats']) await expect(logGroup.locator(`#${id}`)).toBeVisible();
+    for (const id of ['filename-input', 'btn-export', 'btn-export-adx', 'btn-export-csv', 'sota-mode', 'btn-export-sota']) await expect(exportGroup.locator(`#${id}`)).toBeVisible();
+    await expect(page.locator('#toolbar > #btn-toggle-tools')).toBeVisible(); // in no group, last
+  }
+  // one below the other, the groups are further apart than the rows in a group
+  await page.setViewportSize({ width: 390, height: 800 });
+  const gaps = await page.locator('#toolbar').evaluate(() => {
+    const box = id => document.getElementById(id).getBoundingClientRect();
+    return { between: box('tb-export').top - box('tb-log').bottom, inside: parseFloat(getComputedStyle(document.getElementById('tb-log')).rowGap) };
+  });
+  expect(gaps.between).toBeGreaterThan(gaps.inside);
+});
+
+// The rows of the toolbar (#369): the number of distinct vertical centres
+// of its visible controls. The limits are the rows of the toolbar before
+// the groups, plus one row that the owner accepted where a wrapped group
+// leaves no room for "tools" (openspec/specs/adif-editor/design.md).
+const TOOLBAR_ROWS = { 1728: [2, 2], 1440: [2, 2], 1024: [3, 2], 768: [5, 5], 390: [7, 7], 320: [8, 7] }; // [de, en]
+const toolbarRows = page => page.locator('#toolbar').evaluate(bar => {
+  const ys = [...bar.querySelectorAll('button, input:not([hidden]), select, #stats, .btn-group')]
+    .map(n => n.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0)
+    .map(r => r.top + r.height / 2).sort((a, b) => a - b);
+  let rows = 0, last = -Infinity;
+  for (const y of ys) if (y - last > 10) { rows++; last = y; }
+  return rows;
+});
+
+test('toolbar: no more rows than recorded, empty and with a log, in both languages', { tag: '@adif' }, async ({ page }, testInfo) => {
+  const mobile = testInfo.project.name.startsWith('mobile');
+  const over = [];
+  for (const width of mobile ? [390, 320] : [1728, 1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('tools/adif/');
+    for (const state of ['empty', 'log']) {
+      if (state === 'log') {
+        await page.locator('#file-input').setInputFiles(SAMPLE);
+        await expect(page.locator('#stats')).toContainText('QSO');
+      }
+      for (const [i, lang] of ['de', 'en'].entries()) {
+        await page.locator(`#lang-toggle [data-lang=${lang}]`).click();
+        const rows = await toolbarRows(page);
+        if (rows > TOOLBAR_ROWS[width][i]) over.push(`${width} px, ${state}, ${lang}: ${rows} rows`);
+      }
+    }
+  }
+  expect(over).toEqual([]);
 });
 
 // No page-wide sideways scroll at 320 CSS px (WCAG 1.4.10); the table

@@ -9,8 +9,8 @@ const TOOLS = [
   { path: 'tools/confirm/', flag: 'CONFIRM_READY', help: /Hilfe/ },
   { path: 'tools/notfunk/', flag: 'NOTFUNK_READY', help: /Hilfe/ },
   { path: 'tools/netlog/', flag: 'NETLOG_READY', help: /Help|Hilfe/ },
-  { path: 'tools/adif/', help: /Help|Hilfe/ },
-  { path: 'tools/sota-alerts/', help: /Help|Hilfe/, sota: true },
+  { path: 'tools/adif/', help: /Help|Hilfe/, github: true },
+  { path: 'tools/sota-alerts/', help: /Help|Hilfe/, sota: true, github: true },
 ];
 
 // SOTA: no network in the tests (sota-alerts.spec.mjs stubs the same way)
@@ -38,6 +38,15 @@ for (const t of TOOLS) {
     await expect(help).toHaveAccessibleName(t.help);
     const ids = await header.evaluate(h => [...h.querySelectorAll('a[href], button')].filter(n => n.offsetParent).map(n => n.id || n.textContent.trim()));
     expect(ids.at(-1)).toBe('btn-help');
+    // the source code: an icon directly before the help (#369); hidden
+    // below 768 px (the next test)
+    const gh = page.locator('#github-link');
+    if (t.github && await gh.isVisible()) {
+      expect(ids.at(-2)).toBe('github-link');
+      await expect(gh).toHaveAccessibleName(/source code on GitHub|Quellcode auf GitHub/);
+      await expect(gh).toHaveAttribute('target', '_blank');
+      await expect(gh).toHaveAttribute('rel', 'noopener');
+    }
     // at the right end of the header's first line
     const hb = await header.boundingBox();
     const bb = await help.boundingBox();
@@ -71,6 +80,31 @@ for (const t of TOOLS) {
     await page.keyboard.press('Escape');
     await expect(page.locator('#help-dlg')).toBeHidden();
     await expect(page.locator('#home-link')).toBeFocused();
+  });
+}
+
+// The GitHub link has one markup in every tool that has one (#369): static
+// copies, so this test keeps them the same (only the target differs).
+// Below Bootstrap's md it is hidden: the help links the project on GitHub.
+const GITHUB = TOOLS.filter(t => t.github);
+test('the GitHub link has the same markup in each tool', async ({ page }) => {
+  const markup = [];
+  for (const t of GITHUB) {
+    await open(page, t);
+    markup.push(await page.locator('#github-link').evaluate(a => { const c = a.cloneNode(true); c.removeAttribute('href'); return c.outerHTML; }));
+  }
+  expect(markup.length).toBe(2);
+  expect(markup[1]).toBe(markup[0]);
+});
+
+for (const t of GITHUB) {
+  test(`${t.path}: the GitHub link is hidden below 768 px`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith('mobile'), 'desktop widths');
+    await page.setViewportSize({ width: 768, height: 800 });
+    await open(page, t);
+    await expect(page.locator('#github-link')).toBeVisible();
+    await page.setViewportSize({ width: 767, height: 800 });
+    await expect(page.locator('#github-link')).toBeHidden();
   });
 }
 

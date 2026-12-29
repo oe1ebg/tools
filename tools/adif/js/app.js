@@ -9,6 +9,7 @@ import { ADIF_FIELDS, ADIF_FIELD_MAP } from './fields.js';
 import { serializeADIF, serializeADIFSteps, serializeCSV, serializeSotaCsv, adifChangedValues, ADI_MIME, emptyFieldDefs, mergeFieldDefs, forgetFieldDefs } from './export.js';
 import { el, fill, isComposing, trackExpanded, alertState } from '../../shared/js/dom.js';
 import { initHelpDialog } from '../../shared/js/helpdialog.js';
+import { closeOnEscape } from '../../shared/js/panels.js';
 import { prefGet, prefSet } from '../../shared/js/prefs.js';
 import { tx, i18nInit, i18nApply, i18nToggle } from '../../shared/js/i18n.js';
 import { adifDisplayColumns, ADIF_COLUMN_ORDERS } from './columns.js';
@@ -293,8 +294,8 @@ function applyFlags(tr, ri){
 
 function updateIssuesButton(){
   const panel = document.getElementById('validation-issues');
-  fill(document.getElementById('btn-issues'), panel.hidden ? tx('show issues ', 'Befunde zeigen ') : tx('hide issues ', 'Befunde ausblenden '),
-    el('span', { 'aria-hidden': 'true' }, panel.hidden ? '▾' : '▴'));
+  // the chevron comes from aria-expanded (.btn.disclosure, bootstrap-theme.css)
+  document.getElementById('btn-issues').textContent = panel.hidden ? tx('show issues', 'Befunde zeigen') : tx('hide issues', 'Befunde ausblenden');
 }
 
 // "3 errors" / "3 Fehler": [singular, plural] per language
@@ -1586,6 +1587,9 @@ document.getElementById('btn-export-sota').addEventListener('click', () => {
   if (stats.flattened) addWarning(tx(`SOTA CSV: ${stats.flattened} value(s) changed for SOTA's importer, which has no quoting: comma → ";", line break → blank (one QSO per line).`, `SOTA-CSV: ${stats.flattened} Wert(e) für den Import bei SOTA geändert, der keine Anführungszeichen kennt: Komma → „;“, Zeilenumbruch → Leerzeichen (ein QSO pro Zeile).`));
 });
 
+// Esc in the open tools panel closes it, the focus goes back to "tools"
+// and the template stays (WAI-ARIA APG disclosure).
+closeOnEscape(document.getElementById('tools-panel'), document.getElementById('btn-toggle-tools'));
 document.getElementById('btn-apply-tpl').addEventListener('click', () => {
   applyCommentTemplate(document.getElementById('tpl-input').value);
 });
