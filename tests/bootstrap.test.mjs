@@ -100,8 +100,11 @@ const lum = c => c.slice(0, 3).map(x => { x /= 255; return x <= 0.03928 ? x / 12
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 test('--bs-primary-rgb is --accent of tokens.css in both modes', () => {
-  const rgb = /--bs-primary-rgb:\s*([\d\s,]+);/.exec(read(THEME))[1].split(',').map(Number);
-  for (const mode of ['light', 'dark']) assert.deepEqual(rgba(tokens(mode)['--accent']), [...rgb, 1], mode);
+  assert.match(read(THEME), /--bs-primary-rgb:var\(--accent-rgb\);/);
+  for (const mode of ['light', 'dark']) {
+    const t = tokens(mode);
+    assert.deepEqual(rgba(t['--accent']), [...t['--accent-rgb'].split(',').map(Number), 1], mode);
+  }
 });
 
 test('the primary tokens keep WCAG AA contrast in both modes (SC 1.4.3, 1.4.11)', () => {
