@@ -340,7 +340,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("export: stations and notes as CSV, …"). T
 #### Scenario: The hint on the card
 
 - **WHEN** the operator opens Net Control
-- **THEN** the card says "The notes CSV contains your notes and replies (plaintext, like a backup); the report only when "with notes and replies" is ticked."
+- **THEN** the card says "The notes CSV contains your notes and replies (plaintext, like a backup). The report contains them only when "with notes and replies" is ticked."
 
 ### Requirement: Comments in the printed report
 

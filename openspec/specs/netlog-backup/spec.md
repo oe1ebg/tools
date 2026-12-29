@@ -116,7 +116,7 @@ Tests: `tests/netlog-backup.test.mjs` ("rejected before any write: …").
 
 ### Requirement: A restore is one transaction
 
-Netlog SHALL write a restore in one transaction, planned against the records stored at that time. When a write fails, nothing SHALL change, and Netlog SHALL say "Import fehlgeschlagen; nichts wurde geändert." ("Import failed; nothing was changed."). (Issue #68.)
+Netlog SHALL write a restore in one transaction, planned against the records stored at that time. When a write fails, nothing SHALL change, and Netlog SHALL say "Import fehlgeschlagen. Nichts wurde geändert." ("Import failed. Nothing was changed."). (Issue #68.)
 
 Tests: `tests/netlog-backup.test.mjs` ("an import that fails midway leaves storage unchanged").
 
@@ -189,7 +189,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("backup: export, erase everything, import ba
 #### Scenario: Back up all
 
 - **WHEN** the download of a backup starts
-- **THEN** Netlog says "Download der Sicherung (JSON) gestartet: <file>. Ob die Datei angekommen ist, meldet der Browser nicht; bitte prüfen, bevor du dich darauf verlässt."
+- **THEN** Netlog says "Download der Sicherung (JSON) gestartet: <file>. Ob die Datei angekommen ist, meldet der Browser nicht. Bitte prüfen, bevor du dich darauf verlässt."
 
 ### Requirement: The backup chip
 

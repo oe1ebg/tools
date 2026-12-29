@@ -159,7 +159,7 @@ Tests: `tests/netlog-ops.test.mjs` ("a tab without the lease…", "lease: … re
 #### Scenario: A tab missed the handover
 
 - **WHEN** a tab that lost the session saves a note
-- **THEN** nothing is written, and the banner says "Nicht gespeichert: ein anderer Tab bearbeitet diese Sitzung. Dieser Tab ist jetzt nur Ansicht; die Eingabe bleibt im Feld. Mit „Hier bearbeiten“ geht es in diesem Tab weiter."
+- **THEN** nothing is written, and the banner says "Nicht gespeichert: ein anderer Tab bearbeitet diese Sitzung. Dieser Tab ist jetzt nur Ansicht, und die Eingabe bleibt im Feld. Mit „Hier bearbeiten“ geht es in diesem Tab weiter."
 
 #### Scenario: Changes from the list of sessions
 

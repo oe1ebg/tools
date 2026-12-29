@@ -60,7 +60,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: ${k} (${cmd})", one test for each
 | `i` | in das Notizfeld der gewählten Station (Esc verlässt es) | into the note field of the selected station (Esc leaves it) |
 | `r` | gewählte Notiz für eine Antwort auf Sendung markieren/entmarkieren | flag/unflag the selected note for an on-air response |
 | `m` | Ich bin dran | My Turn |
-| `.` | eine Station vor in der Rundenfolge; bei der Station, die gerade spricht: an die nächste weitergeben (wie die ▶-Schaltfläche) | one station forward in the net order; on the station that is on air: hand over to the next (like the ▶ button) |
+| `.` | eine Station vor in der Rundenfolge. Bei der Station, die gerade spricht: an die nächste weitergeben (wie die ▶-Schaltfläche) | one station forward in the net order. On the station that is on air: hand over to the next (like the ▶ button) |
 | `,` | eine Station zurück in der Rundenfolge | one station back in the net order |
 | `a` | gewählte Station: wieder aktiv (eingecheckt) | selected station: active (checked in) again |
 | `p` | gewählte Station: Pause (nochmal: aktiv) | selected station: pause (again: active) |
@@ -69,7 +69,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: ${k} (${cmd})", one test for each
 | `b` | zurück, woher du gekommen bist | back to where you came from |
 | `/` | Suche (alle Sitzungen, offline) | search (all sessions, offline) |
 | `?` | diese Hilfe | this help |
-| Esc | Popup schließen; im Feld: Bearbeiten verlassen (der Text bleibt) | close a popup; in a field: leave editing (the text stays) |
+| Esc | Popup schließen. Im Feld: Bearbeiten verlassen (der Text bleibt) | close a popup. In a field: leave editing (the text stays) |
 
 #### Scenario: No summary toggle
 
@@ -156,14 +156,14 @@ Tests: `tests/e2e/netlog.spec.mjs` ("keyboard: Ctrl+Z undoes, Ctrl+Shift+Z and C
 
 ### Requirement: Keys of editing mode in the help
 
-The help SHALL have a second table "Beim Tippen in einem Feld" / "While typing in a field". The table SHALL have Esc, Enter, Shift+Enter, Ctrl/⌘+Enter, Ctrl/⌘+Shift+Enter and the editing commands that can be changed. Below it the help SHALL say: "Einzelbuchstaben-Befehle wirken nur außerhalb von Textfeldern; …" / "Single-letter commands only work outside text fields; …". (Issue #68.)
+The help SHALL have a second table "Beim Tippen in einem Feld" / "While typing in a field". The table SHALL have Esc, Enter, Shift+Enter, Ctrl/⌘+Enter, Ctrl/⌘+Shift+Enter and the editing commands that can be changed. Below it the help SHALL say: "Einzelbuchstaben-Befehle wirken nur außerhalb von Textfeldern. …" / "Single-letter commands only work outside text fields. …". (Issue #68.)
 
 Tests: no test.
 
 #### Scenario: The flag command
 
 - **WHEN** the operator opens the help
-- **THEN** the second table has the row Ctrl+Shift+Enter "in einer Notiz: für eine Antwort auf Sendung markieren/entmarkieren; …" / "in a note: flag/unflag it for an on-air response; …" with the button "Ändern…" / "Change…"
+- **THEN** the second table has the row Ctrl+Shift+Enter "in einer Notiz: für eine Antwort auf Sendung markieren/entmarkieren. …" / "in a note: flag/unflag it for an on-air response. …" with the button "Ändern…" / "Change…"
 
 ### Requirement: Change an editing command
 
