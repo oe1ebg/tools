@@ -111,5 +111,5 @@ test('controls: "Bedienung" folds the area above the map in, with the signs in G
   await expect(page.locator('#fold-filter .visually-hidden')).toHaveText('Filter gesetzt');
   await expect(page.locator('#fold-stale [aria-hidden="true"]')).toHaveText('⚠ alt');
   await expect(page.locator('#fold-stale .visually-hidden')).toHaveText(/^⚠ Alerts von .+ \(Aktualisieren fehlgeschlagen\)$/);
-  await expect(page.locator('#fold-count')).toHaveText(/^0( Alerts)?$/); // 40m: no alert; below 768 px only the number shows
+  await expect(page.locator('#fold-count')).toHaveText('0 Alerts'); // 40m: no alert
 });

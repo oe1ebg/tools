@@ -233,10 +233,10 @@ export function renderStats(statsEl, { alerts, onMap, mine }){
   fill(statsEl, el('b', null, alerts), tx(' alerts · ', ' Alerts · '), el('b', null, onMap), tx(' summits on map · ', ' Gipfel auf der Karte · '), el('b', null, mine), tx(' yours', ' eigene'));
 }
 
-// The number of alerts in the folded-in area (#373); below 768 px only the
-// number shows (style.css), and a screen reader reads the word.
+// The number of alerts in the folded-in area (#373), always with its word:
+// a bare number beside the signs would read as a count of filters.
 export function renderFoldCount(countEl, alerts){
-  fill(countEl, el('b', null, alerts), el('span', { class: 'fold-word' }, tx(' alerts', ' Alerts')));
+  fill(countEl, el('b', null, alerts), tx(' alerts', ' Alerts'));
 }
 
 // A sign of the folded-in area (#373): a short word on the screen, and the

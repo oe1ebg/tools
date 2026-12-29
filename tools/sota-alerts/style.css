@@ -53,7 +53,7 @@ html{ height:100%; }
   /* The folded line fits 320 px, also in German with both signs and in the
      wider font of Safari: the narrow padding of the toolbar's buttons, and
      the summary takes the room that is left. Its basis 0 lets the header
-     shrink it, and its parts go on two lines (index.html), before the help
+     shrink it, and its parts go on short lines (index.html), before the help
      goes on the next line. */
   .hdr-controls > #btn-controls{ --bs-btn-padding-x:.25rem; gap:.2em; }
   .hdr-controls > #fold-summary{ flex:1 1 0; }
@@ -79,10 +79,9 @@ html{ height:100%; }
      padding is .px-1 there (index.html). */
   #toolbar > .btn{ --bs-btn-padding-x:.25rem; }
   #toolbar > .btn.disclosure{ gap:.2em; }
-  /* "refresh alerts" as its icon only, with the text as its name, and the
-     number of alerts of the folded-in area without its word: Bootstrap's
+  /* "refresh alerts" as its icon only, with the text as its name: Bootstrap's
      .visually-hidden has no responsive variant */
-  #fold-summary .fold-word, .refresh-label{ position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+  .refresh-label{ position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
 }
 /* the icons of the group buttons, "refresh alerts" and the source link:
    as big as the calendar of the date fields */

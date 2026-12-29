@@ -1108,7 +1108,14 @@ const FOLDS = ['#toolbar', '#statusbar', '#time-toggle', '#lang-toggle', '#theme
 const controls = page => page.locator('#btn-controls');
 const mapHeight = page => page.locator('#map').evaluate(m => m.getBoundingClientRect().height);
 
-test('controls: folds the area above the map in and out; the focus, the name and the place stay; the map grows and keeps its centre and zoom', async ({ page }) => {
+// Where a marker stands on the screen, from the centre of the map's box.
+const markerOffset = page => page.evaluate(() => {
+  const m = document.getElementById('map').getBoundingClientRect();
+  const k = document.querySelector('.leaflet-marker-icon[aria-label^="ZZ/TE-001:"]').getBoundingClientRect();
+  return { x: k.x + k.width / 2 - (m.x + m.width / 2), y: k.y + k.height - (m.y + m.height / 2) };
+});
+
+test('controls: folds the area above the map in and out; the focus and the name stay; the map grows and keeps its centre and zoom', async ({ page }) => {
   await stubAll(page);
   await page.goto('tools/sota-alerts/');
   await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
@@ -1119,9 +1126,6 @@ test('controls: folds the area above the map in and out; the focus, the name and
   await expect(button).toHaveAccessibleName('controls');
   await expectLook(button, true); // open by default
   await expect(page.locator('#fold-summary')).toBeHidden();
-  const before = await settledView(page);
-  const high = await mapHeight(page);
-  const right = (await button.boundingBox()).x + (await button.boundingBox()).width;
 
   await button.focus();
   await page.keyboard.press('Enter');
@@ -1135,22 +1139,51 @@ test('controls: folds the area above the map in and out; the focus, the name and
   await expect(page.locator('#fold-stale')).toBeHidden();
   await expect(page.locator('#home-link')).toBeVisible();
   await expect(page.locator('#btn-help')).toBeVisible();
-  // the map has the room at once, with the same centre and zoom
-  expect(await mapHeight(page)).toBeGreaterThan(high);
-  const after = await settledView(page);
-  expect(after.zoom).toBe(before.zoom);
-  expect(after.lat).toBeCloseTo(before.lat, 2);
-  expect(after.lng).toBeCloseTo(before.lng, 2);
-  // below 768 px the source link is not in the header: the button keeps its place
-  if ((page.viewportSize()).width < 768) expect(Math.abs((await button.boundingBox()).x + (await button.boundingBox()).width - right)).toBeLessThanOrEqual(1);
 
+  // Out again, and then the measured fold: Leaflet does not see that the
+  // status line fills after the start, so only a fold gives it its true size.
   await page.keyboard.press('Enter');
   await expectLook(button, true);
   expect(await active(page)).toBe('btn-controls');
   await expect(page.locator('#toolbar')).toBeVisible();
   await expect(page.locator('#fold-summary')).toBeHidden();
-  expect(await mapHeight(page)).toBeCloseTo(high, 0);
+  const before = await settledView(page);
+  const high = await mapHeight(page);
+  const offset = await markerOffset(page);
+  await page.keyboard.press('Enter');
+  await expectLook(button, false);
+  // the map has the room at once; the marker keeps its place from the centre
+  expect(await mapHeight(page)).toBeGreaterThan(high + 20);
+  const moved = await markerOffset(page);
+  expect(Math.abs(moved.x - offset.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(moved.y - offset.y)).toBeLessThanOrEqual(1);
+  expect((await settledView(page)).zoom).toBe(before.zoom);
 });
+
+// The button keeps its place when the area folds in, also where the GitHub
+// link stands after it (from 768 px) and in both languages.
+for (const width of [320, 768, 800, 1280]) {
+  test(`controls: the button keeps its place at ${width} px, in English and German`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await stubAll(page);
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+    // (the open button is bold, so its left edge moves a little: the right edge counts)
+    const box = () => controls(page).evaluate(b => { const r = b.getBoundingClientRect(); return { right: r.right, top: r.top, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    for (const lang of ['en', 'de']) {
+      if (lang === 'de') await page.locator('[data-lang="de"]').click();
+      const open = await box();
+      await page.mouse.click(open.x, open.y);
+      await expect(controls(page)).toHaveAttribute('aria-expanded', 'false');
+      const folded = await box();
+      expect(Math.abs(folded.right - open.right), `${lang} right`).toBeLessThanOrEqual(1);
+      expect(Math.abs(folded.top - open.top), `${lang} top`).toBeLessThanOrEqual(1);
+      // a second click at the same place folds out again
+      await page.mouse.click(open.x, open.y);
+      await expect(controls(page)).toHaveAttribute('aria-expanded', 'true');
+    }
+  });
+}
 
 test('controls: folded in, Tab goes from "controls" to the help and then to the map', async ({ page, browserName }) => {
   await stubAll(page);
@@ -1205,17 +1238,29 @@ test('controls: folded in, a sign with text for set filters and for old alerts a
   await controls(page).click();
   const filter = page.locator('#fold-filter');
   const stale = page.locator('#fold-stale');
+  await expect(page.locator('#fold-count')).toHaveText('1 alerts'); // 40m
   await expect(filter.locator('[aria-hidden="true"]')).toHaveText('filter');
   await expect(filter.locator('.visually-hidden')).toHaveText('filters are set');
   await expect(stale.locator('[aria-hidden="true"]')).toHaveText('⚠ old');
   await expect(stale.locator('.visually-hidden')).toHaveText(await page.locator('#alerts-age').textContent());
   for (const sign of [filter, stale]) await expect(sign).toBeVisible();
-  // a summit filter is a set filter too; none set: no sign
+  // no filter set: no sign; the sign for old alerts stays
   await controls(page).click();
   await page.locator('#btn-clear-bandmode').evaluate(b => b.click()); // inside the closed "filters"
   await controls(page).click();
   await expect(filter).toBeHidden();
   await expect(stale).toBeVisible();
+});
+
+test('controls: a filter of "all summits" alone shows the filter sign', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sota-alerts-summit-filter', JSON.stringify({ pts: { min: 6 } })));
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#btn-group-filters')).toHaveAccessibleName('filters'); // no band or mode
+  await expect(page.locator('#btn-group-summits')).toHaveAccessibleName('summits (1)');
+  await controls(page).click();
+  await expect(page.locator('#fold-filter')).toBeVisible();
+  await expect(page.locator('#fold-filter [aria-hidden="true"]')).toHaveText('filter');
 });
 
 test('controls: kept for the next visit, open on the first; a shared link does not carry it', async ({ page }) => {
@@ -1288,6 +1333,9 @@ for (const width of [320, 640]) {
     await expect(controls(page)).toHaveAccessibleName('Bedienung');
     await expect(page.locator('#fold-filter [aria-hidden="true"]')).toHaveText('Filter');
     await expect(page.locator('#fold-stale [aria-hidden="true"]')).toHaveText('⚠ alt');
+    // the number with its word: not to be read as a count of filters
+    await expect(page.locator('#fold-count')).toBeVisible();
+    await expect(page.locator('#fold-count')).toHaveText('1 Alerts'); // 40m
     const line = ['home-link', 'fold-summary', 'btn-controls', 'btn-help'];
     const boxes = await page.evaluate(ids => ids.map(id => {
       const r = document.getElementById(id).getBoundingClientRect();
@@ -1300,7 +1348,7 @@ for (const width of [320, 640]) {
     expect([...boxes].sort((a, b) => a.left - b.left).map(b => b.id)).toEqual(line);
     for (const [a, b] of [[0, 1], [1, 2], [2, 3]]) expect(boxes[a].right, `${line[a]} ${line[b]}`).toBeLessThanOrEqual(boxes[b].left);
     // both signs in full
-    for (const id of ['fold-filter', 'fold-stale']) {
+    for (const id of ['fold-count', 'fold-filter', 'fold-stale']) {
       expect(await page.locator(`#${id}`).evaluate(e => e.scrollWidth - e.clientWidth), id).toBeLessThanOrEqual(0);
     }
     expect(await page.locator('html').evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);

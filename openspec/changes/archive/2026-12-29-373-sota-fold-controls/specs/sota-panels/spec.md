@@ -18,7 +18,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("controls: …", "keyboard: …", "grou
 
 ### Requirement: The folded header
 
-Folded in, the header SHALL be one line, also at 320 px: "← All tools" first, a summary, "controls", and the help last. The summary SHALL show the number of alerts, and a sign with text when a filter is set or when a refresh failed. A screen reader SHALL read the whole statement of a sign. (WCAG 2.2 SC 1.4.1, 1.4.10, 3.2.3; #373)
+Folded in, the header SHALL be one line, also at 320 px: "← All tools" first, a summary, "controls" at its place from before, and the help last. The summary SHALL show the number of alerts with its word, and a sign with text when a filter is set or a refresh failed. A screen reader SHALL read the whole statement of a sign. (SC 1.4.1, 1.4.10, 3.2.3; #373)
 
 Tests: `tests/e2e/sota-alerts.spec.mjs` ("controls: folded in …"); `tests/e2e/sota-i18n.spec.mjs` ("controls: …").
 
@@ -27,10 +27,15 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("controls: folded in …"); `tests/e2e/
 - **WHEN** the window is 320 px wide, the language is German, a band is selected, a refresh failed, and the area is folded in
 - **THEN** "← Alle Tools", the summary with "Filter" and "⚠ alt", "Bedienung" and "Hilfe" are on one line, in this order
 
+#### Scenario: The place of the button
+
+- **WHEN** the window is 320, 768, 800 or 1280 px wide and the operator clicks "controls" two times at the same place
+- **THEN** the area folds in and out, and the button keeps its right edge and its line
+
 #### Scenario: Signs
 
 - **WHEN** the area is folded in, a band is selected, and a refresh failed
-- **THEN** the summary shows "filter" and "⚠ old", and a screen reader reads "filters are set" and the age of the alerts as the status line says it
+- **THEN** the summary shows "1 alerts", "filter" and "⚠ old", and a screen reader reads "filters are set" and the age of the alerts as the status line says it
 
 ### Requirement: Folding keeps the map and the work
 

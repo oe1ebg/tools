@@ -776,12 +776,20 @@ function wireSummitFilter(){
 /* ---------- "controls": the area above the map (#373) ---------- */
 
 // Folds in or out what "controls" names in aria-controls (index.html), and
-// shows the summary while it is folded in. trackExpanded() (wireEvents) sets
+// shows the summary while it is folded in. What stands after the button in
+// the header keeps its room (Bootstrap's .invisible: no Tab stop, not read),
+// so the button keeps its place. trackExpanded() (wireEvents) sets
 // aria-expanded from #controls-area. Leaflet sees only a change of the window
 // by itself: invalidateSize() gives the map its new size at once and keeps
 // the centre and the zoom.
 function setControlsOpen(open){
-  for (const id of $id('btn-controls').getAttribute('aria-controls').split(' ')) $id(id).hidden = !open;
+  const button = $id('btn-controls');
+  for (const id of button.getAttribute('aria-controls').split(' ')){
+    const part = $id(id);
+    const after = part.parentElement === button.parentElement && button.compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING;
+    if (after) part.classList.toggle('invisible', !open);
+    else part.hidden = !open;
+  }
   $id('fold-summary').hidden = open;
   mapView?.map.invalidateSize({ animate: false });
 }

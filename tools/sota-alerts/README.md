@@ -399,7 +399,10 @@ activation fields of `fetch_summits.py`), `tests/e2e/sota-alerts.spec.mjs` (Play
   everything that folds in: `#controls-area` (the toolbar, the status line
   and the search results), the three switches and the GitHub link.
   `setControlsOpen()` in `app.js` sets `hidden` on each of them and on
-  `#fold-summary`, and calls Leaflet's `invalidateSize()`. Leaflet itself
+  `#fold-summary`, and calls Leaflet's `invalidateSize()`. The GitHub link
+  stands after the button, so it gets Bootstrap's `.invisible` and keeps
+  its room: the button keeps its place. The title shows from 992 px, so
+  the open header is one line from 768 px. Leaflet itself
   sees only a change of the window. `trackExpanded()` sets `aria-expanded`
   from `#controls-area`. The renderers that own the facts also fill the
   summary: `updateStats()` the number of alerts, `renderAlertsAge()` the
