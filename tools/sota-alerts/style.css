@@ -67,7 +67,25 @@ html{ height:100%; }
 #toolbar, #statusbar, #search-panel{ border-bottom:1px solid var(--line); }
 /* an open group is a line of its own below the row (index.html), set apart
    by the same hairline; so are the two lines of "summits" */
-#filters-panel > div, #summits-panel > div, #share-panel > div, #all-summits-line{ border-top:1px solid var(--line); }
+#filters-panel > div, #summits-panel > div, #all-summits-line{ border-top:1px solid var(--line); }
+/* One height and one centre line for the controls of a row (#400): the
+   shared theme's .btn-sm is about 25 px high, Bootstrap's small fields 31 px
+   (.form-control-sm), and Bootstrap has no class that gives a button the
+   height of a field. The label of a field or a group is above its row.
+   (the height of Bootstrap's .form-control-sm) */
+#controls-area{ --row-height:calc(.875rem * 1.5 + .5rem + 2 * var(--bs-border-width)); }
+#toolbar .btn-sm, #filters-panel .btn, #summits-panel .btn{ min-height:var(--row-height); display:inline-flex; align-items:center; }
+.panel-row{ min-height:var(--row-height); }
+#band-checks.panel-row, #mode-checks.panel-row, .panel-row.form-switch{ display:flex; flex-wrap:wrap; align-items:center; }
+/* "all summits" (.form-switch): Bootstrap's switch is 2em × 1em, below the
+   target size of 24 px (SC 2.5.8) */
+#btn-toggle-all-summits{ width:2.75em; height:1.5em; margin-top:0; cursor:pointer; }
+/* Forced colours drop the colours of Bootstrap's knob (a fixed SVG): the
+   knob in system colours, the checked switch filled (SC 1.4.11) */
+@media (forced-colors: active){
+  #btn-toggle-all-summits{ forced-color-adjust:none; background-color:Canvas; border-color:ButtonText; background-size:calc(1.5em - 2 * var(--bs-border-width)) 100%; background-image:radial-gradient(circle closest-side, ButtonText 70%, transparent 76%); }
+  #btn-toggle-all-summits:checked{ background-color:Highlight; border-color:Highlight; background-image:radial-gradient(circle closest-side, HighlightText 70%, transparent 76%); }
+}
 /* Below Bootstrap's md the date range is part of "filters": shown while the
    group is open. Bootstrap sets aria-expanded on the button, so the open
    state has one source. (!important: over .d-none, which hides it there) */
@@ -77,8 +95,8 @@ html{ height:100%; }
      wider system font of Safari: Bootstrap's .btn-sm has no smaller padding,
      and the shared disclosure gap is for wide windows. The toolbar's own
      padding is .px-1 there (index.html). */
-  #toolbar > .btn{ --bs-btn-padding-x:.25rem; }
-  #toolbar > .btn.disclosure{ gap:.2em; }
+  #toolbar > .btn, #toolbar > .dropdown > .btn{ --bs-btn-padding-x:.25rem; }
+  #toolbar > .btn.disclosure, #toolbar > .dropdown > .btn.disclosure{ gap:.2em; }
   /* "refresh alerts" as its icon only, with the text as its name: Bootstrap's
      .visually-hidden has no responsive variant */
   .refresh-label{ position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
@@ -92,6 +110,10 @@ html{ height:100%; }
    one row from 1024 px) */
 .input-group > .iso-date{ width:7em; padding-inline:.25rem; font-variant-numeric:tabular-nums; }
 #callsigns-input, #summit-search{ width:12em; }
+/* "share": as wide as its entries, and they wrap only on a narrow window
+   (Bootstrap's menu takes the width of its narrow .dropdown box, and has no
+   limit at the window) */
+#share-panel{ width:max-content; max-width:calc(100vw - 1rem); }
 /* a count of activations: a few digits */
 .sf-act{ width:5em; }
 /* aria-invalid is the one state (not Bootstrap's .is-invalid) */
@@ -114,7 +136,9 @@ input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); 
 /* basis 0 (Bootstrap's .flex-fill keeps auto); on a low window, or with the
    filters open on a phone, a usable map is left and the page scrolls */
 #main{ flex:1; min-height:240px; }
-#map{ flex:1; min-width:0; background:var(--bg-raised); }
+/* isolation: Leaflet's panes have z-indexes up to 1000 and the shared
+   .dropdown-menu has 20, so the menu "share" would be below the map */
+#map{ flex:1; min-width:0; background:var(--bg-raised); isolation:isolate; }
 #list-panel{ flex:none; width:22em; border-left:1px solid var(--line); font-size:14px; }
 /* a row is text to read, not Bootstrap's dim action */
 #list-panel .list-group{ --bs-list-group-action-color:var(--text); --bs-list-group-action-hover-color:var(--text); }
@@ -124,6 +148,8 @@ input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); 
   #list-panel{ width:auto; max-height:40vh; border-left:0; border-top:1px solid var(--line); }
 }
 .list-section-title{ background:var(--bg-raised); }
+/* the callsign field above the rows: the hairline of the rows */
+#own-calls{ border-bottom:1px solid var(--line); }
 /* A row sets its tint as the list's own variables, so it stays on hover.
    The reference is the strongest: there is one at a time. Its left border,
    and a pin's, have the colour of the marker on the map. Order: reference >
