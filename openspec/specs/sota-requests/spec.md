@@ -71,7 +71,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("a hung alerts request runs into the de
 #### Scenario: Server does not answer
 
 - **WHEN** the SOTA API does not answer for 20 s at the start
-- **THEN** the page says "could not load SOTA alerts (timed out after 20 s)…" / "SOTA-Alerts ließen sich nicht laden (nach 20 s abgebrochen)…" and the two refresh buttons are available
+- **THEN** the page says "could not load SOTA alerts (timed out after 20 s)…" / "die Seite konnte die SOTA-Alerts nicht laden (nach 20 s abgebrochen)…" and the two refresh buttons are available
 
 ### Requirement: One refresh at a time
 
@@ -169,7 +169,7 @@ Tests: `tests/sota-alerts.test.mjs` ("summit lookup: without the static list, li
 #### Scenario: 25 summits without the list
 
 - **WHEN** the list cannot be loaded and the alerts name 25 summits that are not stored
-- **THEN** 20 summits are on the map, and a warning says "the built-in summit list could not be loaded … at most 20 per visit" / "die eingebaute Gipfelliste ließ sich nicht laden … höchstens 20 pro Besuch"
+- **THEN** 20 summits are on the map, and a warning says "could not load the built-in summit list … at most 20 per visit" / "die Seite konnte die eingebaute Gipfelliste nicht laden … höchstens 20 pro Besuch"
 
 ### Requirement: New attempt for the bundled list
 

@@ -38,7 +38,7 @@ Tests: `tests/sota-alerts.test.mjs` ("parseAlerts: the feed must be a list; malf
 #### Scenario: Two damaged entries
 
 - **WHEN** the feed has two valid and two damaged alerts
-- **THEN** the valid ones are shown, and the warning is "2 alerts in SOTA's feed were malformed and skipped." / "2 Alert(s) im SOTA-Feed fehlerhaft und übersprungen."
+- **THEN** the valid ones are shown, and the warning is "the page skipped 2 malformed alerts in SOTA's feed." / "die Seite hat 2 fehlerhafte Alerts im SOTA-Feed übersprungen."
 
 ### Requirement: Failed refresh keeps the alerts
 
@@ -60,7 +60,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("a hung alerts request runs into the de
 #### Scenario: HTTP 503 at the start
 
 - **WHEN** the page opens and the SOTA API answers with 503
-- **THEN** the warning starts with "could not load SOTA alerts (alerts request failed: HTTP 503)" / "SOTA-Alerts ließen sich nicht laden (Abfrage der Alerts fehlgeschlagen: HTTP 503)"
+- **THEN** the warning starts with "could not load SOTA alerts (alerts request failed: HTTP 503)" / "die Seite konnte die SOTA-Alerts nicht laden (Abfrage der Alerts fehlgeschlagen: HTTP 503)"
 
 ### Requirement: Time of the alerts
 
@@ -120,7 +120,7 @@ Tests: no test.
 #### Scenario: Range in the past
 
 - **WHEN** the range is 2026-12-01 to 2026-12-02, today is 2026-12-17 and the feed starts today
-- **THEN** both notes are there: "You're viewing a fully past date range…" / "Der Zeitraum liegt ganz in der Vergangenheit…" and "SOTA's public alerts feed currently only covers…" / "Der öffentliche Alert-Feed von SOTA umfasst derzeit nur…"
+- **THEN** both notes are there: "The date range is fully in the past…" / "Der Zeitraum liegt ganz in der Vergangenheit…" and "SOTA's public alerts feed currently only covers…" / "Der öffentliche Alert-Feed von SOTA umfasst derzeit nur…"
 
 ### Requirement: UTC or local time
 
@@ -380,7 +380,7 @@ Tests: no test.
 #### Scenario: Pin with a full storage
 
 - **WHEN** the storage is full and the operator pins a summit
-- **THEN** the pin is on the map, and the warning is "could not save your pinned summits locally (storage full or blocked)." / "die angehefteten Gipfel ließen sich nicht lokal speichern (Speicher voll oder gesperrt)."
+- **THEN** the pin is on the map, and the warning is "could not save your pinned summits locally (storage full or blocked)." / "die Seite konnte die angehefteten Gipfel nicht lokal speichern (Speicher voll oder gesperrt)."
 
 ### Requirement: Close a warning
 

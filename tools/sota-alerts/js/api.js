@@ -95,7 +95,7 @@ export async function searchOsmSummitsInView(bounds){
       if (err.name === 'AbortError') throw new Error(tx('Overpass timed out — try again later', 'Overpass antwortet nicht rechtzeitig — später erneut versuchen'));
       // A rejected response without CORS headers is hidden by the browser;
       // JavaScript cannot distinguish it from other network failures.
-      throw new Error(tx('Overpass could not be reached (network, CORS or a server refusal). It requires a browser Referer; privacy settings may suppress it. Try summit search by name/code instead', 'Overpass nicht erreichbar (Netz, CORS oder vom Server abgelehnt). Overpass braucht den Referer des Browsers; Datenschutz-Einstellungen unterdrücken ihn womöglich. Stattdessen die Gipfelsuche nach Name/Kennung verwenden'));
+      throw new Error(tx('the browser could not reach Overpass (network, CORS or a server refusal). Overpass needs the Referer of the browser, and privacy settings can block it. Search for summits by name or code instead', 'der Browser erreicht Overpass nicht (Netz, CORS oder vom Server abgelehnt). Overpass braucht den Referer des Browsers, und Datenschutz-Einstellungen können ihn unterdrücken. Stattdessen die Gipfelsuche nach Name oder Kennung verwenden'));
     }
     if (res.status === 429){
       const retryAfter = res.headers.get('Retry-After');
@@ -104,7 +104,7 @@ export async function searchOsmSummitsInView(bounds){
       overpassRetryAt = Math.max(Date.now() + Math.max(30, seconds) * 1000, Number.isFinite(date) ? date : 0);
       throw new Error(tx('Overpass is rate-limiting requests (HTTP 429) — wait at least 30 seconds before searching again', 'Overpass bremst die Anfragen (HTTP 429) — mindestens 30 Sekunden warten, dann erneut suchen'));
     }
-    if (res.status === 406) throw new Error(tx('Overpass refused the request (HTTP 406). It requires a browser Referer and may block clients; try summit search by name/code instead', 'Overpass hat die Anfrage abgelehnt (HTTP 406). Es braucht den Referer des Browsers und sperrt manche Programme; stattdessen die Gipfelsuche nach Name/Kennung verwenden'));
+    if (res.status === 406) throw new Error(tx('Overpass refused the request (HTTP 406). Overpass needs the Referer of the browser and can block some programs. Search for summits by name or code instead', 'Overpass hat die Anfrage abgelehnt (HTTP 406). Overpass braucht den Referer des Browsers und sperrt manche Programme. Stattdessen die Gipfelsuche nach Name oder Kennung verwenden'));
     if (res.status === 504 || res.status === 503) throw new Error(tx(`Overpass is busy or unavailable (HTTP ${res.status}) — try again later`, `Overpass ist ausgelastet oder nicht verfügbar (HTTP ${res.status}) — später erneut versuchen`));
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     // The public Overpass instance occasionally answers a busy/overloaded

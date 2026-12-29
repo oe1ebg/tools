@@ -21,10 +21,10 @@ export function splitSummitKey(key){
 // The valid rows are returned, the few invalid ones skipped.
 export const MIN_VALID_SHARE = 0.9;
 export function checkedRows(rows, isValid, what){
-  if (!Array.isArray(rows)) throw new Error(tx(`the ${what} isn't in the expected format`, `${what}: nicht im erwarteten Format`));
+  if (!Array.isArray(rows)) throw new Error(tx(`the ${what} is not in the expected format`, `${what}: nicht im erwarteten Format`));
   if (!rows.length) throw new Error(tx(`the ${what} is empty`, `${what}: leer`));
   const valid = rows.filter(isValid);
-  if (valid.length < rows.length * MIN_VALID_SHARE) throw new Error(tx(`the ${what} isn't in the expected format (${rows.length - valid.length} of ${rows.length} entries invalid)`, `${what}: nicht im erwarteten Format (${rows.length - valid.length} von ${rows.length} Einträgen ungültig)`));
+  if (valid.length < rows.length * MIN_VALID_SHARE) throw new Error(tx(`the ${what} is not in the expected format (${rows.length - valid.length} of ${rows.length} entries invalid)`, `${what}: nicht im erwarteten Format (${rows.length - valid.length} von ${rows.length} Einträgen ungültig)`));
   return valid;
 }
 const isLookupRow = row => Array.isArray(row) && typeof row[0] === 'string' && row[0].includes('/') && isLatLon(row[1], row[2]);

@@ -153,7 +153,7 @@ tiles and summit searches are loaded live.
 - **Source:** [storage.sota.org.uk/summitslist.csv](https://storage.sota.org.uk/summitslist.csv)
 - **Refresh:** weekly build (7-day cache), matching SOTA's own weekly
   update.
-- **Attribution:** "alert & summit data via SOTA (unofficial)"
+- **Attribution:** "alert & summit data from SOTA (unofficial)"
 
 ### SOTA API (alerts, summit lookup and search)
 
@@ -164,7 +164,7 @@ tiles and summit searches are loaded live.
   SOTA asks developers to coordinate with the SOTA Management Team).
 - **Source:** `api2.sota.org.uk` (`/api/alerts`, `/api/summits/…`)
 - **Refresh:** *live*.
-- **Attribution:** "alert & summit data via SOTA (unofficial)"
+- **Attribution:** "alert & summit data from SOTA (unofficial)"
 
 ### Map tiles
 

@@ -71,7 +71,7 @@ function maptoolkitLogo(){
   return logo;
 }
 
-const sotaCredit = () => tx('alert &amp; summit data via SOTA (unofficial)', 'Alert- und Gipfeldaten über SOTA (inoffiziell)');
+const sotaCredit = () => tx('alert &amp; summit data from SOTA (unofficial)', 'Alert- und Gipfeldaten von SOTA (inoffiziell)');
 
 function cssVar(name){
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -185,7 +185,7 @@ export function createMap(container, app){
         map.removeLayer(this);
         topo.addTo(map);
         fallingBack = false;
-        app.setMapWarning(tx('the hiking map is not available, so OpenTopoMap is shown.', 'die Wanderkarte ist nicht verfügbar, daher wird OpenTopoMap gezeigt.'));
+        app.setMapWarning(tx('the hiking map is not available, so the map shows OpenTopoMap.', 'die Wanderkarte ist nicht verfügbar, daher zeigt die Karte OpenTopoMap.'));
       });
     },
     onRemove(){
@@ -255,7 +255,7 @@ export function createMap(container, app){
     for (const attr of ['title', 'aria-label']) locateButton.setAttribute(attr, tx('locate me', 'eigener Standort'));
     set('.leaflet-control-layers-toggle', 'title', tx('Layers', 'Kartenebenen'));
     set('.leaflet-control-layers-toggle', 'aria-label', tx('Layers', 'Kartenebenen'));
-    set('.leaflet-popup-close-button', 'aria-label', tx('Close popup', 'Karte schließen'));
+    set('.leaflet-popup-close-button', 'aria-label', tx('Close card', 'Karte schließen'));
     map.attributionControl.setPrefix(`<a href="https://leafletjs.com" title="${tx('A JavaScript library for interactive maps', 'Eine JavaScript-Bibliothek für interaktive Karten')}" target="_blank" rel="noopener">Leaflet</a>`);
   };
   map.on('popupopen', leafletTexts);
