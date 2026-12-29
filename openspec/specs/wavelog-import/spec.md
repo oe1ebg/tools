@@ -119,7 +119,7 @@ Tests: `tests/e2e/wavelog-import.spec.mjs` ("the token must be a v2 token …");
 #### Scenario: Too many scopes
 
 - **WHEN** the token also has `qso:write`
-- **THEN** the page shows the logbooks and says "Note: the token also allows qso:write, which is not needed…" / "Hinweis: das Token erlaubt auch qso:write, das wird nicht gebraucht…"
+- **THEN** the page shows the logbooks and says "Note: the token also allows qso:write. The import does not need this…" / "Hinweis: Das Token erlaubt auch qso:write. Der Import braucht das nicht…"
 
 #### Scenario: Missing scope
 
@@ -195,7 +195,7 @@ Tests: no test.
 #### Scenario: Second page fails
 
 - **WHEN** the first page with 1,000 QSOs is stored and the second one fails
-- **THEN** the 1,000 QSOs can be used, and the message ends with "1000 QSOs were stored; run the import again to complete it." / "1000 QSOs sind gespeichert; den Import noch einmal starten, um ihn zu vervollständigen."
+- **THEN** the 1,000 QSOs can be used, and the message ends with "1000 QSOs are stored. Run the import again to complete it." / "1000 QSOs sind gespeichert. Den Import noch einmal starten, um ihn zu vervollständigen."
 
 ### Requirement: Import again
 
@@ -279,7 +279,7 @@ Tests: `tests/e2e/wavelog-import.spec.mjs` ("errors stay next to their field and
 | HTTP 401 | "Wavelog refused the token…" / "Wavelog hat das Token abgelehnt…" | token |
 | scope missing (HTTP 403) | "The token lacks the scope logbook:read…" / "Dem Token fehlt das Recht logbook:read…" | token |
 | HTTP 404 | "No Wavelog API found at this address…" / "Unter dieser Adresse gibt es keine Wavelog-API…" | address |
-| no connection | "No connection to Wavelog. Check the address, your internet…" / "Keine Verbindung zu Wavelog. Adresse und Internet prüfen…" | status |
+| no connection | "No connection to Wavelog. Check the address and your internet connection…" / "Keine Verbindung zu Wavelog. Adresse und Internet prüfen…" | status |
 | answer is not JSON | "That answer is not from the Wavelog API." / "Diese Antwort stammt nicht von der Wavelog-API." | status |
 
 ### Requirement: Browser without IndexedDB

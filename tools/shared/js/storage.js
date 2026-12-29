@@ -51,7 +51,7 @@ export class StorageClosedError extends Error {
 // keeps writing (its undo journal changed while we waited, see lsCore()).
 export class StorageBusyError extends Error {
   constructor(journal) {
-    super('Speicher wird gerade von einem anderen Tab benutzt – bitte gleich noch einmal versuchen');
+    super('Ein anderer Tab benutzt gerade den Speicher – bitte gleich noch einmal versuchen');
     this.name = 'StorageBusyError';
     Object.defineProperty(this, 'journal', { value: journal });
   }
@@ -792,7 +792,7 @@ function lsBackend(schema, ls, opts) {
 // meanwhile, its journal was left alone; or null).
 export async function openToolStorage(schema, hooks = {}) {
   const opts = { ...hooks, locks: 'locks' in hooks ? hooks.locks : globalThis.navigator?.locks };
-  let reason = new Error('IndexedDB wird nicht unterstützt');
+  let reason = new Error('Dieser Browser unterstützt IndexedDB nicht');
   if (globalThis.indexedDB) {
     try {
       const db = await openIdb(schema, opts);

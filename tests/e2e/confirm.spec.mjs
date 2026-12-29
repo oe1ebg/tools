@@ -845,7 +845,7 @@ test('a split export beyond the set limits is refused without any download', asy
   await page.locator('#btn-export-menu').click();
   await page.locator('#export-list [data-export="json"]').click();
   await expect(page.locator('#export-msg')).toContainText('Zu groß für eine einzige Sicherung');
-  await expect(page.locator('#export-msg')).toContainText('Es wurde nichts heruntergeladen');
+  await expect(page.locator('#export-msg')).toContainText('Das Tool hat nichts heruntergeladen');
   await expect(page.locator('#export-msg')).toContainText('einzelnen Logs');
   await page.waitForTimeout(1000);
   expect(downloads).toBe(0);

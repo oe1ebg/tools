@@ -31,7 +31,7 @@ test('the fixture: BOM, ; and decimal comma, quotes, skipped rows by line', () =
   assert.deepEqual(a, { name: 'Lichtinsel Testpark', type: 'Lichtinsel', address: 'Erfundene Gasse 1, 1210 Wien', lat: 48.2701, lon: 16.4012, aliases: ['LI Testpark', 'Testpark'] });
   assert.equal(d.address, 'Am Erfundenen Berg 2; 1190 Wien');
   assert.deepEqual(r.skipped, [{ line: 6, reason: 'coords' }, { line: 7, reason: 'swapped' }]);
-  assert.equal(placesSkippedText(r.skipped), '2 Zeilen übersprungen: Zeile 6 ohne gültige Breite/Länge; Zeile 7 Breite und Länge vertauscht?');
+  assert.equal(placesSkippedText(r.skipped), '2 Zeilen übersprungen: Zeile 6 ohne gültige Breite/Länge · Zeile 7 Breite und Länge vertauscht?');
 });
 
 test('separators, header names and order, decimal point, Windows-1252', () => {

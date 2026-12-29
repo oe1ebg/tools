@@ -65,7 +65,7 @@ export function attachCallSearch({ input, pop, getCalls, recent, onPick, enterPi
     });
     fill(pop,
       usedItems.length ? [el('div', { class: 'ac-head' }, 'Zuletzt verwendet:'), usedItems] : null,
-      fromBook.length ? [el('div', { class: 'ac-head' }, `Rufzeichenlisten${stand ? ` (Stand ${stand.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1')})` : ''}; ↓, Enter:`),
+      fromBook.length ? [el('div', { class: 'ac-head' }, `Rufzeichenlisten (${stand ? `Stand ${stand.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1')} · ` : ''}↓, Enter):`),
         fromBook.map(c => item(c[0], [c[1], c[2], c[3] ? `aus „${c[3]}“` : ''].filter(Boolean).join(' · ')))] : null);
     dd.update();
   }

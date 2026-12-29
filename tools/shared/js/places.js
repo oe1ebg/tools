@@ -152,7 +152,7 @@ export const PLACES_SKIP_TEXT = {
   aliases: `mehr als ${PLACES_MAX_ALIASES} Aliase`,
 };
 
-// "3 Zeilen übersprungen: Zeile 4, 9 ohne Name; Zeile 7 ohne gültige
+// "3 Zeilen übersprungen: Zeile 4, 9 ohne Name · Zeile 7 ohne gültige
 // Breite/Länge" ('' when none). At most `max` line numbers per reason.
 export function placesSkippedText(skipped, max = 8) {
   if (!skipped || !skipped.length) return '';
@@ -162,7 +162,7 @@ export function placesSkippedText(skipped, max = 8) {
     by.get(s.reason).push(s.line);
   }
   const parts = [...by].map(([reason, lines]) => `Zeile ${lines.slice(0, max).join(', ')}${lines.length > max ? ` … (${lines.length})` : ''} ${PLACES_SKIP_TEXT[reason] || reason}`);
-  return `${skipped.length} ${skipped.length === 1 ? 'Zeile' : 'Zeilen'} übersprungen: ${parts.join('; ')}`;
+  return `${skipped.length} ${skipped.length === 1 ? 'Zeile' : 'Zeilen'} übersprungen: ${parts.join(' · ')}`;
 }
 
 // A list's places as CSV (the import format, so it can be read again):

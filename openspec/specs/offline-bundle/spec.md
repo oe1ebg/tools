@@ -116,7 +116,7 @@ Tests: `tests/sw-core.test.mjs` ("save hook …"); `tests/e2e/offline-update.spe
 #### Scenario: The storage is full
 
 - **WHEN** the operator presses "Jetzt verwenden" and the tool cannot store the draft
-- **THEN** the page keeps the input and the old version, and says "Die laufende Eingabe konnte nicht gesichert werden." ("the current input could not be saved") with the two buttons
+- **THEN** the page keeps the input and the old version, and says "Das Tool konnte die laufende Eingabe nicht sichern." ("the tool could not save the current input") with the two buttons
 
 #### Scenario: Update from another tab
 

@@ -144,7 +144,7 @@ test('confirm: notes beyond the file size limit are split; a small backup stays 
 test('a set of parts is refused beyond the total limits (nothing combined)', async () => {
   const { partsTooLarge, partsTooManyRecords, PARTS_MAX_TOTAL_BYTES, PARTS_MAX_COUNT } = await import('../tools/shared/js/backup-parts.js');
   assert.equal(partsTooLarge(PARTS_MAX_TOTAL_BYTES), '');
-  assert.match(partsTooLarge(PARTS_MAX_TOTAL_BYTES + 1), /nicht gemeinsam importiert.*nichts importiert/);
+  assert.match(partsTooLarge(PARTS_MAX_TOTAL_BYTES + 1), /höchstens 480 MB gemeinsam.*nichts importiert/);
   assert.match(partsTooManyRecords(1000001), /nichts importiert/);
   assert.equal(partsTooManyRecords(1000000), '');
   // `of` is bounded

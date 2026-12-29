@@ -36,9 +36,9 @@ const reloadButton = (label = 'Neu laden') => alertButton(label, () => location.
 // The texts of the opening notices; a tool in another language passes its
 // own (any subset) as `strings`.
 export const STORAGE_NOTICE_DE = {
-  blocked: 'Warte auf die Datenbank: ein anderer Tab dieses Werkzeugs hat noch eine ältere Version offen. '
-    + 'Bitte jenen Tab schließen oder neu laden, dann geht es hier von selbst weiter.',
-  closed: 'Die Datenbank wurde von einem anderen Tab (neuere Version) übernommen, hier kann nichts mehr gespeichert werden. '
+  blocked: 'Warte auf die Datenbank: Ein anderer Tab dieses Tools hat noch eine ältere Version offen. '
+    + 'Bitte jenen Tab schließen oder neu laden. Dann geht es hier von selbst weiter.',
+  closed: 'Ein anderer Tab mit einer neueren Version hat die Datenbank übernommen. Diese Seite kann nichts mehr speichern. '
     + 'Bitte diese Seite neu laden.',
   reload: 'Neu laden',
 };
@@ -96,7 +96,7 @@ function keptNotice(store, anchor, found) {
   const reasons = found.reasons || {};
   const n = Object.keys(KEPT_REASONS).reduce((sum, r) => sum + (reasons[r] || 0), 0);
   showStorageNote(anchor, 'warn',
-    `${n} Einträge im Ersatzspeicher (localStorage) wurden nicht übernommen und bleiben dort erhalten (${keptReasonsText(reasons)}). `,
+    `Das Tool hat ${n} Datensätze im Ersatzspeicher (localStorage) nicht übernommen. Sie bleiben dort erhalten (${keptReasonsText(reasons)}). `,
     alertButton('Als JSON sichern', () => downloadFallback(store).catch(e => console.error(e))),
     alertButton('Ausblenden', async () => {
       try { await store.dismissConflicts(); } catch (e) { console.warn(e); }
@@ -122,7 +122,7 @@ export async function offerFallbackMigration(store, anchor) {
     return;
   }
   const offer = (...before) => showStorageNote(anchor, before.length ? 'err' : 'warn', ...before,
-    `Im Ersatzspeicher (localStorage) liegen noch ${found.pending} Datensätze aus einer Sitzung ohne IndexedDB; sie werden hier nicht angezeigt.`,
+    `Im Ersatzspeicher (localStorage) liegen noch ${found.pending} Datensätze aus einer Sitzung ohne IndexedDB. Das Tool zeigt sie hier nicht an.`,
     alertButton(before.length ? 'Nochmals versuchen' : 'In IndexedDB übernehmen', run));
   async function run(ev) {
     ev.currentTarget.disabled = true;
@@ -132,12 +132,12 @@ export async function offerFallbackMigration(store, anchor) {
       showStorageNote(anchor, r.kept.length ? 'warn' : 'ok',
         `${moved} Datensätze aus dem Ersatzspeicher übernommen`,
         r.identical ? `, ${r.identical} waren schon vorhanden` : '',
-        r.kept.length ? `; ${r.kept.length} bleiben im Ersatzspeicher (localStorage): ${
+        r.kept.length ? `. ${r.kept.length} bleiben im Ersatzspeicher (localStorage): ${
           keptReasonsText(r.kept.reduce((acc, k) => ({ ...acc, [k.reason]: (acc[k.reason] || 0) + 1 }), {}))}.` : '.',
         ' Zum Anzeigen bitte neu laden.', reloadButton());
     } catch (e) {
       console.error(e);
-      offer('Übernahme fehlgeschlagen, nichts wurde geändert: ', el('small', {}, storageErrorText(e)), '. ');
+      offer('Übernahme fehlgeschlagen, die Daten bleiben unverändert: ', el('small', {}, storageErrorText(e)), '. ');
     }
   }
   offer();

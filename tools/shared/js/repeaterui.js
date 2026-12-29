@@ -77,7 +77,7 @@ export function attachRepeaterSearch({ input, pop, info, getHeader, onPick }) {
     const applied = q && normalizeCall(q) === appliedCall && h.repeaterFreq;
     const list = !applied && (q || position) ? searchRepeaters(idx, q, { position, limit: 8 }) : [];
     fill(pop, list.length ? [
-      el('div', { class: 'ac-head' }, `${q ? 'Relais' : `Nächste Relais zu ${h.myGrid}`} (ÖVSV, Stand ${idx.retrieved.slice(0, 10)}; ↓, Enter):`),
+      el('div', { class: 'ac-head' }, `${q ? 'Relais' : `Nächste Relais zu ${h.myGrid}`} (ÖVSV, Stand ${idx.retrieved.slice(0, 10)} · ↓, Enter):`),
       list.map(({ r, distKm }) => el('button', {
         type: 'button', class: 'ac-item',
         title: [r.comment, r.echolink ? `EchoLink ${r.echolink}` : null, r.cc ? `Colorcode ${r.cc}` : null, r.locator].filter(Boolean).join(' · '),

@@ -190,12 +190,12 @@ export function* parseADIFSteps(text, warnings, sourceLabel, headerInfo, stats, 
         bodyStart = r.end;
         header = r.fields;
         for (const name of bad) {
-          warn(tx(`${sourceLabel}: header field ${name} declares a length that runs past <EOH>; read up to the next tag, the other header fields are kept.`, `${sourceLabel}: Das Header-Feld ${name} gibt eine Länge an, die über <EOH> hinausreicht; bis zum nächsten Tag gelesen, die anderen Header-Felder bleiben.`));
+          warn(tx(`${sourceLabel}: header field ${name} declares a length that runs past <EOH>. The tool read the value up to the next tag and kept the other header fields.`, `${sourceLabel}: Das Header-Feld ${name} gibt eine Länge an, die über <EOH> hinausreicht. Das Tool hat den Wert bis zum nächsten Tag gelesen und die anderen Header-Felder behalten.`));
         }
       } else if (eoh) {
         bodyStart = eoh.index + eoh[0].length;
       } else if (firstNonWs && firstNonWs[0] !== '<') {
-        warn(tx(`${sourceLabel}: no <EOH> tag found; parsing entire file as records.`, `${sourceLabel}: kein <EOH> gefunden; die ganze Datei wird als QSOs gelesen.`));
+        warn(tx(`${sourceLabel}: no <EOH> tag found. The tool reads the entire file as records.`, `${sourceLabel}: kein <EOH> gefunden. Das Tool liest die ganze Datei als QSOs.`));
       }
     }
   }
@@ -284,7 +284,7 @@ export function* parseADIFSteps(text, warnings, sourceLabel, headerInfo, stats, 
         throw new AdifLimitError('VALUE', tx(`<${name}:${len}> is longer than ${limits.maxValueChars} characters`, `<${name}:${len}> ist länger als ${limits.maxValueChars} Zeichen`), { limit: limits.maxValueChars, at: recordCount + 1, field: name, length: actual });
       }
     }
-    if (cutAt >= 0) warn(tx(`${sourceLabel}: <${name}:${len}> runs past the end of the file; the value was cut at the next tag.`, `${sourceLabel}: <${name}:${len}> reicht über das Dateiende hinaus; der Wert wurde am nächsten Tag abgeschnitten.`));
+    if (cutAt >= 0) warn(tx(`${sourceLabel}: <${name}:${len}> runs past the end of the file. The tool cut the value at the next tag.`, `${sourceLabel}: <${name}:${len}> reicht über das Dateiende hinaus. Das Tool hat den Wert am nächsten Tag abgeschnitten.`));
     if (stats) {
       const next = body.charAt(tagEnd + len);
       // does the value end in a blank or '<'? (its last char, not sliced out)
@@ -308,7 +308,7 @@ export function* parseADIFSteps(text, warnings, sourceLabel, headerInfo, stats, 
     warn(tx(`${sourceLabel}: trailing fields after last <EOR>, appended as final record.`, `${sourceLabel}: Felder nach dem letzten <EOR>, als letztes QSO angefügt.`));
     appendRecord();
   }
-  if (warnOmitted) warnings.push(tx(`${sourceLabel}: ${warnOmitted} further warning(s) about the file's structure are not shown.`, `${sourceLabel}: ${warnOmitted} weitere Warnung(en) zum Aufbau der Datei werden nicht angezeigt.`));
+  if (warnOmitted) warnings.push(tx(`${sourceLabel}: The tool does not show ${warnOmitted} further warning(s) about the structure of the file.`, `${sourceLabel}: Das Tool zeigt ${warnOmitted} weitere Warnung(en) zum Aufbau der Datei nicht an.`));
   if (limits) { limits.fieldsRead = fieldsTotal; limits.columnsRead = columnNames; } // for the caller's totals
   return records;
 }
@@ -356,7 +356,7 @@ export function* parseADIFAutoSteps(text, warnings, sourceLabel, headerInfo, def
   if (!bytes) return yield* parseADIFSteps(text, warnings, sourceLabel, headerInfo, undefined, defs, limits);
   const byteHeader = {}, byteDefs = {};
   const asBytes = yield* parseADIFSteps(adifUtf8Bytes(text), warnings, sourceLabel, byteHeader, undefined, byteDefs, limits, { byteSource: true });
-  warnings.push(tx(`${sourceLabel}: field lengths count UTF-8 bytes, not characters (as the file's program writes them); read that way.`, `${sourceLabel}: Die Feldlängen zählen UTF-8-Bytes, nicht Zeichen (so schreibt sie das Programm der Datei); so gelesen.`));
+  warnings.push(tx(`${sourceLabel}: field lengths count UTF-8 bytes, not characters (as the program of the file writes them). The tool reads them that way.`, `${sourceLabel}: Die Feldlängen zählen UTF-8-Bytes, nicht Zeichen (so schreibt sie das Programm der Datei). Das Tool liest sie so.`));
   if (headerInfo) for (const [k, v] of Object.entries(byteHeader)) headerInfo[k] = adifFromUtf8Bytes(v);
   if (defs) {
     defs.userdefs = (defs.userdefs || []).concat(byteDefs.userdefs.map(u => ({ ...u, spec: adifFromUtf8Bytes(u.spec) })));

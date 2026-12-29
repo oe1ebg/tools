@@ -186,7 +186,7 @@ export function renderCandidates(container, res, opts = {}) {
   }
   const prec = locatorPrecision();
   if (!res.results.length) {
-    container.append(el('div', { class: 'hint' }, 'Nichts gefunden. Tipp: Straßenname ohne Abkürzung, PLZ oder Locator ergänzen (Straßen nur für Wien, Orte für Wien und Umgebung; PLZ und Bezirke für ganz Österreich).'));
+    container.append(el('div', { class: 'hint' }, 'Nichts gefunden. Tipp: Straßenname ohne Abkürzung, PLZ oder Locator ergänzen (Straßen nur für Wien, Orte für Wien und Umgebung, PLZ und Bezirke für ganz Österreich).'));
     return;
   }
   if (res.results.length > 1 && !res.autoSelect) {
@@ -224,7 +224,7 @@ export function renderCandidates(container, res, opts = {}) {
         m.postalCodes.length
           ? `PLZ in diesem Feld (Adressen): ${m.postalCodes.slice(0, 12).map(p => `${p.postcode} (${p.addressCount})`).join(', ')}${m.postalCodes.length > 12 ? ' …' : ''}`
           : m.areaPostcodes?.length
-            ? `PLZ in diesem Feld (Hauptanteil, ca. Adressen): ${m.areaPostcodes.slice(0, 12).map(p => `${p.postcode} ${p.name} (${p.addressCount})`).join(', ')}${m.areaPostcodes.length > 12 ? ' …' : ''}`
+            ? `PLZ in diesem Feld (Hauptanteil, ungefähre Anzahl der Adressen): ${m.areaPostcodes.slice(0, 12).map(p => `${p.postcode} ${p.name} (${p.addressCount})`).join(', ')}${m.areaPostcodes.length > 12 ? ' …' : ''}`
             : 'Keine Adressen in diesem Feld.'));
     }
     if (r.utmInfo) {

@@ -151,8 +151,8 @@ first when this page wrote it (a rollback that failed), when it is older than
 a minute, or when it is still unchanged after a short wait (`journalSettleMs`,
 1.5 s, for example a tab that crashed and was reloaded at once). Only a journal that keeps
 changing refuses the write with a `StorageBusyError` (exported, message
-"Speicher wird gerade von einem anderen Tab benutzt – bitte gleich noch
-einmal versuchen"), and `recovery` on open is then `{ pending: true }`.
+"Ein anderer Tab benutzt gerade den Speicher – bitte gleich noch einmal
+versuchen"), and `recovery` on open is then `{ pending: true }`.
 (Why the page id is not in sessionStorage: [design](../../openspec/specs/local-storage-recovery/design.md).)
 
 **Compare-and-set:** inside `atomic()`, `getUnchanged(store, key,

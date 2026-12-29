@@ -44,7 +44,7 @@ Tests: `tests/storage.test.mjs` ("two instances on one storage (two tabs) never 
 #### Scenario: Another tab is writing
 
 - **WHEN** the tool uses localStorage, the browser cannot lock it, and another tab writes without a pause
-- **THEN** the tool refuses the write with "Speicher wird gerade von einem anderen Tab benutzt – bitte gleich noch einmal versuchen" ("the storage is in use by another tab – please try again in a moment")
+- **THEN** the tool refuses the write with "Ein anderer Tab benutzt gerade den Speicher – bitte gleich noch einmal versuchen" ("another tab uses the storage now – please try again in a moment")
 
 ### Requirement: Known limit without locks
 
@@ -88,7 +88,7 @@ Tests: `tests/e2e/storage.spec.mjs` ("a blocked upgrade waits for the other tab 
 #### Scenario: An old tab is open
 
 - **WHEN** a new version of the tool opens while a tab with the old version is open
-- **THEN** it shows "Warte auf die Datenbank: ein anderer Tab dieses Werkzeugs hat noch eine ältere Version offen. Bitte jenen Tab schließen oder neu laden, dann geht es hier von selbst weiter." ("Waiting for the database: another tab of this tool still has an older version open. Close or reload that tab, then this page continues by itself.")
+- **THEN** it shows "Warte auf die Datenbank: Ein anderer Tab dieses Tools hat noch eine ältere Version offen. Bitte jenen Tab schließen oder neu laden. Dann geht es hier von selbst weiter." ("Waiting for the database: another tab of this tool still has an older version open. Close or reload that tab, then this page continues by itself.")
 - **AND** Netlog has this text in German and English
 
 ### Requirement: A tab that lost the database says so
@@ -100,7 +100,7 @@ Tests: `tests/e2e/storage.spec.mjs` ("an open connection gives way to a newer ve
 #### Scenario: Newer version in another tab
 
 - **WHEN** another tab opens a newer version of the tool
-- **THEN** this tab shows "Die Datenbank wurde von einem anderen Tab (neuere Version) übernommen, hier kann nichts mehr gespeichert werden. Bitte diese Seite neu laden." ("Another tab with a newer version took the database; nothing can be saved here any more. Please reload this page.")
+- **THEN** this tab shows "Ein anderer Tab mit einer neueren Version hat die Datenbank übernommen. Diese Seite kann nichts mehr speichern. Bitte diese Seite neu laden." ("Another tab with a newer version took the database. This page cannot save anything any more. Please reload this page.")
 
 ### Requirement: Records from localStorage can move into IndexedDB
 

@@ -53,7 +53,7 @@ function errorText(e) {
     case 'timeout': return tx('Wavelog did not answer in time.', 'Wavelog hat nicht rechtzeitig geantwortet.');
     case 'bad-response': return tx('That answer is not from the Wavelog API.', 'Diese Antwort stammt nicht von der Wavelog-API.');
     case 'too-many-pages': return tx('Too many QSOs for one import (limit 2 million).', 'Zu viele QSOs für einen Import (höchstens 2 Millionen).');
-    case 'network': return tx('No connection to Wavelog. Check the address, your internet, and that the instance allows cross-origin requests (CORS) and uses https.', 'Keine Verbindung zu Wavelog. Adresse und Internet prüfen; die Instanz muss https verwenden und Anfragen von anderen Seiten (CORS) erlauben.');
+    case 'network': return tx('No connection to Wavelog. Check the address and your internet connection. The instance must use https and allow requests from other sites (CORS).', 'Keine Verbindung zu Wavelog. Adresse und Internet prüfen. Die Instanz muss https verwenden und Anfragen von anderen Seiten (CORS) erlauben.');
     default: return tx(`Wavelog answered with an error (${code}).`, `Wavelog meldet einen Fehler (${code}).`);
   }
 }
@@ -86,7 +86,7 @@ async function loadLogbooks(ev) {
   const token = $('#wl-token').value.trim();
   if (!token) { fieldError('wl-token-err', tx('Enter the API v2 token.', 'Das API-v2-Token eintragen.')); $('#wl-token').focus(); return; }
   // nothing leaves the page with a key the v2 API would refuse anyway
-  if (!token.startsWith('wl2_')) { fieldError('wl-token-err', tx('That is not an API v2 token: v2 tokens start with wl2_. Older API keys (v1) do not work here; create a v2 token in Wavelog (user menu → API).', 'Das ist kein API-v2-Token: v2-Token beginnen mit wl2_. Ältere API-Schlüssel (v1) funktionieren hier nicht; in Wavelog (Benutzermenü → API) ein v2-Token anlegen.')); $('#wl-token').focus(); return; }
+  if (!token.startsWith('wl2_')) { fieldError('wl-token-err', tx('That is not an API v2 token: v2 tokens start with wl2_. Older API keys (v1) do not work here. Create a v2 token in Wavelog (user menu → API).', 'Das ist kein API-v2-Token: v2-Token beginnen mit wl2_. Ältere API-Schlüssel (v1) funktionieren hier nicht. In Wavelog (Benutzermenü → API) ein v2-Token anlegen.')); $('#wl-token').focus(); return; }
   prefSet(URL_PREF, b);
   $('#btn-logbooks').disabled = true;
   status(tx('Loading logbooks…', 'Logbücher werden geladen…'));
@@ -102,7 +102,7 @@ async function loadLogbooks(ev) {
     const extra = scopes ? scopes.filter(s => /:(write|delete)$/.test(s)) : [];
     const found = tx(`${logbooks.length} logbook(s) found.`, `${logbooks.length} Logbuch/Logbücher gefunden.`);
     const note = extra.length
-      ? ` ${tx(`Note: the token also allows ${extra.join(', ')}, which is not needed; a token with only logbook:read and qso:read is safer.`, `Hinweis: das Token erlaubt auch ${extra.join(', ')}, das wird nicht gebraucht; ein Token nur mit logbook:read und qso:read ist sicherer.`)}` : '';
+      ? ` ${tx(`Note: the token also allows ${extra.join(', ')}. The import does not need this. A token with only logbook:read and qso:read is safer.`, `Hinweis: Das Token erlaubt auch ${extra.join(', ')}. Der Import braucht das nicht. Ein Token nur mit logbook:read und qso:read ist sicherer.`)}` : '';
     status(missing.length
       ? tx(`Logbooks loaded, but the token lacks ${missing.join(', ')}.`, `Logbücher geladen, aber dem Token fehlt ${missing.join(', ')}.`)
       : found + note, missing.length ? 'err' : 'ok');
@@ -134,7 +134,7 @@ function renderLogbooks() {
 function showStations() {
   const l = selected();
   $('#wl-stations').textContent = l
-    ? tx(`This logbook has ${stationCount(l.stationIds.length)}; the import takes the QSOs of all of them.`, `Dieses Logbuch hat ${stationCount(l.stationIds.length)}; der Import holt die QSOs von allen.`)
+    ? tx(`This logbook has ${stationCount(l.stationIds.length)}. The import takes the QSOs of all of them.`, `Dieses Logbuch hat ${stationCount(l.stationIds.length)}. Der Import holt die QSOs von allen.`)
     : '';
 }
 
@@ -193,11 +193,11 @@ async function runImport() {
   setRunning(false);
   if (!failure) {
     $('#wl-token').value = '';
-    status(tx(`Done: ${stored} QSOs, ${count} callsigns. The token was cleared from the field.`, `Fertig: ${stored} QSOs, ${count} Rufzeichen. Das Token wurde aus dem Feld gelöscht.`), 'ok');
+    status(tx(`Done: ${stored} QSOs, ${count} callsigns. The page cleared the token from the field.`, `Fertig: ${stored} QSOs, ${count} Rufzeichen. Die Seite hat das Token aus dem Feld gelöscht.`), 'ok');
   } else if (failure instanceof WavelogError && failure.code === 'aborted') {
-    status(tx(`Cancelled. ${stored} QSOs were stored and are in use; run the import again to complete it.`, `Abgebrochen. ${stored} QSOs sind gespeichert und in Gebrauch; den Import noch einmal starten, um ihn zu vervollständigen.`), 'err');
+    status(tx(`Cancelled. ${stored} QSOs are stored and in use. Run the import again to complete it.`, `Abgebrochen. ${stored} QSOs sind gespeichert und in Gebrauch. Den Import noch einmal starten, um ihn zu vervollständigen.`), 'err');
   } else {
-    status(`${errorText(failure)} ${tx(`${stored} QSOs were stored; run the import again to complete it.`, `${stored} QSOs sind gespeichert; den Import noch einmal starten, um ihn zu vervollständigen.`)}`, 'err');
+    status(`${errorText(failure)} ${tx(`${stored} QSOs are stored. Run the import again to complete it.`, `${stored} QSOs sind gespeichert. Den Import noch einmal starten, um ihn zu vervollständigen.`)}`, 'err');
   }
   await renderSources();
   await calls.reload();
@@ -229,7 +229,7 @@ async function init() {
     if (!b || !storage) return;
     const { sources } = await loadCallsignStore(storage);
     const s = sources.find(x => x.id === b.dataset.erase);
-    if (!s || !globalThis.confirm(tx(`Erase "${s.name}" from this device for good, with all its QSOs? This cannot be undone; Wavelog is not touched.`, `„${s.name}“ mit allen QSOs endgültig von diesem Gerät löschen? Das lässt sich nicht rückgängig machen; Wavelog bleibt unberührt.`))) return;
+    if (!s || !globalThis.confirm(tx(`Erase "${s.name}" from this device for good, with all its QSOs? You cannot undo this. Wavelog stays as it is.`, `„${s.name}“ mit allen QSOs endgültig von diesem Gerät löschen? Das lässt sich nicht rückgängig machen. Wavelog bleibt unberührt.`))) return;
     await eraseCallsignSource(storage, s.id);
     status(tx(`"${s.name}" erased.`, `„${s.name}“ gelöscht.`), 'ok');
     await renderSources();

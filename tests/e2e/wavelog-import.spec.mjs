@@ -166,7 +166,7 @@ test('the token must be a v2 token (wl2_…): refused before any request; extra 
     return json({ data: { scopes: ['logbook:read', 'qso:read', 'qso:write', 'station:delete'] } });
   });
   await open(page);
-  await expect(page.locator('#wl-token-note')).toContainText('nicht gespeichert');
+  await expect(page.locator('#wl-token-note')).toContainText('speichert das Token nicht');
   await expect(page.locator('#wl-token-hint')).toContainText('wl2_');
   await expect(page.locator('#wl-token-hint')).toContainText('logbook:read');
   await expect(page.locator('#wl-token-hint')).toContainText('qso:read');
