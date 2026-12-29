@@ -257,7 +257,7 @@ offers the export. It does the same on any other page without IndexedDB.
   response, and they never show in My Turn.
 - **My Turn** (`m`): one page, responses first. *Open Responses*: every
   open response of this session (from any round) and the personal talking
-  points, in your order (↑/↓), each with its station, observation, reply
+  points, each with its station, observation, reply
   and a checkbox (or `x`). *Round Notes*: the current and the previous
   round together, compact, grouped by station (stations of the current
   round first, in speaking order, then those only in the previous one).

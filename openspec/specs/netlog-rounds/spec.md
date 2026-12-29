@@ -30,11 +30,6 @@ The speaking order SHALL be the order of the participant list, with only active 
 
 Tests: `tests/netlog-model.test.mjs` ("speaking order: star without the NCS, …"); `tests/e2e/netlog.spec.mjs` ("running a round: NCS first, …").
 
-#### Scenario: The texts
-
-- **WHEN** OE0QXA checks in and later gets the net control from OE0QXB
-- **THEN** the lines read "aufgenommen" / "checked in" and "Rundenleitung OE0QXB → OE0QXA" / "net control OE0QXB → OE0QXA"
-
 #### Scenario: A paused station is skipped
 
 - **WHEN** OE0QXB is on air in central control, and the operator pauses OE0QXC, the next station in the list
@@ -53,7 +48,7 @@ Tests: `tests/e2e/netlog.spec.mjs` ("running a round: NCS first, …", "circle n
 
 ### Requirement: My state in the round
 
-The bar of the tabs SHALL always have one line about the operator. The line SHALL have the texts in the scenario, or else the progress "{done} von {all} waren dran" / "{done} of {all} have spoken". When it is my turn or I am next, the tab of the notes SHALL be marked too. The line and the panel SHALL keep their size while the net runs. (Issue #68.)
+The bar of the tabs SHALL always have one line about the operator. The line SHALL have the texts in the scenarios, or else the progress "{done} von {all} waren dran" / "{done} of {all} have spoken". When it is my turn or I am next, the tab of the notes SHALL be marked too. The line and the panel SHALL keep their size while the net runs. (Issue #68.)
 
 Tests: `tests/e2e/netlog.spec.mjs` ("running a round: NCS first, …", ""." moves the net on; …").
 

@@ -496,7 +496,8 @@ Tests: `tests/e2e/adif.spec.mjs` ("the loaded page …"); `tests/e2e/offline.spe
 #### Scenario: Load the page again without a network
 
 - **WHEN** the operator loads the page on the web server again without a network
-- **THEN** the page does not open, because the editor has no service worker. The single file does
+- **THEN** the page does not open, because the editor has no service worker
+- **AND** the saved `adif-editor.html` still opens from a disk
 
 ### Requirement: Narrow screens
 
