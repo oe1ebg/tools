@@ -156,7 +156,7 @@ Tests: `tests/notfunk-form.test.mjs` ("dates and times are typed in one fixed fo
 #### Scenario: Date without zeros
 
 - **WHEN** the operator types `2026-9-1` and saves
-- **THEN** nothing is saved, and the field says "Datum als JJJJ-MM-TT, z. B. 2026-10-08" ("date as …, for example …")
+- **THEN** nothing is saved, and the field says "Datum als JJJJ-MM-TT, zum Beispiel 2026-10-08" ("date as …, for example …")
 
 #### Scenario: Parts left empty
 

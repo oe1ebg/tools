@@ -304,7 +304,7 @@ export function setStatus(msg, state, { operator, now, at = null, to = '', who =
   const back = HANDOVER.includes(state)
     ? HANDOVER.slice(HANDOVER.indexOf(state)).some(s => done.has(s))
     : done.has(state);
-  if (back) throw new Error(`Status kann nicht von „${statusLabel(currentStatus(msg), msg.direction)}“ auf „${statusLabel(state, msg.direction)}“ zurückgesetzt werden`);
+  if (back) throw new Error(`Das Meldebuch setzt den Status nicht von „${statusLabel(currentStatus(msg), msg.direction)}“ auf „${statusLabel(state, msg.direction)}“ zurück`);
   if (at && !ISO_RE.test(at)) throw new Error('Zeitpunkt ist ungültig');
   const entry = {
     state, at: at || now, recorded: now, by: trimmed(operator).toUpperCase(),

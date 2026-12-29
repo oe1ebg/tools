@@ -84,7 +84,7 @@ test('notfunk: more records than one file accepts are split and restored', () =>
   const base = msg(1, 'Kein Wasser.');
   const revisions = Array.from({ length: NF_RECORDS + 1 }, (_, i) => ({ id: `r${i}`, eventId: 'op1', messageId: 'b1', at: T, by: 'X', old: base }));
   const data = { operation: OP, messages: [base], revisions, counters: [{ id: counterKey('op1', 'W1'), eventId: 'op1', prefix: 'W1', last: 1 }] };
-  assert.throws(() => parseBackup(toBackup(data, T)), /nicht importiert/);
+  assert.throws(() => parseBackup(toBackup(data, T)), /nichts importiert/);
   const texts = toBackupTexts(data, T, 's');
   assert.ok(texts.length >= 2);
   const back = nfCombine(named(texts).map(f => f.data));

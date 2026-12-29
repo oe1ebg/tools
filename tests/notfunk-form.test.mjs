@@ -84,7 +84,7 @@ test('time: date and time in Austrian local time; empty = now, no date = today',
   assert.deepEqual(formToFields({ ...filled, date: '2026-03-29', time: '02:30' }, { now: NOW }).fieldErrors,
     { time: 'Diese Uhrzeit gibt es nicht: bei der Zeitumstellung springt die Uhr von 02:00 auf 03:00. Bitte 03:00 oder später (oder 01:59 oder früher) eintragen' });
   assert.deepEqual(formToFields({ ...filled, date: '2026-02-30', time: '10:00' }, { now: NOW }).fieldErrors,
-    { time: 'Datum gibt es nicht. Bitte als JJJJ-MM-TT eintragen, z. B. 2026-10-08' });
+    { time: 'Datum gibt es nicht. Bitte als JJJJ-MM-TT eintragen, zum Beispiel 2026-10-08' });
 });
 
 test('dates and times are typed in one fixed format: YYYY-MM-DD, 24-hour HH:MM', () => {
@@ -93,8 +93,8 @@ test('dates and times are typed in one fixed format: YYYY-MM-DD, 24-hour HH:MM',
   assert.deepEqual(['2026-10-08', '20261008', ''].map(normDate), ['2026-10-08', '2026-10-08', '']);
   assert.deepEqual(['10/08/2026', '08.10.2026', '2026/10/08'].map(normDate), [null, null, null], 'no US order, no slashes');
   assert.equal(readDateTime('20261006', '2330', NOW), '2026-10-06T21:30:00.000Z');
-  assert.equal(formToFields({ ...filled, date: '10/07/2026', time: '14:05' }, { now: NOW }).fieldErrors.time, 'Datum als JJJJ-MM-TT, z. B. 2026-10-08');
-  assert.equal(formToFields({ ...filled, date: '', time: '2:05 PM' }, { now: NOW }).fieldErrors.time, 'Uhrzeit als HH:MM, z. B. 14:05');
+  assert.equal(formToFields({ ...filled, date: '10/07/2026', time: '14:05' }, { now: NOW }).fieldErrors.time, 'Datum als JJJJ-MM-TT, zum Beispiel 2026-10-08');
+  assert.equal(formToFields({ ...filled, date: '', time: '2:05 PM' }, { now: NOW }).fieldErrors.time, 'Uhrzeit als HH:MM, zum Beispiel 14:05');
 });
 
 test('time: the hour that repeats when the clocks go back is resolved without a choice', () => {

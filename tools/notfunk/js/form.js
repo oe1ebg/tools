@@ -218,12 +218,12 @@ function formTime(form, now) {
   const keptTs = form.ts && form.date === dateText(form.ts) && form.time === clockText(form.ts) ? form.ts : null;
   const ts = keptTs || readDateTime(form.date, form.time, now);
   if (ts) return { ts };
-  const error = normDate(form.date) === null ? 'Datum als JJJJ-MM-TT, z. B. 2026-10-08'
+  const error = normDate(form.date) === null ? 'Datum als JJJJ-MM-TT, zum Beispiel 2026-10-08'
     : isBlankText(form.time) ? 'Uhrzeit fehlt'
-      : normTime(form.time) === null ? 'Uhrzeit als HH:MM, z. B. 14:05'
+      : normTime(form.time) === null ? 'Uhrzeit als HH:MM, zum Beispiel 14:05'
         : wallToInstants(normDate(form.date) || dateText(now), '12:00', ZONE).length
           ? `Diese Uhrzeit gibt es nicht: bei der Zeitumstellung springt die Uhr von 02:00 auf 03:00. Bitte 03:00 oder später (oder 01:59 oder früher) eintragen`
-          : 'Datum gibt es nicht. Bitte als JJJJ-MM-TT eintragen, z. B. 2026-10-08';
+          : 'Datum gibt es nicht. Bitte als JJJJ-MM-TT eintragen, zum Beispiel 2026-10-08';
   return { ts: null, error };
 }
 

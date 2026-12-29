@@ -23,7 +23,7 @@ Tests: `tests/notfunk-numbering.test.mjs` ("format, parse, normalize"). The mess
 #### Scenario: Code without a letter or digit
 
 - **WHEN** the operator types a name and `--` as the code
-- **THEN** no operation is stored, the form says "Stationskürzel: 1–6 Buchstaben oder Ziffern, z. B. W1." ("1–6 letters or digits"), and "Stationskürzel" has the focus
+- **THEN** no operation is stored, the form says "Stationskürzel: 1–6 Buchstaben oder Ziffern, zum Beispiel W1." ("station code: 1–6 letters or digits, for example W1"), and "Stationskürzel" has the focus
 - **AND** a name of blanks only gives "Name des Einsatzes fehlt." ("name of the operation is missing")
 
 #### Scenario: Code in small letters
@@ -265,7 +265,7 @@ Tests: `tests/notfunk-form.test.mjs` ("restored draft …"); `tests/e2e/notfunk.
 
 - **WHEN** the draft has the typed frequency `433,500` and a text
 - **AND** the frequency of the operation changed to `438,950` while no tab showed the draft
-- **THEN** after the restore the form keeps `433,500` and the text, and before any save the banner shows "ENTWURF PRÜFEN – Seit dieser Entwurf gesichert wurde, wurde der Einsatz geändert. Diese Angaben haben Sie selbst eingetragen; sie bleiben: Frequenz 433,500 (Einsatz: 438,950). Bitte vor dem Speichern prüfen." ("CHECK DRAFT – The operation changed after this draft was saved. You typed these values; they stay: frequency 433,500 (operation: 438,950). Check them before you save.")
+- **THEN** after the restore the form keeps `433,500` and the text, and before any save the banner shows "ENTWURF PRÜFEN – Der Einsatz hat sich geändert, seit das Meldebuch diesen Entwurf gesichert hat. Diese selbst eingetragenen Angaben bleiben: Frequenz 433,500 (Einsatz: 438,950). Bitte vor dem Speichern prüfen." ("CHECK DRAFT – The operation changed after the Meldebuch saved this draft. These values that you typed stay: frequency 433,500 (operation: 438,950). Check them before you save.")
 
 #### Scenario: Older draft without a stored header
 

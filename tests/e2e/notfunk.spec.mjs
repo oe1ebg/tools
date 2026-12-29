@@ -169,7 +169,7 @@ test('numbers, status, reply, edit, delete and CSV', async ({ page }) => {
   await page.locator('#btn-save').click();
   await expect(page.locator('#book-body tr', { has: page.locator('td.num a', { hasText: 'W1-003' }) })).toContainText('Diesel 60 Liter');
   await page.locator('#book-body a', { hasText: 'W1-003' }).click();
-  await expect(page.locator('#msg-detail')).toContainText('geändert; vorher');
+  await expect(page.locator('#msg-detail')).toContainText('geändert, vorher');
   await page.getByRole('button', { name: '← Meldebuch' }).click();
 
   const csv = page.waitForEvent('download');
@@ -2292,7 +2292,7 @@ test('comment: edit keeps a version, delete and restore, a draft after a reload'
   await expect(band(page)).toContainText('Pause bis 15:00');
   await expect(page.locator('#form-number')).toHaveText('→ K2-001');
   await band(page).locator('a.entry-link').click();
-  await page.locator('#msg-detail summary', { hasText: 'geändert; vorher' }).click();
+  await page.locator('#msg-detail summary', { hasText: 'geändert, vorher' }).click();
   await expect(page.locator('#msg-detail details')).toContainText('Pause');
   // delete: into the trash, restored from there
   page.once('dialog', d => d.accept());

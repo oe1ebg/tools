@@ -226,7 +226,7 @@ function checkFile(d, opts = {}) {
   // the default Leitstelle (newer backups, optional)
   if (FORWARD_DEFAULT_FIELDS.some(k => op[k] !== undefined && typeof op[k] !== 'string')) throw new Error('Sicherung fehlerhaft: Standard-Leitstelle des Einsatzes');
   const records = d.messages.length + d.revisions.length;
-  if (records > BACKUP_MAX_RECORDS && !opts.combined) throw new Error(`Die Sicherung enthält ${records} Meldungen und Fassungen; mehr als ${BACKUP_MAX_RECORDS} werden in einer Datei nicht importiert (zu groß für diesen Browser)`);
+  if (records > BACKUP_MAX_RECORDS && !opts.combined) throw new Error(`Die Sicherung enthält ${records} Meldungen und Fassungen. Das Meldebuch importiert höchstens ${BACKUP_MAX_RECORDS} Meldungen und Fassungen aus einer Datei (mehr ist zu groß für diesen Browser) und hat nichts importiert.`);
   return op;
 }
 
@@ -278,7 +278,7 @@ export function checkBackup(d, opts = {}) {
     const what = `Fassung ${i + 1}`;
     if (isObj(r) && r.eventId !== op.id) throw bad(what, 'gehört zu einem anderen Einsatz');
     const why = !isObj(r) || typeof r.id !== 'string' || !ID_RE.test(r.id) ? 'ungültige ID'
-      : !kept.has(r.messageId) ? 'gehört zu einer Meldung, die nicht übernommen wird'
+      : !kept.has(r.messageId) ? 'gehört zu einer Meldung, die das Meldebuch nicht übernimmt'
         : !isIso(r.at) ? 'ungültiger Zeitstempel'
           : !isObj(r.old) || r.old.id !== r.messageId ? 'frühere Fassung fehlt'
             : revIds.has(r.id) ? 'ID doppelt' : '';
@@ -427,7 +427,7 @@ export function mergeBackup(backup, existing) {
 export function combineBackupParts(parts) {
   const ops = parts.map(d => checkFile(d));
   if (ops.some(o => o.id !== ops[0].id)) throw new Error('Die Teile gehören zu verschiedenen Einsätzen');
-  if (parts.some(d => d.chunks !== undefined && !Array.isArray(d.chunks))) throw new Error('Textblöcke ungültig – die Teile sind beschädigt; es wurde nichts importiert');
+  if (parts.some(d => d.chunks !== undefined && !Array.isArray(d.chunks))) throw new Error('Textblöcke ungültig – die Teile sind beschädigt. Das Meldebuch hat nichts importiert');
   const big = partsTooManyRecords(parts.reduce((n, d) => n + d.messages.length + d.revisions.length + (d.chunks || []).length, 0));
   if (big) throw new Error(big.replace(/\.$/, ''));
   const last = new Map();
