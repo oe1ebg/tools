@@ -320,7 +320,8 @@ filter is and which dot passes it is in `summits.js`
 as `sota-alerts-summit-filter`, and `share.js` writes it as `pts`, `act` and
 `year`. `map.js` applies it in `renderAllSummitsOverlay()` before the limit
 of 10,000. `dotSize()` in `summits.js` sets the size of a dot. `markerByKey`
-in `map.js` holds the summits that have a marker, and these get no dot. A list in which no summit has `activations` is from an older build.
+in `map.js` holds the summits that have a marker, and these get no dot. A
+list in which no summit has `activations` is from an older build.
 Then the activation filters do not act, and the group says so. The counts
 and dates are as old as the build of the list. The group shows the newest
 date. `summit-lookup.json` has no activations.

@@ -254,9 +254,9 @@ const alertsTime = () => timeDisplayPair(alertsStatus.loadedAt.toISOString(), tr
 // True while the start's decision to frame the markers (no kept view, or a
 // shared link) is not yet carried out by a successful load of alerts. The
 // start sets it. A successful load clears it, and so does the operator who
-// chooses a view (moves the map or presses "locate me"): a
-// refresh keeps the view unless it is the first successful load after a
-// failed start and the operator has not chosen a view meanwhile.
+// chooses a view (moves the map or presses "locate me"): a refresh keeps
+// the view unless it is the first successful load after a failed start and
+// the operator has not chosen a view meanwhile.
 let framingOwed = false;
 const viewChosen = () => { framingOwed = false; };
 
