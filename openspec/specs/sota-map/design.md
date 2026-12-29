@@ -49,13 +49,13 @@ Alternative: MapLibre GL for the whole map. Rejected: all of `map.js` would be n
 
 ### "All summits" from the bundled list, with limits
 
-A wide view has tens of thousands of summits, too many for the browser from any source. So the dots start at zoom level 9 and stop at 800, and a note says what to do. In both cases nothing would look like an error.
+A wide view has tens of thousands of summits, too many for the browser from any source. So the dots stop at 10,000, and a note says what to do. Nothing would look like an error. There is no minimum zoom level (#397): the prototype measured the longest blocking task while the map moves at about 0.33 s at level 7 on a desktop, and at about 0.38 s at level 6 on a phone with a CPU slowed four times. The dots are smaller when zoomed out or when many are shown, so the density stays readable.
 
 The dots have the colours that sotl.as uses for the points, because SOTA operators know them.
 
 ### The filters of the dots run before the limit
 
-The filters for points, activations and this year (#344) act in the same step that selects the dots in view, before the limit of 800. A summit that a filter removes costs nothing to draw, so a strict filter shows dots where without it only the note is. The filters act only on the dots. Alerts, pins and the reference are not in the dots, and a filter for planning must not hide them.
+The filters for points, activations and this year (#344) act in the same step that selects the dots in view, before the limit of 10,000. A summit that a filter removes costs nothing to draw, so a strict filter shows dots where without it only the note is. The filters act only on the dots. Alerts, pins and the reference are not in the dots, and a filter for planning must not hide them.
 
 The counts and dates come from the bundled list and are as old as its build. The panel shows the newest date in the list. A list from a build before #344 has no counts at all, and each summit would look like "never". So when no record has a count, the tool disables the filters for activations and this year, and they do not act.
 
@@ -63,7 +63,7 @@ The counts and dates come from the bundled list and are as old as its build. The
 
 A fit to the alerts and the own location are for a visitor about whom the tool knows nothing. They must not replace a view that the operator chose. A shared link asks for a certain view, so it wins.
 
-After the start the map moves only when the set of alerts or the dates change. Before, each action framed the map again, also a new pin or a filter, and the operator lost the place.
+The map frames the markers only at a start without a kept view or with a shared link. Before, each action framed the map again, also a new pin or a filter, and the operator lost the place. A change of the dates keeps the view since #397, as "refresh alerts" does, because an operator who watches one region lost it at each date change.
 
 ### The location only after a click
 

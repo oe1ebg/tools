@@ -5,13 +5,14 @@
 
 import { alertPopup, allSummitPopup } from './view.js';
 import { isOwnAlert } from './alerts.js';
-import { sotlasPointsColor, sotlasMapUrl, splitSummitKey } from './summits.js';
+import { sotlasPointsColor, dotSize, sotlasMapUrl, splitSummitKey } from './summits.js';
 import { loadMapView, saveMapView, loadBaseLayer, saveBaseLayer } from './store.js';
 import { tx } from '../../shared/js/i18n.js';
 
 export const USER_LOCATION_ZOOM = 9; // regional view, not street-level — shared by every "center on me" case (initial geolocation, empty-state fallback, the "locate me" button) so they stay consistent
-const ALL_SUMMITS_MIN_ZOOM = 9; // below this, a viewport can contain tens of thousands of summits — ask to zoom in rather than choke the renderer
-const ALL_SUMMITS_MAX_MARKERS = 800;
+// Above this many dots, the canvas makes the map too slow to move, so the
+// note asks the operator to zoom in (#397).
+const ALL_SUMMITS_MAX_MARKERS = 10000;
 
 const PIN_SVG = '<svg viewBox="0 0 26 34" xmlns="http://www.w3.org/2000/svg">' +
   '<path d="M13 0C5.8 0 0 5.8 0 13c0 9 13 21 13 21s13-12 13-21C26 5.8 20.2 0 13 0z" stroke="#fff" stroke-width="1.5"/>' +
@@ -272,6 +273,7 @@ export function createMap(container, app){
   leafletTexts();
 
   const markerLayer = L.layerGroup().addTo(map);
+  const markerByKey = new Map(); // summit key → its marker: the summits that have a marker now
 
   // A single shared canvas renderer for the "all summits" overlay —
   // Leaflet's default per-marker SVG rendering visibly lags once you're
@@ -331,6 +333,7 @@ export function createMap(container, app){
     openPopupKey = null;
     pinnedPopupKey = null;
     markerLayer.clearLayers();
+    markerByKey.clear();
     const bounds = [];
     for (const group of groups.values()){
       const summit = summitMap.get(group.key);
@@ -354,6 +357,7 @@ export function createMap(container, app){
         .bindPopup(() => alertPopup(group, summit,
           { ownSet, referenceKey, summitMap, isCandidate, timeDisplay: state.timeDisplay }, on), { autoPan: false })
         .addTo(markerLayer);
+      markerByKey.set(group.key, marker);
       // Leaflet makes the marker a focusable button (keyboard: true); give
       // it a name, since the pin itself is only an SVG.
       marker.getElement()?.setAttribute('aria-label',
@@ -408,7 +412,7 @@ export function createMap(container, app){
     }
     // Only re-frame the view on triggers that actually changed *what
     // should be in view* (a start without a kept view or with a shared
-    // link, date range change; see app.js framingOwed) — not on every
+    // link; see app.js framingOwed) — not on every
     // render, or incidental UI actions (setting a reference, toggling a
     // band/mode filter, pinning a candidate) would keep yanking the
     // zoom/pan around.
@@ -430,28 +434,25 @@ export function createMap(container, app){
     allSummitsLayer.clearLayers();
     const data = app.allSummits();
     if (!allSummitsEnabled || !data){ app.setAllSummitsNote(''); return; }
-    if (map.getZoom() < ALL_SUMMITS_MIN_ZOOM){
-      app.setAllSummitsNote(tx('zoom in further to show all summits here', 'weiter hineinzoomen, um hier alle Gipfel zu zeigen'));
-      return;
-    }
     const bounds = map.getBounds();
-    // Skip anything already shown as a "real" pin (alerted, pinned, or the
-    // reference) — those already have their own, more prominent marker;
-    // showing a second dim dot underneath would just be visual clutter.
+    // Skip only a summit that has a marker now (alerted, pinned, or the
+    // reference): a second dot under it would be clutter. Not state.summitMap:
+    // it also holds summits whose alert is filtered out or whose pin was removed.
     // The filters of the panel act on the dots only, and before the limit:
     // a summit they remove costs nothing to draw.
     const passes = app.dotFilter() || (() => true);
-    const inView = data.filter(s => bounds.contains([s.lat, s.lon]) && !state.summitMap.has(s.key) && passes(s));
+    const inView = data.filter(s => bounds.contains([s.lat, s.lon]) && !markerByKey.has(s.key) && passes(s));
     if (inView.length > ALL_SUMMITS_MAX_MARKERS){
       app.setAllSummitsNote(tx(`${inView.length} summits in view — zoom in further to show them`, `${inView.length} Gipfel im Ausschnitt — weiter hineinzoomen, um sie zu zeigen`));
       return;
     }
     app.setAllSummitsNote('');
+    const { radius, weight } = dotSize(map.getZoom(), inView.length);
     for (const entry of inView){
       const marker = L.circleMarker([entry.lat, entry.lon], {
         renderer: allSummitsRenderer,
-        radius: 9,
-        weight: 2,
+        radius,
+        weight,
         color: '#fff',
         fillColor: sotlasPointsColor(entry.points),
         fillOpacity: 0.8,
@@ -487,7 +488,7 @@ export function createMap(container, app){
     renderMarkers,
     renderAllSummitsOverlay,
     setAllSummits,
-    hasMarkers: () => markerLayer.getLayers().length > 0,
+    hasMarkers: () => markerByKey.size > 0,
     relabel: relabelLayers,
     sotlasUrl: () => { const c = map.getCenter(); return sotlasMapUrl(c.lat, c.lng, map.getZoom()); },
   };

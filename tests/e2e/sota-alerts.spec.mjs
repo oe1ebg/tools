@@ -329,7 +329,7 @@ test('after a failed start, "locate me" chooses a view that stays after the firs
   expect(await storedView(page)).toEqual({ lat: 40, lng: -3.7, zoom: 9 });
 });
 
-test('a kept view stays at the start; a date range change frames the markers', async ({ page }) => {
+test('a kept view stays at the start; a date change and "today" keep the view', async ({ page }) => {
   await keepView(page, FAR_VIEW);
   await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
   await stubSota(page, {
@@ -344,7 +344,34 @@ test('a kept view stays at the start; a date range change frames the markers', a
   const from = page.locator('#range-from');
   await from.fill(new Date(Date.now() - 86400_000).toISOString().slice(0, 10));
   await from.press('Tab');
-  await expect.poll(async () => framesMarkers(await storedView(page))).toBe(true);
+  await expect(from).toHaveValue(new Date(Date.now() - 86400_000).toISOString().slice(0, 10));
+  await page.waitForTimeout(1000); // room for a late fitBounds animation
+  expect(await storedView(page)).toEqual(FAR_VIEW);
+
+  await page.locator('#btn-today').click();
+  await expect(from).toHaveValue(new Date().toISOString().slice(0, 10));
+  await page.waitForTimeout(1000);
+  expect(await storedView(page)).toEqual(FAR_VIEW);
+});
+
+test('after a failed start, a date change keeps the framing owed to the first successful refresh', async ({ page }) => {
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  let calls = 0;
+  await stubSota(page, {
+    '/api/alerts': route => (++calls === 1
+      ? route.fulfill({ contentType: 'text/html', body: '<html>busy</html>' })
+      : route.fulfill({ json: alertsIn(3) })),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+  });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#warnings')).toContainText('could not load SOTA alerts');
+  await showRange(page);
+  const from = page.locator('#range-from');
+  await from.fill(new Date(Date.now() - 86400_000).toISOString().slice(0, 10));
+  await from.press('Tab');
+  await page.locator('#btn-refresh-alerts').click();
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  await expect.poll(async () => framesMarkers((await storedView(page)) || {})).toBe(true);
 });
 
 test('a shared link frames the markers, also with a kept view', async ({ page }) => {
@@ -1195,6 +1222,33 @@ for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark
   });
 }
 
+for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark', 'none'], ['forced colours', 'light', 'active']]) {
+  test(`all summits: axe-core WCAG 2.2 A/AA on the map with the dots on, ${label}`, async ({ page, browserName }) => {
+    requireAxe(test);
+    chromiumForcedColors(test, forced, browserName);
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.emulateMedia({ colorScheme: theme, forcedColors: forced });
+    await page.addInitScript({ content: AXE }); // an init script is not subject to the page's CSP
+    await stubDots(page);
+    // zoom 12: at zoom 10 the markers of the alerted and the pinned summit
+    // overlap (target size), with or without the dots
+    await keepView(page, { ...VIEW, zoom: 12 });
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
+    await openGroups(page, ['btn-group-summits']);
+    await page.locator('#btn-toggle-all-summits').click();
+    await expect.poll(() => page.evaluate(() => window.__dots.filter(m => m._map).length)).toBe(900);
+    const violations = await page.evaluate(async () => {
+      await Promise.all(document.getAnimations().map(x => x.finished.catch(() => {})));
+      // the map's attribution (Leaflet) is not part of this check, as in the toolbar test
+      const r = await globalThis.axe.run({ include: [['#map'], ['#toolbar']], exclude: [['.leaflet-control-attribution']] },
+        { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
+      return r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+    });
+    expect(violations).toEqual([]);
+  });
+}
+
 // No sideways scroll at 320 CSS px (WCAG 1.4.10): not of the page, and not
 // inside the boxes that scroll themselves (the page's width hides those).
 // 640 px is 200 % zoom of a 1280 px window (SC 1.4.4). "share" is opened
@@ -1529,6 +1583,9 @@ async function stubDots(page, { records = DOTS, keep = null } = {}) {
 }
 const dotKeys = page => page.evaluate(() => window.__dots.filter(m => m._map).map(m => m.getLatLng()))
   .then(lls => lls.map(ll => DOTS.find(d => Math.abs(d.lat - ll.lat) < 1e-9 && Math.abs(d.lon - ll.lng) < 1e-9)));
+const dotAt = (page, lat, lon) => page.evaluate(([la, lo]) => window.__dots.some(m => m._map && m.getLatLng().lat === la && m.getLatLng().lng === lo), [lat, lon]);
+// the distinct radii of the dots on the map
+const dotRadii = page => page.evaluate(() => [...new Set(window.__dots.filter(m => m._map).map(m => m.options.radius))]);
 async function expectDots(page, n) {
   await expect.poll(async () => (await dotKeys(page)).length).toBe(n);
 }
@@ -1560,6 +1617,7 @@ test('all summits: a filter switches the dots on and acts before the limit; mark
   await expect(allBtn).toBeChecked();
   await expectDots(page, 40);
   await expect(page.locator('#all-summits-note')).toHaveText('');
+  expect(await dotRadii(page)).toEqual([9]);
   expect(loads.n).toBe(1);
   await expect(page.locator('#sf-status')).toHaveText('activations up to 2020-06-01');
   // the alerted and the pinned summit (1 point each) keep their markers and rows
@@ -1619,12 +1677,65 @@ test('all summits: a filter switches the dots on and acts before the limit; mark
   await expectDots(page, 13);
   await expect(await dotPopupLine(page, 'ZZ/DT-002')).toHaveText('2 activations, last 2020-06-01');
 
-  // "clear filter": all 900 again, over the limit
+  // "clear filter": all 900 again, below the limit, smaller at level 10
   await page.locator('#btn-clear-summitfilter').click();
   await expect(button).toHaveText('summits');
-  await expect(page.locator('#all-summits-note')).toHaveText('900 summits in view — zoom in further to show them');
-  await expectDots(page, 0);
+  await expectDots(page, 900);
+  await expect(page.locator('#all-summits-note')).toHaveText('');
+  expect(await dotRadii(page)).toEqual([6]);
   expect(loads.n).toBe(1);
+});
+
+// 10,001 summits in a 101 x 100 grid around 47.5/15.5: the first 40 have
+// 10 points, the next 860 have 8, the rest 2.
+const MANY = Array.from({ length: 10001 }, (_, i) => ({ key: `ZZ/MY-${i}`, name: `Many ${i}`,
+  lat: 47.4 + Math.floor(i / 100) * 0.002, lon: 15.4 + (i % 100) * 0.002, altM: 1000, points: i < 40 ? 10 : i < 900 ? 8 : 2 }));
+const dotCount = page => page.evaluate(() => window.__dots.filter(m => m._map).length);
+
+test('all summits: dots at level 8, smaller; more than 10,000 gives the note; a filter below the limit', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await stubDots(page, { records: MANY });
+  await keepView(page, { ...VIEW, zoom: 8 });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
+  await openGroups(page, ['btn-group-summits']);
+  await page.locator('#btn-toggle-all-summits').click();
+  await expect(page.locator('#all-summits-note')).toHaveText('10001 summits in view — zoom in further to show them');
+  expect(await dotCount(page)).toBe(0);
+  // 900 pass: more than 800 below level 9, and smaller
+  await page.locator('#sf-pts-min').selectOption('8');
+  await expect.poll(() => dotCount(page)).toBe(900);
+  await expect(page.locator('#all-summits-note')).toHaveText('');
+  expect(await dotRadii(page)).toEqual([4.5]);
+  await page.locator('#sf-pts-min').selectOption('10');
+  await expect.poll(() => dotCount(page)).toBe(40);
+  await expect(page.locator('#all-summits-note')).toHaveText('');
+});
+
+test('all summits: the dot comes back after "remove pin", and a summit whose alert is filtered out has a dot', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  const asRecord = (key, lat, lon) => ({ key, name: key, lat, lon, altM: 1000, points: 1 });
+  await stubDots(page, { records: [...DOTS.slice(0, 40), asRecord(PINNED.key, PINNED.lat, PINNED.lon), asRecord('ZZ/TE-001', ALERTED.latitude, ALERTED.longitude)] });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
+  await openGroups(page, ['btn-group-summits']);
+  await page.locator('#btn-toggle-all-summits').click();
+  // the pinned and the alerted summit have markers, and no dots
+  await expect.poll(() => dotCount(page)).toBe(40);
+  expect(await dotAt(page, PINNED.lat, PINNED.lon)).toBe(false);
+  expect(await dotAt(page, ALERTED.latitude, ALERTED.longitude)).toBe(false);
+
+  await page.locator('#btn-toggle-list').click();
+  await page.locator('#candidates-items').getByRole('button', { name: 'remove pin' }).click();
+  await expect(page.locator('.leaflet-marker-icon[aria-label^="ZZ/TE-002:"]')).toHaveCount(0);
+  await expect.poll(() => dotAt(page, PINNED.lat, PINNED.lon)).toBe(true);
+
+  // a band without the alert: its marker goes, its dot comes
+  await openGroups(page, ['btn-group-filters']);
+  await page.locator('#band-checks label', { hasText: /^20m$/ }).click();
+  await expect(page.locator('.leaflet-marker-icon[aria-label^="ZZ/TE-001:"]')).toHaveCount(0);
+  await expect.poll(() => dotAt(page, ALERTED.latitude, ALERTED.longitude)).toBe(true);
+  await expect.poll(() => dotCount(page)).toBe(42);
 });
 
 test('all summits: a switch that keeps the focus while its data loads; Space switches the dots on and off', async ({ page }, testInfo) => {
@@ -1707,8 +1818,9 @@ test('all summits: a list without activation data ignores those filters and says
   await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
   await openGroups(page, ['btn-group-summits']);
   await page.locator('#btn-toggle-all-summits').click();
-  // "never" does not act: all 900, over the limit
-  await expect(page.locator('#all-summits-note')).toHaveText('900 summits in view — zoom in further to show them');
+  // "never" does not act: all 900
+  await expectDots(page, 900);
+  await expect(page.locator('#all-summits-note')).toHaveText('');
   await expect(page.locator('#sf-status')).toHaveText('this summit list has no activation data.');
   for (const id of ['sf-act-min', 'sf-act-max', 'btn-sf-never', 'sf-year-yes']) await expect(page.locator(`#${id}`)).toBeDisabled();
   // the points still work
