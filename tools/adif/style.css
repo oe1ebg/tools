@@ -15,8 +15,8 @@ html{ height:100%; }
 #toolbar, #tools-panel > div, #filter-bar, #status-area{ border-bottom:1px solid var(--line); }
 /* buttons as high as the compact fields beside them */
 :is(#toolbar, #tools-panel, #filter-bar, #drop) .btn{ --bs-btn-padding-x:.6em; --bs-btn-padding-y:.35em; }
-/* the overview takes the room beside the first buttons and wraps in it, so
-   the exports stay together on the next line */
+/* the overview takes the room beside the buttons of the log group and
+   wraps in it */
 #stats{ flex:1 1 30em; min-width:0; }
 /* fields as wide as their usual content (Bootstrap's take the whole line) */
 #filename-input, #flt-text, .flt-cond-value, .new-field{ width:14em; }
@@ -27,7 +27,7 @@ html{ height:100%; }
 .flt-date[aria-invalid="true"]{ border-color:var(--err); }
 /* icons in em, so they follow the text: Bootstrap has no icon size. The
    same values as in SOTA Alerts (its style.css) */
-.icon-calendar, .icon-github{ width:1.1em; height:1.1em; flex:none; }
+.icon-calendar, .icon-github, .tb-icon{ width:1.1em; height:1.1em; flex:none; }
 /* the shared focus ring for what is no .btn or field: summaries, regions
    that scroll, buttons in the table */
 :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
@@ -171,8 +171,8 @@ body.compact :is(#stats, #file-info, #status-area > details:not([open]):not(:foc
    .d-flex and .flex-wrap, which are !important */
 @media (max-width: 600px){
   body.compact #site-header:not(:focus-within){ display:none !important; }
-  body.compact :is(#toolbar, #toolbar > div, .flt-line){ flex-wrap:nowrap !important; overflow-x:auto; }
-  body.compact :is(#toolbar, .flt-line) > *{ flex-shrink:0; }
+  body.compact :is(#toolbar, #toolbar > [role="group"], .flt-line){ flex-wrap:nowrap !important; overflow-x:auto; }
+  body.compact :is(#toolbar, #toolbar > [role="group"], .flt-line) > *{ flex-shrink:0; }
 }
 
 /* ---------- touch ---------- */

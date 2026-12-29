@@ -9,7 +9,7 @@ Fixes #369. Refs #367, #371, #382.
 - Header: the GitHub link is the icon of SOTA Alerts, with the same markup and name, directly before the help. Below 768 px it is hidden, because the help links the project on GitHub. "single file ↓" and "targets ADIF 3.1.8 ↗" stay.
 - "tools" and "show issues" / "hide issues" use the shared disclosure look (`.btn.disclosure`, #371). No script writes "▾" or "▴" into a label.
 - Esc in the open tools panel closes it and gives the focus back to "tools" (shared `closeOnEscape`). Input stays.
-- Toolbar: two labelled groups (log, export) and icons. Open: this part waits for the decision on the row limits (see `design.md`).
+- Toolbar: two labelled groups (log, export), more room between them, and icons from 768 px. "tools" stays last, in no group. The owner accepted one extra row at 1728 px, 768 px, 1024 px (de) and 390 px (en) (`design.md`).
 
 ## Capabilities
 
@@ -21,6 +21,7 @@ None.
 
 - `adif-panels`: the tools button has the disclosure look; Esc closes the panel.
 - `adif-validation`: the issues button has the disclosure look and no chevron in its name.
+- `adif-editor`: new requirement "The toolbar in two groups".
 - `accessible-ui`: "The header is the same" says where the GitHub link goes; the shared disclosure look and Esc rule are used by the ADIF editor.
 
 ## Impact

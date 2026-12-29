@@ -56,30 +56,37 @@
 
 <noscript><div class="alert alert-danger">The ADIF editor needs JavaScript. · Der ADIF-Editor benötigt JavaScript.</div></noscript>
 
-<div id="toolbar" class="d-flex flex-wrap align-items-center gap-2 px-2 px-md-3 py-2">
-  <button type="button" id="btn-open" class="btn btn-sm btn-primary" data-de="Datei(en) hinzufügen…">add file(s)…</button>
-  <button type="button" id="btn-new" class="btn btn-sm btn-outline-secondary" title="start an empty log" data-de-title="ein leeres Log beginnen" data-de="neu">new</button>
-  <button type="button" id="btn-clear" class="btn btn-sm btn-outline-secondary" title="remove the whole log from the editor" data-de-title="das ganze Log aus dem Editor entfernen" data-de="leeren…" disabled>clear…</button>
-  <input id="file-input" type="file" accept=".adi,.adif,.adx,.txt" multiple hidden>
-  <div id="col-order" class="btn-group btn-group-sm" role="group" aria-label="column order" data-de-aria-label="Reihenfolge der Spalten" title="the order of the table's columns; exports keep the file's order" data-de-title="die Reihenfolge der Spalten in der Tabelle; Exporte behalten die der Datei">
-    <button type="button" class="btn" data-col-order="core" aria-pressed="true" data-de="Kernfelder zuerst">core fields first</button>
-    <button type="button" class="btn" data-col-order="file" aria-pressed="false" data-de="wie in der Datei">file order</button>
+<!-- The toolbar (#369): the log and the export, two named groups with
+     more room between them than inside them; "tools" belongs to neither and
+     stays last, so the next Tab goes into its panel. Every control stays
+     visible. The icons only help to find a button, the text stays (from
+     768 px, below it there is no room). -->
+<div id="toolbar" class="d-flex flex-wrap align-items-center column-gap-3 row-gap-2 px-2 px-md-3 py-2">
+  <div id="tb-log" class="d-flex flex-wrap align-items-center gap-2" role="group" aria-label="log" data-de-aria-label="Log">
+    <button type="button" id="btn-open" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"><svg class="tb-icon d-none d-md-inline" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg><span data-de="Datei(en) hinzufügen…">add file(s)…</span></button>
+    <button type="button" id="btn-new" class="btn btn-sm btn-outline-secondary" title="start an empty log" data-de-title="ein leeres Log beginnen" data-de="neu">new</button>
+    <button type="button" id="btn-clear" class="btn btn-sm btn-outline-secondary" title="remove the whole log from the editor" data-de-title="das ganze Log aus dem Editor entfernen" data-de="leeren…" disabled>clear…</button>
+    <input id="file-input" type="file" accept=".adi,.adif,.adx,.txt" multiple hidden>
+    <div id="col-order" class="btn-group btn-group-sm" role="group" aria-label="column order" data-de-aria-label="Reihenfolge der Spalten" title="the order of the table's columns; exports keep the file's order" data-de-title="die Reihenfolge der Spalten in der Tabelle; Exporte behalten die der Datei">
+      <button type="button" class="btn" data-col-order="core" aria-pressed="true" data-de="Kernfelder zuerst">core fields first</button>
+      <button type="button" class="btn" data-col-order="file" aria-pressed="false" data-de="wie in der Datei">file order</button>
+    </div>
+    <span id="stats" class="small text-body-secondary"></span>
   </div>
-  <span id="stats" class="small text-body-secondary"></span>
-  <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+  <div id="tb-export" class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto" role="group" aria-label="export" data-de-aria-label="Export">
     <input id="filename-input" type="text" class="form-control form-control-sm" value="export.adi" title="export filename" aria-label="export filename" data-de-title="Dateiname für den Export" data-de-aria-label="Dateiname für den Export" autocomplete="off" spellcheck="false">
-    <button type="button" id="btn-export" class="btn btn-sm btn-outline-secondary" data-de=".adi exportieren" disabled>export .adi</button>
-    <button type="button" id="btn-export-adx" class="btn btn-sm btn-outline-secondary" data-de=".adx exportieren" disabled>export .adx</button>
-    <button type="button" id="btn-export-csv" class="btn btn-sm btn-outline-secondary" data-de=".csv exportieren" disabled>export .csv</button>
+    <button type="button" id="btn-export" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" disabled><svg class="tb-icon d-none d-md-inline" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span data-de=".adi exportieren">export .adi</span></button>
+    <button type="button" id="btn-export-adx" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" disabled><svg class="tb-icon d-none d-md-inline" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span data-de=".adx exportieren">export .adx</span></button>
+    <button type="button" id="btn-export-csv" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" disabled><svg class="tb-icon d-none d-md-inline" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span data-de=".csv exportieren">export .csv</span></button>
     <div class="input-group input-group-sm flex-nowrap w-auto">
       <select id="sota-mode" class="form-select" title="SOTA CSV mode" aria-label="SOTA CSV mode" data-de-title="Art des SOTA-CSV" data-de-aria-label="Art des SOTA-CSV">
         <option value="activator" data-de="Aktivierer">activator</option>
         <option value="chaser" data-de="Jäger (Chaser)">chaser</option>
       </select>
-      <button type="button" id="btn-export-sota" class="btn btn-outline-secondary" data-de="SOTA-CSV exportieren" disabled>export SOTA csv</button>
+      <button type="button" id="btn-export-sota" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1" disabled><svg class="tb-icon d-none d-md-inline" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span data-de="SOTA-CSV exportieren">export SOTA csv</span></button>
     </div>
-    <button type="button" id="btn-toggle-tools" class="btn btn-sm btn-outline-secondary disclosure" data-bs-toggle="collapse" data-bs-target="#tools-panel" aria-expanded="false" aria-controls="tools-panel" data-de="Werkzeuge">tools</button>
   </div>
+  <button type="button" id="btn-toggle-tools" class="btn btn-sm btn-outline-secondary disclosure" data-bs-toggle="collapse" data-bs-target="#tools-panel" aria-expanded="false" aria-controls="tools-panel"><svg class="tb-icon d-none d-md-inline" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-de="Werkzeuge">tools</span></button>
 </div>
 
 <!-- the padding is on the inner box: on the collapse itself it would make

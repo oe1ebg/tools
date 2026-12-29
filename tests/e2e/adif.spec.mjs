@@ -1112,8 +1112,12 @@ const WIDE_QSO = { CALL: 'OE1ABC', QSO_DATE: '20260901', TIME_ON: '1200', BAND: 
 test('remove: a double click on Ã— opens the question and does not confirm it', { tag: '@adif' }, async ({ page }) => {
   await page.setViewportSize({ width: 1728, height: 900 });
   await page.goto('tools/adif/');
-  await page.locator('#file-input').setInputFiles(adiFile('wide.adi', Array(20).fill(WIDE_QSO)));
-  await expect(page.locator('#stats')).toContainText('20 QSOs');
+  await page.locator('#file-input').setInputFiles(adiFile('wide.adi', Array(60).fill(WIDE_QSO)));
+  await expect(page.locator('#stats')).toContainText('60 QSOs');
+  // scrolled down, the overview folds away and the toolbar has one row:
+  // then the head of the table lies under the dialog's buttons
+  await page.locator('#drop').evaluate(d => { d.scrollTop = 200; });
+  await expect(page.locator('body')).toHaveClass(/\bcompact\b/);
   const order = await heads(page);
   const { x, y } = await coveredColumnX(page);
   const dlg = page.locator('#confirm-dlg');
@@ -1429,6 +1433,53 @@ test('tools panel / issues: the chevron follows aria-expanded and no label has â
     await expect(page.locator('#tools-panel')).not.toHaveClass(/collapsing/);
     await issues.click();
   }
+});
+
+test('toolbar: two labelled groups, every control visible', { tag: '@adif' }, async ({ page }) => {
+  await page.goto('tools/adif/');
+  for (const [lang, log, exp] of [['en', 'log', 'export'], ['de', 'Log', 'Export']]) {
+    await page.locator(`#lang-toggle [data-lang=${lang}]`).click();
+    const logGroup = page.getByRole('group', { name: log, exact: true });
+    const exportGroup = page.getByRole('group', { name: exp, exact: true });
+    for (const id of ['btn-open', 'btn-new', 'btn-clear', 'col-order', 'stats']) await expect(logGroup.locator(`#${id}`)).toBeVisible();
+    for (const id of ['filename-input', 'btn-export', 'btn-export-adx', 'btn-export-csv', 'sota-mode', 'btn-export-sota']) await expect(exportGroup.locator(`#${id}`)).toBeVisible();
+    await expect(page.locator('#toolbar > #btn-toggle-tools')).toBeVisible(); // in no group, last
+  }
+});
+
+// The rows of the toolbar (#369): the number of distinct vertical centres
+// of its visible controls. The limits are the rows of the toolbar before
+// the groups, plus one row that the owner accepted where a wrapped group
+// leaves no room for "tools" (openspec/specs/adif-editor/design.md).
+const TOOLBAR_ROWS = { 1728: [2, 2], 1440: [2, 2], 1024: [3, 2], 768: [5, 5], 390: [7, 7], 320: [8, 7] }; // [de, en]
+const toolbarRows = page => page.locator('#toolbar').evaluate(bar => {
+  const ys = [...bar.querySelectorAll('button, input:not([hidden]), select, #stats, .btn-group')]
+    .map(n => n.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0)
+    .map(r => r.top + r.height / 2).sort((a, b) => a - b);
+  let rows = 0, last = -Infinity;
+  for (const y of ys) if (y - last > 10) { rows++; last = y; }
+  return rows;
+});
+
+test('toolbar: no more rows than recorded, empty and with a log, in both languages', { tag: '@adif' }, async ({ page }, testInfo) => {
+  const mobile = testInfo.project.name.startsWith('mobile');
+  const over = [];
+  for (const width of mobile ? [390, 320] : [1728, 1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('tools/adif/');
+    for (const state of ['empty', 'log']) {
+      if (state === 'log') {
+        await page.locator('#file-input').setInputFiles(SAMPLE);
+        await expect(page.locator('#stats')).toContainText('QSO');
+      }
+      for (const [i, lang] of ['de', 'en'].entries()) {
+        await page.locator(`#lang-toggle [data-lang=${lang}]`).click();
+        const rows = await toolbarRows(page);
+        if (rows > TOOLBAR_ROWS[width][i]) over.push(`${width} px, ${state}, ${lang}: ${rows} rows`);
+      }
+    }
+  }
+  expect(over).toEqual([]);
 });
 
 // No page-wide sideways scroll at 320 CSS px (WCAG 1.4.10); the table

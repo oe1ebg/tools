@@ -53,3 +53,7 @@ The editor keeps the settings of the view but not the log. The log belongs in th
 - A row has one line, and the full value is visible only in the cell with the focus and in the export.
 - After a reload the operator must load the file again.
 - Each removal of a row or a column needs one more step, and is final after a yes.
+
+### The toolbar in two groups (#369)
+
+The log and the export are two named groups. "tools" is in no group and stays last, so the next Tab after it goes into its panel. A wrapped group fills its line, so "tools" cannot share the last line of the export group. The owner accepted one extra toolbar row at some widths for this (2026-12-29). The accepted rows (de / en) are the limit of the test "toolbar: no more rows than recorded, …": 1728 px 2/2, 1440 px 2/2, 1024 px 3/2, 768 px 5/5, 390 px 7/7, 320 px 8/7. Before the groups they were 1/1, 2/2, 2/2, 4/4, 7/6 and 8/7.

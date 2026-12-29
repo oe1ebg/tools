@@ -26,24 +26,29 @@ Rows of `#toolbar` on `main`: the number of distinct vertical centres (more than
 
 At 1728 px (not one of the widths that the issue names) `main` has 1 row.
 
-### Toolbar groups: open
+### Toolbar groups: one more row at some widths
 
-Measured with the groups as planned ("tools" after the export group, in no group, with icons from 768 px):
+With the groups ("tools" after the export group, in no group, icons from 768 px):
 
 | Width | de | en |
 | --- | --- | --- |
+| 1728 px | 2 | 2 |
 | 1440 px | 2 | 2 |
 | 1024 px | 3 | 2 |
 | 768 px | 5 | 5 |
 | 390 px | 7 | 7 |
 | 320 px | 8 | 7 |
 
-1728 px: 2 rows. The causes:
+The causes:
 
 - A wrapped group fills its line, so "tools" cannot share the last line of the export group (768 px, 390 px en). Smaller gaps or padding do not change this.
 - At 1024 px (de) the export group and "tools" are about 100 px wider than the line, mostly because of the icons.
 - The log group is as wide as its buttons and the whole overview text, so at 1728 px the export group goes to a second line.
 
-With "tools" as the last button of the log group and `#stats` at `flex: 1 1 18em`, every width meets the baseline. But then the seven controls of the export group are between "tools" and its panel in the Tab order. This breaks the scenario "Open with the keyboard" of `adif-panels` (the next Tab goes to the template field).
+Alternative: "tools" as the last button of the log group, with `#stats` at `flex: 1 1 18em`. Every width meets the baseline. Rejected by the owner (2026-12-29): the seven controls of the export group would be between "tools" and its panel in the Tab order, and "tools" would leave the right end. The owner accepted the one extra row at 1728 px, 768 px, 1024 px (de) and 390 px (en). This table is the limit of the test "toolbar: no more rows than recorded, …".
 
-The decision is with the owner (#369). This change does not yet contain the toolbar groups.
+Alternative: `display: contents` on the groups, so that all controls wrap in one line box. Rejected: Safari before 16 drops the role of such an element, and the floor is Safari 15.4.
+
+### The double-click test scrolls the table
+
+"remove: a double click on × opens the question …" needs a column × under the confirm button. With two toolbar rows at 1728 px the head of the table is 32 px lower. The test now scrolls the table, so the overview folds away and the toolbar has one row again.
