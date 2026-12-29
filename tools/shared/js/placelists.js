@@ -43,19 +43,19 @@ export function createPlaceLists({ service } = {}) {
   async function importFile(file, targetId) {
     if (!file) return;
     if (file.size > PLACES_MAX_BYTES) {
-      say(`Die Datei ist zu groß (höchstens ${PLACES_MAX_BYTES / 1048576} MB). Es wurde nichts geändert.`, 'err');
+      say(`Die Datei ist zu groß (höchstens ${PLACES_MAX_BYTES / 1048576} MB). Die Daten bleiben unverändert.`, 'err');
       return;
     }
     const parsed = placesParseCsv(placesDecode(new Uint8Array(await file.arrayBuffer())));
-    if (parsed.error === 'too-large') { say(`Die Datei ist zu groß (höchstens ${PLACES_MAX_BYTES / 1048576} MB). Es wurde nichts geändert.`, 'err'); return; }
-    if (parsed.error === 'too-many') { say(`Die Datei hat zu viele Zeilen (höchstens ${placeListsNum(PLACES_MAX_ROWS)} Orte je Liste). Es wurde nichts geändert.`, 'err'); return; }
+    if (parsed.error === 'too-large') { say(`Die Datei ist zu groß (höchstens ${PLACES_MAX_BYTES / 1048576} MB). Die Daten bleiben unverändert.`, 'err'); return; }
+    if (parsed.error === 'too-many') { say(`Die Datei hat zu viele Zeilen (höchstens ${placeListsNum(PLACES_MAX_ROWS)} Orte je Liste). Die Daten bleiben unverändert.`, 'err'); return; }
     if (parsed.error === 'no-header') {
-      say(`„${file.name}“: Die erste Zeile muss die Spalten benennen, mindestens Name, Breite und Länge, z. B. „Name;Typ;Adresse;Breite;Länge;Aliase“. Es wurde nichts geändert.`, 'err');
+      say(`„${file.name}“: Die erste Zeile muss die Spalten benennen, mindestens Name, Breite und Länge, zum Beispiel „Name;Typ;Adresse;Breite;Länge;Aliase“. Die Daten bleiben unverändert.`, 'err');
       return;
     }
     const skipped = placesSkippedText(parsed.skipped);
     if (!parsed.rows.length) {
-      say(`„${file.name}“ enthält keinen Ort mit Name, Breite und Länge.${skipped ? ` ${skipped}.` : ''} Es wurde nichts geändert.`, 'err');
+      say(`„${file.name}“ enthält keinen Ort mit Name, Breite und Länge.${skipped ? ` ${skipped}.` : ''} Die Daten bleiben unverändert.`, 'err');
       return;
     }
     const name = file.name.replace(/\.[^.]+$/, '');
@@ -67,7 +67,7 @@ export function createPlaceLists({ service } = {}) {
         : `Liste „${list.name}“ hinzugefügt: ${placeListsNum(parsed.rows.length)} Orte.${skipped ? ` ${skipped}.` : ''}`, skipped ? 'warn' : 'ok');
     } catch (e) {
       console.warn(e);
-      say(`Die Liste konnte nicht gespeichert werden: ${e.message || e}. Es wurde nichts geändert.`, 'err');
+      say(`Die Liste konnte nicht gespeichert werden: ${e.message || e}. Die Daten bleiben unverändert.`, 'err');
     }
   }
 
@@ -86,7 +86,7 @@ export function createPlaceLists({ service } = {}) {
     ui.hint = el('div', { class: 'hint' },
       el('p', {}, 'Eine Ortsliste ist eine CSV-Datei (UTF-8 oder wie Excel sie speichert) mit einer Kopfzeile, getrennt durch Strichpunkt oder Komma:'),
       el('pre', {}, 'Name;Typ;Adresse;Breite;Länge;Aliase\nLichtinsel Musterpark;Lichtinsel;Mustergasse 1, 1210 Wien;48,2701;16,4012;LI Musterpark|Musterpark'),
-      el('p', {}, 'Name, Breite und Länge (Grad, Dezimalpunkt oder -komma) sind Pflicht; Typ, Adresse und Aliase (getrennt durch |) sind freiwillig. Zeilen ohne Name oder gültige Koordinaten werden übersprungen und genannt. Höchstens 2 MB und 10.000 Orte je Liste, 50.000 insgesamt. Die Listen sind in keiner Sicherung enthalten: die Originaldatei aufbewahren (oder „Exportieren“).'));
+      el('p', {}, 'Name, Breite und Länge (Grad, Dezimalpunkt oder -komma) sind Pflicht. Typ, Adresse und Aliase (getrennt durch |) sind freiwillig. Das Tool überspringt Zeilen ohne Name oder gültige Koordinaten und nennt sie. Höchstens 2 MB und 10.000 Orte je Liste, 50.000 insgesamt. Die Listen sind in keiner Sicherung enthalten: die Originaldatei aufbewahren (oder „Exportieren“).'));
     ui.sTitle = el('h3', { id: 'pl-test-title' }, 'Ort suchen');
     ui.sLabel = el('label', { for: 'pl-test-search' }, 'Name oder Alias – in allen Listen, wie im Feld Ort');
     ui.sSearch = el('input', { type: 'search', id: 'pl-test-search', class: 'form-control', autocomplete: 'off', spellcheck: 'false' });
@@ -141,7 +141,7 @@ export function createPlaceLists({ service } = {}) {
     if (a === 'delete') { change = () => deletePlacesList(store, id); done = `Liste „${l.name}“ gelöscht. Wiederherstellen ist möglich.`; }
     if (a === 'restore') { change = () => restorePlacesList(store, id); done = `Liste „${l.name}“ wiederhergestellt.`; }
     if (a === 'erase') {
-      if (!globalThis.confirm(`Die Liste „${l.name}“ endgültig von diesem Gerät löschen? Das lässt sich nicht rückgängig machen; die Originaldatei bleibt unberührt.`)) return;
+      if (!globalThis.confirm(`Die Liste „${l.name}“ endgültig von diesem Gerät löschen? Das lässt sich nicht rückgängig machen. Die Originaldatei bleibt unberührt.`)) return;
       change = () => erasePlacesList(store, id); done = `Liste „${l.name}“ endgültig gelöscht.`;
     }
     if (!change) return;
@@ -151,7 +151,7 @@ export function createPlaceLists({ service } = {}) {
       say(done, 'ok');
     } catch (e) {
       console.warn(e);
-      say(`Die Änderung konnte nicht gespeichert werden: ${e.message || e}. Es wurde nichts geändert.`, 'err');
+      say(`Die Änderung konnte nicht gespeichert werden: ${e.message || e}. Die Daten bleiben unverändert.`, 'err');
     }
     // the rows are rebuilt: keep the focus on the same kind of control
     const again = ui.rows.querySelector(`[data-act="${a}"][data-id="${CSS.escape(id)}"]`)
@@ -208,8 +208,8 @@ export function createPlaceLists({ service } = {}) {
     if (!dlg) return;
     ui.shared.replaceChildren(el('span', { 'aria-hidden': 'true' }, '⇄ '), el('b', {}, placeListsIsFile() ? 'Nur in dieser Datei. ' : 'Gemeinsam für alle Tools. '),
       placeListsIsFile()
-        ? 'Diese Offline-Datei hat einen eigenen Speicher; Ortslisten aus der installierten Version oder aus einer anderen Datei sind hier nicht sichtbar und umgekehrt.'
-        : 'Diese Ortslisten gelten für alle Tools auf diesem Gerät (gleiche Adresse in diesem Browser). Die Orte bleiben auf diesem Gerät; nichts davon ist im Tool enthalten oder wird gesendet.');
+        ? 'Diese Offline-Datei hat einen eigenen Speicher. Ortslisten aus der installierten Version oder aus einer anderen Datei sind hier nicht sichtbar und umgekehrt.'
+        : 'Diese Ortslisten gelten für alle Tools auf diesem Gerät (gleiche Adresse in diesem Browser). Die Orte bleiben auf diesem Gerät. Das Tool enthält sie nicht und sendet sie nirgendwohin.');
     ui.add.disabled = !service.store();
     if (!service.store()) {
       ui.empty.textContent = 'Ortslisten brauchen IndexedDB, das dieser Browser nicht bietet. Die Adresssuche funktioniert weiter.';

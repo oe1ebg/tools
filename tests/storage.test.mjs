@@ -151,7 +151,7 @@ test('without Web Locks a journal of another tab is never overwritten', async ()
   try {
     const err = await s.tx([{ store: 'messages', put: { id: 'c', eventId: 'e' } }]).catch(e => e);
     assert.ok(err instanceof StorageBusyError);
-    assert.match(err.message, /von einem anderen Tab benutzt/);
+    assert.match(err.message, /anderer Tab benutzt gerade den Speicher/);
     await assert.rejects(s.atomic(['messages'], async ({ put }) => put('messages', { id: 'c', eventId: 'e' })), StorageBusyError);
     assert.ok(ls.getItem('test:v1:#journal'), 'journal untouched');
     assert.equal(await s.get('messages', 'c'), undefined);

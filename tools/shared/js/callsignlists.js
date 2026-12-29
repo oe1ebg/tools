@@ -60,10 +60,10 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
     if (!file) return;
     lang();
     const parsed = parseCallsignFile(file.name, await file.text());
-    if (parsed.error === 'too-large') { say(tx(`The file is too large (at most ${CALLSIGN_IMPORT_MAX_BYTES / 1048576} MB). Nothing was changed.`, `Die Datei ist zu groß (höchstens ${CALLSIGN_IMPORT_MAX_BYTES / 1048576} MB). Es wurde nichts geändert.`), 'err'); return; }
-    if (parsed.error === 'too-many') { say(tx(`The file has too many entries (at most ${CALLSIGN_IMPORT_MAX_ROWS.toLocaleString('en')}). Nothing was changed.`, `Die Datei hat zu viele Einträge (höchstens ${CALLSIGN_IMPORT_MAX_ROWS.toLocaleString('de')}). Es wurde nichts geändert.`), 'err'); return; }
+    if (parsed.error === 'too-large') { say(tx(`The file is too large (at most ${CALLSIGN_IMPORT_MAX_BYTES / 1048576} MB). Nothing changed.`, `Die Datei ist zu groß (höchstens ${CALLSIGN_IMPORT_MAX_BYTES / 1048576} MB). Die Daten bleiben unverändert.`), 'err'); return; }
+    if (parsed.error === 'too-many') { say(tx(`The file has too many entries (at most ${CALLSIGN_IMPORT_MAX_ROWS.toLocaleString('en')}). Nothing changed.`, `Die Datei hat zu viele Einträge (höchstens ${CALLSIGN_IMPORT_MAX_ROWS.toLocaleString('de')}). Die Daten bleiben unverändert.`), 'err'); return; }
     if (!parsed.rows.length) {
-      say(tx(`"${file.name}" contains no callsign. Expected: a text file with "callsign text" per line, or CSV with "callsign;name;QTH". Nothing was changed.`, `„${file.name}“ enthält kein Rufzeichen. Erwartet: eine Textdatei mit „Rufzeichen Text“ je Zeile oder CSV mit „Rufzeichen;Name;QTH“. Es wurde nichts geändert.`), 'err');
+      say(tx(`"${file.name}" contains no callsign. Expected: a text file with "callsign text" per line, or CSV with "callsign;name;QTH". Nothing changed.`, `„${file.name}“ enthält kein Rufzeichen. Erwartet: eine Textdatei mit „Rufzeichen Text“ je Zeile oder CSV mit „Rufzeichen;Name;QTH“. Die Daten bleiben unverändert.`), 'err');
       return;
     }
     const name = parsed.title || file.name.replace(/\.[^.]+$/, '');
@@ -76,7 +76,7 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
         : tx(`List "${src.name}" added: ${parsed.rows.length} entries (${skipped} lines skipped).`, `Liste „${src.name}“ hinzugefügt: ${parsed.rows.length} Einträge (${skipped} Zeilen übersprungen).`), 'ok');
     } catch (e) {
       console.warn(e);
-      say(tx(`The list could not be saved: ${e.message || e}. Nothing was changed.`, `Die Liste konnte nicht gespeichert werden: ${e.message || e}. Es wurde nichts geändert.`), 'err');
+      say(tx(`The list could not be saved: ${e.message || e}. Nothing changed.`, `Die Liste konnte nicht gespeichert werden: ${e.message || e}. Die Daten bleiben unverändert.`), 'err');
     }
   }
 
@@ -150,7 +150,7 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
       if (act === 'delete') { await run(() => deleteCallsignSource(service.store(), id), tx(`List "${name}" deleted. It can be restored.`, `Liste „${name}“ gelöscht. Wiederherstellen ist möglich.`), b); return; }
       if (act === 'restore') { await run(() => restoreCallsignSource(service.store(), id), tx(`List "${name}" restored.`, `Liste „${name}“ wiederhergestellt.`), b); return; }
       if (act === 'erase') {
-        if (!globalThis.confirm(tx(`Erase the list "${name}" from this device for good? This cannot be undone; the original file is not touched.`, `Die Liste „${name}“ endgültig von diesem Gerät löschen? Das lässt sich nicht rückgängig machen; die Originaldatei bleibt unberührt.`))) return;
+        if (!globalThis.confirm(tx(`Erase the list "${name}" from this device for good? You cannot undo this. The original file stays as it is.`, `Die Liste „${name}“ endgültig von diesem Gerät löschen? Das lässt sich nicht rückgängig machen. Die Originaldatei bleibt unberührt.`))) return;
         await run(() => eraseCallsignSource(service.store(), id), tx(`List "${name}" erased for good.`, `Liste „${name}“ endgültig gelöscht.`), b);
       }
     });
@@ -182,7 +182,7 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
     } catch (e) {
       console.warn(e);
       lang();
-      say(tx(`The change could not be saved: ${e.message || e}. Nothing was changed.`, `Die Änderung konnte nicht gespeichert werden: ${e.message || e}. Es wurde nichts geändert.`), 'err');
+      say(tx(`The change could not be saved: ${e.message || e}. Nothing changed.`, `Die Änderung konnte nicht gespeichert werden: ${e.message || e}. Die Daten bleiben unverändert.`), 'err');
     }
     if (key) {
       const again = ui.rows.querySelector(`[data-act="${key[0]}"][data-id="${CSS.escape(key[1])}"]:not([disabled])`)
@@ -360,13 +360,13 @@ export function createCallsignLists({ service, getLang = () => 'de' } = {}) {
       ? tx('Only in this file. ', 'Nur in dieser Datei. ')
       : tx('Shared by all tools. ', 'Gemeinsam für alle Tools. ')),
     callsignListsIsFile()
-      ? tx('This offline file keeps its own data; lists added in the installed version or in another file are not visible here, and the other way round.', 'Diese Offline-Datei hat einen eigenen Speicher; Listen aus der installierten Version oder aus einer anderen Datei sind hier nicht sichtbar und umgekehrt.')
+      ? tx('This offline file keeps its own data. Lists from the installed version or from another file do not show here, and the other way round.', 'Diese Offline-Datei hat einen eigenen Speicher. Listen aus der installierten Version oder aus einer anderen Datei sind hier nicht sichtbar und umgekehrt.')
       : tx('These lists apply to Confirm, Notfunk and Netlog on this device (same address in this browser). A change here takes effect everywhere.', 'Diese Listen gelten für Bestätigungsverkehr, Notfunk-Meldebuch und Netlog auf diesem Gerät (gleiche Adresse in diesem Browser). Eine Änderung hier wirkt überall.'));
     ui.add.textContent = tx('Add list…', 'Liste hinzufügen…');
     ui.add.disabled = !service.store();
     ui.wavelog.textContent = tx('Get QSOs from Wavelog (online) ↗', 'QSOs aus Wavelog holen (online) ↗');
     ui.wavelog.hidden = callsignListsIsFile();
-    ui.hint.textContent = tx('A list is a text file in the Ham2K PoLo format (callsign, then text) or a CSV (callsign, name, QTH). Every list is kept as it is. The order is the priority: for a callsign the topmost list that has a name or QTH decides (the others fill in what is missing); the notes of all lists are shown. The lists are not part of any backup: keep the original files.', 'Eine Liste ist eine Textdatei im Ham2K-PoLo-Format (Rufzeichen, danach Text) oder eine CSV (Rufzeichen, Name, QTH). Jede Liste bleibt für sich erhalten. Die Reihenfolge ist die Rangfolge: Für ein Rufzeichen entscheidet die oberste Liste, die einen Namen oder QTH hat (die anderen ergänzen, was fehlt); die Notizen aller Listen werden angezeigt. Die Listen sind in keiner Sicherung enthalten: die Originaldateien aufbewahren.');
+    ui.hint.textContent = tx('A list is a text file in the Ham2K PoLo format (callsign, then text) or a CSV (callsign, name, QTH). The tool keeps each list as it is. The order is the priority. For a callsign, the topmost list with a name or QTH decides, and the other lists add what is missing. The tool shows the notes of all lists. The lists are not part of any backup: keep the original files.', 'Eine Liste ist eine Textdatei im Ham2K-PoLo-Format (Rufzeichen, danach Text) oder eine CSV (Rufzeichen, Name, QTH). Jede Liste bleibt für sich erhalten. Die Reihenfolge ist die Rangfolge. Für ein Rufzeichen entscheidet die oberste Liste mit Namen oder QTH, die anderen Listen ergänzen, was fehlt. Das Tool zeigt die Notizen aller Listen. Die Listen sind in keiner Sicherung enthalten: die Originaldateien aufbewahren.');
     if (viewing) renderView();
     if (!service.store()) {
       ui.empty.textContent = tx('Your own lists need IndexedDB, which this browser does not offer. The built-in list keeps working.', 'Eigene Listen brauchen IndexedDB, das dieser Browser nicht bietet. Die eingebaute Liste funktioniert weiter.');

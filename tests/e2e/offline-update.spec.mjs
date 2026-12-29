@@ -661,7 +661,7 @@ test('notfunk: update started in another tab while this tab has a draft conflict
   await c.locator('#btn-update').click();
   // nobody clicked in b: it shows what is needed, with the choices
   const banner = b.locator('#update-problem');
-  await expect(banner).toContainText('Ein anderes Fenster dieses Werkzeugs hat ein Update installiert', { timeout: 30_000 });
+  await expect(banner).toContainText('Ein anderes Fenster dieses Tools hat ein Update installiert', { timeout: 30_000 });
   await expect(banner).toContainText('verschiedene Entwürfe');
   expect(await marker(b)).toBe('same page');
   await b.locator('#btn-update-action-0').click();

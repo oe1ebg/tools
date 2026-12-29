@@ -1759,7 +1759,7 @@ test('named places: import, completion with address, map, delete and restore', a
   await expect(dlg).toBeVisible();
   await expect(dlg).toContainText('Noch keine Ortsliste.');
   await dlg.locator('input[type=file]').setInputFiles(PLACES_CSV);
-  await expect(dlg.locator('.cl-msg')).toContainText('Liste „orte-erfunden“ hinzugefügt: 4 Orte. 2 Zeilen übersprungen: Zeile 6 ohne gültige Breite/Länge; Zeile 7 Breite und Länge vertauscht?');
+  await expect(dlg.locator('.cl-msg')).toContainText('Liste „orte-erfunden“ hinzugefügt: 4 Orte. 2 Zeilen übersprungen: Zeile 6 ohne gültige Breite/Länge · Zeile 7 Breite und Länge vertauscht?');
   await expect(dlg.locator('.cl-table tbody tr')).toHaveCount(1);
   await dlg.locator('#pl-test-search').fill('vs nord');
   await expect(dlg.locator('.cl-entries tbody')).toContainText('Am Erfundenen Berg 2; 1190 Wien');

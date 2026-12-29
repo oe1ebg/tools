@@ -25,20 +25,20 @@ export const PARTS_MAX_TOTAL_RECORDS = 1000000;
 // German refusal for a selection of files totalling `bytes`, or ''.
 export function partsTooLarge(bytes) {
   return bytes > PARTS_MAX_TOTAL_BYTES
-    ? `Die gewählten Dateien sind zusammen ${Math.round(bytes / 1048576)} MB groß; mehr als ${PARTS_MAX_TOTAL_BYTES / 1048576} MB werden nicht gemeinsam importiert (zu groß für diesen Browser) – es wurde nichts importiert.`
+    ? `Die gewählten Dateien sind zusammen ${Math.round(bytes / 1048576)} MB groß. Das Tool importiert höchstens ${PARTS_MAX_TOTAL_BYTES / 1048576} MB gemeinsam (mehr ist zu groß für diesen Browser). Das Tool hat nichts importiert.`
     : '';
 }
 
 // German refusal for a set with `records` records in total, or ''.
 export function partsTooManyRecords(records) {
   return records > PARTS_MAX_TOTAL_RECORDS
-    ? `Die Teile enthalten zusammen ${records} Datensätze; mehr als ${PARTS_MAX_TOTAL_RECORDS} werden nicht gemeinsam importiert (zu groß für diesen Browser) – es wurde nichts importiert.`
+    ? `Die Teile enthalten zusammen ${records} Datensätze. Das Tool importiert höchstens ${PARTS_MAX_TOTAL_RECORDS} gemeinsam (mehr ist zu groß für diesen Browser). Das Tool hat nichts importiert.`
     : '';
 }
 
 // The refusal of an export that cannot be restored as one set; advice: what to do instead.
 export function backupTooLargeMessage(advice) {
-  return `Zu groß für eine einzige Sicherung (mehr als ${PARTS_MAX_COUNT} Dateien, ${PARTS_MAX_TOTAL_BYTES / 1048576} MB oder ${PARTS_MAX_TOTAL_RECORDS} Datensätze): sie ließe sich nicht wieder einspielen. Es wurde nichts heruntergeladen. ${advice}`;
+  return `Zu groß für eine einzige Sicherung (mehr als ${PARTS_MAX_COUNT} Dateien, ${PARTS_MAX_TOTAL_BYTES / 1048576} MB oder ${PARTS_MAX_TOTAL_RECORDS} Datensätze): sie ließe sich nicht wieder einspielen. Das Tool hat nichts heruntergeladen. ${advice}`;
 }
 
 // A string longer than this (characters) in a record is cut out of it for a
@@ -98,7 +98,7 @@ export function applyChunks(chunks, lookup) {
   for (const c of chunks) {
     const ok = c && typeof c === 'object' && typeof c.kind === 'string' && typeof c.rid === 'string' && pathOk(c.path)
       && Number.isSafeInteger(c.n) && Number.isSafeInteger(c.of) && c.of >= 1 && c.of <= 100000 && c.n >= 1 && c.n <= c.of && typeof c.data === 'string';
-    if (!ok) return 'Textblock ungültig – die Teile sind beschädigt; es wurde nichts importiert.';
+    if (!ok) return 'Textblock ungültig – die Teile sind beschädigt. Das Tool hat nichts importiert.';
     const key = JSON.stringify([c.kind, c.rid, c.path]);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(c);
@@ -106,20 +106,20 @@ export function applyChunks(chunks, lookup) {
   const todo = [];
   for (const list of groups.values()) {
     const { kind, rid, path, of } = list[0];
-    if (list.some(c => c.of !== of)) return `Textblock von ${rid}: die Stücke passen nicht zusammen (verschiedene Anzahl); es wurde nichts importiert.`;
+    if (list.some(c => c.of !== of)) return `Textblock von ${rid}: die Stücke passen nicht zusammen (verschiedene Anzahl). Das Tool hat nichts importiert.`;
     const byN = new Map();
     for (const c of list) {
-      if (byN.has(c.n)) return `Textblock von ${rid}: Stück ${c.n} doppelt; es wurde nichts importiert.`;
+      if (byN.has(c.n)) return `Textblock von ${rid}: Stück ${c.n} doppelt. Das Tool hat nichts importiert.`;
       byN.set(c.n, c.data);
     }
-    for (let n = 1; n <= of; n++) if (!byN.has(n)) return `Textblock von ${rid}: Stück ${n} von ${of} fehlt; es wurde nichts importiert.`;
+    for (let n = 1; n <= of; n++) if (!byN.has(n)) return `Textblock von ${rid}: Stück ${n} von ${of} fehlt. Das Tool hat nichts importiert.`;
     const rec = lookup(kind, rid);
-    if (!rec) return `Textblock von ${rid}: der Datensatz fehlt in den Teilen; es wurde nichts importiert.`;
+    if (!rec) return `Textblock von ${rid}: der Datensatz fehlt in den Teilen. Das Tool hat nichts importiert.`;
     let holder = rec;
     for (const k of path.slice(0, -1)) holder = holder && typeof holder === 'object' && hasOwn(holder, k) ? holder[k] : undefined;
     const last = path[path.length - 1];
     // only the '' that the export left in place of the string may be filled
-    if (!holder || typeof holder !== 'object' || !hasOwn(holder, last) || holder[last] !== '') return `Textblock von ${rid}: die Stelle im Datensatz passt nicht (nicht leer oder nicht vorhanden); es wurde nichts importiert.`;
+    if (!holder || typeof holder !== 'object' || !hasOwn(holder, last) || holder[last] !== '') return `Textblock von ${rid}: die Stelle im Datensatz passt nicht (nicht leer oder nicht vorhanden). Das Tool hat nichts importiert.`;
     todo.push({ holder, last, text: Array.from({ length: of }, (_, i) => byN.get(i + 1)).join('') });
   }
   for (const t of todo) t.holder[t.last] = t.text; // all checked: now write
@@ -148,7 +148,7 @@ export function splitToFit(allItems, build, weight, limits = {}) {
   let items = allItems;
   const { maxBytes = PART_MAX_BYTES, maxRecords = PART_MAX_RECORDS, maxParts = PARTS_MAX_COUNT,
     maxTotalBytes = PARTS_MAX_TOTAL_BYTES, maxTotalRecords = PARTS_MAX_TOTAL_RECORDS,
-    tooLarge = 'Die Sicherung ist zu groß für eine einzige Sicherung. Es wurde nichts heruntergeladen.', expand } = limits;
+    tooLarge = 'Die Sicherung ist zu groß für eine einzige Sicherung. Das Tool hat nichts heruntergeladen.', expand } = limits;
   const probe = { set: '0'.repeat(36), n: 9999, of: 9999 };
   const records = slice => slice.reduce((n, x) => n + weight(x), 0);
   const fits = (slice, part) => records(slice) <= maxRecords && utf8Length(build(slice, part)) <= maxBytes;
@@ -245,7 +245,7 @@ export function groupParts(files) {
     for (let n = 1; n <= of; n++) if (!seen.has(n)) missing.push(n);
     if (list.some(f => f.part.of !== of)) errors.push(`${names}: die Teile gehören nicht zusammen (verschiedene Anzahl)`);
     else if (seen.size !== list.length) errors.push(`${names}: ein Teil ist mehrfach gewählt`);
-    else if (missing.length) errors.push(`${names}: Teil ${list[0].part.n} von ${of} – es fehlen die Teile ${missing.join(', ')}. Bitte alle ${of} Teile gemeinsam auswählen; es wurde nichts importiert.`);
+    else if (missing.length) errors.push(`${names}: Teil ${list[0].part.n} von ${of} – es fehlen die Teile ${missing.join(', ')}. Bitte alle ${of} Teile gemeinsam auswählen. Das Tool hat nichts importiert.`);
     else sets.push({ set, files: list.sort((a, b) => a.part.n - b.part.n) });
   }
   return { singles, sets, errors };

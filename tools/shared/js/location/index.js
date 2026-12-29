@@ -849,7 +849,7 @@ function utmResult(idx, u, ref) {
   const name = mgrsPrecisionName(u.digits);
   const notes = [
     u.zoneGiven ? null : `ohne Zone eingegeben – ${u.zone}${u.band} angenommen${ref?.source ? ` (${ref.source})` : ''}`,
-    u.digits < 8 ? `UTMREF ist ein Gebiet (${name}); Punkt = Mitte des Quadrats` : null,
+    u.digits < 8 ? `UTMREF ist ein Gebiet (${name}), der Punkt ist die Mitte des Quadrats` : null,
     c.postcode ? null : c.note,
   ].filter(Boolean);
   return {
@@ -985,7 +985,7 @@ export function locate(idx, input, opts = {}) {
     } else if (lb && !ev.text) {
       const m = lookupMaidenhead(idx, ev.locator);
       results.push({ ...makeResult(idx, 'maidenhead', `${m.locator} (${m.precisionName})`, m.center.lat, m.center.lon, {
-        postcode: m.centerPostcode, city: idx.areaPlz.get(m.centerPostcode)?.name, source: 'computed', note: 'Locator ist ein Gebiet; Punkt = Mitte des Feldes' }),
+        postcode: m.centerPostcode, city: idx.areaPlz.get(m.centerPostcode)?.name, source: 'computed', note: 'Locator ist ein Gebiet, der Punkt ist die Mitte des Feldes' }),
       maidenhead: m.locator, score: 100, confidence: 'likely', reasons: ['Locator'], evidence: {}, maidenheadInfo: m });
     }
     return pack(results);

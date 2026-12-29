@@ -51,7 +51,7 @@ Tests: `tests/backup-parts.test.mjs` ("splitToFit: …", "exports at the real �
 
 - **WHEN** a backup needs more than 12 parts
 - **THEN** the tool downloads no file
-- **AND** the message starts with "Zu groß für eine einzige Sicherung" ("too large for a single backup") and says "Es wurde nichts heruntergeladen." ("nothing was downloaded")
+- **AND** the message starts with "Zu groß für eine einzige Sicherung" ("too large for a single backup") and says "Das Tool hat nichts heruntergeladen." ("the tool downloaded nothing")
 - **AND** the message names another way: single logs in Confirm, the Geschäftsbuch as CSV and a new operation in Notfunk
 
 ### Requirement: Long texts are cut and restored exactly
@@ -75,7 +75,7 @@ Tests: `tests/backup-parts.test.mjs` ("part files: names, grouping, missing …"
 #### Scenario: One part is missing
 
 - **WHEN** the operator selects the parts 1 and 3 of 3
-- **THEN** nothing is stored, and the message names part 2 and says "Bitte alle 3 Teile gemeinsam auswählen; es wurde nichts importiert." ("Please select all 3 parts together; nothing was imported.")
+- **THEN** nothing is stored, and the message names part 2 and says "Bitte alle 3 Teile gemeinsam auswählen. Das Tool hat nichts importiert." ("Please select all 3 parts together. The tool imported nothing.")
 
 ### Requirement: Damaged chunks refuse the set
 
