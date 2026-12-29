@@ -57,12 +57,12 @@ test('status: each step once, the handover never goes back', () => {
   m = setStatus(m, 'answered', { operator: 'a', now: T0, note: 'siehe W1-004' });
   assert.equal(currentStatus(m), 'answered');
   assert.equal(m.status.length, 3);
-  assert.throws(() => setStatus(m, 'forwarded', { operator: 'a', now: T0 }), /zurückgesetzt/);
-  assert.throws(() => setStatus(m, 'answered', { operator: 'a', now: T0 }), /zurückgesetzt/);
+  assert.throws(() => setStatus(m, 'forwarded', { operator: 'a', now: T0 }), /setzt den Status nicht/);
+  assert.throws(() => setStatus(m, 'answered', { operator: 'a', now: T0 }), /setzt den Status nicht/);
   // the takeover can still be recorded after a reply; handing over after it can't
   const ack = setStatus(m, 'acknowledged', { operator: 'a', now: T0 });
   assert.equal(currentStatus(ack), 'answered');
-  assert.throws(() => setStatus(setStatus(msg({}, 9), 'acknowledged', { operator: 'a', now: T0 }), 'forwarded', { operator: 'a', now: T0 }), /zurückgesetzt/);
+  assert.throws(() => setStatus(setStatus(msg({}, 9), 'acknowledged', { operator: 'a', now: T0 }), 'forwarded', { operator: 'a', now: T0 }), /setzt den Status nicht/);
   assert.throws(() => setStatus(m, 'nope', { operator: 'a', now: T0 }), /unbekannt/);
 });
 

@@ -132,8 +132,8 @@ function showNotice(...content) {
 // (compare-and-set), the current data is loaded, the user's input stays.
 async function onConflict(what, keeps) {
   try { await reloadMsgs(); } catch (e) { console.warn(e); }
-  showNotice(`NICHT GESPEICHERT – ${what} wurde inzwischen geändert (z. B. in einem anderen Tab oder Fenster). Die aktuelle Fassung ist geladen. `,
-    keeps ? 'Ihre Eingabe steht noch im Formular: bitte prüfen und erneut speichern; dabei werden nur die Felder übernommen, die Sie geändert haben. ' : 'Bitte die Angabe erneut eintragen. ');
+  showNotice(`NICHT GESPEICHERT – ${what} hat sich inzwischen geändert, zum Beispiel in einem anderen Tab oder Fenster. Die aktuelle Fassung ist geladen. `,
+    keeps ? 'Ihre Eingabe steht noch im Formular: bitte prüfen und erneut speichern. Das Meldebuch übernimmt dabei nur die Felder, die Sie geändert haben. ' : 'Bitte die Angabe erneut eintragen. ');
 }
 
 // aria-live lines are read out on every write: only write real changes.
@@ -215,7 +215,7 @@ async function renderOps() {
         el('button', { type: 'button', class: 'btn btn-outline-secondary', onclick: () => updateOp(op, { archived: !op.archived }) }, op.archived ? 'Reaktivieren' : 'Archivieren'),
         el('button', {
           type: 'button', class: 'btn btn-outline-secondary danger',
-          onclick: () => { if (confirm(`„${op.name}“ in den Papierkorb verschieben? (Kann wiederhergestellt werden.)`)) updateOp(op, { deleted: nowIso() }); },
+          onclick: () => { if (confirm(`„${op.name}“ in den Papierkorb verschieben? (Lässt sich wiederherstellen.)`)) updateOp(op, { deleted: nowIso() }); },
         }, 'Löschen'),
       ];
     return el('li', {
@@ -309,7 +309,7 @@ async function createOp() {
   const prefix = normalizePrefix(v('#n-prefix'));
   const status = $('#new-op-status');
   if (!v('#n-name')) { status.textContent = 'Name des Einsatzes fehlt.'; $('#n-name').focus(); return; }
-  if (!PREFIX_RE.test(prefix)) { status.textContent = 'Stationskürzel: 1–6 Buchstaben oder Ziffern, z. B. W1.'; $('#n-prefix').focus(); return; }
+  if (!PREFIX_RE.test(prefix)) { status.textContent = 'Stationskürzel: 1–6 Buchstaben oder Ziffern, zum Beispiel W1.'; $('#n-prefix').focus(); return; }
   status.textContent = '';
   const now = nowIso();
   // an empty field is left out: never set, not cleared
@@ -439,7 +439,7 @@ async function saveOpPanel() {
   $('#op-status').textContent = '';
   if (!changes.name) delete changes.name;
   if ('prefix' in changes && !PREFIX_RE.test(changes.prefix)) {
-    $('#op-status').textContent = 'Stationskürzel: 1–6 Buchstaben oder Ziffern, z. B. W1.';
+    $('#op-status').textContent = 'Stationskürzel: 1–6 Buchstaben oder Ziffern, zum Beispiel W1.';
     delete changes.prefix;
   }
   if (!Object.keys(changes).length) { renderOpPanel(); return; }
@@ -1081,12 +1081,12 @@ function takeOtherDraft(e) {
 }
 function conflictResult(e) {
   return {
-    message: 'Zwei Fenster haben für diesen Einsatz verschiedene Entwürfe (ein Entwurf ist eine noch nicht gespeicherte Meldung); Ihr Text in diesem Fenster ist nicht gesichert. Wählen Sie, welcher Text bleibt: ',
+    message: 'Zwei Fenster haben für diesen Einsatz verschiedene Entwürfe (ein Entwurf ist eine noch nicht gespeicherte Meldung). Ihr Text in diesem Fenster ist nicht gesichert. Wählen Sie, welcher Text bleibt: ',
     actions: [
       { label: 'Meinen Text sichern (ersetzt den Entwurf des anderen Fensters)', run: () => keepMyDraft(e) },
       { label: 'Entwurf des anderen Fensters laden (ersetzt meinen Text hier)', run: () => takeOtherDraft(e) },
     ],
-    discards: 'Ihr aktueller Text in diesem Fenster geht verloren; der Entwurf aus dem anderen Fenster bleibt.',
+    discards: 'Ihr aktueller Text in diesem Fenster geht verloren. Der Entwurf aus dem anderen Fenster bleibt.',
   };
 }
 function draftConflict(e) {
@@ -1110,7 +1110,7 @@ function applyDraft(d) {
   state.editStale = st.stale && draftDiff().length > 0;
   state.heldForm = state.editStale ? JSON.stringify(readForm()) : null;
   if (state.editStale) reviewDraft();
-  else if (st.gone) showNotice('ENTWURF – Die Meldung, die dieser Entwurf bearbeitet, gibt es in diesem Einsatz nicht mehr. Der Entwurf steht im Formular und würde als neue Meldung gespeichert. ');
+  else if (st.gone) showNotice('ENTWURF – Die Meldung, die dieser Entwurf bearbeitet, gibt es in diesem Einsatz nicht mehr. Der Entwurf steht im Formular. Speichern legt ihn als neue Meldung an. ');
   else if (!d?.editingId && d?.form) draftFollowsHeader(d.header);
 }
 
@@ -1129,8 +1129,8 @@ function draftFollowsHeader(header) {
   const list = Object.entries(kept).map(([k, now]) => `${label[k]} ${form[k]} (Einsatz: ${now || 'leer'})`).join(', ');
   state.noticeKey = null;
   showNotice(header
-    ? `ENTWURF PRÜFEN – Seit dieser Entwurf gesichert wurde, wurde der Einsatz geändert. Diese Angaben haben Sie selbst eingetragen; sie bleiben: ${list}. Bitte vor dem Speichern prüfen. `
-    : `ENTWURF PRÜFEN – Dieser Entwurf stammt aus einer älteren Version; diese Angaben weichen vom Einsatz ab und bleiben: ${list}. Bitte vor dem Speichern prüfen. `);
+    ? `ENTWURF PRÜFEN – Der Einsatz hat sich geändert, seit das Meldebuch diesen Entwurf gesichert hat. Diese selbst eingetragenen Angaben bleiben: ${list}. Bitte vor dem Speichern prüfen. `
+    : `ENTWURF PRÜFEN – Dieser Entwurf stammt aus einer älteren Version. Diese Angaben weichen vom Einsatz ab und bleiben: ${list}. Bitte vor dem Speichern prüfen. `);
 }
 
 const FIELD_LABELS = {
@@ -1162,12 +1162,12 @@ function discardStaleDraft() {
 }
 function staleResult() {
   return {
-    message: `Ein älterer Entwurf zu ${state.editing ? entryLabel(state.editing) : 'einer Meldung'} wurde noch nicht geprüft, und Sie haben seither etwas geändert; das ist nicht gesichert. Wählen Sie: `,
+    message: `Sie haben einen älteren Entwurf zu ${state.editing ? entryLabel(state.editing) : 'einer Meldung'} noch nicht geprüft und seither etwas geändert. Diese Änderung ist nicht gesichert. Wählen Sie: `,
     actions: [
       { label: 'Meinen Text auf die aktuelle Fassung anwenden (wird gesichert)', run: async () => { applyStaleDraft(); await flushDraft(); } },
       { label: 'Entwurf verwerfen, gespeicherte Fassung laden (meine Änderungen gehen verloren)', run: discardStaleDraft },
     ],
-    discards: 'Ihre ungesicherten Änderungen an dieser Meldung gehen verloren; die gespeicherte Fassung bleibt.',
+    discards: 'Ihre ungesicherten Änderungen an dieser Meldung gehen verloren. Die gespeicherte Fassung bleibt.',
   };
 }
 
@@ -1175,7 +1175,7 @@ function reviewDraft() {
   const cur = state.editing;
   const diff = draftDiff();
   state.noticeKey = `review:${cur.id}:${diff.join(',')}`;
-  showNotice(`ENTWURF PRÜFEN – Dieser Entwurf stammt aus einer älteren Version des Werkzeugs; es ist nicht bekannt, auf welcher Fassung von ${entryLabel(cur)} er beruht (sie kann inzwischen, z. B. in einem anderen Tab, geändert worden sein). Der Entwurf steht im Formular, es wird nichts gespeichert, bevor Sie gewählt haben. Abweichend von der gespeicherten Fassung: ${diff.join(', ') || 'nichts'}. `,
+  showNotice(`ENTWURF PRÜFEN – Dieser Entwurf stammt aus einer älteren Version des Werkzeugs. Das Meldebuch weiß nicht, auf welcher Fassung von ${entryLabel(cur)} er beruht. Sie hat sich vielleicht inzwischen geändert, zum Beispiel in einem anderen Tab. Der Entwurf steht im Formular. Das Meldebuch speichert nichts, bevor Sie gewählt haben. Abweichend von der gespeicherten Fassung: ${diff.join(', ') || 'nichts'}. `,
     alertButton('Entwurf auf die aktuelle Fassung anwenden', applyStaleDraft),
     alertButton('Entwurf verwerfen (gespeicherte Fassung laden)', discardStaleDraft));
 }
@@ -1318,7 +1318,7 @@ async function saveMessageNow(anyway) {
     await rememberStations(fields);
   } catch (e) {
     console.warn('Funkstelle nicht für die Vervollständigung gemerkt', e);
-    notes.push('Die Funkstelle konnte nicht für die Vervollständigung gemerkt werden.');
+    notes.push('Das Meldebuch konnte die Funkstelle nicht für die Vervollständigung merken.');
   }
   try {
     await loadOp();
@@ -1326,7 +1326,7 @@ async function saveMessageNow(anyway) {
     renderBackupChip();
   } catch (e) {
     console.warn('Anzeige nach dem Speichern', e);
-    notes.push('Die Anzeige konnte nicht aktualisiert werden – bitte die Seite neu laden.');
+    notes.push('Das Meldebuch konnte die Anzeige nicht aktualisieren – bitte die Seite neu laden.');
   }
   // a forwarding marked its original "übergeben" in the same transaction
   const passedOn = !wasEdit && saved.refKind === 'weiterleitung' && state.msgs.find(x => x.id === saved.replyTo && statusEntry(x, 'forwarded')?.note?.includes(saved.number));
@@ -1660,7 +1660,7 @@ function attachRefSearch() {
     // the field already holds exactly the one message found: nothing to offer
     const done = items.length === 1 && items[0].number === normalizeRef(q);
     fill(pop, done ? null : [
-      total > items.length ? el('div', { class: 'ac-head' }, `Die neuesten ${items.length} von ${total}; weitertippen grenzt ein:`) : null,
+      total > items.length ? el('div', { class: 'ac-head' }, `Die neuesten ${items.length} von ${total}. Weitertippen grenzt ein:`) : null,
       items.map(m => el('button', { type: 'button', class: 'ac-item ref-item', onclick: () => pick(m) },
         el('b', {}, m.number),
         el('small', { class: 'font-monospace' }, fmtVienna(m.ts)),
@@ -1892,8 +1892,8 @@ function flashRow(id) {
 
 async function deleteMsg(m) {
   const comment = isComment(m);
-  if (!confirm(comment ? `${entryLabel(m)} löschen? Er kommt in „Gelöschte Meldungen“ und kann wiederhergestellt werden.`
-    : `${m.number} löschen? Die Nummer bleibt vergeben, die Meldung kommt in „Gelöschte Meldungen“ und kann wiederhergestellt werden.`)) return;
+  if (!confirm(comment ? `${entryLabel(m)} löschen? Er kommt in „Gelöschte Meldungen“ und lässt sich dort wiederherstellen.`
+    : `${m.number} löschen? Die Nummer bleibt vergeben. Die Meldung kommt in „Gelöschte Meldungen“ und lässt sich dort wiederherstellen.`)) return;
   const operator = state.op.operator || '';
   const now = nowIso();
   await storeMsg(m, cur => softDelete(cur, { operator, now }), comment ? `${entryLabel(m)} gelöscht` : `${m.number} gelöscht (Nummer bleibt vergeben)`);
@@ -2016,7 +2016,7 @@ function flowCard(m) {
     el('h3', { class: CAPTION }, out ? 'Ablauf (Ausgang)' : 'Ablauf (Eingang)'),
     el('ol', { class: 'steps' }, items),
     out && editable && !ack ? el('details', { class: 'my-1' }, el('summary', { class: 'text-body-secondary' }, 'Fehlversuch / Rückfrage eintragen'),
-      inlineForm([{ key: 'note', label: 'Was war', placeholder: 'z. B. keine Antwort, Rückfrage zu …' }, { key: 'at', label: 'Zeitpunkt', time: true }],
+      inlineForm([{ key: 'note', label: 'Was war', placeholder: 'zum Beispiel keine Antwort' }, { key: 'at', label: 'Zeitpunkt', time: true }],
         'Eintragen', async v => {
           const t = stepTime(v.at);
           if (t.error) return t.error;
@@ -2166,7 +2166,7 @@ function renderCommentDetail(c) {
       el('h3', { class: CAPTION }, 'Fassungen'),
       revs.length ? el('ul', { class: 'list-unstyled mb-1' }, revs.map(r => el('li', {},
         el('details', {},
-          el('summary', {}, el('span', { class: 'font-monospace' }, `${fmtVienna(r.at)} ${r.by || ''}`), ' geändert; vorher:'),
+          el('summary', {}, el('span', { class: 'font-monospace' }, `${fmtVienna(r.at)} ${r.by || ''}`), ' geändert, vorher:'),
           el('div', { class: 'sub' }, el('span', { class: 'font-monospace' }, fmtVienna(r.old.ts)), ' ', r.old.category ? el('b', {}, r.old.category) : null, ' ', r.old.text))))) : null,
       el('p', { class: 'sub mb-1' }, el('span', { class: 'font-monospace' }, `${fmtVienna(c.created)} ${c.operator || ''}`), ' erfasst'),
       c.editedBy ? el('p', { class: 'sub mb-1' }, `zuletzt geändert von ${c.editedBy}`) : null,
@@ -2254,7 +2254,7 @@ function renderDetail(id) {
         el('h3', { class: CAPTION }, 'Fassungen'),
         revs.length ? el('ul', { class: 'list-unstyled mb-1' }, revs.map(r => el('li', {},
           el('details', {},
-            el('summary', {}, el('span', { class: 'font-monospace' }, `${fmtVienna(r.at)} ${r.by || ''}`), ' geändert; vorher:'),
+            el('summary', {}, el('span', { class: 'font-monospace' }, `${fmtVienna(r.at)} ${r.by || ''}`), ' geändert, vorher:'),
             el('div', { class: 'sub' }, el('b', {}, r.old.subject || ''), ' ', r.old.text, r.old.staffRef !== undefined && r.old.staffRef !== m.staffRef ? ` · Referenz: ${r.old.staffRef || '–'}` : ''))))) : null,
         el('p', { class: 'sub mb-1' }, el('span', { class: 'font-monospace' }, `${fmtVienna(m.created)} ${m.operator || ''}`), ' erfasst'),
         el('p', { class: 'hint mb-0' }, 'Jede Änderung behält die vorige Fassung. Die Nummer bleibt immer gleich.')))));
@@ -2329,7 +2329,7 @@ async function exportBackup() {
     download(text, texts.length === 1 ? `${fileStem()}-sicherung.json` : partFileName(`${fileStem()}-sicherung`, i + 1, texts.length), 'application/json');
   }
   const lead = texts.length > 1
-    ? `Sicherung (JSON): Download von ${texts.length} Dateien gestartet (große Sicherung, geteilt). Prüfen Sie, dass alle ${texts.length} angekommen sind – der Browser fragt eventuell, ob mehrere Downloads erlaubt sind. Beim Import alle Teile gemeinsam auswählen`
+    ? `Sicherung (JSON): Download von ${texts.length} Dateien gestartet (große Sicherung, geteilt). Prüfen Sie, dass alle ${texts.length} angekommen sind. Der Browser fragt vielleicht, ob er mehrere Downloads erlauben soll. Beim Import alle Teile gemeinsam auswählen`
     : 'Download der Sicherung (JSON) gestartet';
   const text = fromMemory ? `${lead} – der Speicher war nicht lesbar, sie enthält den Stand dieses Tabs` : lead;
   if (texts.length > 1) fill($('#book-status'), text); // neutral, no check mark: not known to have all arrived
@@ -2377,7 +2377,7 @@ async function importFiles(files) {
   if (tooBig) { showImportMsg('err', el('strong', {}, 'Nicht importiert: '), tooBig); return; }
   for (const file of files) {
     if (file.size > BACKUP_MAX_BYTES) {
-      bad(`„${file.name}“ ist ${Math.round(file.size / 1048576)} MB groß; mehr als ${BACKUP_MAX_BYTES / 1048576} MB werden nicht importiert (zu groß für diesen Browser) – es wurde nichts geändert.`);
+      bad(`„${file.name}“ ist ${Math.round(file.size / 1048576)} MB groß. Das Meldebuch importiert höchstens ${BACKUP_MAX_BYTES / 1048576} MB (mehr ist zu groß für diesen Browser) und hat nichts geändert.`);
       continue;
     }
     try {
@@ -2420,7 +2420,7 @@ async function restore(backup) {
     r = await applyBackup(state.store, backup);
   } catch (e) {
     showSaveError(e);
-    return { cls: 'err', content: [el('strong', {}, 'Nicht importiert: '), 'Beim Speichern ist ein Fehler aufgetreten – es wurde nichts verändert.'] };
+    return { cls: 'err', content: [el('strong', {}, 'Nicht importiert: '), 'Beim Speichern ist ein Fehler aufgetreten – das Meldebuch hat nichts verändert.'] };
   }
   broadcast({ type: 'ops' });
   broadcast({ type: 'msgs', opId: backup.operation.id });
@@ -2431,7 +2431,7 @@ async function restore(backup) {
       r.forwardDefault ? 'Standard-Leitstelle aus der Sicherung übernommen. ' : null,
       r.conflicts.length ? el('strong', {}, `Nicht übernommen (Nummer oder ID schon mit anderer Meldung belegt): ${r.conflicts.join(', ')}. `) : null,
       r.unlinked.length ? el('strong', {}, `Nicht übernommen (Bezug auf eine Meldung, die fehlt oder nicht übernommen wurde): ${r.unlinked.join(', ')}. `) : null,
-      left.length ? el('strong', {}, `Aus der Datei ausgelassen (${left.length}): ${left.map(x => `${x.what} (${x.why})`).join('; ')}. `) : null],
+      left.length ? el('strong', {}, `Aus der Datei ausgelassen (${left.length}): ${left.map(x => `${x.what} (${x.why})`).join(' · ')}. `) : null],
   };
 }
 
@@ -2555,7 +2555,7 @@ function wire() {
     download(toGeschaeftsbuchCSV(state.msgs, ';', csvStats, state.op, { comments: $('#csv-comments').checked ? state.comments : [] }), `${fileStem()}.csv`, 'text/csv');
     // Cells that started like a formula got a leading ' (../shared/js/csv.js).
     bookStatus('Geschäftsbuch (CSV) heruntergeladen', csvStats.guarded
-      ? ` · ${csvStats.guarded} ${csvStats.guarded === 1 ? 'Wert' : 'Werte'} mit vorangestelltem ' (Anfang =, +, -, @ oder Steuerzeichen: Schutz vor Formeln im Tabellenprogramm; die JSON-Sicherung bleibt unverändert)`
+      ? ` · ${csvStats.guarded} ${csvStats.guarded === 1 ? 'Wert' : 'Werte'} mit vorangestelltem ' (Anfang =, +, -, @ oder Steuerzeichen: Schutz vor Formeln im Tabellenprogramm. Die JSON-Sicherung bleibt unverändert.)`
       : '');
   });
   $('#btn-backup').addEventListener('click', exportBackup);
@@ -2574,7 +2574,7 @@ async function main() {
   globalThis.NOTFUNK_STARTED = true;
   state.store = await openStorageWithNotices(openNotfunkStorage, $('#banner'));
   if (!state.store) {
-    showFatal('Dieser Browser erlaubt keine lokale Speicherung (privater Modus?). Ohne Speicher kann nichts sicher aufgezeichnet werden.');
+    showFatal('Dieser Browser erlaubt keine lokale Speicherung (privater Modus?). Ohne Speicher kann das Meldebuch nichts sicher aufzeichnen.');
     return;
   }
   $('#st-backend').textContent = state.store.kind === 'indexeddb' ? 'IndexedDB' : 'localStorage (Ersatzspeicher)';

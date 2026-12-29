@@ -147,7 +147,7 @@ Tests: `tests/notfunk-model.test.mjs` ("edit keeps the number …"); `tests/notf
 #### Scenario: Corrected subject
 
 - **WHEN** the operator changes the subject of W1-003 from `Diesel` to `Diesel 60 Liter`
-- **THEN** W1-003 has the new subject, and "Fassungen" shows the old one with "geändert; vorher:" ("changed; before:")
+- **THEN** W1-003 has the new subject, and "Fassungen" shows the old one with "geändert, vorher:" ("changed, before:")
 
 #### Scenario: What the list shows
 

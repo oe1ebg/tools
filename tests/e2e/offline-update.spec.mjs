@@ -578,7 +578,7 @@ test('notfunk: a held-back older draft does not block the update, new input does
   // something typed after the notice is not stored: held back, with the reason
   await page.locator('#m-subject').fill('Wasser sehr dringend');
   await page.locator('#btn-update').click();
-  await expect(page.locator('#update-problem')).toContainText('Ein älterer Entwurf zu H1-001');
+  await expect(page.locator('#update-problem')).toContainText('einen älteren Entwurf zu H1-001');
   expect(await marker(page)).toBe('same page');
   // back to what the held-back draft shows: nothing is at risk, the update goes through
   await page.locator('#m-subject').fill('Wasser dringend');
@@ -679,7 +679,7 @@ test('"Trotzdem aktualisieren" names what is lost in this case', async ({ contex
   let text = '';
   b.once('dialog', d => { text = d.message(); d.dismiss(); });
   await b.locator('#btn-update-anyway').click();
-  expect(text).toContain('Ihr aktueller Text in diesem Fenster geht verloren; der Entwurf aus dem anderen Fenster bleibt.');
+  expect(text).toContain('Ihr aktueller Text in diesem Fenster geht verloren. Der Entwurf aus dem anderen Fenster bleibt.');
 });
 
 test('confirm: a storage failure offers to copy the text and names what is lost', async ({ page, context, browserName, problems }) => {
