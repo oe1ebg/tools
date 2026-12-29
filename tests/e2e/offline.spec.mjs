@@ -98,6 +98,12 @@ test('netlog-offline.html runs from file://: a session, a check-in from the call
   await expect(page.locator('#st-offline')).toHaveText('Offline-Datei');
   await expect(page.locator('#offline-card')).toBeHidden();
   await expect(page.locator('#home-link')).toBeHidden();
+  // the manual is online: the help has no link to it
+  await page.locator('#btn-help').click();
+  await expect(page.locator('#help-dlg')).toBeVisible();
+  await expect(page.locator('#help-manual')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#help-dlg')).toBeHidden();
   // Bootstrap is in the file: its look, and its collapse opens the form
   await bootstrapApplied(page.locator('#btn-new-session'));
   await page.locator('#btn-new-session').click();

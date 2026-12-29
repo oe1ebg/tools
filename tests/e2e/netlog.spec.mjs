@@ -410,6 +410,11 @@ const KEY_CHECKS = {
     const shown = k => ({ ArrowDown: '↓', ArrowUp: '↑', Escape: 'Esc' }[k] || k);
     await expect(page.locator('#help-body table.keys').first().locator('tbody td:first-child'))
       .toHaveText(SHORTCUTS.map(([, ...keys]) => keys.map(shown).join(' / ')));
+    // the link to the manual (docs/netlog-anleitung.md), next to Close
+    const manual = page.locator('#help-manual');
+    await expect(manual).toBeVisible();
+    await expect(manual).toHaveAttribute('href', '../netlog-anleitung/');
+    await expect(manual).toHaveText('Detailed manual with pictures, in German (online)');
     await page.keyboard.press('Escape');
     await expect(page.locator('#help-dlg')).toBeHidden();
     await expect(page.locator('#roster button.person', { hasText: 'OE0QXB' })).toBeFocused();

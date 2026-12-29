@@ -270,6 +270,71 @@ test('Bestätigungsverkehr', async ({ page }) => {
   await shotAround(page, ['#loc-panel'], 'confirm-standortsuche');
 });
 
+// docs/netlog-anleitung.md: the example backup (examples/backups/
+// netlog-full.json, made-up OE0QX… callsigns), restored through the tool,
+// and its last session of a central-control and a round-robin series.
+test('Netlog', async ({ page }) => {
+  await page.clock.setFixedTime(at('2026-06-26T17:50:00Z'));
+  await page.goto('tools/netlog/');
+  await expect.poll(() => page.evaluate(() => globalThis.NETLOG_READY === true)).toBe(true);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await page.locator('#import-file').setInputFiles(`${EXAMPLES}netlog-full.json`);
+  await expect(page.locator('#data-msg')).toContainText('Importiert: 12 Sitzungen');
+  await shotAround(page, ['#view-series section[aria-labelledby="data-backup-title"]'], 'netlog-sichern');
+  const series = async (name, date) => {
+    const card = page.locator('#series-list .card-toggle', { hasText: name });
+    if (await card.getAttribute('aria-expanded') !== 'true') await card.click();
+    await page.locator('#series-list button', { hasText: date }).click();
+    await expect(page.locator('#view-live')).toBeVisible();
+  };
+  await series('Lindenhain', '2026-06-24');
+  await page.locator('#btn-sessions').click();
+  await expect(page.locator('#view-series')).toBeVisible();
+  await shotAround(page, ['#view-series .series-card'], 'netlog-sitzungen');
+
+  // central control: my turn (OE0QXA), handed back to the net control, the
+  // round is complete; the net control starts the next one
+  await series('Lindenhain', '2026-06-24');
+  await page.keyboard.press('m');
+  await expect(page.locator('#view-turn')).toBeVisible();
+  await expect(page.locator('#turn-handover')).toContainText('Zurück an die Rundenleitung: OE0QXB');
+  await shotAround(page, ['#turn-title', '#turn-cycle', '#turn-items', '#point-form'], 'netlog-ich-bin-dran');
+  await page.locator('#btn-handover').click();
+  await expect(page.locator('#btn-next')).toContainText('Runde 5 beginnen');
+  await shotAround(page, ['#workspace'], 'netlog-sternverkehr');
+  await page.locator('#btn-next').click();
+  await expect(page.locator('#round-indicator')).toContainText('5');
+  await page.locator('#tab-control').click();
+  await expect(page.locator('#view-control')).toBeVisible();
+  await shotAround(page, ['#view-control section[aria-labelledby="order-title"]'], 'netlog-rundenleitung');
+  await shotAround(page, ['#view-control section[aria-labelledby="sess-title"]'], 'netlog-diese-sitzung');
+
+  // round-robin: the net control starts round 5, then I am next
+  await page.locator('#btn-sessions').click();
+  await series('Werkbank', '2026-06-26');
+  await page.locator('#roster button.person', { hasText: 'OE0QXB' }).click();
+  await page.locator('#btn-next').click();
+  await expect(page.locator('#speak-me')).toContainText('Du bist als Nächstes dran');
+  await shotAround(page, ['#btn-sessions', '#topo-hint', '#view-tabs', '#speak-me'], 'netlog-reihum');
+
+  // the status panel with the backup chip
+  await page.locator('#st-summary').click();
+  await expect(page.locator('#st-panel')).toBeVisible();
+  await page.locator('#st-panel.collapse.show').waitFor();   // opened (no longer .collapsing)
+  // not shotAround(): the panel hangs from the sticky header and would slide
+  // under the page with a static one; at the top of the page the header
+  // covers nothing
+  const panel = await page.locator('#st-panel').boundingBox();
+  const status = 'netlog-status';
+  await page.screenshot({ path: `${IMG}${status}.png`, clip: { x: 0, y: 0, width: page.viewportSize().width, height: panel.y + panel.height + 8 }, animations: 'disabled', caret: 'hide' });
+  await page.keyboard.press('Escape');
+
+  await page.locator('#btn-help').click();
+  await expect(page.locator('#help-dlg')).toBeVisible();
+  await shot(page.locator('#help-dlg .modal-content'), 'netlog-hilfe');
+  await page.keyboard.press('Escape');
+});
+
 // The tutorial of docs/notfunk-anleitung/*.md: a message from a Lichtinsel to
 // the Stab (outgoing), transmitted and acknowledged, and the answer.
 test('Notfunk-Meldebuch: Tutorial (Lichtinsel)', async ({ page }) => {

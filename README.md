@@ -180,8 +180,8 @@ from `docs/`. The Markdown links are relative to each source file as in MkDocs,
 so a manual with sub pages sits in a directory. For example, `docs/notfunk-anleitung/`
 has sub pages in `tutorial/`, `manual/` and `reference/`, and they link `../../img/…`.
 Every page is named `name.de.md`. The tools only rely on the relative URLs
-`../`, `../confirm-anleitung/`, `../notfunk-anleitung/` and
-`../data-sources/`. The build stages the empty Notfunk form as
+`../`, `../confirm-anleitung/`, `../notfunk-anleitung/`,
+`../netlog-anleitung/` and `../data-sources/`. The build stages the empty Notfunk form as
 `downloads/notfunk-vordruck.pdf` for the manuals to link. The slides of the
 Notfunk introduction (the directory `docs/static/notfunk-einfuehrung/`: PDF, HTML and two
 PowerPoint files) are exported from the deck and committed as they are. The build stages
