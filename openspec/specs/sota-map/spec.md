@@ -264,7 +264,7 @@ Tests: no test.
 
 The tool SHALL frame all markers only at a start without a kept view or with a shared link, and after a change of the date range. When the load at such a start fails, the first successful load SHALL frame them, if the operator did not move the map or change the date range before. "refresh alerts" SHALL NOT move the map in other cases. It SHALL NOT zoom in beyond level 11.
 
-Tests: `tests/e2e/sota-alerts.spec.mjs` (six tests from "a successful refresh keeps …").
+Tests: `tests/e2e/sota-alerts.spec.mjs` (six tests from "a successful refresh keeps …"). "No marker to frame": no test.
 
 #### Scenario: Set a reference
 
@@ -273,8 +273,8 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` (six tests from "a successful refresh ke
 
 #### Scenario: No marker to frame
 
-- **WHEN** the new date range has no alert, nothing is pinned and the location of the operator is known
-- **THEN** the map goes to this location
+- **WHEN** the new date range has no alert and nothing is pinned
+- **THEN** the map goes to the location of the operator, when it is known
 - **AND** without a known location the map does not move
 
 #### Scenario: Failed refresh

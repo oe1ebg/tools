@@ -24,5 +24,5 @@ The browser can block a second download, and the page does not see this. So the 
 
 ## Consequences
 
-- An older version of a tool can read one part as if it were a complete backup, and ignores the chunks. The manuals must warn about this. The manual of Notfunk does not yet warn (conflict 10 of the change `241-baseline-shared`).
+- An older version of a tool can read one part as if it were a complete backup, and ignores the chunks. The manuals of Confirm and Notfunk warn about this with the same words.
 - Netlog has no parts. It refuses a backup above the limits and offers a smaller scope.

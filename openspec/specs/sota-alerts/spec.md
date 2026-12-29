@@ -434,7 +434,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("a closed position warning …", "closi
 #### Scenario: Failed refresh again
 
 - **WHEN** the operator closed the warning about a failed refresh
-- **THEN** the status line still says "(refresh failed)" / "(Aktualisieren fehlgeschlagen)"
+- **THEN** the status bar still says "(refresh failed)" / "(Aktualisieren fehlgeschlagen)"
 - **AND** when the next refresh fails, the warning comes back
 - **AND** when a refresh succeeds, the warning is gone
 
