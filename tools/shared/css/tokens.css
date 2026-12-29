@@ -20,6 +20,8 @@
   /* the button/toggle colour: white on it >= 4.5:1 (WCAG 1.4.3); as an
      outline >= 3:1 on --bg in both themes (1.4.11) */
   --accent: #4560f0;
+  /* --accent as a triplet, for Bootstrap's rgba(): change both together */
+  --accent-rgb: 69,96,240;
   /* accent as text colour on --bg / --bg-raised (>= 4.5:1, small text) */
   --accent-text: #3f55d9;
   /* also used for hint text: >= 4.5:1 on --bg and --bg-raised */
@@ -49,10 +51,12 @@
     --text: hsla(225,15%,90%,.82);
     /* muted text: >= 4.5:1 on --bg and --bg-raised */
     --text-dim: hsla(225,15%,90%,.57);
-    --accent: #4560f0;
+    /* less saturated than in light: a vivid blue glares on near-black */
+    --accent: #5767b8;
+    --accent-rgb: 87,103,184;
     --accent-text: #9aa8f5;
     --accent-dim: #9aa8f5;
-    --accent-soft: #4560f02e;
+    --accent-soft: #5767b838;
     --ok: #7bc47f;
     --ok-soft: #7bc47f24;
     --warn: #e0b35c;

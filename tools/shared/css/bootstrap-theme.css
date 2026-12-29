@@ -5,9 +5,8 @@
    file, the tool's style.css.
 
    tokens.css is the one owner of colours: this file sets Bootstrap's
-   custom properties from its tokens (var(--…)), never a literal colour
-   (the one exception, --bs-primary-rgb, is explained there). theme.js sets
-   data-theme and Bootstrap's data-bs-theme to the same value; the tokens
+   custom properties from its tokens (var(--…)), never a literal colour.
+   theme.js sets data-theme and Bootstrap's data-bs-theme to the same value; the tokens
    follow data-theme, so one :root block here serves both modes and, coming
    after bootstrap.min.css, wins over its [data-bs-theme=dark] block at the
    same specificity. What data-bs-theme adds: Bootstrap's dark-mode
@@ -45,13 +44,13 @@
   --bs-border-radius-lg:6px;
   --bs-focus-ring-color:var(--accent);
   /* the OE1EBG blue as Bootstrap's primary (text-primary, bg-primary,
-     border-primary, alert-primary …). -rgb must be a literal triplet
+     border-primary, alert-primary …). -rgb must be a triplet
      (Bootstrap composes rgba(var(--bs-primary-rgb), …); color-mix() is
-     above the Safari 15.4 / Chrome 109 floor): it equals --accent in
-     tokens.css, the same in both modes, and tests/bootstrap.test.mjs checks
-     that and the contrast of these tokens. */
+     above the Safari 15.4 / Chrome 109 floor): tokens.css has it next to
+     --accent in each mode, and tests/bootstrap.test.mjs checks that they
+     are equal and the contrast of these tokens. */
   --bs-primary:var(--accent);
-  --bs-primary-rgb:69,96,240;
+  --bs-primary-rgb:var(--accent-rgb);
   --bs-primary-text-emphasis:var(--accent-text);
   --bs-primary-bg-subtle:var(--accent-soft);
   --bs-primary-border-subtle:var(--accent);
