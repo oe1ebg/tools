@@ -728,6 +728,7 @@ test('confirm: the text of "Trotzdem aktualisieren" names only what failed (head
   await page.locator('#log-title').fill('Anderer Titel');
   await page.locator('#btn-update').click();
   await expect(page.locator('#update-problem-text')).toContainText('den Kopf des Logs');
+  await expect(page.locator('#update-problem-text')).not.toContainText('halb getippte Zeile');
   let text = '';
   page.once('dialog', d => { text = d.message(); d.dismiss(); });
   await page.locator('#btn-update-anyway').click();
