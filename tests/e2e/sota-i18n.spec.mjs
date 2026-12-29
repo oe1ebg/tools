@@ -89,3 +89,27 @@ test('the groups of the toolbar, their buttons and the start of the help in both
     if (i === 0) await page.locator('#lang-toggle button[data-lang="en"]').click();
   }
 });
+
+test('controls: "Bedienung" folds the area above the map in, with the signs in German', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sota-alerts-band-filter', '["40m"]'));
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  let calls = 0;
+  await page.route('https://api2.sota.org.uk/**', route => {
+    if (new URL(route.request().url()).pathname !== '/api/alerts') return route.fulfill({ status: 404, json: {} });
+    return ++calls === 2 ? route.fulfill({ contentType: 'text/html', body: '<html>busy</html>' }) : route.fulfill({ json: ALERTS });
+  });
+  await page.goto('tools/sota-alerts/'); // locale de-AT
+  await expect(page.locator('#alerts-age')).toContainText('Alerts von');
+  await page.locator('#btn-refresh-alerts').click();
+  await expect(page.locator('#alerts-age')).toContainText('Aktualisieren fehlgeschlagen');
+  const button = page.locator('#btn-controls');
+  await expect(button).toHaveAccessibleName('Bedienung');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(button).toHaveAccessibleName('Bedienung');
+  await expect(page.locator('#fold-filter [aria-hidden="true"]')).toHaveText('Filter');
+  await expect(page.locator('#fold-filter .visually-hidden')).toHaveText('Filter gesetzt');
+  await expect(page.locator('#fold-stale [aria-hidden="true"]')).toHaveText('⚠ alt');
+  await expect(page.locator('#fold-stale .visually-hidden')).toHaveText(/^⚠ Alerts von .+ \(Aktualisieren fehlgeschlagen\)$/);
+  await expect(page.locator('#fold-count')).toHaveText(/^0( Alerts)?$/); // 40m: no alert; below 768 px only the number shows
+});

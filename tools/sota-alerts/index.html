@@ -48,11 +48,22 @@
       <button type="button" class="btn" data-theme-choice="auto" aria-pressed="false" title="match system theme" data-de-title="wie das System" data-de="auto">auto</button>
       <button type="button" class="btn" data-theme-choice="dark" aria-pressed="false" title="dark theme" data-de-title="dunkles Farbschema" data-de="dunkel">dark</button>
     </div>
+    <!-- "controls" folds the area above the map in and out (#373, js/app.js
+         setControlsOpen()): aria-controls names all that folds. While it is
+         folded in, #fold-summary shows a sign for a set filter or for old
+         alerts, and the number of alerts. Where the line has no room for all,
+         they go on two short lines, so the header keeps one line. -->
+    <span id="fold-summary" class="small d-inline-flex flex-wrap column-gap-1 lh-1" hidden><span id="fold-filter" class="text-nowrap" hidden></span><span id="fold-stale" class="text-nowrap" hidden></span><span id="fold-count" class="text-nowrap"></span></span>
+    <button type="button" id="btn-controls" class="btn btn-sm btn-outline-secondary disclosure" aria-expanded="true" aria-controls="controls-area time-toggle lang-toggle theme-toggle github-link" data-de="Bedienung">controls</button>
     <!-- the source code: an icon, so the header keeps one line; hidden on a phone (#372) -->
     <a id="github-link" class="btn btn-sm btn-outline-secondary d-none d-md-inline-flex align-items-center" href="https://github.com/oe1ebg/tools/tree/main/tools/sota-alerts" target="_blank" rel="noopener" title="source code on GitHub (opens in a new tab)" data-de-title="Quellcode auf GitHub (öffnet in neuem Tab)"><svg class="icon-github" aria-hidden="true" focusable="false" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span class="visually-hidden" data-de="Quellcode auf GitHub (öffnet in neuem Tab)">source code on GitHub (opens in a new tab)</span></a>
     <button id="btn-help" type="button" class="btn btn-sm btn-outline-secondary" aria-haspopup="dialog" aria-controls="help-dlg" aria-keyshortcuts="?" title="help: the map, alerts, summits, sharing (? outside text fields)" data-de-title="Hilfe: Karte, Alerts, Gipfel, Teilen (? außerhalb von Textfeldern)"><span aria-hidden="true">?</span> <span data-de="Hilfe">Help</span></button>
   </div>
 </header>
+
+<!-- The area that "controls" folds in (#373): the toolbar, the status line
+     and the search results. The warnings and the list stay. -->
+<div id="controls-area" class="flex-shrink-0">
 
 <!-- The toolbar (#372): the date range and "refresh alerts" always there,
      the rest in four groups that open in place (WAI-ARIA APG disclosure).
@@ -168,6 +179,7 @@
      n results, failed); the panel itself holds the full result cards. -->
 <div id="search-status" class="visually-hidden" role="status"></div>
 <div id="search-panel" class="list-group list-group-flush overflow-auto flex-shrink-0" role="region" aria-label="summit search results" data-de-aria-label="Ergebnisse der Gipfelsuche" hidden></div>
+</div>
 
 <!-- js/warnings.js; a Tab stop, because it scrolls -->
 <div id="warnings" class="alert alert-warning rounded-0 border-0 mb-0 small overflow-auto flex-shrink-0" role="status" tabindex="0" aria-label="warnings" data-de-aria-label="Hinweise" hidden></div>
@@ -195,6 +207,7 @@
         <h3 class="fs-6 mt-3" id="h-map-t">Map and alerts</h3>
         <p>The map shows the alerts that SOTA's feed currently lists, within the date range ("today" sets both dates to the current UTC date). Alerts of your own callsigns ("my callsign(s)" in "filters") are green. Times are in UTC or your local time zone (switch in the header).</p>
         <p>The buttons above the map open their groups below the row: "filters" (bands, modes, your callsigns), "summits" (find and pin, all summits), "list" (the list beside the map) and "share". A number on a button shows how many of its filters are set. Esc in an open group closes it. On a phone, the date range is in "filters".</p>
+        <p>"controls" in the header folds the area above the map in and out, so the map gets more room. Folded in, the header keeps "← All tools", the number of alerts, "controls" and the help. "filter" shows that a filter is set. "⚠ old" shows that a refresh failed and the alerts are old. The choice stays in this browser and is not part of a shared link.</p>
         <p>Hovering a summit opens its card; a click keeps it open. "locate me" below the zoom buttons centres the map on your location.</p>
         <p>The layer button at the top right of the map selects the map: "Outdoor (OpenTopoMap)" (the default), "Hiking (Maptoolkit)" with marked hiking routes, "Streets (OpenStreetMap)" or "Austria (basemap.at)". The page loads the hiking map's program only when you select it, and it needs WebGL 2. If it cannot be shown, the map shows OpenTopoMap and a warning; your choice stays for the next visit.</p>
       </section>
@@ -218,6 +231,7 @@
         <h3 class="fs-6 mt-3" id="h-map-de-t">Karte und Alerts</h3>
         <p>Die Karte zeigt die Alerts, die der Feed von SOTA gerade führt, im Zeitraum („heute“ setzt beide Daten auf das aktuelle UTC-Datum). Alerts der eigenen Rufzeichen („eigene Rufzeichen“ unter „Filter“) sind grün. Zeiten in UTC oder in der eigenen Zeitzone (Schalter in der Kopfzeile).</p>
         <p>Die Knöpfe über der Karte öffnen ihre Gruppen unter der Zeile: „Filter“ (Bänder, Modes, eigene Rufzeichen), „Gipfel“ (Suchen und anheften, alle Gipfel), „Liste“ (die Liste neben der Karte) und „Teilen“. Eine Zahl auf einem Knopf zeigt, wie viele seiner Filter gesetzt sind. Esc in einer offenen Gruppe schließt sie. Am Handy ist der Zeitraum unter „Filter“.</p>
+        <p>„Bedienung“ in der Kopfzeile klappt den Bereich über der Karte ein und aus. So bekommt die Karte mehr Platz. Eingeklappt bleiben „← Alle Tools“, die Zahl der Alerts, „Bedienung“ und die Hilfe. „Filter“ zeigt, dass ein Filter gesetzt ist. „⚠ alt“ zeigt, dass das Aktualisieren fehlgeschlagen ist und die Alerts alt sind. Die Wahl bleibt in diesem Browser und ist nicht Teil eines geteilten Links.</p>
         <p>Mit der Maus über einem Gipfel öffnet sich seine Karte; ein Klick hält sie offen. „eigener Standort“ unter den Zoomknöpfen setzt die Karte auf den eigenen Standort.</p>
         <p>Der Knopf für die Kartenebenen rechts oben auf der Karte wählt die Karte: „Gelände (OpenTopoMap)“ (die Vorgabe), „Wandern (Maptoolkit)“ mit markierten Wanderwegen, „Straßen (OpenStreetMap)“ oder „Österreich (basemap.at)“. Das Programm der Wanderkarte lädt die Seite erst, wenn sie gewählt wird, und sie braucht WebGL 2. Lässt sie sich nicht zeigen, zeigt die Karte OpenTopoMap und eine Warnung; die Wahl bleibt für den nächsten Besuch.</p>
       </section>

@@ -753,7 +753,7 @@ const stubAll = async page => {
 // (never a look class). Each group's content follows its button (#372).
 const BANDS = ['80m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m', '2m', '70cm', '23cm'];
 const TAB_ORDER = ['home-link', 'timeChoice=utc', 'timeChoice=local', 'lang=de', 'lang=en',
-  'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'github-link', 'btn-help',
+  'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'btn-controls', 'github-link', 'btn-help',
   'btn-group-filters', 'range-from', 'for=range-from', 'range-to', 'for=range-to', 'btn-today',
   ...BANDS.map(b => `band-checks-${b}`), 'mode-checks-CW', 'mode-checks-FM', 'callsigns-input', 'btn-clear-bandmode',
   'btn-group-summits', 'summit-search', 'btn-summit-search', 'btn-area-search', 'btn-refresh-summits',
@@ -1069,6 +1069,14 @@ for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark
     await page.locator('#btn-toggle-list').click();
     await openGroups(page);
     expect(await axe()).toEqual([]);
+    // folded in (#373): the header with the summary and its signs
+    await page.locator('#band-checks input').first().check();
+    // the keyboard: a hovered button would change its colours while axe reads them
+    await page.locator('#btn-controls').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#btn-controls')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#fold-filter')).toBeVisible();
+    expect(await axe()).toEqual([]);
   });
 }
 
@@ -1092,6 +1100,213 @@ test('reflow: the page, every open group and the help fit 320 px', async ({ page
   await expect(page.locator('#help-dlg')).toBeVisible();
   await fits('#help-dlg .modal-body');
 });
+
+/* ---------- "controls": the area above the map folds in (#373) ---------- */
+
+// What folds in with "controls" (aria-controls), and what stays.
+const FOLDS = ['#toolbar', '#statusbar', '#time-toggle', '#lang-toggle', '#theme-toggle', '#github-link'];
+const controls = page => page.locator('#btn-controls');
+const mapHeight = page => page.locator('#map').evaluate(m => m.getBoundingClientRect().height);
+
+test('controls: folds the area above the map in and out; the focus, the name and the place stay; the map grows and keeps its centre and zoom', async ({ page }) => {
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  const button = controls(page);
+  // in the header, before the source link and the help
+  expect(await button.evaluate(b => [b.nextElementSibling.id, b.nextElementSibling.nextElementSibling.id])).toEqual(['github-link', 'btn-help']);
+  await expect(button).toHaveAttribute('aria-controls', 'controls-area time-toggle lang-toggle theme-toggle github-link');
+  await expect(button).toHaveAccessibleName('controls');
+  await expectLook(button, true); // open by default
+  await expect(page.locator('#fold-summary')).toBeHidden();
+  const before = await settledView(page);
+  const high = await mapHeight(page);
+  const right = (await button.boundingBox()).x + (await button.boundingBox()).width;
+
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expectLook(button, false);
+  expect(await active(page)).toBe('btn-controls');
+  await expect(button).toHaveAccessibleName('controls');
+  for (const sel of FOLDS) await expect(page.locator(sel), sel).toBeHidden();
+  await expect(page.locator('#fold-summary')).toBeVisible();
+  await expect(page.locator('#fold-count')).toHaveText('2 alerts');
+  await expect(page.locator('#fold-filter')).toBeHidden(); // no filter set
+  await expect(page.locator('#fold-stale')).toBeHidden();
+  await expect(page.locator('#home-link')).toBeVisible();
+  await expect(page.locator('#btn-help')).toBeVisible();
+  // the map has the room at once, with the same centre and zoom
+  expect(await mapHeight(page)).toBeGreaterThan(high);
+  const after = await settledView(page);
+  expect(after.zoom).toBe(before.zoom);
+  expect(after.lat).toBeCloseTo(before.lat, 2);
+  expect(after.lng).toBeCloseTo(before.lng, 2);
+  // below 768 px the source link is not in the header: the button keeps its place
+  if ((page.viewportSize()).width < 768) expect(Math.abs((await button.boundingBox()).x + (await button.boundingBox()).width - right)).toBeLessThanOrEqual(1);
+
+  await page.keyboard.press('Enter');
+  await expectLook(button, true);
+  expect(await active(page)).toBe('btn-controls');
+  await expect(page.locator('#toolbar')).toBeVisible();
+  await expect(page.locator('#fold-summary')).toBeHidden();
+  expect(await mapHeight(page)).toBeCloseTo(high, 0);
+});
+
+test('controls: folded in, Tab goes from "controls" to the help and then to the map', async ({ page, browserName }) => {
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  await controls(page).click();
+  await expect(page.locator('#toolbar')).toBeHidden();
+  await page.locator('#home-link').focus();
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    await pressTab(page, browserName);
+    out.push(await page.evaluate(tabStop));
+  }
+  expect(out).toEqual(['btn-controls', 'btn-help', 'map']);
+});
+
+test('controls: the list and the warnings stay; open groups and input are there again after folding out', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await stubAll(page);
+  await page.route('**/data/summit-lookup.json', route => route.fulfill({ json: { summits: [] } })); // a warning
+  await page.route('https://api2.sota.org.uk/api/summits/OE/WI-001', route => route.fulfill({ json: summitJson }));
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#warnings')).toBeVisible();
+  await page.locator('#btn-toggle-list').click();
+  await openGroups(page, ['btn-group-summits']);
+  await page.locator('#sf-act-min').fill('3');
+  await controls(page).click();
+  await expect(page.locator('#summits-panel')).toBeHidden();
+  await expect(page.locator('#list-panel')).toBeVisible();
+  await expect(page.locator('#warnings')).toBeVisible();
+  await controls(page).click();
+  await expect(page.locator('#summits-panel')).toBeVisible();
+  await expect(page.locator('#btn-group-summits')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#sf-act-min')).toHaveValue('3');
+  await expect(page.locator('#list-panel')).toBeVisible();
+});
+
+test('controls: folded in, a sign with text for set filters and for old alerts after a failed refresh', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sota-alerts-band-filter', '["40m"]'));
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  let calls = 0;
+  await stubSota(page, {
+    '/api/alerts': route => (++calls === 2
+      ? route.fulfill({ contentType: 'text/html', body: '<html>busy</html>' })
+      : route.fulfill({ json: alertsIn(3) })),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+  });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#alerts-age')).toHaveText(AGE);
+  await page.locator('#btn-refresh-alerts').click();
+  await expect(page.locator('#alerts-age')).toHaveClass(/stale/);
+  await controls(page).click();
+  const filter = page.locator('#fold-filter');
+  const stale = page.locator('#fold-stale');
+  await expect(filter.locator('[aria-hidden="true"]')).toHaveText('filter');
+  await expect(filter.locator('.visually-hidden')).toHaveText('filters are set');
+  await expect(stale.locator('[aria-hidden="true"]')).toHaveText('⚠ old');
+  await expect(stale.locator('.visually-hidden')).toHaveText(await page.locator('#alerts-age').textContent());
+  for (const sign of [filter, stale]) await expect(sign).toBeVisible();
+  // a summit filter is a set filter too; none set: no sign
+  await controls(page).click();
+  await page.locator('#btn-clear-bandmode').evaluate(b => b.click()); // inside the closed "filters"
+  await controls(page).click();
+  await expect(filter).toBeHidden();
+  await expect(stale).toBeVisible();
+});
+
+test('controls: kept for the next visit, open on the first; a shared link does not carry it', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__copied = t; return Promise.resolve(); } }, configurable: true });
+  });
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(controls(page)).toHaveAttribute('aria-expanded', 'true');
+  await openGroups(page, ['btn-group-share']);
+  await page.locator('#btn-share').click();
+  await expect(page.locator('#share-status')).toHaveText('share link copied to the clipboard');
+  const shared = await page.evaluate(() => window.__copied);
+  await controls(page).click();
+  expect(await page.evaluate(() => localStorage.getItem('sota-alerts-controls'))).toBe('folded');
+  await page.reload();
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours'); // still counted while folded in
+  await expect(controls(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#toolbar')).toBeHidden();
+  await expect(page.locator('#fold-count')).toHaveText('2 alerts');
+  // the link has the same view whether folded in or not, and opens with this browser's choice
+  expect(new URL(shared).search).not.toMatch(/fold|controls/);
+  await page.goto(new URL(shared).pathname + new URL(shared).search + '&pins=ZZ/TE-002');
+  await expect(controls(page)).toHaveAttribute('aria-expanded', 'false');
+  await controls(page).click();
+  expect(await page.evaluate(() => localStorage.getItem('sota-alerts-controls'))).toBe('open');
+});
+
+test('controls: with blocked storage the button works and warns about nothing', async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const m of ['getItem', 'setItem', 'removeItem']) Storage.prototype[m] = () => { throw new DOMException('blocked', 'SecurityError'); };
+  });
+  await stubAll(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toContainText(/^2 /); // German: the language is not kept either
+  await expect(controls(page)).toHaveAttribute('aria-expanded', 'true');
+  const warnings = await page.locator('#warnings').textContent();
+  await controls(page).click();
+  await expect(controls(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#toolbar')).toBeHidden();
+  await controls(page).click();
+  await expect(controls(page)).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#toolbar')).toBeVisible();
+  expect(await page.locator('#warnings').textContent()).toBe(warnings);
+});
+
+// One line, back link first and help last (accessible-ui, "The header is the
+// same"), at 320 px and at 640 px (1280 px at 200 %), in German with both signs.
+for (const width of [320, 640]) {
+  test(`controls: folded in at ${width} px in German with both signs, the header is one line`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.addInitScript(() => {
+      localStorage.setItem('oe1ebg-sota-lang', 'de');
+      localStorage.setItem('sota-alerts-band-filter', '["40m"]');
+    });
+    await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+    let calls = 0;
+    await stubSota(page, {
+      '/api/alerts': route => (++calls === 2
+        ? route.fulfill({ contentType: 'text/html', body: '<html>busy</html>' })
+        : route.fulfill({ json: alertsIn(3) })),
+      '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+    });
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#alerts-age')).toContainText('Alerts von');
+    await page.locator('#btn-refresh-alerts').click();
+    await expect(page.locator('#alerts-age')).toHaveClass(/stale/);
+    await controls(page).click();
+    await expect(controls(page)).toHaveAccessibleName('Bedienung');
+    await expect(page.locator('#fold-filter [aria-hidden="true"]')).toHaveText('Filter');
+    await expect(page.locator('#fold-stale [aria-hidden="true"]')).toHaveText('⚠ alt');
+    const line = ['home-link', 'fold-summary', 'btn-controls', 'btn-help'];
+    const boxes = await page.evaluate(ids => ids.map(id => {
+      const r = document.getElementById(id).getBoundingClientRect();
+      return { id, top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+    }), line);
+    for (const b of boxes) {
+      expect(b.top, b.id).toBeLessThan(boxes[0].bottom);
+      expect(b.bottom, b.id).toBeGreaterThan(boxes[0].top);
+    }
+    expect([...boxes].sort((a, b) => a.left - b.left).map(b => b.id)).toEqual(line);
+    for (const [a, b] of [[0, 1], [1, 2], [2, 3]]) expect(boxes[a].right, `${line[a]} ${line[b]}`).toBeLessThanOrEqual(boxes[b].left);
+    // both signs in full
+    for (const id of ['fold-filter', 'fold-stale']) {
+      expect(await page.locator(`#${id}`).evaluate(e => e.scrollWidth - e.clientWidth), id).toBeLessThanOrEqual(0);
+    }
+    expect(await page.locator('html').evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    if (testInfo.project.name.startsWith('mobile')) expect((await controls(page).boundingBox()).height).toBeGreaterThanOrEqual(24);
+  });
+}
 
 /* ---------- the filters of "all summits" (#344) ---------- */
 
