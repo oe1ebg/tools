@@ -689,7 +689,7 @@ test('confirm: a storage failure offers to copy the text and names what is lost'
   await stageUpdate(page, context, 'confirm');
   await breakStorage(page, 'confirm');
   await page.locator('#btn-update').click();
-  await expect(page.locator('#update-problem')).toContainText('Die halb getippte Zeile');
+  await expect(page.locator('#update-problem')).toContainText('die halb getippte Zeile');
   await expect(page.locator('#btn-update-action-0')).toHaveText('Eingabe in die Zwischenablage kopieren');
   let text = '';
   page.once('dialog', d => { text = d.message(); d.dismiss(); });
@@ -727,7 +727,8 @@ test('confirm: the text of "Trotzdem aktualisieren" names only what failed (head
   await breakStorage(page, 'confirm', false);
   await page.locator('#log-title').fill('Anderer Titel');
   await page.locator('#btn-update').click();
-  await expect(page.locator('#update-problem-text')).toContainText('Der Kopf des Logs');
+  await expect(page.locator('#update-problem-text')).toContainText('den Kopf des Logs');
+  await expect(page.locator('#update-problem-text')).not.toContainText('halb getippte Zeile');
   let text = '';
   page.once('dialog', d => { text = d.message(); d.dismiss(); });
   await page.locator('#btn-update-anyway').click();

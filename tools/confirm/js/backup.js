@@ -57,14 +57,14 @@ export function validateBackup(data, limit = 20, opts = {}) {
   }
   if (!BACKUP_VERSIONS.includes(data.version)) {
     const v = data.version === undefined ? '(fehlt)' : JSON.stringify(data.version);
-    return { ok: false, errors: [`Version ${v} wird nicht unterstützt (unterstützt: ${BACKUP_VERSIONS.join(', ')})`], warnings };
+    return { ok: false, errors: [`Das Werkzeug unterstützt Version ${v} nicht (unterstützt: ${BACKUP_VERSIONS.join(', ')})`], warnings };
   }
   let records = 0;
   for (const item of data.events) {
     if (isObj(item)) records += (Array.isArray(item.entries) ? item.entries.length : 0) + (Array.isArray(item.revisions) ? item.revisions.length : 0);
   }
   if (records > BACKUP_MAX_RECORDS && !opts.combined) {
-    return { ok: false, errors: [`Die Datei enthält ${records} Zeilen und Versionen; mehr als ${BACKUP_MAX_RECORDS} werden in einer Datei nicht importiert (zu groß für diesen Browser).`], warnings };
+    return { ok: false, errors: [`Die Datei enthält ${records} Zeilen und Versionen. Das Werkzeug importiert höchstens ${BACKUP_MAX_RECORDS} aus einer Datei (mehr ist zu groß für diesen Browser).`], warnings };
   }
   if (opts.fileOnly) return { ok: true, errors, warnings };
   data.events.forEach((item, i) => {
@@ -75,7 +75,7 @@ export function validateBackup(data, limit = 20, opts = {}) {
     const w = `Log „${typeof ev.title === 'string' ? ev.title : ev.id}“`;
     if (ev.title !== undefined && typeof ev.title !== 'string') warn(`${w}: Titel ist kein Text (wird „Log“)`);
     if (ev.header !== undefined && ev.header !== null && !isObj(ev.header)) bad(`${w}: Betrieb ungültig`);
-    if (ev.nextSeq !== undefined && ev.nextSeq !== null && !isSeq(ev.nextSeq)) warn(`${w}: nächste Nummer ungültig (${String(ev.nextSeq).slice(0, 30)}; wird neu berechnet)`);
+    if (ev.nextSeq !== undefined && ev.nextSeq !== null && !isSeq(ev.nextSeq)) warn(`${w}: nächste Nummer ungültig (${String(ev.nextSeq).slice(0, 30)}, das Werkzeug berechnet sie neu)`);
     for (const k of ['created', 'updated', 'deleted']) if (!timeOk(ev[k])) warn(`${w}: Zeitstempel „${k}“ ungültig`);
     for (const k of ['entries', 'revisions']) {
       if (item[k] !== undefined && !Array.isArray(item[k])) bad(`${w}: „${k}“ ist keine Liste`);
@@ -91,7 +91,7 @@ export function validateBackup(data, limit = 20, opts = {}) {
       if (ids.has(e.id)) bad(`${ew}: Kennung kommt doppelt vor`);
       ids.add(e.id);
       if (e.eventId !== undefined && e.eventId !== ev.id) bad(`${ew}: gehört zu einem anderen Log`);
-      if (!isTime(e.ts)) warn(`${ew}: Zeit fehlt oder ist ungültig (Erstellungszeit wird verwendet)`);
+      if (!isTime(e.ts)) warn(`${ew}: Zeit fehlt oder ist ungültig (das Werkzeug verwendet die Erstellungszeit)`);
       for (const k of ['created', 'updated', 'deleted']) if (!timeOk(e[k])) warn(`${ew}: Zeitstempel „${k}“ ungültig`);
       if (e.kind === 'comment') {
         if (e.text !== undefined && typeof e.text !== 'string') warn(`${ew}: Kommentartext ungültig`);
@@ -167,7 +167,7 @@ export function planBackupImport(data, existing, newId) {
       puts.push({ store: 'entries', value });
       seen.entries.add(id);
     }
-    if (fixedTime) warnings.push(`Log „${title}“: bei ${fixedTime} ${fixedTime === 1 ? 'Zeile' : 'Zeilen'} fehlte die Zeit; die Erstellungszeit wurde eingesetzt.`);
+    if (fixedTime) warnings.push(`Log „${title}“: bei ${fixedTime} ${fixedTime === 1 ? 'Zeile' : 'Zeilen'} fehlte die Zeit. Das Werkzeug hat die Erstellungszeit eingesetzt.`);
     for (const r of revisions) {
       const id = remap(r.id);
       const entryId = remap(r.entryId);
@@ -225,7 +225,7 @@ export function combineBackupParts(parts) {
   for (const d of parts) {
     const c = validateBackup(d, 1, { fileOnly: true });
     if (!c.ok) return { errors: c.errors };
-    if (d.chunks !== undefined && !Array.isArray(d.chunks)) return { errors: ['Textblöcke ungültig – die Teile sind beschädigt; es wurde nichts importiert.'] };
+    if (d.chunks !== undefined && !Array.isArray(d.chunks)) return { errors: ['Textblöcke ungültig – die Teile sind beschädigt. Das Werkzeug hat nichts importiert.'] };
   }
   let total = 0;
   for (const d of parts) total += (d.chunks || []).length;

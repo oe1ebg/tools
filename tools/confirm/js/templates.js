@@ -35,7 +35,7 @@ export const TEMPLATES = [
   {
     key: 'calls',
     label: 'Bestätigungsverkehr',
-    hint: 'Rufzeichen + QTH, z. B. nach Rundspruch',
+    hint: 'Rufzeichen + QTH, zum Beispiel nach Rundspruch',
     fields: [
       { key: 'qth', label: 'QTH / Standort', type: 'location', size: 24, adif: 'QTH', example: 'Wien 1220, Wagramer Str.' },
     ],
@@ -168,9 +168,9 @@ export function shortSummary(tpl, values) {
 //            Android 15"; a value the next one repeats is left out)
 // Any other field is its own column. -> [{ key, head, title, kind, fields }]
 const LOG_COLUMNS = {
-  name: { head: 'Name', title: 'Name, wie genannt; darunter grau der Name laut Rufzeichenliste, wo er anders ist' },
+  name: { head: 'Name', title: 'Name, wie genannt. Darunter grau der Name laut Rufzeichenliste, wo er anders ist' },
   rst: { head: 'RST', title: 'RST gegeben (wie wir die Station hören) / erhalten (wie sie uns hört)' },
-  location: { head: 'Standort', title: 'Standort, wie gehört; darunter PLZ, Locator und woher der Standort stammt' },
+  location: { head: 'Standort', title: 'Standort, wie gehört. Darunter PLZ, Locator und woher der Standort stammt' },
   grades: { head: 'Sirene', title: `Sirene: innen Fenster zu · innen Fenster offen · im Freien (${GRADE_HINT})` },
 };
 // The fields in the order the entry form and the log show them.

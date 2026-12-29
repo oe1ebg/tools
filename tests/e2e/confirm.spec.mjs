@@ -312,7 +312,7 @@ test('importing a backup that reuses a line id leaves the existing log untouched
   });
   await expect(page.locator('#import-msg')).toContainText('1 Log importiert');
   await expect(page.locator('#import-msg')).toContainText('als Kopie');
-  await expect(page.locator('#import-msg')).toContainText('nichts wurde überschrieben');
+  await expect(page.locator('#import-msg')).toContainText('Das Werkzeug hat nichts überschrieben');
   // Open the original: still OE1ABC, still its own log.
   await page.locator('#event-list').getByText('E2E Bestand', { exact: true }).first().click();
   await expect(page.locator('#log-body')).toContainText('OE1ABC');
@@ -337,7 +337,7 @@ test('a malformed backup is rejected as a whole and changes nothing', async ({ p
     buffer: Buffer.from(JSON.stringify({ ...backup, events: [valid, bad] })),
   });
   await expect(page.locator('#import-msg')).toContainText('Nicht importiert');
-  await expect(page.locator('#import-msg')).toContainText('es wurde nichts geändert');
+  await expect(page.locator('#import-msg')).toContainText('das Werkzeug hat nichts geändert');
   // not even the valid first log was added
   await expect(page.locator('#event-list')).not.toContainText('E2E Gültig');
   await expect(page.locator('#event-list')).toContainText('E2E Unberührt');
