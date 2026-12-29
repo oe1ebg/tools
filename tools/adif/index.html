@@ -37,7 +37,6 @@
   <h1 class="title h6 mb-0 fw-semibold text-uppercase d-none d-md-block" data-de="ADIF-Editor">ADIF editor</h1>
   <a class="hdr-link btn btn-sm btn-outline-secondary" href="adif-editor.html" download="adif-editor.html" title="the whole editor in one HTML file: save it and open it without a server" data-de-title="der ganze Editor in einer HTML-Datei: speichern und ohne Server öffnen" data-de="eine Datei ↓">single file ↓</a>
   <a class="hdr-link btn btn-sm btn-outline-secondary" href="https://www.adif.org/318/ADIF_318.htm" target="_blank" rel="noopener"><span data-de="für ADIF 3.1.8">targets ADIF 3.1.8</span>&nbsp;<span aria-hidden="true">↗</span><span class="visually-hidden" data-de="(öffnet in neuem Tab)">(opens in a new tab)</span></a>
-  <a class="hdr-link btn btn-sm btn-outline-secondary" href="https://github.com/oe1ebg/tools/tree/main/tools/adif" target="_blank" rel="noopener" title="source code on GitHub" data-de-title="Quellcode auf GitHub"><span data-de="Quellcode">source</span>&nbsp;<span aria-hidden="true">↗</span><span class="visually-hidden" data-de="(öffnet in neuem Tab)">(opens in a new tab)</span></a>
   <div class="hdr-controls d-md-flex flex-wrap justify-content-end align-items-center gap-2 ms-auto">
     <div id="lang-toggle" class="btn-group btn-group-sm toggle" role="group" aria-label="language" data-de-aria-label="Sprache">
       <button type="button" class="btn" data-lang="de" lang="de" aria-pressed="false">DE</button>
@@ -48,6 +47,9 @@
       <button type="button" class="btn" data-theme-choice="auto" aria-pressed="false" title="match system theme" data-de-title="wie das System" data-de="auto">auto</button>
       <button type="button" class="btn" data-theme-choice="dark" aria-pressed="false" title="dark theme" data-de-title="dunkles Farbschema" data-de="dunkel">dark</button>
     </div>
+    <!-- the source code: the same icon as in SOTA Alerts, directly before the help;
+         hidden on a phone, where the help links the project (#369) -->
+    <a id="github-link" class="btn btn-sm btn-outline-secondary d-none d-md-inline-flex align-items-center" href="https://github.com/oe1ebg/tools/tree/main/tools/adif" target="_blank" rel="noopener" title="source code on GitHub (opens in a new tab)" data-de-title="Quellcode auf GitHub (öffnet in neuem Tab)"><svg class="icon-github" aria-hidden="true" focusable="false" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span class="visually-hidden" data-de="Quellcode auf GitHub (öffnet in neuem Tab)">source code on GitHub (opens in a new tab)</span></a>
     <button id="btn-help" type="button" class="btn btn-sm btn-outline-secondary" aria-haspopup="dialog" aria-controls="help-dlg" aria-keyshortcuts="?" title="help: editing, keys, exports (? outside table cells and fields)" data-de-title="Hilfe: Bearbeiten, Tasten, Exporte (? außerhalb von Zellen und Feldern)"><span aria-hidden="true">?</span> <span data-de="Hilfe">Help</span></button>
   </div>
 </header>
@@ -76,7 +78,7 @@
       </select>
       <button type="button" id="btn-export-sota" class="btn btn-outline-secondary" data-de="SOTA-CSV exportieren" disabled>export SOTA csv</button>
     </div>
-    <button type="button" id="btn-toggle-tools" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#tools-panel" aria-expanded="false" aria-controls="tools-panel"><span data-de="Werkzeuge">tools</span> <span aria-hidden="true">▾</span></button>
+    <button type="button" id="btn-toggle-tools" class="btn btn-sm btn-outline-secondary disclosure" data-bs-toggle="collapse" data-bs-target="#tools-panel" aria-expanded="false" aria-controls="tools-panel" data-de="Werkzeuge">tools</button>
   </div>
 </div>
 
@@ -154,7 +156,7 @@
 <!-- ADIF validation (../shared/js/adif-validate.js): summary, then the issue list on demand. -->
 <div id="validation" class="alert d-flex flex-wrap align-items-center column-gap-3 row-gap-1 mb-0" hidden>
   <span id="validation-summary" class="d-flex flex-wrap align-items-baseline column-gap-3" role="status"></span>
-  <button type="button" id="btn-issues" class="btn btn-sm btn-outline-secondary" aria-expanded="false" aria-controls="validation-issues"><span data-de="Befunde zeigen">show issues</span> <span aria-hidden="true">▾</span></button>
+  <button type="button" id="btn-issues" class="btn btn-sm btn-outline-secondary disclosure" aria-expanded="false" aria-controls="validation-issues"><span data-de="Befunde zeigen">show issues</span></button>
 </div>
 
 <div id="file-info" class="text-body-secondary"></div>

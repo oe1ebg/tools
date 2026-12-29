@@ -138,6 +138,10 @@ test('adif-editor.html runs from file://', { tag: '@adif' }, async ({ page, requ
   await bootstrapApplied(page.locator('#btn-open'));
   await page.getByRole('button', { name: 'tools', exact: true }).click();
   await page.locator('#tools-panel.show').waitFor();
+  // the shared Esc rule (panels.js) is in the file too
+  await page.locator('#tpl-input').press('Escape');
+  await expect(page.locator('#tools-panel')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'tools', exact: true })).toBeFocused();
   // new and clear (its <dialog>) work in the bundle too
   await page.locator('#btn-new').click();
   await expect(page.locator('#drop thead th[data-col]')).toHaveCount(8);
