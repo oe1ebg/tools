@@ -400,7 +400,9 @@ See the linked guide for the release checklist.
   place names, the stops and the district borders. `release.yml` and
   `data.yml` load this asset into `.cache/` first and then download each
   source again. Only a source that fails uses its saved copy, up to 90 days
-  after its download. An older copy stops the build. The message names the
+  after its download. An older copy stops the build. Exception (issue #410):
+  the copy downloaded on 2026-10-10 stays usable until the end of 2027-02-07
+  UTC (`LIMIT_EXCEPTION` in `scripts/data_cache.py`). The message names the
   file, the source, the age and the limit. The build log and the release
   notes ("Data from saved copies") name each saved copy with its age. A
   missing asset or a wrong checksum gives a warning, and the build continues

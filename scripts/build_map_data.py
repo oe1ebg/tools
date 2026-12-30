@@ -18,7 +18,8 @@ import data_cache
 # - Stadt Wien WFS ogdwien:BEZIRKSGRENZEOGD (CC BY 4.0) — the 23 district
 #   boundaries, fetched in WGS84 at build time. scripts/data_cache.py owns
 #   the cache, the retry and the fallback to a saved copy up to 90 days old
-#   (VIENNA_MAP_FORCE_REFRESH=1 always tries a download).
+#   (the copy of 2026-10-10 until the end of 2027-02-07 UTC, issue #410;
+#   VIENNA_MAP_FORCE_REFRESH=1 always tries a download).
 # - OpenStreetMap (ODbL) — main roads and the larger waters (Donau, Neue
 #   Donau, Donaukanal, Alte Donau, ...). Overpass is often overloaded and CI
 #   has no cache, so the processed result is a COMMITTED snapshot,
