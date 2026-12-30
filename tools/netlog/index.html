@@ -625,8 +625,8 @@
     var b = document.getElementById('banner');
     var de = /^de\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
     b.textContent = de
-      ? 'Netlog konnte nicht vollständig geladen werden (Verbindung?). Bitte die Seite neu laden – danach ist es offline verfügbar.'
-      : 'Netlog could not be loaded completely (connection?). Please reload the page; afterwards it works offline.';
+      ? 'Der Browser konnte Netlog nicht vollständig laden (Verbindung?). Bitte die Seite neu laden. Danach ist Netlog offline verfügbar.'
+      : 'The browser could not load Netlog completely (connection?). Reload the page. Then Netlog works offline.';
     b.hidden = false;
   }
   setTimeout(netlogLoadFailed, 8000);

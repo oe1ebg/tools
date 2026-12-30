@@ -616,7 +616,7 @@
   function notfunkLoadFailed() {
     if (window.NOTFUNK_STARTED) return;
     var b = document.getElementById('banner');
-    b.textContent = 'Das Werkzeug konnte nicht vollständig geladen werden (Verbindung?). Bitte die Seite neu laden – danach ist es offline verfügbar.';
+    b.textContent = 'Der Browser konnte das Tool nicht vollständig laden (Verbindung?). Bitte die Seite neu laden. Danach ist das Tool offline verfügbar.';
     b.hidden = false;
   }
   setTimeout(notfunkLoadFailed, 8000);

@@ -35,7 +35,12 @@ const nfBackup = (messages, extra = {}) => JSON.stringify({
 
 test('notfunk: too many records are refused, a long stored Inhalt round-trips', () => {
   assert.equal(NF_MAX_RECORDS, BACKUP_MAX_RECORDS);
-  assert.throws(() => parseBackup(nfBackup([msg(1)], { revisions: new Array(NF_MAX_RECORDS + 1).fill(null) })), /nichts importiert/);
+  // the message has no final full stop: importFiles (app.js) adds one after `„name“: ${e.message}`
+  assert.throws(() => parseBackup(nfBackup([msg(1)], { revisions: new Array(NF_MAX_RECORDS + 1).fill(null) })), e => {
+    assert.match(e.message, /nichts importiert$/);
+    assert.doesNotMatch(`„x“: ${e.message}.`, /\.\.$/);
+    return true;
+  });
   // a long Inhalt (stored before the limit), also in a revision, still imports
   const long = msg(1, { text: 'x'.repeat(MESSAGE_TEXT_MAX + 1) });
   const rev = { id: 'r1', eventId: 'op1', messageId: long.id, at: T, by: 'X', old: long };
