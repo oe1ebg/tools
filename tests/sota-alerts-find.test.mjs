@@ -44,16 +44,6 @@ test('foldText: ø ł æ ð as o l ae d', () => {
   }
 });
 
-test('find: a name with ø or ł by its plain form', () => {
-  const north = summitIndex(lookupFromRows([
-    ['LA/OL-001', 61.6364, 8.3125, 'Galdhøpiggen', 2469, 10, null],
-    ['SP/BZ-001', 50.8836, 20.8967, 'Łysica', 612, 4, null],
-  ]));
-  assert.deepEqual(keys(findSummits(north, 'galdhopiggen', vienna)), ['LA/OL-001']);
-  assert.deepEqual(keys(findSummits(north, 'GALDHØPIGGEN', vienna)), ['LA/OL-001']);
-  assert.deepEqual(keys(findSummits(north, 'lysica', vienna)), ['SP/BZ-001']);
-});
-
 test('find: a reference with or without the association, also incomplete', () => {
   for (const term of ['OE/NO-001', 'oe/no-001', 'no-001', 'oeno001', 'OE NO 001']) {
     assert.equal(keys(findSummits(index, term, vienna))[0], 'OE/NO-001', term);

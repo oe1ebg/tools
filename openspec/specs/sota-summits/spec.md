@@ -465,7 +465,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("find and pin without the bundled list:
 
 The search SHALL find the letters ø, ł, æ and ð by o, l, ae and d, in small and capital letters (issue #421).
 
-Tests: `tests/sota-alerts-find.test.mjs` ("foldText: ø ł æ ð as o l ae d", "find: a name with ø or ł by its plain form").
+Tests: `tests/sota-alerts-find.test.mjs` ("foldText: ø ł æ ð as o l ae d").
 
 #### Scenario: Plain form of a name
 

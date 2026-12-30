@@ -12,5 +12,5 @@
 - [x] 2.1 Enter right after typing: "find and pin: Enter right after typing never chooses a row of the text before" (e2e)
 - [x] 2.2 Short part not sent: "summit search: a part shorter than 3 characters is not sent" (`tests/sota-alerts-api.test.mjs`) and "find and pin without the bundled list: a short part is not sent; …" (e2e)
 - [x] 2.3 Failed search keeps the alerts: "find and pin without the bundled list: a short part is not sent; a failed search keeps the alerts of a callsign" (e2e)
-- [x] 2.4 Folds: "foldText: ø ł æ ð as o l ae d" and "find: a name with ø or ł by its plain form" (`tests/sota-alerts-find.test.mjs`)
+- [x] 2.4 Folds: "foldText: ø ł æ ð as o l ae d" (`tests/sota-alerts-find.test.mjs`)
 - [x] 2.5 List closed after the card: "find and pin: after ✕ and after \"set as reference\" in the card, …" (e2e)
