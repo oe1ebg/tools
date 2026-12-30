@@ -6,19 +6,21 @@
 
 import { el, fill } from '../../shared/js/dom.js';
 import { alertSummitKey, isOwnAlert, sortByOrder } from './alerts.js';
-import { timeDisplayPair, formatAlertsBrief } from './format.js';
+import { timeDisplayPair, cardTimePair, formatAlertsBrief } from './format.js';
 import { summitMetaLine, referenceDiff, referenceDiffText, haversineKm, splitSummitKey, summitLinks, activationLine } from './summits.js';
 import { tx } from '../../shared/js/i18n.js';
 
 const BTN = 'btn btn-sm btn-outline-secondary';
+// a button of a card wraps as a whole in its row, never inside its text
+const CARD_BTN = `${BTN} text-nowrap`;
 
 const refButton = (isRef, { setRef, clearRef }) => isRef
-  ? el('button', { type: 'button', class: BTN, onclick: clearRef }, tx('clear reference', 'Bezug aufheben'))
-  : el('button', { type: 'button', class: BTN, onclick: setRef }, tx('set as reference', 'als Bezug setzen'));
+  ? el('button', { type: 'button', class: CARD_BTN, onclick: clearRef }, tx('clear reference', 'Bezug aufheben'))
+  : el('button', { type: 'button', class: CARD_BTN, onclick: setRef }, tx('set as reference', 'als Bezug setzen'));
 
 const pinButton = (pinned, { pin, unpin }) => pinned
-  ? el('button', { type: 'button', class: `${BTN} danger`, onclick: unpin }, tx('remove pin', 'Pin entfernen'))
-  : el('button', { type: 'button', class: BTN, onclick: pin }, tx('pin this summit', 'diesen Gipfel anheften'));
+  ? el('button', { type: 'button', class: `${CARD_BTN} danger`, onclick: unpin }, tx('remove pin', 'Pin entfernen'))
+  : el('button', { type: 'button', class: CARD_BTN, onclick: pin }, tx('pin this summit', 'diesen Gipfel anheften'));
 
 // "path check" (#408, pathcheck.js): only with a reference, and not in the
 // reference's own card. The button is the opener, the focus goes back to it.
@@ -28,13 +30,16 @@ const pathButton = (show, { pathCheck }) => show
 
 const diffLine = diff => diff ? el('div', { class: 'ref-diff' }, referenceDiffText(diff)) : null;
 
+// The head of a card: the name; the reference, height and points; the two
+// links on one line.
 function popupHead(name, key, meta, assoc, code){
   const links = summitLinks(assoc, code);
   return [
-    el('div', { class: 'popup-title fw-semibold' }, name, ' ', el('span', { class: 'font-monospace fw-normal text-body-secondary' }, key)),
-    el('div', { class: 'text-body-secondary mb-2' }, meta ? meta + ' · ' : '',
-      el('a', { href: links.sotadata, target: '_blank', rel: 'noopener' }, 'sotadata ↗'), ' · ',
-      el('a', { href: links.sotlas, target: '_blank', rel: 'noopener' }, 'sotl.as ↗')),
+    el('div', { class: 'popup-title fw-semibold' }, name),
+    el('div', { class: 'text-body-secondary' }, el('span', { class: 'font-monospace text-nowrap' }, key), meta ? ` · ${meta}` : ''),
+    el('div', { class: 'd-flex flex-wrap column-gap-3 mb-2' },
+      el('a', { class: 'text-nowrap', href: links.sotadata, target: '_blank', rel: 'noopener' }, 'sotadata ↗'),
+      el('a', { class: 'text-nowrap', href: links.sotlas, target: '_blank', rel: 'noopener' }, 'sotl.as ↗')),
   ];
 }
 
@@ -45,10 +50,12 @@ export function alertPopup(group, summit, ctx, on){
   const rows = group.alerts.slice()
     .sort((a, b) => a.dateActivated.localeCompare(b.dateActivated))
     .map(a => {
-      const { primary, secondary } = timeDisplayPair(a.dateActivated, false, ctx.timeDisplay);
+      const { primary, secondary } = cardTimePair(a.dateActivated, ctx.timeDisplay);
       return el('div', { class: isOwnAlert(a, ctx.ownSet) ? 'own border-top py-1' : 'border-top py-1' },
-        el('b', null, a.activatingCallsign), ' — ', primary, secondary ? ` (${secondary})` : '', el('br'),
-        el('span', { class: 'font-monospace text-body-secondary' }, a.frequency),
+        el('div', { class: 'd-flex flex-wrap justify-content-between column-gap-3' },
+          el('b', null, a.activatingCallsign), el('span', { class: 'alert-time text-nowrap' }, primary)),
+        secondary ? el('div', { class: 'alert-time-other small text-body-secondary text-end' }, secondary) : null,
+        el('div', { class: 'font-monospace text-body-secondary' }, a.frequency),
         a.comments ? el('div', { class: 'comment text-body-secondary' }, a.comments) : null);
     });
   const isRef = group.key === ctx.referenceKey;

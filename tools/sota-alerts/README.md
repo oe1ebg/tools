@@ -59,7 +59,12 @@ What each function does is in the specs above. How some of them are made:
 - **Popups:** `map.js`. `scheduleClosePopup()` waits before it closes a popup
   that the pointer opened. `pinnedPopupKey` is the one that a click keeps open.
   The distance text is `referenceDiffText()`, the line of height, points and
-  locator `summitMetaLine()` (`summits.js`).
+  locator `summitMetaLine()` (`summits.js`). Every card has the options
+  `CARD` (no pan). `positionCard()` in `map.js` runs at the level of the map
+  for every card. It measures the map, the card and the visible
+  `.leaflet-control` elements, and `placeCard()` and `cardMaxSize()` in
+  `card-place.js` give the place and the maximum size. The CSS `translate`
+  moves the card from the place that Leaflet gave it.
 - **Pin colours:** CSS variables in `style.css`. The checked palette and why
   it was chosen: [`sota-map`, design](../../openspec/specs/sota-map/design.md#four-solid-colours-for-the-markers).
   The check was made with the dataviz skill's `scripts/validate_palette.js`,
@@ -97,8 +102,9 @@ What each function does is in the specs above. How some of them are made:
   `alerts.js`, the summit shapes and `checkedRows()` in `summits.js`
   ([`sota-alerts`](../../openspec/specs/sota-alerts/spec.md),
   [`sota-requests`](../../openspec/specs/sota-requests/spec.md)).
-- Times: one shared helper, `timeDisplayPair()` in `format.js`, builds every
-  alert time from the parts of the date, not with `toLocale*String`.
+- Times: the helpers in `format.js` build every alert time from the parts
+  of the date, not with `toLocale*String`. `timeDisplayPair()` is for the
+  lists, `cardTimePair()` for the cards. They share the zone labels.
 
 ## Leaflet vendoring
 
@@ -457,6 +463,8 @@ applies it.
     the operator closed (in memory only)
   - `view.js` — popups, lists, search results, facets, status bar, built
     with `el()` (no HTML strings)
+  - `card-place.js` — the place of a card in the map, clear of the
+    controls (pure)
   - `map.js` — Leaflet: base layers (with the hiking map), markers,
     distance line, "all summits" overlay, the "locate me" control below the
     zoom buttons (its action is `onLocate` from `app.js`)

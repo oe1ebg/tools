@@ -119,3 +119,29 @@ test('controls: "Bedienung" folds the area above the map in, with the signs in G
   await expect(page.locator('#fold-stale .visually-hidden')).toHaveText(/^⚠ Alerts von .+ \(Aktualisieren fehlgeschlagen\)$/);
   await expect(page.locator('#fold-count')).toHaveText('0 Alerts'); // 40m: no alert
 });
+
+// The card in German (#403): the other zone with "lokal", its date only on
+// another day (Vienna, UTC+1 in December); each button is one line of text.
+test('the card in German: the date of each alert, "lokal" below it, and buttons without a break inside', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  const dated = ['2027-12-17T14:05:00Z', '2027-12-17T23:30:00Z'].map((d, i) => ({ ...ALERTS[0], id: i + 1, dateActivated: d }));
+  await page.route('https://api2.sota.org.uk/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    return path === '/api/alerts' ? route.fulfill({ json: dated }) : route.fulfill({ status: 404, json: {} });
+  });
+  await page.goto('tools/sota-alerts/'); // locale de-AT, Europe/Vienna
+  await expect(page.locator('#stats')).toContainText('1 Gipfel auf der Karte');
+  await page.locator('.leaflet-marker-icon').first().focus();
+  await page.keyboard.press('Enter');
+  const popup = page.locator('.leaflet-popup .sota-popup');
+  await expect(popup.locator('.alert-time')).toHaveText(['2027-12-17 14:05Z', '2027-12-17 23:30Z']);
+  await expect(popup.locator('.alert-time-other')).toHaveText(['lokal 15:05', 'lokal 2027-12-18 00:30']);
+  // the lines of the text of each button
+  const buttons = await popup.locator('button').evaluateAll(bs => bs.map(b => {
+    const r = document.createRange();
+    r.selectNodeContents(b);
+    return [b.textContent, new Set([...r.getClientRects()].map(x => Math.round(x.top))).size];
+  }));
+  expect(buttons).toEqual([['als Bezug setzen', 1], ['diesen Gipfel anheften', 1]]);
+});
