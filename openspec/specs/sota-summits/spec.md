@@ -69,7 +69,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("find and pin: names and references …
 
 The tool SHALL leave out a summit of the SOTA API that has no reference or no valid position.
 
-Tests: `tests/sota-alerts.test.mjs` ("summit shapes: malformed API and search data gives null, never a throw"); `tests/sota-alerts-find.test.mjs` ("find: the fallback filters and orders an answer of the SOTA search API by the same rules").
+Tests: `tests/sota-alerts.test.mjs` ("summit shapes: malformed API and search data gives null, never a throw").
 
 #### Scenario: Result without a position
 

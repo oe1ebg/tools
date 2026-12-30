@@ -1,11 +1,11 @@
 // "find and pin" of the SOTA Alerts Map (tools/sota-alerts/js/find.js):
 // summits by name or reference, the order, "find in view", alerts by
-// callsign, and the fallback over an answer of the SOTA search API.
+// callsign.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { foldText, foldName } from '../tools/shared/js/location/normalize.js';
 import { summitIndex, findSummits, summitsInView, findAlerts, FIND_SUMMITS_MAX } from '../tools/sota-alerts/js/find.js';
-import { lookupFromRows, candidateFromSearchResult } from '../tools/sota-alerts/js/summits.js';
+import { lookupFromRows } from '../tools/sota-alerts/js/summits.js';
 
 const lookup = lookupFromRows([
   ['OE/NO-001', 47.7672, 15.8064, 'Schneeberg - Klosterwappen', 2076, 10, null],
@@ -120,16 +120,4 @@ test('find alerts: the base call with prefix and suffix, the same base first', (
   const capped = findAlerts(alerts, 'OE1A', 2);
   assert.equal(capped.rows.length, 2);
   assert.equal(capped.total, 4);
-});
-
-test('find: the fallback filters and orders an answer of the SOTA search API by the same rules', () => {
-  // the API got "NO-001" and answers with each association that has it
-  const answer = [
-    { summitCode: 'DM/NO-001', name: 'Nordberg', latitude: 52, longitude: 9 },
-    { summitCode: 'OE/NO-001', name: 'Schneeberg', latitude: 47.77, longitude: 15.81 },
-    { summitCode: 'OE/NO-002' }, // no position: left out
-  ];
-  const entries = answer.map(candidateFromSearchResult).filter(Boolean).map(c => [c.key, c]);
-  assert.deepEqual(keys(findSummits(summitIndex(entries), 'OE/NO-001', vienna)), ['OE/NO-001']);
-  assert.deepEqual(keys(findSummits(summitIndex(entries), 'NO-001', vienna)), ['OE/NO-001', 'DM/NO-001']);
 });

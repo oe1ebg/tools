@@ -226,7 +226,7 @@ Tests: `tests/sota-alerts.test.mjs` ("share link: pins and reference validated, 
 
 The summit search SHALL send a request only when the bundled list cannot be loaded (issue #401). Then it SHALL start 350 ms after the last change, with at least 3 characters, and SHALL stop after 15 s. The tool SHALL show only the results that match the whole text (`sota-summits`).
 
-Tests: `tests/sota-alerts-find.test.mjs` ("find: the fallback filters …"); `tests/e2e/sota-alerts.spec.mjs` ("find and pin without the bundled list: …"). The 15 s: no test.
+Tests: `tests/e2e/sota-alerts.spec.mjs` ("find and pin without the bundled list: …"). The 15 s: no test.
 
 #### Scenario: Bundled list loaded
 

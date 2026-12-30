@@ -558,11 +558,16 @@ test('find and pin: alerts by callsign first, with their place; choosing a summi
   await input.fill('schnee');
   await expect.poll(() => findKeys(page)).toEqual(['OE/NO-003', 'OE/NO-001', 'OE/ST-003']);
   await expect(rings).toHaveCount(2); // OE/ST-003 is outside the view
-  await expect(page.locator('.found-ring.active')).toHaveCount(0);
-  await input.press('ArrowDown');
-  await expect(page.locator('.found-ring.active')).toHaveCount(1);
+  const active = page.locator('.found-ring.active');
+  await expect(active).toHaveCount(0);
+  // the pointer: a stronger ring while it is on a row, none after it leaves
   await findRows(page).nth(1).hover();
-  await expect(page.locator('.found-ring.active')).toHaveCount(1);
+  await expect(active).toHaveCount(1);
+  await page.mouse.move(1, 1);
+  await expect(active).toHaveCount(0);
+  // the focus: a stronger ring for the focused row
+  await input.press('ArrowDown');
+  await expect(active).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(rings).toHaveCount(0);
   // choose the alert on ZZ/TE-001: the card opens, the view stays, its row is marked

@@ -249,18 +249,21 @@ for (const sheet of ['custom.css', 'popover.css']) {
 
 // ---------- the disclosure look (.btn.disclosure, #371) ----------
 
-// Rules of the theme as [selectors, declarations, inside @media forced-colors].
-function themeRules() {
-  const css = read(THEME).replace(/\/\*[\s\S]*?\*\//g, '');
+// The rules of a style sheet as [selectors, declarations, the condition of
+// the @media around it ('' for none)]. One level of @media, as the sheets have.
+function cssRules(file) {
+  const css = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
   const out = [];
-  let forced = false;
+  let media = '';
   for (const m of css.matchAll(/(@media[^{]*\{)|([^{}]+)\{([^{}]*)\}|(\})/g)) {
-    if (m[1]) forced = /forced-colors/.test(m[1]);
-    else if (m[4]) forced = false;
-    else out.push({ sel: m[2].trim().split(',').map(s => s.trim()), decl: m[3], forced });
+    if (m[1]) media = m[1];
+    else if (m[4]) media = '';
+    else out.push({ sel: m[2].trim().split(',').map(s => s.trim()), decl: m[3], media });
   }
   return out;
 }
+// Rules of the theme, with `forced` for those inside @media forced-colors.
+const themeRules = () => cssRules(THEME).map(r => ({ ...r, forced: /forced-colors/.test(r.media) }));
 
 test('the disclosure look is opt-in: a rule that names .disclosure names it in every selector, except the shared open fill', () => {
   for (const r of themeRules().filter(r => r.sel.some(s => s.includes('.disclosure')))) {
@@ -277,4 +280,10 @@ test('the chevron: 12 px, turned when open, without motion, system colours in fo
   assert.match(one('.btn.disclosure[aria-expanded="true"]::after', true), /background-color:HighlightText/);
   assert.match(one('.btn.disclosure[aria-expanded="true"]', true), /background-color:Highlight;/);
   for (const r of rules.filter(r => r.sel.some(s => s.includes('.disclosure')))) assert.ok(!/transition|animation/.test(r.decl), r.sel.join(','));
+});
+
+test('SOTA Alerts: each animation only without reduced motion (the pulse of the chosen ring)', () => {
+  const moving = cssRules(join(TOOLS, 'sota-alerts', 'style.css')).filter(r => /(^|;|\s)(animation|transition)\s*:/.test(r.decl));
+  assert.ok(moving.length, 'no animation found: the test reads the wrong file');
+  for (const r of moving) assert.match(r.media, /prefers-reduced-motion:\s*no-preference/, r.sel.join(','));
 });
