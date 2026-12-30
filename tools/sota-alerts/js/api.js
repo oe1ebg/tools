@@ -44,12 +44,18 @@ export function fetchSummit(assoc, code, signal){
   });
 }
 
-// Only when the bundled summit list cannot load (app.js). For "OE/NO-001"
-// it sends "NO-001", and for "OE/" nothing: the caller filters the answer
-// by the whole text (find.js).
+// The part of a search text that goes to SOTA: after the last "/", so
+// "OE/NO-001" sends "NO-001" and "OE1ABC/P" sends "P". A part shorter
+// than SEARCH_MIN_CHARS is not sent.
+export const SEARCH_MIN_CHARS = 3;
+export const searchText = term => String(term).slice(String(term).lastIndexOf('/') + 1).trim();
+
+// Only when the bundled summit list cannot load (app.js). A text whose
+// part is too short gives no matches and sends nothing: the caller
+// filters the answer by the whole text (find.js).
 export function searchSummits(term, signal){
-  const text = String(term).slice(String(term).lastIndexOf('/') + 1).trim();
-  if (!text) return Promise.resolve([]);
+  const text = searchText(term);
+  if (text.length < SEARCH_MIN_CHARS) return Promise.resolve([]);
   return withDeadline(SEARCH_TIMEOUT_MS, signal, async s => {
     const res = await fetch(summitSearchUrl(text), { signal: s });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

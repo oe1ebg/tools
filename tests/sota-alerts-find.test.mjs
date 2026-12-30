@@ -32,6 +32,18 @@ test('foldText: case, ß, umlauts in both forms, other accents and signs', () =>
   assert.equal(foldName('St Pr'), 'sankt promenade');
 });
 
+// #421: letters that NFKD does not fold, in small and capital letters
+test('foldText: ø ł æ ð as o l ae d', () => {
+  for (const plain of [false, true]) {
+    assert.equal(foldText('Galdhøpiggen', plain), 'galdhopiggen');
+    assert.equal(foldText('GALDHØPIGGEN', plain), 'galdhopiggen');
+    assert.equal(foldText('Łysica', plain), 'lysica');
+    assert.equal(foldText('ŁYSICA', plain), 'lysica');
+    assert.equal(foldText('Æ æ', plain), 'ae ae');
+    assert.equal(foldText('Ð ð', plain), 'd d');
+  }
+});
+
 test('find: a reference with or without the association, also incomplete', () => {
   for (const term of ['OE/NO-001', 'oe/no-001', 'no-001', 'oeno001', 'OE NO 001']) {
     assert.equal(keys(findSummits(index, term, vienna))[0], 'OE/NO-001', term);

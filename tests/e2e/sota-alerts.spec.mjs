@@ -618,6 +618,89 @@ test('find and pin without the bundled list: the SOTA API gets no "/", and "find
   expect(searches).toHaveLength(1);
 });
 
+// #421: the rows of the last text stay until the new search has run; Enter
+// in that time must not choose one of them.
+test('find and pin: Enter right after typing never chooses a row of the text before', async ({ page }) => {
+  await openFind(page);
+  const input = page.locator('#summit-search');
+  const card = page.locator('.leaflet-popup');
+  const stats = page.locator('#stats');
+  for (const [before, beforeKeys, term, key, title] of [
+    ['schnee', ['OE/NO-003', 'OE/NO-001', 'OE/ST-003'], 'hermannskogel', 'OE/WI-001', 'Hermannskogel'],
+    ['OE/NO-00', ['OE/NO-001', 'OE/NO-002', 'OE/NO-003'], 'OE/NO-002', 'OE/NO-002', 'Ötscher'],
+  ]) {
+    await input.fill(before);
+    await expect.poll(async () => (await findKeys(page)).sort(), before).toEqual(beforeKeys.sort());
+    // the new text and Enter in one task, so the search (120 ms later) has
+    // not run yet in any browser: the rows of `before` are still there
+    await input.evaluate((field, text) => {
+      field.value = text;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    }, term);
+    await expect(card).toHaveCount(0);
+    await expect(stats).toHaveText('2 alerts · 2 summits on map · 0 yours');
+    await expect.poll(() => findKeys(page), term).toEqual([key]);
+    await input.press('Enter');
+    await expect(card.locator('.popup-title')).toHaveText(title);
+    await page.locator('.leaflet-popup-close-button').click();
+    await expect(card).toHaveCount(0);
+  }
+});
+
+// #421: the focus goes back from the card to the field, and the list does
+// not open again over the map.
+test('find and pin: after ✕ and after "set as reference" in the card, the field has the focus and the list stays closed', async ({ page }) => {
+  await openFind(page);
+  const input = page.locator('#summit-search');
+  const pop = page.locator('#summit-pop');
+  const card = page.locator('.leaflet-popup');
+  const closed = async () => {
+    await expect(card).toHaveCount(0);
+    await expect(input).toBeFocused();
+    await expect(pop).toBeHidden();
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
+  };
+  await input.fill('schneealpe');
+  await expect.poll(() => findKeys(page)).toEqual(['OE/NO-003']);
+  await input.press('Enter');
+  await expect(card.locator('.popup-title')).toHaveText('Schneealpe Nord');
+  await page.locator('.leaflet-popup-close-button').click();
+  await closed();
+  await input.fill('hermannskogel');
+  await expect.poll(() => findKeys(page)).toEqual(['OE/WI-001']);
+  await input.press('Enter');
+  await expect(card.locator('.popup-title')).toHaveText('Hermannskogel');
+  await card.getByRole('button', { name: 'set as reference' }).click();
+  await closed();
+  await expect(page.locator('.sota-pin.reference')).toHaveCount(1);
+  // the next input opens the list again
+  await input.press('Backspace');
+  await expect(pop).toBeVisible();
+  await expect.poll(() => findKeys(page)).toEqual(['OE/WI-001']);
+});
+
+// #421: without the bundled list, a callsign with a suffix sends nothing
+// (the part after "/" is too short), and a failed search keeps the alerts.
+test('find and pin without the bundled list: a short part is not sent; a failed search keeps the alerts of a callsign', async ({ page, browserName, expectConsoleError }) => {
+  if (browserName !== 'firefox') expectConsoleError(/Failed to load resource.*503/);
+  const searches = await openFind(page, { lookup: false });
+  await page.route('https://api2.sota.org.uk/api/summits/search/**', route => {
+    searches.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 503, json: {} });
+  });
+  const input = page.locator('#summit-search');
+  const pop = page.locator('#summit-pop');
+  await input.fill('OE1ABC/P');
+  await expect(pop.locator('.ac-head')).toHaveText(['without the built-in summit list, the summit search needs 3 characters.', 'Alerts (1)']);
+  await expect.poll(() => findKeys(page)).toEqual(['OE/WI-001']);
+  await input.fill('OE1ABC');
+  await expect(pop.locator('.ac-head')).toHaveText(['search failed (HTTP 503).', 'Alerts (1)']);
+  await expect.poll(() => findKeys(page)).toEqual(['OE/WI-001']);
+  await expect(page.locator('#search-status')).toHaveText('search failed (HTTP 503).');
+  expect(searches).toEqual(['/api/summits/search/OE1ABC']);
+});
+
 test('a shared link: malformed and repeated pins skipped, live lookups capped', async ({ page }) => {
   await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
   const live = [];

@@ -344,8 +344,8 @@ export function createMap(container, app){
   }
   // Opens the card of a summit with a marker, as a click does. The map moves
   // only when the summit is outside the view. When the card closes, the ring
-  // goes and app.setChosen(null) ends the choice; the focus goes from the
-  // card to returnFocus.
+  // goes and app.setChosen(null) ends the choice; when the focus was in the
+  // card, returnFocus() moves it.
   function showFound(key, returnFocus){
     const marker = markerByKey.get(key);
     const s = state.summitMap.get(key);
@@ -361,18 +361,19 @@ export function createMap(container, app){
       // the focus was in the card: the handler of the marker (renderMarkers)
       // has put it on the marker already
       const at = document.activeElement;
-      if (at === marker.getElement() || e.popup.getElement()?.contains(at)) returnFocus?.focus();
+      if (at === marker.getElement() || e.popup.getElement()?.contains(at)) returnFocus?.();
       shown.remove();
       if (chosenRing === shown){ chosenRing = null; app.setChosen(null); }
     });
   }
 
-  // A click on ✕ of a card must not move the focus: Safari does not focus
-  // the link and sends the focus to the page before "popupclose", so the
+  // A click on ✕ or on a button of a card must not move the focus: Safari
+  // does not focus them and sends the focus to the page before "popupclose"
+  // (✕, or "set as reference" that renders the markers again), so the
   // handlers that return the focus from the card would not see it there.
   // One function, so that each open of the same card adds it once.
   function keepFocusOnClose(e){
-    if (e.target.closest('.leaflet-popup-close-button')) e.preventDefault();
+    if (e.target.closest('.leaflet-popup-close-button, button')) e.preventDefault();
   }
 
   // A single shared canvas renderer for the "all summits" overlay —
