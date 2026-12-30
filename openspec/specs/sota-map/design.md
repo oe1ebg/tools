@@ -29,6 +29,14 @@ The colours are from a checked palette, not chosen by eye. A check with simulate
 
 To compare many summits, a click for each one is too slow. The popup waits 0.2 s before it closes, so that the pointer can go into it. It does not move the map, because the map would jump while the pointer only passes over markers at the edge. A click says that the operator wants to read, so the popup stays.
 
+### The card moves, the map stays
+
+The cards were cut off at the edges of the map, and on a phone they were under its buttons (#403). Leaflet's answer is to pan the map until the card fits. A card also opens with the pointer, so the map would jump while the pointer only passes over the markers at the edge. The tool moves the card instead: above its marker, else below it, else beside it, and always inside the map. The card of a dot follows the same rule.
+
+The tool measures the controls each time. Their size changes with touch (44 px), the layer (the logo of Maptoolkit) and the language (the credits wrap). Fixed areas for the controls, as in the prototype of #397, were wrong on touch. The rule is a pure function, so a test without a browser checks it.
+
+Alternative: a card of our own, or a Bootstrap popover. Rejected: Leaflet's popup already has the pointer, click, keyboard and focus behaviour that this spec describes.
+
 ### The line has a white edge
 
 One line in the colour of the reference disappears in the browns and greens of OpenTopoMap. A wider white line below it makes it visible on each layer.

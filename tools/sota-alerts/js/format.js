@@ -8,22 +8,38 @@ import { tx } from '../../shared/js/i18n.js';
 const pad2 = n => String(n).padStart(2, '0');
 export function formatTimeUTC(t){ return t.toISOString().slice(11, 16) + 'Z'; }
 export function formatTimeLocal(t){ return `${pad2(t.getHours())}:${pad2(t.getMinutes())}`; }
-export function formatDateTimeUTC(t){ return t.toISOString().slice(0, 16).replace('T', ' ') + 'Z'; }
-export function formatDateTimeLocal(t){ return `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())} ${formatTimeLocal(t)}`; }
+const formatDateLocal = t => `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`;
 
-// Every alert-time display in the app goes through this, so the header's
-// UTC/local toggle changes them all consistently instead of each place
-// picking its own format. `primary` is whichever zone the toggle currently
-// selects; `secondary` (the other one, labeled) is available for places
-// that show both, like the marker popup.
+// The two zones of a time, each with its label for where it is the other
+// one: "UTC …" and "local …" / "lokal …". Every alert-time display in the
+// app goes through these, so the header's UTC/local toggle changes them all
+// in the same way.
+const zones = t => ({
+  utc: { date: t.toISOString().slice(0, 10), time: formatTimeUTC(t), label: s => `UTC ${s}` },
+  local: { date: formatDateLocal(t), time: formatTimeLocal(t), label: s => tx(`local ${s}`, `lokal ${s}`) },
+});
+const other = mode => mode === 'local' ? 'utc' : 'local';
+const selected = mode => mode === 'local' ? 'local' : 'utc';
+
+// `primary` is the zone that the toggle selects; `secondary` is the other
+// one, with its label.
 export function timeDisplayPair(dateActivated, withDate, mode){
   const t = new Date(dateActivated);
   if (isNaN(t)) return { primary: dateActivated, secondary: '' };
-  const utc = withDate ? formatDateTimeUTC(t) : formatTimeUTC(t);
-  const local = withDate ? formatDateTimeLocal(t) : formatTimeLocal(t);
-  return mode === 'local'
-    ? { primary: local, secondary: `UTC ${utc}` }
-    : { primary: utc, secondary: tx(`local ${local}`, `lokal ${local}`) };
+  const z = zones(t);
+  const show = ({ date, time }) => withDate ? `${date} ${time}` : time;
+  return { primary: show(z[selected(mode)]), secondary: z[other(mode)].label(show(z[other(mode)])) };
+}
+
+// The time of an alert on the card: the date and the time in the selected
+// zone, and the other zone below it, with its date only when that is
+// another day.
+export function cardTimePair(dateActivated, mode){
+  const t = new Date(dateActivated);
+  if (isNaN(t)) return { primary: dateActivated, secondary: '' };
+  const z = zones(t);
+  const a = z[selected(mode)], b = z[other(mode)];
+  return { primary: `${a.date} ${a.time}`, secondary: b.label(b.date === a.date ? b.time : `${b.date} ${b.time}`) };
 }
 
 // One-line "when · who" summary for a single alert, shared by search-result

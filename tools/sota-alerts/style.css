@@ -195,7 +195,18 @@ input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); 
    layer, so they do not move when the layer changes. */
 .maptoolkit-logo img{ display:block; }
 .leaflet-bottom.leaflet-right{ max-width:calc(100% - 96px); }
-.sota-popup{ max-width:20em; font-size:14px; --bs-border-color:var(--line); }
+/* The cards (Leaflet's popups, js/view.js): one width for every card, wide
+   enough for each German button on one line, and the name a little larger.
+   js/map.js positionCard() limits the content to the free space of the map,
+   and the content scrolls inside it. The right margin keeps the content
+   clear of Leaflet's ✕. */
+.sota-popup{ width:19em; max-width:100%; font-size:14px; --bs-border-color:var(--line); }
+.leaflet-popup-content{ overflow-y:auto; margin:12px 28px 12px 14px; }
+.popup-title{ font-size:15px; }
+/* The links in the credits: underlined, as the colour alone does not set
+   them apart from the text around them (WCAG 1.4.1); leaflet.css removes
+   the line. */
+.leaflet-container .leaflet-control-attribution a{ text-decoration:underline; }
 
 /* ---------- the pins (js/map.js markerIcon()) ---------- */
 .sota-pin{ width:26px; height:34px; }

@@ -8,7 +8,8 @@ import {
   parseFrequencyFacets, alertBandsModes, matchesBandModeFilter, facetsPresent, sortByOrder, BAND_SORT_ORDER, bandsOffered, OFFERED_BANDS,
   normalizeCallsignBase, parseOwnCallsigns, isOwnAlert,
 } from '../tools/sota-alerts/js/alerts.js';
-import { timeDisplayPair, formatAlertsBrief } from '../tools/sota-alerts/js/format.js';
+import { timeDisplayPair, cardTimePair, formatAlertsBrief } from '../tools/sota-alerts/js/format.js';
+import { placeCard, cardMaxSize, GAP } from '../tools/sota-alerts/js/card-place.js';
 import {
   splitSummitKey, isLatLon, summitsFromRecords, summitFromApi, candidateFromSearchResult, candidateFromOsmElement, lookupFromRows,
   summitMetaLine, referenceDiff, referenceDiffText, sotlasPointsColor, dotSize, summitLinks, sotlasMapUrl,
@@ -116,6 +117,109 @@ test('time display: UTC primary by default, local as the other zone', () => {
   assert.equal(formatAlertsBrief(alerts.slice(0, 1), 'utc'), '2026-10-07 08:05Z · A');
   assert.match(formatAlertsBrief(alerts, 'utc'), /· C \+1 more$/);
   assert.equal(formatAlertsBrief([], 'utc'), null);
+});
+
+test('card time: the date and the time in the selected zone, the other zone below with its date only on another day', () => {
+  const p2 = n => String(n).padStart(2, '0');
+  const localDate = t => `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}`;
+  const localTime = t => `${p2(t.getHours())}:${p2(t.getMinutes())}`;
+  // a local 23:30 and a local 12:00 on 2026-12-17, in the zone of the test run
+  for (const t of [new Date(2026, 11, 17, 23, 30), new Date(2026, 11, 17, 12, 0)]) {
+    const utcDate = t.toISOString().slice(0, 10), utcTime = `${t.toISOString().slice(11, 16)}Z`;
+    const sameDay = utcDate === localDate(t);
+    assert.deepEqual(cardTimePair(t.toISOString(), 'utc'), {
+      primary: `${utcDate} ${utcTime}`,
+      secondary: sameDay ? `local ${localTime(t)}` : `local ${localDate(t)} ${localTime(t)}`,
+    });
+    assert.deepEqual(cardTimePair(t.toISOString(), 'local'), {
+      primary: `${localDate(t)} ${localTime(t)}`,
+      secondary: sameDay ? `UTC ${utcTime}` : `UTC ${utcDate} ${utcTime}`,
+    });
+  }
+  assert.deepEqual(cardTimePair('soon', 'utc'), { primary: 'soon', secondary: '' });
+});
+
+// The controls of the map as Leaflet places them: the zoom buttons and
+// "locate me" at the top left, the layers at the top right, the credits at
+// the bottom right. `b` is the size of a button: 30 px, 44 px on touch.
+function mapControls(w, h, b = 30, credits = { w: 300, h: 18 }) {
+  return [
+    { x: 10, y: 10, w: b + 4, h: 2 * b + 4 },
+    { x: 10, y: 2 * b + 24, w: b + 4, h: b + 4 },
+    { x: w - 10 - 44, y: 10, w: 44, h: 44 },
+    { x: w - credits.w, y: h - credits.h, w: credits.w, h: credits.h },
+  ];
+}
+// Leaflet's own place: centred above the pin, its tip below the card.
+const naturalAt = (anchor, card) => ({ x: anchor.x - card.w / 2, y: anchor.y - 50 - card.h });
+const inside = (r, map, obstacles) => r.x >= GAP && r.y >= GAP && r.x + r.w <= map.w - GAP && r.y + r.h <= map.h - GAP
+  && obstacles.every(o => r.x + r.w <= o.x || o.x + o.w <= r.x || r.y + r.h <= o.y || o.y + o.h <= r.y);
+const place = (map, card, anchor, obstacles) => placeCard({ map, card, natural: naturalAt(anchor, card), anchor, obstacles });
+
+test('card place: above the pin with its tip, else slid sideways, else below; never under a control', () => {
+  const map = { w: 1400, h: 600 };
+  const obstacles = mapControls(map.w, map.h);
+  const card = { w: 309, h: 200 };
+  // the centre: Leaflet's place, with the tip
+  const centre = place(map, card, { x: 700, y: 300 }, obstacles);
+  assert.deepEqual(centre, { x: 546, y: 50, tip: true, tipShift: 0 });
+  // the top edge: below the pin, no tip
+  const top = place(map, card, { x: 700, y: 40 }, obstacles);
+  assert.deepEqual([top.x, top.y, top.tip], [546, 54, false]);
+  // the top left, under the zoom buttons: below, beside the buttons
+  const topLeft = place(map, card, { x: 30, y: 40 }, obstacles);
+  assert.deepEqual([topLeft.x, topLeft.y, topLeft.tip], [52, 54, false]);
+  // the right edge: above, slid left of the layers; the tip stays on the pin
+  const right = place(map, card, { x: 1390, y: 300 }, obstacles);
+  assert.deepEqual([right.x, right.y, right.tip], [1029, 50, false]);
+  assert.equal(right.tipShift, Math.round(naturalAt({ x: 1390 }, card).x - right.x));
+  // the bottom right, above the credits
+  const bottom = place(map, card, { x: 1390, y: 590 }, obstacles);
+  assert.deepEqual([bottom.x, bottom.y], [1083, 340]);
+  // the left edge, low: the card goes right of the pin when neither above nor below has room
+  const tall = { w: 309, h: 400 };
+  const side = place(map, tall, { x: 30, y: 300 }, obstacles);
+  assert.deepEqual([side.x, side.y, side.tip], [54, 100, false]);
+  for (const r of [centre, top, topLeft, right, bottom]) assert.ok(inside({ ...r, ...card }, map, obstacles), JSON.stringify(r));
+  assert.ok(inside({ ...side, ...tall }, map, obstacles));
+});
+
+test('card place: on touch, a card below the pin passes beside the 44 px buttons and below the layers', () => {
+  const map = { w: 390, h: 700 };
+  const obstacles = mapControls(map.w, map.h, 44, { w: 294, h: 30 });
+  const card = { w: 309, h: 200 };
+  const r = place(map, card, { x: 20, y: 30 }, obstacles);
+  assert.deepEqual([r.x, r.y, r.tip], [66, 62, false]);
+  assert.ok(inside({ ...r, ...card }, map, obstacles));
+});
+
+test('card place: a card taller than the map gets the height of the tallest free column and fits there', () => {
+  const map = { w: 320, h: 500 };
+  const obstacles = mapControls(map.w, map.h, 44, { w: 224, h: 44 });
+  const { maxW, maxH } = cardMaxSize({ map, cardWidth: 330, obstacles });
+  assert.equal(maxW, 304);
+  // the zoom column and the layers above, the credits below: no column passes them
+  assert.equal(maxH, (500 - 44 - GAP) - (2 * 44 + 24 + 48 + GAP));
+  const card = { w: maxW, h: maxH };
+  const r = place(map, card, { x: 160, y: 250 }, obstacles);
+  assert.ok(inside({ ...r, ...card }, map, obstacles), JSON.stringify(r));
+  assert.equal(r.tip, false);
+});
+
+test('card place: at the corners, the edges and the centre of a map 1400, 390 and 320 px wide, the card is inside and clear', () => {
+  for (const [w, b] of [[1400, 30], [390, 44], [320, 44]]) {
+    const map = { w, h: 560 };
+    const obstacles = mapControls(w, map.h, b, { w: Math.min(300, w - 96), h: w < 400 ? 44 : 18 });
+    for (const h of [120, 260, 900]) {
+      const { maxW, maxH } = cardMaxSize({ map, cardWidth: 309, obstacles });
+      const card = { w: Math.min(309, maxW), h: Math.min(h, maxH) };
+      for (const fx of [0, 0.5, 1]) for (const fy of [0, 0.5, 1]) {
+        const anchor = { x: 10 + fx * (w - 20), y: 10 + fy * (map.h - 20) };
+        const r = place(map, card, anchor, obstacles);
+        assert.ok(inside({ ...r, ...card }, map, obstacles), `${w} px, card ${card.h} px, pin ${anchor.x},${anchor.y}: ${JSON.stringify(r)}`);
+      }
+    }
+  }
 });
 
 test('summit shapes: API, search, OSM and the build-time lookup', () => {
