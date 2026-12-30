@@ -29,7 +29,7 @@ Entwurf laden (ersetzt meine Eingabe)“.
 ## „Entwurf nicht gelesen!“
 
 Wenn das oben im Formular steht, konnte das Meldebuch den gesicherten Entwurf
-beim Öffnen des Einsatzes nicht lesen. Der Entwurf ist nicht gelöscht. Laden
+beim Öffnen des Einsatzes nicht lesen. Das Meldebuch hat ihn nicht gelöscht. Laden
 Sie die Seite neu. Dann versucht das Meldebuch es erneut.
 
 Wenn Sie stattdessen weiterschreiben, erscheint „ENTWURF NICHT GESICHERT“. Das
