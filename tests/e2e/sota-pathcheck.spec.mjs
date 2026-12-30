@@ -300,8 +300,8 @@ test('Esc closes the sheet and the focus goes back to "path check"; "close" too'
   await setReference(page, 'ZZ/TE-002');
   await openPathCheck(page, 'ZZ/TE-001');
   await expect(rows(page)).toHaveCount(5);
-  await page.keyboard.press('Tab');
-  await expect(page.locator('#path-close')).toBeFocused();
+  // not with Tab: Safari on macOS leaves buttons out of the Tab order by default
+  await page.locator('#path-close').focus();
   await page.keyboard.press('Escape');
   await expect(panel(page)).toBeHidden();
   // the card closed when the sheet opened: to the summit's marker, or into its card when the focus opens that again
@@ -313,6 +313,16 @@ test('Esc closes the sheet and the focus goes back to "path check"; "close" too'
   await openPathCheck(page, 'ZZ/TE-001');
   await page.locator('#btn-clear-ref-toolbar').click();
   await expect(panel(page)).toBeHidden();
+});
+
+test('a hover on the marker of an open card keeps the keyboard focus in the card', async ({ page }) => {
+  await stub(page);
+  await start(page);
+  const card = await openCard(page, 'ZZ/TE-001');
+  await expect(card.locator(':focus')).toHaveCount(1);
+  // the pointer can rest on the marker, and a layout change sends the hover again
+  await page.locator('.leaflet-marker-icon[aria-label^="ZZ/TE-001:"]').dispatchEvent('mouseover');
+  await expect(card.locator(':focus')).toHaveCount(1);
 });
 
 test('German and English; the language switch renders the open sheet again', async ({ page }) => {

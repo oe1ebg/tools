@@ -381,7 +381,8 @@ export function createMap(container, app){
       marker.on('mouseover', () => {
         hoveredKey = group.key;
         cancelClosePopup();
-        marker.openPopup();
+        // not again when open: openPopup() builds the card again, and the keyboard focus in it would be lost
+        if (!marker.isPopupOpen()) marker.openPopup();
         updateDistanceLine();
       });
       marker.on('mouseout', () => {
