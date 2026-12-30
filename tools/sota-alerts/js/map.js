@@ -367,6 +367,14 @@ export function createMap(container, app){
     });
   }
 
+  // A click on ✕ of a card must not move the focus: Safari does not focus
+  // the link and sends the focus to the page before "popupclose", so the
+  // handlers that return the focus from the card would not see it there.
+  // One function, so that each open of the same card adds it once.
+  function keepFocusOnClose(e){
+    if (e.target.closest('.leaflet-popup-close-button')) e.preventDefault();
+  }
+
   // A single shared canvas renderer for the "all summits" overlay —
   // Leaflet's default per-marker SVG rendering visibly lags once you're
   // placing hundreds of circle markers; routing them through one canvas
@@ -480,6 +488,7 @@ export function createMap(container, app){
         updateDistanceLine();
         const el = e.popup.getElement();
         if (el){
+          el.addEventListener('mousedown', keepFocusOnClose);
           el.addEventListener('mouseenter', cancelClosePopup);
           el.addEventListener('mouseleave', () => { if (pinnedPopupKey !== group.key) scheduleClosePopup(marker); });
           // Opened from the keyboard (Enter on the focused marker): move
