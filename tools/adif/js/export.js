@@ -71,16 +71,16 @@ export function mergeFieldDefs(target, defs, file){
     if (!have){ target.userdefs.push({ name: u.name, type: u.type || '', spec: u.spec, file }); continue; }
     if ((have.type || '') !== (u.type || '')){
       const none = tx('(none)', '(keiner)');
-      msgs.push(tx(`${file}: USERDEF ${u.name} has type ${u.type || none} here, but ${have.type || none} in ${have.file}; ` +
-        `the export keeps ${have.type || none}, so values from ${file} that don't fit it show up as issues.`,
-      `${file}: USERDEF ${u.name} hat hier den Typ ${u.type || none}, in ${have.file} aber ${have.type || none}; ` +
-        `der Export behält ${have.type || none}, Werte aus ${file}, die nicht dazu passen, erscheinen daher als Befunde.`));
+      msgs.push(tx(`${file}: USERDEF ${u.name} has type ${u.type || none} here, but ${have.type || none} in ${have.file}. ` +
+        `The export keeps ${have.type || none}, so values from ${file} that do not fit it show up as issues.`,
+      `${file}: USERDEF ${u.name} hat hier den Typ ${u.type || none}, in ${have.file} aber ${have.type || none}. ` +
+        `Der Export behält ${have.type || none}, Werte aus ${file}, die nicht dazu passen, erscheinen daher als Befunde.`));
     } else if (userdefKey(have.spec) !== userdefKey(u.spec)){
       const wide = widenUserdef(have.spec, u.spec);
-      msgs.push(tx(`${file}: USERDEF ${u.name} is declared as "${u.spec}" here, but "${have.spec}" in ${have.file}; ` +
-        `the export declares "${wide}", which accepts the values of both.`,
-      `${file}: USERDEF ${u.name} ist hier als „${u.spec}“ deklariert, in ${have.file} aber als „${have.spec}“; ` +
-        `der Export deklariert „${wide}“, das die Werte beider annimmt.`));
+      msgs.push(tx(`${file}: USERDEF ${u.name} is declared as "${u.spec}" here, but "${have.spec}" in ${have.file}. ` +
+        `The export declares "${wide}", which accepts the values of both.`,
+      `${file}: USERDEF ${u.name} ist hier als „${u.spec}“ deklariert, in ${have.file} aber als „${have.spec}“. ` +
+        `Der Export deklariert „${wide}“, das die Werte beider annimmt.`));
       have.spec = wide;
     }
   }
@@ -90,10 +90,10 @@ export function mergeFieldDefs(target, defs, file){
   for (const [name, t] of Object.entries(defs?.types || {})){
     if (!(name in target.types)){ target.types[name] = t; target.typeFiles[name] = file; }
     else if (effective(target.types[name]) !== effective(t) && !ADIF_SPEC_FIELDS[name] && !target.userdefs.some(u => u.name === name)){
-      msgs.push(tx(`${file}: ${name} has data type ${label(t)} here, but ${label(target.types[name])} in ${target.typeFiles[name]}; ` +
-        `the export writes ${label(target.types[name])}, so values that don't fit it show up as issues.`,
-      `${file}: ${name} hat hier den Typ ${label(t)}, in ${target.typeFiles[name]} aber ${label(target.types[name])}; ` +
-        `der Export schreibt ${label(target.types[name])}, Werte, die nicht dazu passen, erscheinen daher als Befunde.`));
+      msgs.push(tx(`${file}: ${name} has data type ${label(t)} here, but ${label(target.types[name])} in ${target.typeFiles[name]}. ` +
+        `The export writes ${label(target.types[name])}, so values that do not fit it show up as issues.`,
+      `${file}: ${name} hat hier den Typ ${label(t)}, in ${target.typeFiles[name]} aber ${label(target.types[name])}. ` +
+        `Der Export schreibt ${label(target.types[name])}, Werte, die nicht dazu passen, erscheinen daher als Befunde.`));
     }
   }
   return msgs;

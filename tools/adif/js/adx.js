@@ -74,7 +74,7 @@ export function* parseADXSteps(source, { parser = null, limits = {}, name = '' }
   const parseSource = source.replace(/^\ufeff/, '').replace(/<\x21--[^]*?-->|<\x21\[CDATA\[[^]*?\]\]>|<\?[^]*?\?>/g, token => token.startsWith('<?') && !/^<\?xml(?:\s|\?>)/i.test(token) ? '' : token);
   const doc = (parser || new DOMParser()).parseFromString(parseSource, 'application/xml');
   if (!doc.documentElement || axName(doc.documentElement) === 'parsererror' || doc.getElementsByTagNameNS('*', 'parsererror').length) {
-    throw new AdxImportError('ADX_XML_SYNTAX', tx('Malformed or truncated XML; no records from this file were loaded.', 'Fehlerhaftes oder abgeschnittenes XML; aus dieser Datei wurden keine QSOs geladen.'));
+    throw new AdxImportError('ADX_XML_SYNTAX', tx('Malformed or truncated XML. The editor loaded no records from this file.', 'Fehlerhaftes oder abgeschnittenes XML. Der Editor hat aus dieser Datei keine QSOs geladen.'));
   }
   const root = doc.documentElement;
   axAttributes(root); axContainer(root);
@@ -162,7 +162,7 @@ export function* parseADXSteps(source, { parser = null, limits = {}, name = '' }
       }
       if (element === 'USERDEF') field = axAttribute(fieldNode, 'FIELDNAME').toUpperCase();
       const value = axText(fieldNode);
-      if (field in rec) diagnostic('DUPLICATE_FIELD', tx(`${field} appears twice in this QSO; the last value is used.`, `${field} kommt in diesem QSO zweimal vor; der letzte Wert gilt.`), { recordType: 'qso', recordIndex: index, field, value });
+      if (field in rec) diagnostic('DUPLICATE_FIELD', tx(`${field} appears twice in this QSO. The last value applies.`, `${field} kommt in diesem QSO zweimal vor. Der letzte Wert gilt.`), { recordType: 'qso', recordIndex: index, field, value });
       if (element === 'USERDEF' && !seenUserNames.has(field)) diagnostic('INVALID_USERDEF', tx(`${field} has no declaration in HEADER.`, `${field} ist im HEADER nicht deklariert.`), { recordType: 'qso', recordIndex: index, field, value });
       rec[field] = value;
       if (element === 'APP') {

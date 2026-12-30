@@ -56,7 +56,7 @@ export function* prepareExportSteps(log, columns, target, sources = [], fallback
     }
     const independentApps = target === 'adx' && kinds.size === 1 && kinds.has('app') && [...identities.values()].every(t => t.size === 1);
     if ((types.size > 1 && !independentApps) || kinds.size > 1) {
-      const g = group('definition:' + field, field, tx('Custom field declarations conflict; select the combined export definition.', 'Eigene Felddeklarationen widersprechen sich; die gemeinsame Definition für den Export wählen.'), [
+      const g = group('definition:' + field, field, tx('Custom field declarations conflict. Select the combined export definition.', 'Eigene Felddeklarationen widersprechen sich. Die gemeinsame Definition für den Export wählen.'), [
         cvChoice('first', tx(`Use first (${choices[0].type || 'unspecified'})`, `Erste verwenden (${choices[0].type || 'ohne Angabe'})`)), cvChoice('last', tx(`Use last (${choices.at(-1).type || 'unspecified'})`, `Letzte verwenden (${choices.at(-1).type || 'ohne Angabe'})`)), cvChoice('text', tx('Declare as multiline text', 'Als mehrzeiligen Text deklarieren')), cvChoice('drop', tx('Omit this field', 'Dieses Feld weglassen'))]);
       g.candidates = choices;
       g.entries.push(...choices.map(c => ({ field, recordIndex: null, before: `${c.file}: ${c.kind} ${c.type} ${c.spec || ''}`, after: '' })));
@@ -65,7 +65,7 @@ export function* prepareExportSteps(log, columns, target, sources = [], fallback
   if (target === 'adi') for (const u of defs.userdefs) {
     const after = adifAscii(u.spec, { keepBrackets: true });
     if (after !== u.spec) {
-      const g = group('restriction:' + u.name, u.name, tx('The custom declaration itself changes when written as ADI ASCII.', 'Die eigene Deklaration selbst ändert sich, wenn sie als ADI-ASCII geschrieben wird.'), [cvChoice('convert', tx('Approve displayed declaration conversion', 'Angezeigte Umwandlung der Deklaration annehmen')), cvChoice('drop', tx('Omit this field and declaration', 'Feld und Deklaration weglassen'))]);
+      const g = group('restriction:' + u.name, u.name, tx('The custom declaration itself changes when the export writes it as ADI ASCII.', 'Die eigene Deklaration selbst ändert sich, wenn der Export sie als ADI-ASCII schreibt.'), [cvChoice('convert', tx('Approve displayed declaration conversion', 'Angezeigte Umwandlung der Deklaration annehmen')), cvChoice('drop', tx('Omit this field and declaration', 'Feld und Deklaration weglassen'))]);
       g.entries.push({ recordIndex: null, field: u.name, before: u.spec, after });
     }
   }
@@ -100,17 +100,17 @@ export function* prepareExportSteps(log, columns, target, sources = [], fallback
       const appIdentity = originalApps[field] || defs.apps[field];
       if (target === 'adi' && field.startsWith('APP_') && (appIdentity?.programId.includes('_') || /[,<>:{}]/.test(field) || / $/.test(field))) {
         const invalid = /[,<>:{}]/.test(field) || / $/.test(field);
-        g = group('identity:' + field, field, invalid ? tx('This APP identity cannot be represented as an ADI field name. Cancel or export ADX to retain it.', 'Diese APP-Kennung lässt sich nicht als ADI-Feldname darstellen. Abbrechen oder als ADX exportieren, um sie zu behalten.') : tx('ADI cannot retain the separate PROGRAMID/FIELDNAME boundary for this APP field. Re-importing ADI may attribute it to a different program.', 'ADI kann die Grenze zwischen PROGRAMID und FIELDNAME dieses APP-Felds nicht erhalten. Ein erneuter ADI-Import ordnet es womöglich einem anderen Programm zu.'), invalid ? [cvChoice('drop', tx('Omit this field', 'Dieses Feld weglassen'))] : [cvChoice('flatten', tx('Approve the flattened ADI field name', 'Zusammengezogenen ADI-Feldnamen annehmen')), cvChoice('drop', tx('Omit this field', 'Dieses Feld weglassen'))]);
+        g = group('identity:' + field, field, invalid ? tx('An ADI field name cannot represent this APP identity. Cancel or export ADX to retain it.', 'Diese APP-Kennung lässt sich nicht als ADI-Feldname darstellen. Abbrechen oder als ADX exportieren, um sie zu behalten.') : tx('ADI cannot retain the separate PROGRAMID/FIELDNAME boundary for this APP field. Re-importing ADI may attribute it to a different program.', 'ADI kann die Grenze zwischen PROGRAMID und FIELDNAME dieses APP-Felds nicht erhalten. Ein erneuter ADI-Import ordnet es womöglich einem anderen Programm zu.'), invalid ? [cvChoice('drop', tx('Omit this field', 'Dieses Feld weglassen'))] : [cvChoice('flatten', tx('Approve the flattened ADI field name', 'Zusammengezogenen ADI-Feldnamen annehmen')), cvChoice('drop', tx('Omit this field', 'Dieses Feld weglassen'))]);
         after = invalid ? '' : value;
       } else if (target === 'adi' && (def?.type.startsWith('Intl') || customType === 'I' || customType === 'G')) {
         const nonintl = field.replace(/_INTL$/, '');
         const canMap = nonintl !== field && ADIF_SPEC_FIELDS[nonintl] && !ADIF_SPEC_FIELDS[nonintl].type.startsWith('Intl');
-        const choices = canMap ? [cvChoice('map-keep', tx(`Map to ${nonintl}; keep existing values on conflicts`, `Nach ${nonintl} übernehmen; bei Konflikten vorhandene Werte behalten`)), cvChoice('map-replace', tx(`Map to ${nonintl}; replace existing values on conflicts`, `Nach ${nonintl} übernehmen; bei Konflikten vorhandene Werte ersetzen`)), cvChoice('drop', tx('Omit international field', 'Internationales Feld weglassen'))] : [cvChoice('convert', tx('Convert to ASCII text type', 'In ASCII-Texttyp umwandeln')), cvChoice('drop', tx('Omit this field', 'Dieses Feld weglassen'))];
-        g = group('international:' + field, field, tx('International data/types cannot be represented in ADI. Mapping transliterates characters; unsupported characters become ?.', 'Internationale Daten und Typen lassen sich in ADI nicht darstellen. Beim Übernehmen werden Zeichen umschrieben; nicht unterstützte Zeichen werden zu ?.'), choices);
+        const choices = canMap ? [cvChoice('map-keep', tx(`Map to ${nonintl} and keep existing values on conflicts`, `Nach ${nonintl} übernehmen und bei Konflikten vorhandene Werte behalten`)), cvChoice('map-replace', tx(`Map to ${nonintl} and replace existing values on conflicts`, `Nach ${nonintl} übernehmen und bei Konflikten vorhandene Werte ersetzen`)), cvChoice('drop', tx('Omit international field', 'Internationales Feld weglassen'))] : [cvChoice('convert', tx('Convert to ASCII text type', 'In ASCII-Texttyp umwandeln')), cvChoice('drop', tx('Omit this field', 'Dieses Feld weglassen'))];
+        g = group('international:' + field, field, tx('ADI cannot represent international data and types. Mapping transliterates characters, and unsupported characters become ?.', 'Internationale Daten und Typen lassen sich in ADI nicht darstellen. Das Übernehmen schreibt Zeichen um, und nicht unterstützte Zeichen werden zu ?.'), choices);
         g.destination = canMap ? nonintl : field;
         after = cvAscii(value, canMap ? nonintl : field, defs);
       } else if (target === 'adx' && def?.header) {
-        g = group('header-field:' + field, field, tx('A header field cannot be placed in an ADX QSO record. Cancel to edit it or use ADI to retain the existing representation.', 'Ein Header-Feld kann nicht in einem ADX-QSO stehen. Abbrechen, um es zu bearbeiten, oder ADI verwenden, um die vorhandene Darstellung zu behalten.'), [cvChoice('drop', tx('Omit this field from QSO records', 'Dieses Feld aus den QSOs weglassen'))]);
+        g = group('header-field:' + field, field, tx('An ADX QSO record cannot hold a header field. Cancel to edit it or use ADI to retain the existing representation.', 'Ein Header-Feld kann nicht in einem ADX-QSO stehen. Abbrechen, um es zu bearbeiten, oder ADI verwenden, um die vorhandene Darstellung zu behalten.'), [cvChoice('drop', tx('Omit this field from QSO records', 'Dieses Feld aus den QSOs weglassen'))]);
         after = '';
       } else if (target === 'adi' && cvAscii(value, field, defs) !== value) {
         g = group('value:' + field, field, tx('ADI serialization changes characters, surrounding whitespace, or line breaks. Unsupported characters become ?.', 'Das Schreiben als ADI ändert Zeichen, Leerraum am Rand oder Zeilenumbrüche. Nicht unterstützte Zeichen werden zu ?.'), [cvChoice('convert', tx('Approve displayed ASCII/whitespace conversion', 'Angezeigte ASCII-/Leerraum-Umwandlung annehmen')), cvChoice('drop', tx('Omit this field', 'Dieses Feld weglassen'))]);
@@ -119,10 +119,10 @@ export function* prepareExportSteps(log, columns, target, sources = [], fallback
         g = group('unknown:' + field, field, tx('ADX requires a USERDEF declaration for this nonstandard field.', 'ADX braucht für dieses nicht standardisierte Feld eine USERDEF-Deklaration.'), [cvChoice('declare', tx('Declare as text, preserving values', 'Als Text deklarieren, Werte bleiben')), cvChoice('drop', tx('Omit this field', 'Dieses Feld weglassen'))]);
         after = value;
       } else if (target === 'adx' && (def?.importOnly || (def?.rangeImportOnly && /^-?(?:\d+\.?\d*|\.\d+)$/.test(value) && ((def.min !== undefined && +value < def.min) || (def.max !== undefined && +value > def.max))) || (def?.enum && (def.enumScope ? ADIF_SPEC_ENUMS[def.enum]?.importOnlyByScope?.[String(rec[def.enumScope] || '').toUpperCase()] : ADIF_SPEC_ENUMS[def.enum]?.importOnly)?.some(v => v.toUpperCase() === String(value).toUpperCase())))) {
-        g = group('deprecated:' + field, field, tx('This field/value is import-only and cannot be emitted in a conforming export. Cancel to edit it or use ADI to retain the existing representation.', 'Dieses Feld bzw. dieser Wert ist nur für den Import und darf in einem konformen Export nicht vorkommen. Abbrechen, um es zu bearbeiten, oder ADI verwenden, um die vorhandene Darstellung zu behalten.'), [cvChoice('drop', tx('Omit import-only occurrences', 'Nur-Import-Vorkommen weglassen'))]);
+        g = group('deprecated:' + field, field, tx('This field or value is import-only and must not occur in a conforming export. Cancel to edit it or use ADI to retain the existing representation.', 'Dieses Feld oder dieser Wert ist nur für den Import und darf in einem konformen Export nicht vorkommen. Abbrechen, um es zu bearbeiten, oder ADI verwenden, um die vorhandene Darstellung zu behalten.'), [cvChoice('drop', tx('Omit import-only occurrences', 'Nur-Import-Vorkommen weglassen'))]);
         after = '';
       } else if (target === 'adx' && /[^\x20-\x7e\r\n]/.test(value) && !(def?.type.startsWith('Intl') || customType === 'I' || customType === 'G')) {
-        g = group('ascii:' + field, field, tx('Unicode is not legal in this ordinary ADIF field/type, even in XML.', 'Unicode ist in diesem gewöhnlichen ADIF-Feld bzw. -Typ nicht erlaubt, auch nicht in XML.'), [cvChoice('convert', tx('Approve displayed ASCII conversion', 'Angezeigte ASCII-Umwandlung annehmen')), cvChoice('drop', tx('Omit this field', 'Dieses Feld weglassen'))]);
+        g = group('ascii:' + field, field, tx('Unicode is not legal in this ordinary ADIF field or type, even in XML.', 'Unicode ist in diesem gewöhnlichen ADIF-Feld oder -Typ nicht erlaubt, auch nicht in XML.'), [cvChoice('convert', tx('Approve displayed ASCII conversion', 'Angezeigte ASCII-Umwandlung annehmen')), cvChoice('drop', tx('Omit this field', 'Dieses Feld weglassen'))]);
         after = cvAscii(value, field, defs);
       }
       if (g) g.entries.push({ recordIndex: index, field, before: value, after, existing: g.destination && g.destination !== field ? rec[g.destination] : undefined, identity: g.key.startsWith('identity:') ? appIdentity : undefined });
@@ -151,14 +151,14 @@ export function* applyExportChoicesSteps(plan, choices) {
   const columns = new Set(plan.columns), summary = [], omittedRecords = new Set();
   for (const group of plan.groups) {
     const action = choices[group.key];
-    if (!group.choices.some(c => c.value === action)) throw new Error(tx(`Choose how to handle ${group.field}: ${group.reason}`, `Wählen, wie ${group.field} behandelt wird: ${group.reason}`));
+    if (!group.choices.some(c => c.value === action)) throw new Error(tx(`Choose how to handle ${group.field}: ${group.reason}`, `Wählen, wie der Export ${group.field} behandelt: ${group.reason}`));
     const field = group.field;
     if (group.key === 'empty-records') {
       for (const entry of group.entries) omittedRecords.add(entry.recordIndex);
       summary.push(tx(`Omitted ${group.entries.length} fieldless ADX record(s).`, `${group.entries.length} feldlose(s) ADX-QSO(s) weggelassen.`));
       continue;
     }
-    summary.push(tx(`${field}: ${group.entries.length} affected item(s), ${group.choices.find(c => c.value === action).label}`, `${field}: ${group.entries.length} betroffene(r) Eintrag/Einträge, ${group.choices.find(c => c.value === action).label}`));
+    summary.push(tx(`${field}: ${group.entries.length} affected item(s), ${group.choices.find(c => c.value === action).label}.`, `${field}: ${group.entries.length} betroffene(r) Eintrag/Einträge, ${group.choices.find(c => c.value === action).label}.`));
     if (group.key.startsWith('definition:')) {
       defs.typeOverrides.add(field);
       const selected = action === 'last' ? group.candidates.at(-1) : group.candidates[0];

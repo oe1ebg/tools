@@ -49,7 +49,7 @@ function adifFormatMb(bytes) {
 export function adifLimitMessage(name, e) {
   const n = adifFormatCount;
   const where = e.at ? tx(` (at QSO ${n(e.at)})`, ` (bei QSO ${n(e.at)})`) : '';
-  const tail = tx(' The log is unchanged; split the file or remove what is not needed and add it again.', ' Das Log ist unverändert; die Datei teilen oder Unnötiges entfernen und erneut hinzufügen.');
+  const tail = tx(' The log is unchanged. Split the file or remove what is not needed, and add it again.', ' Das Log ist unverändert. Die Datei teilen oder Unnötiges entfernen und erneut hinzufügen.');
   switch (e.code) {
     case 'FILE': return tx(`${name}: not loaded, the file is ${adifFormatMb(e.size)}, the editor takes up to ${adifFormatMb(e.limit)} per file.${tail}`, `${name}: nicht geladen, die Datei hat ${adifFormatMb(e.size)}, der Editor nimmt bis zu ${adifFormatMb(e.limit)} pro Datei.${tail}`);
     case 'RECORDS': return tx(`${name}: not loaded, the log would have more than ${n(e.limit)} QSOs${where}, the most the editor takes.${tail}`, `${name}: nicht geladen, das Log hätte mehr als ${n(e.limit)} QSOs${where}, mehr nimmt der Editor nicht.${tail}`);
@@ -80,7 +80,7 @@ export function decodeLog(buffer, name, warnings) {
 export function* loadFileSteps(name, text, warnings, limits = ADIF_LIMITS, xmlParser = null) {
   const format = detectLogFormat(text, name);
   if (format === 'adx') {
-    if (warnings.decoded1252) throw new AdxImportError('ADX_ENCODING', tx('ADX must use valid UTF-8; Windows-1252 fallback is only supported for ADI.', 'ADX muss gültiges UTF-8 sein; Windows-1252 als Ersatz gibt es nur für ADI.'));
+    if (warnings.decoded1252) throw new AdxImportError('ADX_ENCODING', tx('ADX must use valid UTF-8. The Windows-1252 fallback is only for ADI.', 'ADX muss gültiges UTF-8 sein. Windows-1252 als Ersatz gibt es nur für ADI.'));
     const data = yield* parseADXSteps(text, { parser: xmlParser, limits, name });
     yield { phase: 'parsed', records: data.parsed.length };
     const result = yield* validateADXRecordsSteps(data, { lean: true, maxIssues: limits.maxIssues });

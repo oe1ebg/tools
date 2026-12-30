@@ -220,7 +220,7 @@ test('cancelling a large ADX import leaves the previous log and metadata intact'
   await expect(page.locator('#import-progress')).toBeVisible();
   await page.locator('#btn-cancel-import').click();
   await expect(page.locator('#import-progress')).toBeHidden();
-  await expect(page.locator('#warnings')).toContainText('Import cancelled; the log is unchanged.');
+  await expect(page.locator('#warnings')).toContainText('Import cancelled. The log is unchanged.');
   await expect(page.locator('#stats')).toContainText('1 QSOs');
   await expect(page.locator('#file-info')).not.toContainText('big.adx');
 });

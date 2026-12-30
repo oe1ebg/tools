@@ -149,7 +149,7 @@ test('mergeFieldDefs: conflicting declarations from two files', () => {
   assert.equal(msgs.length, 4, msgs.join('\n'));
   assert.match(msgs[0], /ANTENNA.*accepts the values of both/);
   assert.match(msgs[1], /ELEVATION.*-5:90/);
-  assert.match(msgs[2], /SWR has type S here, but N in a\.adi; the export keeps N/);
+  assert.match(msgs[2], /SWR has type S here, but N in a\.adi\. The export keeps N/);
   assert.match(msgs[3], /APP_X_RATING has data type S here, but N in a\.adi/);
   assert.deepEqual(target.userdefs.map(u => [u.name, u.type, u.spec, u.file]), [
     ['ANTENNA', 'E', 'ANTENNA,{DIPOLE,YAGI,LOOP}', 'a.adi'],
@@ -268,7 +268,7 @@ test('implicit APP_ types: conflicts across files in both orders, first occurren
   // B first: N wins; A's multiline text is the visible loss in the export check
   const ba = load([['b.adi', B], ['a.adi', A]]);
   assert.equal(ba.msgs.length, 1);
-  assert.match(ba.msgs[0], /APP_DEMO_DATA has data type M \(no indicator\) here, but N in b\.adi; the export writes N/);
+  assert.match(ba.msgs[0], /APP_DEMO_DATA has data type M \(no indicator\) here, but N in b\.adi\. The export writes N/);
   assert.ok(ba.out.includes('<APP_DEMO_DATA:12:N>first second '));
   assert.deepEqual(ba.r.issues.filter(i => i.severity === 'error').map(i => `${i.code} ${i.field} ${i.recordIndex}`), ['INVALID_NUMBER APP_DEMO_DATA 1']);
   // an explicit :M and none are the same type: no conflict

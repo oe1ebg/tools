@@ -185,7 +185,7 @@ function* avScan(source, issue, dec = v => v, byteMode = false, extraEoh = { off
       continue;
     }
     if (parts.length === 1) {
-      issue('error', 'MALFORMED_FIELD', tx(`<${avShort(rawName)}> has no length (<NAME:LENGTH>); skipped.`, `<${avShort(rawName)}> hat keine Länge (<NAME:LÄNGE>); übersprungen.`), { offset: lt, field: upper });
+      issue('error', 'MALFORMED_FIELD', tx(`<${avShort(rawName)}> has no length (<NAME:LENGTH>). The validator skips the field.`, `<${avShort(rawName)}> hat keine Länge (<NAME:LÄNGE>). Die Prüfung überspringt das Feld.`), { offset: lt, field: upper });
       pos = tagEnd;
       continue;
     }
@@ -213,7 +213,7 @@ function* avScan(source, issue, dec = v => v, byteMode = false, extraEoh = { off
       inside = true;
       if (/^<eor>$/i.test(source.slice(tagEnd + i, AV_NEXT_TAG_RE.lastIndex))) eorInside = true;
     }
-    const bytes = !byteMode && /[^\x00-\x7f]/.test(available) ? tx(' The value has non-ASCII characters: the length was probably counted in UTF-8 bytes, not characters.', ' Der Wert enthält Nicht-ASCII-Zeichen: Die Länge wurde wohl in UTF-8-Bytes gezählt, nicht in Zeichen.') : '';
+    const bytes = !byteMode && /[^\x00-\x7f]/.test(available) ? tx(' The value has non-ASCII characters: the program of the file probably counted the length in UTF-8 bytes, not in characters.', ' Der Wert enthält Nicht-ASCII-Zeichen: Das Programm der Datei hat die Länge wohl in UTF-8-Bytes gezählt, nicht in Zeichen.') : '';
     // Only a length past the end of the file is cut: at the first tag
     // inside it, continuing with that tag (resync), so one wrong length
     // doesn't swallow the following fields. The ADIF editor's parser reads
@@ -222,7 +222,7 @@ function* avScan(source, issue, dec = v => v, byteMode = false, extraEoh = { off
       const value = dec(available.slice(0, cut).replace(/\s+$/, ''));
       const eor = /^<eor>/i.test(available.slice(cut)) ? tx(' It runs over <EOR>, the end of the QSO: the QSO ends there.', ' Sie läuft über <EOR>, das Ende des QSOs: Das QSO endet dort.') : '';
       issue('error', 'FIELD_LENGTH_MISMATCH',
-        tx(`<${upper}:${len}> declares ${len} characters, but the file ends after ${available.length}; the value "${avShort(value)}" ends at the next tag.${eor}${bytes}`, `<${upper}:${len}> gibt ${len} Zeichen an, aber die Datei endet nach ${available.length}; der Wert „${avShort(value)}“ endet am nächsten Tag.${eor}${bytes}`),
+        tx(`<${upper}:${len}> declares ${len} characters, but the file ends after ${available.length}. The value "${avShort(value)}" ends at the next tag.${eor}${bytes}`, `<${upper}:${len}> gibt ${len} Zeichen an, aber die Datei endet nach ${available.length}. Der Wert „${avShort(value)}“ endet am nächsten Tag.${eor}${bytes}`),
         { offset: lt, field: upper, value });
       tokens.push({ kind: 'tag', name: upper, type, value, offset: lt, valueOffset: tagEnd, unsure: true });
       pos = tagEnd + cut;
@@ -246,11 +246,11 @@ function* avScan(source, issue, dec = v => v, byteMode = false, extraEoh = { off
       // that swallowed the end of the QSO (and maybe the next one's
       // fields): valid per spec, but its own, clearer warning.
       issue('warning', 'RECORD_END_IN_VALUE',
-        tx(`<${upper}:${len}>: the value "${avShort(shown)}" contains <EOR>; read as part of the value, as the declared length says, so no QSO ends there. If the length is too long, this value swallowed the end of the QSO and the fields after it (two QSOs read as one): check the length.`, `<${upper}:${len}>: Der Wert „${avShort(shown)}“ enthält <EOR>; wie die angegebene Länge sagt, als Teil des Werts gelesen, dort endet also kein QSO. Ist die Länge zu groß, hat dieser Wert das Ende des QSOs und die Felder danach verschluckt (zwei QSOs als eines gelesen): Länge prüfen.`),
+        tx(`<${upper}:${len}>: the value "${avShort(shown)}" contains <EOR>. As the declared length says, the validator reads it as part of the value, so no QSO ends there. If the length is too long, this value swallowed the end of the QSO and the fields after it (two QSOs read as one): check the length.`, `<${upper}:${len}>: Der Wert „${avShort(shown)}“ enthält <EOR>. Wie die angegebene Länge sagt, liest die Prüfung es als Teil des Werts, dort endet also kein QSO. Wenn die Länge zu groß ist, hat dieser Wert das Ende des QSOs und die Felder danach verschluckt (zwei QSOs als eines gelesen): Länge prüfen.`),
         at);
     } else if (inside) {
       issue('warning', 'TAG_IN_VALUE',
-        tx(`<${upper}:${len}>: the value "${avShort(shown)}" contains text that looks like an ADIF tag; read as part of the value, as the declared length says. If that is not intended, the length is wrong (programs that split on tags will misread it too).`, `<${upper}:${len}>: Der Wert „${avShort(shown)}“ enthält Text, der wie ein ADIF-Tag aussieht; wie die angegebene Länge sagt, als Teil des Werts gelesen. Ist das nicht gewollt, stimmt die Länge nicht (Programme, die an Tags trennen, lesen es ebenfalls falsch).`),
+        tx(`<${upper}:${len}>: the value "${avShort(shown)}" contains text that looks like an ADIF tag. As the declared length says, the validator reads it as part of the value. If that is not intended, the length is wrong (programs that split on tags also misread it).`, `<${upper}:${len}>: Der Wert „${avShort(shown)}“ enthält Text, der wie ein ADIF-Tag aussieht. Wie die angegebene Länge sagt, liest die Prüfung ihn als Teil des Werts. Wenn das nicht gewollt ist, stimmt die Länge nicht (Programme, die an Tags trennen, lesen es ebenfalls falsch).`),
         at);
     }
     // Text after the value before the next tag: right after it (no
@@ -261,7 +261,7 @@ function* avScan(source, issue, dec = v => v, byteMode = false, extraEoh = { off
       const what = after[1] ? tx('followed, after a blank, by', 'nach einem Leerzeichen gefolgt von') : tx('followed directly by', 'direkt gefolgt von');
       const hint = straddle ? tx(' (too long: it ends inside a tag)', ' (zu lang: sie endet in einem Tag)') : cut >= 0 ? tx(' (too long: it runs over a tag)', ' (zu lang: sie läuft über ein Tag)') : after[1] ? tx(' (too short?)', ' (zu kurz?)') : '';
       issue('warning', 'FIELD_LENGTH_MISMATCH',
-        tx(`<${upper}:${len}>: the value "${avShort(shown)}" (${len} ${byteMode ? 'bytes' : 'characters'} as declared) is ${what} "${avShort(dec(after[2]))}". ADIF ignores text outside fields (IV.A.6), so it is read as declared, but the declared length probably does not match the value${hint}.${bytes}`, `<${upper}:${len}>: Der Wert „${avShort(shown)}“ (${len} ${byteMode ? 'Bytes' : 'Zeichen'} laut Angabe) ist ${what} „${avShort(dec(after[2]))}“. ADIF ignoriert Text außerhalb von Feldern (IV.A.6), daher wird er wie angegeben gelesen, aber die angegebene Länge passt wohl nicht zum Wert${hint}.${bytes}`),
+        tx(`<${upper}:${len}>: the value "${avShort(shown)}" (${len} ${byteMode ? 'bytes' : 'characters'} as declared) is ${what} "${avShort(dec(after[2]))}". ADIF ignores text outside fields (IV.A.6), so the validator reads the value as declared, but the declared length probably does not match the value${hint}.${bytes}`, `<${upper}:${len}>: Der Wert „${avShort(shown)}“ (${len} ${byteMode ? 'Bytes' : 'Zeichen'} laut Angabe) ist ${what} „${avShort(dec(after[2]))}“. ADIF ignoriert Text außerhalb von Feldern (IV.A.6). Die Prüfung liest den Wert daher wie angegeben, aber die angegebene Länge passt wohl nicht zum Wert${hint}.${bytes}`),
         at);
     }
     tokens.push({ kind: 'tag', name: upper, type, value: shown, offset: lt, valueOffset: tagEnd });
@@ -290,7 +290,7 @@ function avCheckType(value, typeName, def, name, report, ctx) {
   }
   if (/[\r\n]/.test(v)) {
     if (!multiline) report('error', 'INVALID_CHARACTER', say(tx('contains a line break, which only MultilineString fields may.', 'enthält einen Zeilenumbruch, den nur MultilineString-Felder haben dürfen.')));
-    else if (ctx.format !== 'adx' && /[\r\n]/.test(v.replace(/\r\n/g, ''))) report('info', 'LINE_BREAK_NOT_CRLF', tx(`${name}: line breaks in ADIF are CR LF; this value has bare CR or LF.`, `${name}: Zeilenumbrüche sind in ADIF CR LF; dieser Wert hat ein einzelnes CR oder LF.`));
+    else if (ctx.format !== 'adx' && /[\r\n]/.test(v.replace(/\r\n/g, ''))) report('info', 'LINE_BREAK_NOT_CRLF', tx(`${name}: line breaks in ADIF are CR LF, but this value has bare CR or LF.`, `${name}: Zeilenumbrüche sind in ADIF CR LF, aber dieser Wert hat ein einzelnes CR oder LF.`));
   }
   switch (typeName) {
     case 'Boolean':
@@ -314,7 +314,7 @@ function avCheckType(value, typeName, def, name, report, ctx) {
       const max = def?.max ?? ADIF_SPEC_DATATYPES[typeName]?.max;
       if ((min !== undefined && n < min) || (max !== undefined && n > max)) {
         const range = max === undefined ? tx(`at least ${min}`, `mindestens ${min}`) : min === undefined ? tx(`at most ${max}`, `höchstens ${max}`) : tx(`${min} to ${max}`, `${min} bis ${max}`);
-        if (def?.rangeImportOnly) report('info', 'NUMBER_OUT_OF_RANGE', say(tx(`is outside ${range}; ADIF allows that on import only (normalize it for export).`, `liegt außerhalb von ${range}; ADIF erlaubt das nur beim Import (für den Export normalisieren).`)));
+        if (def?.rangeImportOnly) report('info', 'NUMBER_OUT_OF_RANGE', say(tx(`is outside ${range}. ADIF allows that on import only (normalize it for export).`, `liegt außerhalb von ${range}. ADIF erlaubt das nur beim Import (für den Export normalisieren).`)));
         else report('error', 'NUMBER_OUT_OF_RANGE', say(tx(`is outside the allowed range (${range}).`, `liegt außerhalb des erlaubten Bereichs (${range}).`)));
       }
       return;
@@ -342,7 +342,7 @@ function avCheckType(value, typeName, def, name, report, ctx) {
     case 'Location': {
       const m = AV_LOCATION_RE.exec(v);
       const isLat = /(?:^|_)LAT$/.test(name), isLon = /(?:^|_)LON$/.test(name);
-      if (!m) { report('error', 'INVALID_LOCATION', say(tx('is not a Location (XDDD MM.MMM, e.g. N048 12.345).', 'ist keine Location (XDDD MM.MMM, z. B. N048 12.345).'))); return; }
+      if (!m) { report('error', 'INVALID_LOCATION', say(tx('is not a Location (XDDD MM.MMM, for example N048 12.345).', 'ist keine Location (XDDD MM.MMM, zum Beispiel N048 12.345).'))); return; }
       const dir = m[1].toUpperCase(), deg = +m[2], min = +m[3];
       if (min >= 60) report('error', 'INVALID_LOCATION', say(tx('has minutes of 60 or more.', 'hat 60 oder mehr Minuten.')));
       else if (isLat && !/[NS]/.test(dir)) report('error', 'INVALID_LOCATION', say(tx('is a latitude: it must start with N or S.', 'ist eine Breite: Sie muss mit N oder S beginnen.')));
@@ -393,9 +393,9 @@ function avCheckType(value, typeName, def, name, report, ctx) {
 function avCheckGrid(v, name, report, maxLen) {
   if (isValidLocator(v) && v.length <= maxLen) return;
   if (isValidLocator(v)) {
-    report('error', 'INVALID_GRIDSQUARE', tx(`${name} "${avShort(v)}" has ${v.length} characters; ADIF allows 2, 4, 6 or 8 here (characters 9-12 go into ${name.replace(/S$/, '')}_EXT).`, `${name} „${avShort(v)}“ hat ${v.length} Zeichen; ADIF erlaubt hier 2, 4, 6 oder 8 (Zeichen 9-12 gehören in ${name.replace(/S$/, '')}_EXT).`));
+    report('error', 'INVALID_GRIDSQUARE', tx(`${name} "${avShort(v)}" has ${v.length} characters. ADIF allows 2, 4, 6 or 8 here (characters 9-12 go into ${name.replace(/S$/, '')}_EXT).`, `${name} „${avShort(v)}“ hat ${v.length} Zeichen. ADIF erlaubt hier 2, 4, 6 oder 8 (Zeichen 9-12 gehören in ${name.replace(/S$/, '')}_EXT).`));
   } else {
-    report('error', 'INVALID_GRIDSQUARE', tx(`${name} "${avShort(v)}" is not a Maidenhead locator (2, 4, 6 or 8 characters, e.g. JN88ee).`, `${name} „${avShort(v)}“ ist kein Maidenhead-Locator (2, 4, 6 oder 8 Zeichen, z. B. JN88ee).`));
+    report('error', 'INVALID_GRIDSQUARE', tx(`${name} "${avShort(v)}" is not a Maidenhead locator (2, 4, 6 or 8 characters, for example JN88ee).`, `${name} „${avShort(v)}“ ist kein Maidenhead-Locator (2, 4, 6 oder 8 Zeichen, zum Beispiel JN88ee).`));
   }
 }
 
@@ -420,10 +420,10 @@ function avCheckCreditList(v, name, def, report) {
     const key = c.toUpperCase();
     if (credit?.values.has(key)) {
       if (rest.length || (media !== undefined && !media.split('&').every(x => medium?.values.has(x.toUpperCase())))) {
-        report('error', 'INVALID_ENUM', tx(`${name}: "${avShort(item)}" must be a credit, optionally followed by ":" and QSL media joined by "&" (e.g. DXCC:CARD&LOTW).`, `${name}: „${avShort(item)}“ muss ein Credit sein, optional gefolgt von „:“ und QSL-Medien, verbunden mit „&“ (z. B. DXCC:CARD&LOTW).`));
+        report('error', 'INVALID_ENUM', tx(`${name}: "${avShort(item)}" must be a credit, optionally followed by ":" and QSL media joined by "&" (for example DXCC:CARD&LOTW).`, `${name}: „${avShort(item)}“ muss ein Credit sein, optional gefolgt von „:“ und QSL-Medien, verbunden mit „&“ (zum Beispiel DXCC:CARD&LOTW).`));
       }
     } else if (media === undefined && (def?.altTypes || []).includes('AwardList') && award?.values.has(key)) {
-      report('warning', 'IMPORT_ONLY_VALUE', tx(`${name}: "${avShort(item)}" is an Award (import-only); use Credit values.`, `${name}: „${avShort(item)}“ ist ein Award (nur für den Import); Credit-Werte verwenden.`));
+      report('warning', 'IMPORT_ONLY_VALUE', tx(`${name}: "${avShort(item)}" is an Award (import-only). Use Credit values.`, `${name}: „${avShort(item)}“ ist ein Award (nur für den Import). Credit-Werte verwenden.`));
     } else {
       report('error', 'INVALID_ENUM', tx(`${name}: "${avShort(item)}" is not in the Credit enumeration.`, `${name}: „${avShort(item)}“ ist nicht in der Aufzählung Credit.`));
     }
@@ -435,7 +435,7 @@ function avCheckCreditList(v, name, def, report) {
 // <USERDEFn:len:type>NAME[,{A,B,C}|,{min:max}] -> { name, type, userEnum, min, max } or a problem string.
 function avParseUserdef(value, typeIndicator) {
   const type = AV_INDICATOR_TYPES[typeIndicator];
-  if (!type) return tx('USERDEF needs a data type indicator (e.g. <USERDEF1:8:S>)', 'USERDEF braucht eine Typangabe (z. B. <USERDEF1:8:S>)');
+  if (!type) return tx('USERDEF needs a data type indicator (for example <USERDEF1:8:S>)', 'USERDEF braucht eine Typangabe (zum Beispiel <USERDEF1:8:S>)');
   const m = /^([^,{}<>:]+?)(?:,\{(.*)\})?$/.exec(value.trim());
   if (!m) return tx(`USERDEF value "${avShort(value)}" is not NAME, NAME,{A,B} or NAME,{min:max}`, `USERDEF-Wert „${avShort(value)}“ ist nicht NAME, NAME,{A,B} oder NAME,{min:max}`);
   const def = { name: m[1].trim().toUpperCase(), type };
@@ -527,7 +527,7 @@ export function* validateAdifSteps(source, options = {}) {
   if (toChar) extraEoh.offsets = extraEoh.offsets.map(toChar);
   if (toChar) for (const t of tokens) { t.offset = toChar(t.offset); if (t.valueOffset !== undefined) t.valueOffset = toChar(t.valueOffset); }
   if (byteMode) {
-    issue('warning', 'LENGTHS_IN_BYTES', tx('The field lengths in this file count UTF-8 bytes, not characters as ADIF says (IV.A.1); read that way, as the ADIF editor does. Values with non-ASCII characters are not ASCII either (ADI is ASCII).', 'Die Feldlängen dieser Datei zählen UTF-8-Bytes, nicht Zeichen, wie ADIF es vorsieht (IV.A.1); so gelesen, wie es auch der ADIF-Editor tut. Werte mit Nicht-ASCII-Zeichen sind auch kein ASCII (ADI ist ASCII).'));
+    issue('warning', 'LENGTHS_IN_BYTES', tx('The field lengths in this file count UTF-8 bytes, not characters as ADIF says (IV.A.1). The validator reads them that way, as the ADIF editor does. Values with non-ASCII characters are not ASCII either (ADI is ASCII).', 'Die Feldlängen dieser Datei zählen UTF-8-Bytes, nicht Zeichen, wie ADIF es vorsieht (IV.A.1). Die Prüfung liest sie so, wie es auch der ADIF-Editor tut. Werte mit Nicht-ASCII-Zeichen sind auch kein ASCII (ADI ist ASCII).'));
   }
   if (!tokens.some(t => t.kind === 'tag')) {
     issue('error', 'UNRECOVERABLE_PARSE_ERROR', tx('Unable to recover ADIF record structure: no field tags (<NAME:LENGTH>value) found.', 'Keine ADIF-QSO-Struktur erkennbar: keine Feld-Tags (<NAME:LÄNGE>Wert) gefunden.'));
@@ -543,15 +543,15 @@ export function* validateAdifSteps(source, options = {}) {
   const body = text.replace(/^\ufeff/, '');
   if (body[0] !== '<') {
     if (eohs.length) bodyStart = tokens.indexOf(eohs[0]) + 1;
-    else if (!body.trimStart().startsWith('<')) issue('error', 'MISSING_EOH', tx('The file starts with header text but has no <EOH>; everything after the text is read as records.', 'Die Datei beginnt mit Header-Text, hat aber kein <EOH>; alles nach dem Text wird als QSOs gelesen.'), { recordType: 'header' });
-    else issue('info', 'NO_HEADER', tx(`The file has no header, so it doesn't say which ADIF version it uses (ADIF_VER ${ADIF_SPEC_VERSION} is assumed).`, `Die Datei hat keinen Header und sagt daher nicht, welche ADIF-Version sie verwendet (angenommen: ADIF_VER ${ADIF_SPEC_VERSION}).`), { recordType: 'header' });
+    else if (!body.trimStart().startsWith('<')) issue('error', 'MISSING_EOH', tx('The file starts with header text but has no <EOH>. The validator reads everything after the text as records.', 'Die Datei beginnt mit Header-Text, hat aber kein <EOH>. Die Prüfung liest alles nach dem Text als QSOs.'), { recordType: 'header' });
+    else issue('info', 'NO_HEADER', tx(`The file has no header, so it does not say which ADIF version it uses (assumed: ADIF_VER ${ADIF_SPEC_VERSION}).`, `Die Datei hat keinen Header und sagt daher nicht, welche ADIF-Version sie verwendet (angenommen: ADIF_VER ${ADIF_SPEC_VERSION}).`), { recordType: 'header' });
   } else if (eohs.length) {
     bodyStart = tokens.indexOf(eohs[0]) + 1;
     issue('warning', 'HEADER_STARTS_WITH_TAG', tx("The file starts with '<' but has an <EOH>: ADIF says such a file has no header, so strict readers miss the header fields.", "Die Datei beginnt mit '<', hat aber ein <EOH>: Laut ADIF hat eine solche Datei keinen Header, strenge Leser übersehen also die Header-Felder."), { recordType: 'header', offset: 0 });
   } else {
-    issue('info', 'NO_HEADER', tx(`The file has no header, so it doesn't say which ADIF version it uses (ADIF_VER ${ADIF_SPEC_VERSION} is assumed).`, `Die Datei hat keinen Header und sagt daher nicht, welche ADIF-Version sie verwendet (angenommen: ADIF_VER ${ADIF_SPEC_VERSION}).`), { recordType: 'header' });
+    issue('info', 'NO_HEADER', tx(`The file has no header, so it does not say which ADIF version it uses (assumed: ADIF_VER ${ADIF_SPEC_VERSION}).`, `Die Datei hat keinen Header und sagt daher nicht, welche ADIF-Version sie verwendet (angenommen: ADIF_VER ${ADIF_SPEC_VERSION}).`), { recordType: 'header' });
   }
-  for (const offset of extraEoh.offsets) issue('error', 'DUPLICATE_EOH', tx('A second <EOH>; ignored.', 'Ein zweites <EOH>; ignoriert.'), { recordType: 'file', offset });
+  for (const offset of extraEoh.offsets) issue('error', 'DUPLICATE_EOH', tx('The file has a second <EOH>. The validator ignores it.', 'Die Datei hat ein zweites <EOH>. Die Prüfung ignoriert es.'), { recordType: 'file', offset });
   counts.error += extraEoh.omitted; dropped += extraEoh.omitted;
 
   const userdefs = new Map();
@@ -560,7 +560,7 @@ export function* validateAdifSteps(source, options = {}) {
     for (const t of tokens.slice(0, bodyStart - 1)) {
       const at = { recordType: 'header', field: t.name, offset: t.offset };
       if (t.kind === 'eor') { issue('error', 'MALFORMED_RECORD', tx('<EOR> inside the header (before <EOH>).', '<EOR> im Header (vor <EOH>).'), at); continue; }
-      if (t.name in header.fields) issue('error', 'DUPLICATE_FIELD', tx(`Header field ${t.name} appears twice; the last value is used.`, `Das Header-Feld ${t.name} kommt zweimal vor; der letzte Wert gilt.`), at);
+      if (t.name in header.fields) issue('error', 'DUPLICATE_FIELD', tx(`Header field ${t.name} appears twice. The last value applies.`, `Das Header-Feld ${t.name} kommt zweimal vor. Der letzte Wert gilt.`), at);
       header.fields[t.name] = t.value;
       header.offsets[t.name] = t.offset;
       const report = (severity, code, message) => issue(severity, code, message, { ...at, value: t.value });
@@ -574,18 +574,18 @@ export function* validateAdifSteps(source, options = {}) {
       } else if (AV_APP_FIELD_RE.test(t.name)) {
         // application-defined header fields are allowed
       } else if (ADIF_SPEC_FIELDS[t.name]) {
-        report('warning', 'FIELD_NOT_IN_HEADER', tx(`${t.name} is a QSO field; in the header it applies to no QSO.`, `${t.name} ist ein QSO-Feld; im Header gilt es für kein QSO.`));
+        report('warning', 'FIELD_NOT_IN_HEADER', tx(`${t.name} is a QSO field. In the header, it applies to no QSO.`, `${t.name} ist ein QSO-Feld. Im Header gilt es für kein QSO.`));
       } else {
         report('warning', 'UNKNOWN_FIELD', tx(`${t.name} is not an ADIF ${ADIF_SPEC_VERSION} header field.`, `${t.name} ist kein Header-Feld von ADIF ${ADIF_SPEC_VERSION}.`));
       }
     }
     const ver = header.fields.ADIF_VER;
     if (ver === undefined) {
-      issue('info', 'MISSING_ADIF_VERSION', tx(`The header has no ADIF_VER; readers assume an ADIF version (this validator: ${ADIF_SPEC_VERSION}).`, `Der Header hat kein ADIF_VER; Leser nehmen eine ADIF-Version an (diese Prüfung: ${ADIF_SPEC_VERSION}).`), { recordType: 'header' });
+      issue('info', 'MISSING_ADIF_VERSION', tx(`The header has no ADIF_VER. Readers assume an ADIF version (this validator: ${ADIF_SPEC_VERSION}).`, `Der Header hat kein ADIF_VER. Leser nehmen eine ADIF-Version an (diese Prüfung: ${ADIF_SPEC_VERSION}).`), { recordType: 'header' });
     } else if (!/^\d+\.\d\.\d$/.test(ver)) {
-      issue('error', 'INVALID_ADIF_VERSION', tx(`ADIF_VER "${avShort(ver)}" is not in X.Y.Z format (e.g. ${ADIF_SPEC_VERSION}).`, `ADIF_VER „${avShort(ver)}“ ist nicht im Format X.Y.Z (z. B. ${ADIF_SPEC_VERSION}).`), { recordType: 'header', field: 'ADIF_VER', value: ver, offset: header.offsets.ADIF_VER });
+      issue('error', 'INVALID_ADIF_VERSION', tx(`ADIF_VER "${avShort(ver)}" is not in X.Y.Z format (for example ${ADIF_SPEC_VERSION}).`, `ADIF_VER „${avShort(ver)}“ ist nicht im Format X.Y.Z (zum Beispiel ${ADIF_SPEC_VERSION}).`), { recordType: 'header', field: 'ADIF_VER', value: ver, offset: header.offsets.ADIF_VER });
     } else if (avCompareVersion(ver, ADIF_SPEC_VERSION) > 0) {
-      issue('warning', 'UNSUPPORTED_ADIF_VERSION', tx(`The file declares ADIF ${ver}; this validator knows ADIF ${ADIF_SPEC_VERSION}, so newer fields and values may be reported wrongly and the check may be incomplete.`, `Die Datei gibt ADIF ${ver} an; diese Prüfung kennt ADIF ${ADIF_SPEC_VERSION}, neuere Felder und Werte werden daher vielleicht falsch gemeldet und die Prüfung ist womöglich unvollständig.`), { recordType: 'header', field: 'ADIF_VER', value: ver, offset: header.offsets.ADIF_VER });
+      issue('warning', 'UNSUPPORTED_ADIF_VERSION', tx(`The file declares ADIF ${ver}, but this validator knows ADIF ${ADIF_SPEC_VERSION}. It can report newer fields and values wrongly, and the check can be incomplete.`, `Die Datei gibt ADIF ${ver} an, aber diese Prüfung kennt ADIF ${ADIF_SPEC_VERSION}. Sie meldet neuere Felder und Werte vielleicht falsch und ist womöglich unvollständig.`), { recordType: 'header', field: 'ADIF_VER', value: ver, offset: header.offsets.ADIF_VER });
     }
     const ts = header.fields.CREATED_TIMESTAMP;
     if (ts !== undefined) {
@@ -605,7 +605,7 @@ export function* validateAdifSteps(source, options = {}) {
     if (t.kind === 'eoh') continue;
     if (t.kind === 'eor') {
       if (!cur) {
-        issue('warning', 'EMPTY_RECORD', tx('<EOR> without any field before it (empty record); ignored.', '<EOR> ohne ein Feld davor (leeres QSO); ignoriert.'), { recordType: 'file', offset: t.offset });
+        issue('warning', 'EMPTY_RECORD', tx('<EOR> without any field before it (empty record). The validator ignores it.', '<EOR> ohne ein Feld davor (leeres QSO). Die Prüfung ignoriert es.'), { recordType: 'file', offset: t.offset });
         continue;
       }
       records.push(cur);
@@ -614,7 +614,7 @@ export function* validateAdifSteps(source, options = {}) {
     }
     if (!cur) cur = startRecord(t);
     if (t.name in cur.fields) {
-      issue('error', 'DUPLICATE_FIELD', tx(`${t.name} appears twice in this QSO; the last value is used.`, `${t.name} kommt in diesem QSO zweimal vor; der letzte Wert gilt.`), { recordType: 'qso', recordIndex: cur.index, field: t.name, value: t.value, offset: t.offset });
+      issue('error', 'DUPLICATE_FIELD', tx(`${t.name} appears twice in this QSO. The last value applies.`, `${t.name} kommt in diesem QSO zweimal vor. Der letzte Wert gilt.`), { recordType: 'qso', recordIndex: cur.index, field: t.name, value: t.value, offset: t.offset });
     }
     cur.fields[t.name] = t.value;
     cur.offsets[t.name] = t.offset;
@@ -623,7 +623,7 @@ export function* validateAdifSteps(source, options = {}) {
   }
   if (cur) {
     records.push(cur);
-    issue('error', 'MISSING_EOR', tx('The last QSO has no closing <EOR>; read as a QSO anyway.', 'Das letzte QSO hat kein schließendes <EOR>; trotzdem als QSO gelesen.'), { recordType: 'qso', recordIndex: cur.index, offset: cur.offset });
+    issue('error', 'MISSING_EOR', tx('The last QSO has no closing <EOR>. The validator reads it as a QSO anyway.', 'Das letzte QSO hat kein schließendes <EOR>. Die Prüfung liest es trotzdem als QSO.'), { recordType: 'qso', recordIndex: cur.index, offset: cur.offset });
   }
   if (!records.length) issue('info', 'NO_RECORDS', tx('The file contains no QSO records.', 'Die Datei enthält keine QSOs.'));
 
@@ -687,7 +687,7 @@ function* avValidateRecords(records, userdefs, issue, ctx, options, issues) {
           report('warning', 'TYPE_INDICATOR_MISMATCH', tx(`${name} has type ${typeName} (${expected}), but its tag says ${AV_INDICATOR_TYPES[indicator]} (${indicator}).`, `${name} hat den Typ ${typeName} (${expected}), sein Tag sagt aber ${AV_INDICATOR_TYPES[indicator]} (${indicator}).`));
         }
       } else if (def?.header || /^USERDEF\d+$/.test(name)) {
-        report('warning', 'HEADER_FIELD_IN_RECORD', tx(`${name} is a header field; inside a QSO it has no meaning.`, `${name} ist ein Header-Feld; in einem QSO hat es keine Bedeutung.`));
+        report('warning', 'HEADER_FIELD_IN_RECORD', tx(`${name} is a header field. Inside a QSO, it has no meaning.`, `${name} ist ein Header-Feld. In einem QSO hat es keine Bedeutung.`));
         continue;
       } else if (userdefs.has(name)) {
         def = userdefs.get(name);
@@ -697,7 +697,7 @@ function* avValidateRecords(records, userdefs, issue, ctx, options, issues) {
           report('error', 'INVALID_APPLICATION_FIELD', tx(`${name}: application-defined fields are named APP_{PROGRAMID}_{FIELDNAME}.`, `${name}: Anwendungsfelder heißen APP_{PROGRAMID}_{FIELDNAME}.`));
           continue;
         }
-        if (!indicator) reportOnce('info', 'APP_FIELD_WITHOUT_TYPE', name, tx(`${name} has no data type indicator (e.g. <${name}:LENGTH:S>); other programs read it as text.`, `${name} hat keine Typangabe (z. B. <${name}:LÄNGE:S>); andere Programme lesen es als Text.`), offset);
+        if (!indicator) reportOnce('info', 'APP_FIELD_WITHOUT_TYPE', name, tx(`${name} has no data type indicator (for example <${name}:LENGTH:S>). Other programs read it as text.`, `${name} hat keine Typangabe (zum Beispiel <${name}:LÄNGE:S>). Andere Programme lesen es als Text.`), offset);
         // ADIF 3.1.8 IV.A.4: without an indicator the contents must conform
         // to MultilineString (so line breaks are fine), and the first
         // occurrence of an application-defined field in a file determines
@@ -706,14 +706,14 @@ function* avValidateRecords(records, userdefs, issue, ctx, options, issues) {
         if (own) {
           if (!appTypes.has(appKey)) appTypes.set(appKey, own);
           const first = appTypes.get(appKey);
-          if (first !== own) report(ctx.format === 'adx' ? 'error' : 'warning', 'APP_FIELD_TYPE_INCONSISTENT', tx(`${name} has type ${indicator || 'M (no indicator)'} here, but ${first} at its first occurrence in the file, which determines its type (IV.A.4); checked as ${first}.`, `${name} hat hier den Typ ${indicator || 'M (keine Angabe)'}, beim ersten Vorkommen in der Datei aber ${first}, und das bestimmt den Typ (IV.A.4); als ${first} geprüft.`));
+          if (first !== own) report(ctx.format === 'adx' ? 'error' : 'warning', 'APP_FIELD_TYPE_INCONSISTENT', tx(`${name} has type ${indicator || 'M (no indicator)'} here, but ${first} at its first occurrence in the file, which determines its type (IV.A.4). The validator checks it as ${first}.`, `${name} hat hier den Typ ${indicator || 'M (keine Angabe)'}, beim ersten Vorkommen in der Datei aber ${first}, und das bestimmt den Typ (IV.A.4). Die Prüfung behandelt es als ${first}.`));
           typeName = AV_INDICATOR_TYPES[first];
         } else {
           typeName = 'String';
         }
         def = null;
       } else {
-        reportOnce('warning', 'UNKNOWN_FIELD', name, tx(`${name} is not an ADIF ${ADIF_SPEC_VERSION} field; application-specific data belongs in APP_{PROGRAMID}_${name} (or a USERDEF).`, `${name} ist kein Feld von ADIF ${ADIF_SPEC_VERSION}; anwendungseigene Daten gehören in APP_{PROGRAMID}_${name} (oder eine USERDEF).`), offset);
+        reportOnce('warning', 'UNKNOWN_FIELD', name, tx(`${name} is not an ADIF ${ADIF_SPEC_VERSION} field. Application-specific data belongs in APP_{PROGRAMID}_${name} (or a USERDEF).`, `${name} ist kein Feld von ADIF ${ADIF_SPEC_VERSION}. Anwendungseigene Daten gehören in APP_{PROGRAMID}_${name} (oder eine USERDEF).`), offset);
         typeName = AV_INDICATOR_TYPES[indicator] || 'String';
         def = null;
       }
@@ -757,13 +757,13 @@ export function validateAdifHeader(fields, options = {}) {
   for (const [name, value] of Object.entries(fields)) {
     const report = (severity, code, message) => issue(severity, code, message, name, value);
     if (AV_HEADER_FIELDS.has(name)) avCheckType(value, 'String', null, name, report, ctx);
-    else if (ADIF_SPEC_FIELDS[name]) report('warning', 'FIELD_NOT_IN_HEADER', tx(`${name} is a QSO field; in the header it applies to no QSO.`, `${name} ist ein QSO-Feld; im Header gilt es für kein QSO.`));
+    else if (ADIF_SPEC_FIELDS[name]) report('warning', 'FIELD_NOT_IN_HEADER', tx(`${name} is a QSO field. In the header, it applies to no QSO.`, `${name} ist ein QSO-Feld. Im Header gilt es für kein QSO.`));
     else report('warning', 'UNKNOWN_FIELD', tx(`${name} is not an ADIF ${ADIF_SPEC_VERSION} header field.`, `${name} ist kein Header-Feld von ADIF ${ADIF_SPEC_VERSION}.`));
   }
   const ver = fields.ADIF_VER;
-  if (ver === undefined) issue('info', 'MISSING_ADIF_VERSION', tx(`The header has no ADIF_VER; this validator assumes ${ADIF_SPEC_VERSION}.`, `Der Header hat kein ADIF_VER; diese Prüfung nimmt ${ADIF_SPEC_VERSION} an.`), 'ADIF_VER');
+  if (ver === undefined) issue('info', 'MISSING_ADIF_VERSION', tx(`The header has no ADIF_VER. This validator assumes ${ADIF_SPEC_VERSION}.`, `Der Header hat kein ADIF_VER. Diese Prüfung nimmt ${ADIF_SPEC_VERSION} an.`), 'ADIF_VER');
   else if (!/^\d+\.\d\.\d$/.test(ver)) issue('error', 'INVALID_ADIF_VERSION', tx(`ADIF_VER "${avShort(ver)}" is not in X.Y.Z format.`, `ADIF_VER „${avShort(ver)}“ ist nicht im Format X.Y.Z.`), 'ADIF_VER', ver);
-  else if (avCompareVersion(ver, ADIF_SPEC_VERSION) > 0) issue('warning', 'UNSUPPORTED_ADIF_VERSION', tx(`The file declares ADIF ${ver}; this validator knows ADIF ${ADIF_SPEC_VERSION}, so the check may be incomplete.`, `Die Datei gibt ADIF ${ver} an; diese Prüfung kennt ADIF ${ADIF_SPEC_VERSION}, sie ist daher womöglich unvollständig.`), 'ADIF_VER', ver);
+  else if (avCompareVersion(ver, ADIF_SPEC_VERSION) > 0) issue('warning', 'UNSUPPORTED_ADIF_VERSION', tx(`The file declares ADIF ${ver}, but this validator knows ADIF ${ADIF_SPEC_VERSION}, so the check can be incomplete.`, `Die Datei gibt ADIF ${ver} an, aber diese Prüfung kennt ADIF ${ADIF_SPEC_VERSION}. Sie ist daher womöglich unvollständig.`), 'ADIF_VER', ver);
   const ts = fields.CREATED_TIMESTAMP;
   if (ts !== undefined) {
     const [date, time, ...more] = ts.split(' ');
@@ -849,7 +849,7 @@ function avCrossChecks(rec, issue) {
       if (mhz < lo || mhz > hi) {
         const actual = avBandOf(mhz);
         issue('warning', 'BAND_FREQUENCY_MISMATCH',
-          tx(`${bandField}=${f[bandField]} does not match ${freqField}=${f[freqField]} MHz (${band}: ${lo}-${hi} MHz${actual ? `; ${f[freqField]} MHz is in ${actual}` : ''}).`, `${bandField}=${f[bandField]} passt nicht zu ${freqField}=${f[freqField]} MHz (${band}: ${lo}-${hi} MHz${actual ? `; ${f[freqField]} MHz liegt in ${actual}` : ''}).`),
+          tx(`${bandField}=${f[bandField]} does not match ${freqField}=${f[freqField]} MHz (${band}: ${lo}-${hi} MHz${actual ? `, ${f[freqField]} MHz is in ${actual}` : ''}).`, `${bandField}=${f[bandField]} passt nicht zu ${freqField}=${f[freqField]} MHz (${band}: ${lo}-${hi} MHz${actual ? `, ${f[freqField]} MHz liegt in ${actual}` : ''}).`),
           at(bandField, { field: `${bandField}/${freqField}` }));
       }
     } else if (!has(bandField) && !avBandOf(mhz)) {

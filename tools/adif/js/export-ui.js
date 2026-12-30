@@ -53,7 +53,7 @@ export async function exportLogWithDecisions({ records: log, columns, target, so
         const fullList = el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary' }, tx('Download complete affected list', 'Vollständige Liste der Betroffenen herunterladen'));
         fullList.addEventListener('click', () => download(JSON.stringify(plan.groups.map(g => ({ field: g.field, reason: g.reason, entries: g.entries })), null, 2), 'application/json', 'adif-export-effects.json'));
         fill(content, el('p', {}, tx('Only the export copy changes. Every unresolved category needs a choice. Cancel to edit individual exceptions in the table. Unsupported transliteration becomes ?.', 'Nur die Export-Kopie ändert sich. Jede offene Kategorie braucht eine Wahl. Abbrechen, um einzelne Ausnahmen in der Tabelle zu bearbeiten. Nicht umschreibbare Zeichen werden zu ?.')), fullList, ...formRows);
-        status.textContent = tx(`${plan.groups.length} decision(s) required; no log download has started.`, `${plan.groups.length} Entscheidung(en) nötig; kein Download des Logs gestartet.`);
+        status.textContent = tx(`${plan.groups.length} decision(s) required. No log download has started.`, `${plan.groups.length} Entscheidung(en) nötig. Kein Download des Logs gestartet.`);
         confirm.disabled = true; preserve.disabled = false;
         for (const select of selects.values()) select.addEventListener('change', () => { confirm.disabled = [...selects.values()].some(s => !s.value); });
         const approved = await new Promise(resolve => {
@@ -69,7 +69,7 @@ export async function exportLogWithDecisions({ records: log, columns, target, so
         continue;
       }
       current = await job.start(applyExportChoicesSteps(plan, {}), { budget: 10 });
-      fill(content, el('p', {}, summaries.length ? summaries.join('; ') : tx('No conversion losses found.', 'Keine Umwandlungsverluste gefunden.')));
+      fill(content, el('p', {}, summaries.length ? summaries.join(' ') : tx('No conversion losses found.', 'Keine Umwandlungsverluste gefunden.')));
       const text = await job.start(target === 'adx' ? serializeADXSteps(current.records, current.columns, undefined, current.defs) : serializeADIFSteps(current.records, current.columns, undefined, current.defs), { budget: 10 });
       const checked = await job.start(target === 'adx' ? validateAdifRecordsSteps(current.records, current.defs, { format: 'adx', lean: true, maxIssues: 100000 }) : validateAdifSteps(text, { lean: true, maxIssues: 100000 }), { budget: 10 });
       if (cancelled) return false;
@@ -77,7 +77,7 @@ export async function exportLogWithDecisions({ records: log, columns, target, so
       // output's conformance independently from conversion-loss approval.
       if (checked.errors) {
         status.textContent = tx(`Selected ${target.toUpperCase()} export: ${checked.errors} validation error(s), ${checked.warnings} warning(s). Cancel to fix them or explicitly export this invalid log.`, `Gewählter ${target.toUpperCase()}-Export: ${checked.errors} Prüffehler, ${checked.warnings} Warnung(en). Abbrechen, um sie zu beheben, oder dieses ungültige Log ausdrücklich exportieren.`);
-        fill(content, el('p', {}, summaries.join('; ')), el('ul', { class: 'text-break' }, ...checked.issues.filter(i => i.severity === 'error').slice(0, 20).map(i => el('li', {}, `${i.field || tx('file', 'Datei')}: ${i.message}`))));
+        fill(content, el('p', {}, summaries.join(' ')), el('ul', { class: 'text-break' }, ...checked.issues.filter(i => i.severity === 'error').slice(0, 20).map(i => el('li', {}, `${i.field || tx('file', 'Datei')}: ${i.message}`))));
         confirm.textContent = tx('Export with reported validation errors', 'Mit den gemeldeten Prüffehlern exportieren'); confirm.disabled = false; preserve.disabled = false;
         const approval = await new Promise(resolve => { choiceResolve = resolve; confirm.onclick = () => finishChoice('export'); });
         if (!approval || cancelled) return false;
@@ -85,12 +85,12 @@ export async function exportLogWithDecisions({ records: log, columns, target, so
       }
       dialog.close();
       download(text, target === 'adx' ? ADX_MIME : ADI_MIME, target);
-      if (summaries.length || checked.errors || checked.warnings) onMessage(tx(`Exported ${target.toUpperCase()}: ${checked.errors} error(s), ${checked.warnings} warning(s).${summaries.length ? ' Export transformations: ' + summaries.join('; ') : ''}`, `${target.toUpperCase()} exportiert: ${checked.errors} Fehler, ${checked.warnings} Warnung(en).${summaries.length ? ' Umwandlungen im Export: ' + summaries.join('; ') : ''}`));
+      if (summaries.length || checked.errors || checked.warnings) onMessage(tx(`Exported ${target.toUpperCase()}: ${checked.errors} error(s), ${checked.warnings} warning(s).${summaries.length ? ' Export transformations: ' + summaries.join(' ') : ''}`, `${target.toUpperCase()} exportiert: ${checked.errors} Fehler, ${checked.warnings} Warnung(en).${summaries.length ? ' Umwandlungen im Export: ' + summaries.join(' ') : ''}`));
       return true;
     }
   } catch (error) {
     if (!chunkedIsAbort(error)) {
-      status.textContent = tx(`Export stopped: ${error.message}. No log download started; editor data is unchanged.`, `Export abgebrochen: ${error.message}. Kein Download des Logs gestartet; die Daten im Editor sind unverändert.`);
+      status.textContent = tx(`Export stopped: ${error.message}. No log download started. The editor data is unchanged.`, `Export abgebrochen: ${error.message}. Kein Download des Logs gestartet. Die Daten im Editor sind unverändert.`);
       fill(content); confirm.hidden = true; preserve.hidden = true;
       await new Promise(resolve => { choiceResolve = resolve; });
     }
