@@ -5,17 +5,19 @@
 
 const UMLAUT_AE = { ä: 'ae', ö: 'oe', ü: 'ue' };
 const UMLAUT_PLAIN = { ä: 'a', ö: 'o', ü: 'u' };
+// Letters that NFKD does not split into a base letter and an accent.
+const LETTERS = { ø: 'o', ł: 'l', æ: 'ae', ð: 'd' };
 const TOKEN_ABBREV = { str: 'strasse', g: 'gasse', gs: 'gasse', pl: 'platz', pr: 'promenade', st: 'sankt' };
 
 // The characters of a text as a search key: lower case, ß -> ss, umlauts
 // (plain=false: ä -> ae, the standard transliteration; plain=true: ä -> a,
-// what people type without umlauts), other accents removed, and each run
-// of other characters one space. No word is rewritten: a short query stays
-// a prefix of the words it should find.
+// what people type without umlauts), ø ł æ ð as o l ae d, other accents
+// removed, and each run of other characters one space. No word is
+// rewritten: a short query stays a prefix of the words it should find.
 export function foldText(s, plain = false) {
   let t = String(s ?? '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss');
   const map = plain ? UMLAUT_PLAIN : UMLAUT_AE;
-  t = t.replace(/[äöü]/g, c => map[c]);
+  t = t.replace(/[äöü]/g, c => map[c]).replace(/[øłæð]/g, c => LETTERS[c]);
   t = t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
   return t.replace(/[^a-z0-9]+/g, ' ').trim();
 }

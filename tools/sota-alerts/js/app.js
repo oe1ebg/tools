@@ -9,7 +9,7 @@ import { commitUrl, extLink, releaseText } from '../../shared/js/sources.js';
 import { initHelpDialog } from '../../shared/js/helpdialog.js';
 import { tx, i18nInit, i18nApply, i18nToggle } from '../../shared/js/i18n.js';
 import { isoDateFromText, isoBindDateField } from '../../shared/js/isodate.js';
-import { fetchAlerts, fetchSummit, searchSummits, fetchJson, SUMMIT_LOOKUP_URL, ALL_SUMMITS_URL } from './api.js';
+import { fetchAlerts, fetchSummit, searchSummits, searchText, SEARCH_MIN_CHARS, fetchJson, SUMMIT_LOOKUP_URL, ALL_SUMMITS_URL } from './api.js';
 import {
   parseAlerts, computeDataBounds, filterAlertsByRange, capDefaultToDate, groupAlertsBySummit, alertSummitKey,
   matchesBandModeFilter, facetsPresent, bandsOffered, BAND_SORT_ORDER, MODE_SORT_ORDER, parseOwnCallsigns, isOwnAlert,
@@ -443,7 +443,6 @@ function renderAllParts(fitView){
 // the SOTA search API (the fallback), with the rules of sota-requests.
 const FIND_MIN_CHARS = 2;
 const FIND_DEBOUNCE_MS = 120;
-const FALLBACK_MIN_CHARS = 3;
 const FALLBACK_DEBOUNCE_MS = 350;
 // Session-only, case-insensitive memo of the fallback's answers: a text
 // whose answer arrived is not sent again.
@@ -454,6 +453,9 @@ const summitSearchCache = new Map();
 const summitSearch = createLatest();
 let findTimer = null;
 let findList = null; // popover() of #summit-search, wireFind()
+// The list shows the matches of the field's text: Enter picks only then,
+// never a row of an older text (an input clears it, showFind() sets it).
+let findCurrent = true;
 let findRings = [];  // the matches with a position, for the rings: [{ key, lat, lon }]
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -490,6 +492,7 @@ function showFind(notes, sections = []){
   const rows = sections.flatMap(s => s.rows);
   findRings = rows.filter(r => r.rec).map(r => ({ key: r.key, lat: r.rec.lat, lon: r.rec.lon }));
   const pop = $id('summit-pop');
+  findCurrent = true;
   renderFindList(pop, { notes, sections, timeDisplay: state.timeDisplay }, { choose: chooseResult, focus: ringMatches, leave: () => ringMatches() });
   findList.update();
   ringMatches();
@@ -534,12 +537,13 @@ async function findText(term){
   showMatches(findAlerts(state.rawAlerts, term), findSummits(summitIndex(lookup), term, mapCentre()));
 }
 
-// The fallback: the SOTA search API, 3 characters and 350 ms after the
-// last change as before; its answer is filtered and ordered by find.js.
+// The fallback: the SOTA search API, 3 characters of the part that goes
+// out (api.js) and 350 ms after the last change; its answer is filtered
+// and ordered by find.js. When it fails, the matching alerts stay.
 async function findWithApi(run, term){
   if (!run.isCurrent()) return;
   const alerts = findAlerts(state.rawAlerts, term);
-  if (term.length < FALLBACK_MIN_CHARS){
+  if (searchText(term).length < SEARCH_MIN_CHARS){
     showMatches(alerts, null, [tx('without the built-in summit list, the summit search needs 3 characters.', 'ohne die eingebaute Gipfelliste braucht die Gipfelsuche 3 Zeichen.')]);
     return;
   }
@@ -553,7 +557,7 @@ async function findWithApi(run, term){
     catch (err) {
       if (isAbort(err) || !run.isCurrent()) return;
       const text = tx(`search failed (${err.message}).`, `Suche fehlgeschlagen (${err.message}).`);
-      showFind([text]);
+      showMatches(alerts, null, [text]);
       setSearchStatus(text);
       return;
     }
@@ -611,14 +615,22 @@ function chooseResult(key, rec){
   findList.hide();
   if (!hasMarker(key)) pinCandidate({ key, ...splitSummitKey(key), ...rec });
   setChosen(key);
-  mapView.showFound(key, $id('summit-search'));
+  mapView.showFound(key, focusFieldClosed);
   document.querySelector('#list-panel .list-item.found')?.scrollIntoView({ block: 'nearest' });
+}
+
+// After the card of a chosen result: the focus goes back to the field,
+// and the list stays closed until the next input or focus by the operator.
+function focusFieldClosed(){
+  $id('summit-search').focus();
+  findList.hide();
 }
 
 function wireFind(){
   const input = $id('summit-search');
-  findList = popover(input, $id('summit-pop'), { onToggle: () => ringMatches() });
+  findList = popover(input, $id('summit-pop'), { onToggle: () => ringMatches(), enterPicksFirst: () => findCurrent });
   input.addEventListener('input', () => {
+    findCurrent = false;
     clearTimeout(findTimer);
     summitSearch.cancel();
     const term = input.value.trim();

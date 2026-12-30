@@ -32,6 +32,28 @@ test('foldText: case, ß, umlauts in both forms, other accents and signs', () =>
   assert.equal(foldName('St Pr'), 'sankt promenade');
 });
 
+// #421: letters that NFKD does not fold, in small and capital letters
+test('foldText: ø ł æ ð as o l ae d', () => {
+  for (const plain of [false, true]) {
+    assert.equal(foldText('Galdhøpiggen', plain), 'galdhopiggen');
+    assert.equal(foldText('GALDHØPIGGEN', plain), 'galdhopiggen');
+    assert.equal(foldText('Łysica', plain), 'lysica');
+    assert.equal(foldText('ŁYSICA', plain), 'lysica');
+    assert.equal(foldText('Æ æ', plain), 'ae ae');
+    assert.equal(foldText('Ð ð', plain), 'd d');
+  }
+});
+
+test('find: a name with ø or ł by its plain form', () => {
+  const north = summitIndex(lookupFromRows([
+    ['LA/OL-001', 61.6364, 8.3125, 'Galdhøpiggen', 2469, 10, null],
+    ['SP/BZ-001', 50.8836, 20.8967, 'Łysica', 612, 4, null],
+  ]));
+  assert.deepEqual(keys(findSummits(north, 'galdhopiggen', vienna)), ['LA/OL-001']);
+  assert.deepEqual(keys(findSummits(north, 'GALDHØPIGGEN', vienna)), ['LA/OL-001']);
+  assert.deepEqual(keys(findSummits(north, 'lysica', vienna)), ['SP/BZ-001']);
+});
+
 test('find: a reference with or without the association, also incomplete', () => {
   for (const term of ['OE/NO-001', 'oe/no-001', 'no-001', 'oeno001', 'OE NO 001']) {
     assert.equal(keys(findSummits(index, term, vienna))[0], 'OE/NO-001', term);

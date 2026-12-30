@@ -76,7 +76,10 @@ What each function does is in the specs above. How some of them are made:
   `wireFind()` in `app.js` shows them in the shared `popover()` list
   (`../shared/js/dom.js`, look in `../shared/css/popover.css`), with
   `createLatest()` from `request.js` so that an old answer never replaces a
-  newer one. `markFound()` and `showFound()` in `map.js` draw the rings.
+  newer one. Its `enterPicksFirst` reads `findCurrent`, so Enter never
+  chooses a row of an older text. `markFound()` and `showFound()` in
+  `map.js` draw the rings. `searchText()` and `SEARCH_MIN_CHARS` in `api.js`
+  give the part of the text that goes to the SOTA search API.
 - **Bands and modes:** `parseFrequencyFacets()` in `alerts.js`.
 
 ## Data source / API notes
