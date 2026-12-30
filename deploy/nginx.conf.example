@@ -26,7 +26,7 @@
 #                  allows data: for the small SVG images inside the
 #                  vendored Bootstrap CSS (select arrow, check box,
 #                  switch, close button); no network host.
-#   sota-alerts/  online only: SOTA's API and Overpass (connect-src) and
+#   sota-alerts/  online only: SOTA's API (connect-src) and
 #                  the three tile servers (img-src), tools/sota-alerts/js/;
 #                  data: for the blank image Leaflet puts in unloaded tiles.
 #                  The hiking map: style, tiles, fonts and symbols of
@@ -61,7 +61,7 @@
 # stylesheets and <style> elements stay restricted.
 map $uri $oe1ebg_csp {
     default                                                "default-src 'self'; script-src 'self' 'sha256-6Jwd06Z8FR8Fy8OGEqS2hn97N2NWR/PYUKUOv1Uj0XU=' 'sha256-+4m3a81sCsNa2s/i8bdzqE8hsJzDhiIcqKzuaa3KdyE=' 'sha256-LHvy8oHjjLhgC9We/B8R0d5sADFsRWIc8rJydfntnJI='; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-    ~/sota-alerts/                                         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https://*.tile.opentopomap.org https://tile.openstreetmap.org https://mapsneu.wien.gv.at; connect-src 'self' https://api2.sota.org.uk https://overpass-api.de https://styles.maptoolkit.org https://tiles.maptoolkit.org https://fonts.maptoolkit.org https://icons.maptoolkit.org https://tiles.mapterhorn.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+    ~/sota-alerts/                                         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https://*.tile.opentopomap.org https://tile.openstreetmap.org https://mapsneu.wien.gv.at; connect-src 'self' https://api2.sota.org.uk https://styles.maptoolkit.org https://tiles.maptoolkit.org https://fonts.maptoolkit.org https://icons.maptoolkit.org https://tiles.mapterhorn.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
     ~/wavelog-import/                                      "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
     ~/adif-editor\.html$                                   "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
     ~/(confirm-offline|notfunk-offline|netlog-offline)\.html$ "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";

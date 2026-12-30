@@ -3,8 +3,8 @@
 A client-side planning tool for SOTA (Summits On The Air)
 activations: a map of upcoming activation *alerts* (planned activations, not
 historical spots), with your own callsign(s) visually highlighted, plus the
-ability to pin candidate summits (searched by name/code, not just alerted
-ones) and compare distance/elevation between any two summits. The main use
+ability to pin candidate summits (searched by name, reference or callsign,
+not just alerted ones) and compare distance/elevation between any two summits. The main use
 case is "given what's already alerted, what summit would let me make the
 most contacts?". The tool has no build step and no framework.
 
@@ -70,10 +70,13 @@ What each function does is in the specs above. How some of them are made:
   The check was made with the dataviz skill's `scripts/validate_palette.js`,
   in `--pairs all` mode. The pinned and the reference row of the list have a
   left border in the same colours.
-- **Search:** `doSummitSearch()` in `app.js`, with `createLatest()` from
-  `request.js` so that an old answer never replaces a newer one.
-- **Area search:** the tag of OpenStreetMap is documented at
-  `wiki.openstreetmap.org/wiki/Key:communication:amateur_radio:sota`.
+- **Search and "find in view":** `find.js` decides the matches, their
+  order and the summits in the view, over the bundled `summit-lookup.json`
+  (or, when it cannot load, over the answer of the SOTA search API).
+  `wireFind()` in `app.js` shows them in the shared `popover()` list
+  (`../shared/js/dom.js`, look in `../shared/css/popover.css`), with
+  `createLatest()` from `request.js` so that an old answer never replaces a
+  newer one. `markFound()` and `showFound()` in `map.js` draw the rings.
 - **Bands and modes:** `parseFrequencyFacets()` in `alerts.js`.
 
 ## Data source / API notes
@@ -88,10 +91,11 @@ What each function does is in the specs above. How some of them are made:
   is not in it. This is typically just the odd bogus/placeholder summit code an
   alert contains. It is no longer "one call per distinct summit referenced by the
   loaded alerts".
-- Summit search (for pinning candidates):
+- Summit search, only when `summit-lookup.json` cannot load:
   `https://api2.sota.org.uk/api/summits/search/{term}` — same CORS policy.
-  It returns full summit records (including lat/lon) directly, so pinning a
-  search result needs no follow-up lookup. Note that its `summitCode` field is a
+  It answers HTTP 400 for a term with "/", so `searchSummits()` sends only
+  the part after the association. It returns full summit records (including
+  lat/lon) directly, so pinning a search result needs no follow-up lookup. Note that its `summitCode` field is a
   single combined `"ASSOC/CODE"` string (unlike the alerts feed, which keeps
   `associationCode`/`summitCode` separate). `splitSummitKey()` in the
   script handles that difference.
@@ -447,13 +451,15 @@ applies it.
   - `app.js` — state, rendering order, toolbar, start-up
   - `api.js` — every network request (the list is in
     [`sota-requests`](../../openspec/specs/sota-requests/spec.md))
-  - `request.js` — request deadlines, "latest wins" for the search panel,
+  - `request.js` — request deadlines, "latest wins" for the search,
     one-at-a-time refreshes (pure)
   - `lookup.js` — the static-first summit resolver and the lazy loads
   - `alerts.js` — normalising the feed, date window, grouping, band/mode
     facets and the bands that "filters" always offers (`OFFERED_BANDS`),
     own callsigns (pure)
   - `format.js` — UTC/local times, the one-line alert summaries (pure)
+  - `find.js` — the search: summits by name or reference, alerts by
+    callsign, the order, and the summits in the view (pure)
   - `summits.js` — summit shapes, meta line, distance/elevation to the
     reference, points colours, links, the filters of "all summits" (pure)
   - `share.js` — the share link's query string, both ways, with the pin
@@ -461,16 +467,17 @@ applies it.
   - `store.js` — what the tool keeps in `localStorage` (via `../shared/js/prefs.js`)
   - `warnings.js` — the `#warnings` box: what it shows, and which warnings
     the operator closed (in memory only)
-  - `view.js` — popups, lists, search results, facets, status bar, built
+  - `view.js` — popups, lists, the list of the search, facets, status bar, built
     with `el()` (no HTML strings)
   - `card-place.js` — the place of a card in the map, clear of the
     controls (pure)
   - `map.js` — Leaflet: base layers (with the hiking map), markers,
-    distance line, "all summits" overlay, the "locate me" control below the
+    distance line, the rings of the search, "all summits" overlay, the "locate me" control below the
     zoom buttons (its action is `onLocate` from `app.js`)
 - Tests: `tests/sota-alerts.test.mjs` (node, the pure modules, the
   resolver's order/`force`/pool/budget rules, deadlines, stale-result
-  guards, the summit filters), `tests/sota-summits-build.test.mjs` (the
+  guards, the summit filters), `tests/sota-alerts-find.test.mjs` (the
+  search), `tests/sota-alerts-api.test.mjs` (the search request), `tests/sota-summits-build.test.mjs` (the
 activation fields of `fetch_summits.py`), `tests/e2e/sota-alerts.spec.mjs` (Playwright, SOTA API and
   tiles stubbed: also a hung request, a failed refresh, stale searches and
   a shared link over the limits).
@@ -492,8 +499,8 @@ activation fields of `fetch_summits.py`), `tests/e2e/sota-alerts.spec.mjs` (Play
   `.hdr-controls`, directly before the help (only in this tool), and the
   "unofficial" line is at the start of the help.
   "controls" (#373) is before the GitHub link. Its `aria-controls` names
-  everything that folds in: `#controls-area` (the toolbar, the status line
-  and the search results), the three switches and the GitHub link.
+  everything that folds in: `#controls-area` (the toolbar and the status
+  line), the three switches and the GitHub link.
   `setControlsOpen()` in `app.js` sets `hidden` on each of them and on
   `#fold-summary`, and calls Leaflet's `invalidateSize()`. The GitHub link
   stands after the button, so it gets Bootstrap's `.invisible` and keeps
@@ -530,22 +537,10 @@ the help says "commit dev".
 - No marker clustering. This is fine at current SOTA alert volumes (tens to low
   hundreds of summits in a rolling window). Revisit it if that
   changes substantially.
-- No true "browse all summits" from SOTA's own API. Search-and-pin plus
-  the OSM/Overpass "find in view" feature (see Features above) cover this
-  partially. A real bulk/region listing endpoint does not appear to exist on
-  `api2.sota.org.uk` itself.
-- **Overpass availability and client identification:** the rules are in
-  [`sota-requests`](../../openspec/specs/sota-requests/spec.md), the reasons in its
-  [design](../../openspec/specs/sota-requests/design.md#overpass-gets-the-origin-as-referrer).
-  A stock `curl`/Node request can get HTTP 406 without CORS headers. That
-  does not establish that a normal browser request fails. Checked again
-  on 2026-10-10: an identifying script User-Agent passed the rejection but
-  received HTTP 504 with CORS headers because the server was busy.
-  A subsequent live Chromium test of the updated client request from
-  `localhost` sent an origin-only Referer and received HTTP 200, JSON and
-  `Access-Control-Allow-Origin: *` for a tiny bounding box.
-  Stubbed tests verify request handling. They do not guarantee the live
-  service is available.
+- No true "browse all summits" from SOTA's own API. A bulk or region
+  listing endpoint does not appear to exist on `api2.sota.org.uk`. The
+  bundled `summit-lookup.json` takes its place: the search and "find in
+  view" read it.
 - No S2S (summit-to-summit) QSO-level data or chaser locator information.
   We investigated this, and it does not appear to be available through any public,
   unauthenticated SOTA endpoint (the "spots" endpoint itself is

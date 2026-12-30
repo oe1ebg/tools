@@ -11,7 +11,7 @@ import {
 import { timeDisplayPair, formatAlertsBrief } from '../tools/sota-alerts/js/format.js';
 import { placeCard, cardMaxSize, GAP } from '../tools/sota-alerts/js/card-place.js';
 import {
-  splitSummitKey, isLatLon, summitsFromRecords, summitFromApi, candidateFromSearchResult, candidateFromOsmElement, lookupFromRows,
+  splitSummitKey, isLatLon, summitsFromRecords, summitFromApi, candidateFromSearchResult, lookupFromRows,
   summitMetaLine, referenceDiff, referenceDiffText, sotlasPointsColor, dotSize, summitLinks, sotlasMapUrl,
   normalizeSummitFilter, normalizeRange, countSetFilters, newestActivation, summitFilterPredicate, utcYear, activationLine,
 } from '../tools/sota-alerts/js/summits.js';
@@ -202,7 +202,7 @@ test('card place: at the corners, the edges and the centre of a map 1400, 390 an
   }
 });
 
-test('summit shapes: API, search, OSM and the build-time lookup', () => {
+test('summit shapes: API, search and the build-time lookup', () => {
   assert.deepEqual(splitSummitKey('OE/WI-001'), { assoc: 'OE', code: 'WI-001' });
   assert.deepEqual(splitSummitKey('W7A/AW-001/x'), { assoc: 'W7A', code: 'AW-001/x' });
   assert.equal(summitFromApi({ name: 'X', latitude: null, longitude: 1 }, 'OE', 'WI-001'), null);
@@ -210,9 +210,6 @@ test('summit shapes: API, search, OSM and the build-time lookup', () => {
     { name: 'OE/WI-001', altM: 542, points: 1, lat: 48.27, lon: 16.29, locator: null, fetchedAt: 5 });
   assert.deepEqual(candidateFromSearchResult({ summitCode: 'OE/WI-001', name: 'Hermannskogel', altM: 542, points: 1, latitude: 48.27, longitude: 16.29 }),
     { key: 'OE/WI-001', assoc: 'OE', code: 'WI-001', name: 'Hermannskogel', altM: 542, points: 1, lat: 48.27, lon: 16.29, locator: null });
-  assert.equal(candidateFromOsmElement({ tags: { name: 'x' } }), null);
-  assert.deepEqual(candidateFromOsmElement({ lat: 1, lon: 2, tags: { 'communication:amateur_radio:sota': 'OE/NO-001', ele: '1234.6', 'communication:amateur_radio:sota:points': '8' } }),
-    { key: 'OE/NO-001', assoc: 'OE', code: 'NO-001', name: 'OE/NO-001', altM: 1235, points: 8, lat: 1, lon: 2 });
   const lookup = lookupFromRows([['OE/WI-001', 48.27, 16.29, 'Hermannskogel', 542, 1, null], ['ZZ/X-1', 1, 2, 'X', null, null, 3]]);
   assert.deepEqual(lookup.get('OE/WI-001'), { name: 'Hermannskogel', lat: 48.27, lon: 16.29, locator: null, altM: 542, points: 1 });
   assert.deepEqual(lookup.get('ZZ/X-1'), { name: 'X', lat: 1, lon: 2, locator: null, bonusPoints: 3 });
@@ -572,16 +569,12 @@ test('parseAlerts: the feed must be a list; malformed items skipped, all malform
   assert.equal(isValidAlert({ ...ok, dateActivated: '2026-10-07T08:00:00Z' }), true);
 });
 
-test('summit shapes: malformed API, search and OSM data gives null, never a throw', () => {
+test('summit shapes: malformed API and search data gives null, never a throw', () => {
   assert.equal(isLatLon(48.2, 16.3), true);
   for (const [lat, lon] of [[null, 1], ['48', 16], [NaN, 1], [91, 0], [0, 181], [undefined, undefined]]) assert.equal(isLatLon(lat, lon), false);
   for (const bad of [null, [], 'x', 1, { latitude: '48', longitude: 16 }]) assert.equal(summitFromApi(bad, 'OE', 'WI-001'), null);
   for (const bad of [null, 'x', [], { summitCode: null, latitude: 1, longitude: 1 }, { summitCode: 'OEWI', latitude: 1, longitude: 1 }, { summitCode: 'OE/WI-001' }]) {
     assert.equal(candidateFromSearchResult(bad), null, JSON.stringify(bad));
-  }
-  for (const bad of [null, 'x', { lat: 1, lon: 1 }, { lat: 1, lon: 1, tags: null }, { tags: { 'communication:amateur_radio:sota': 'OE/WI-001' } },
-    { lat: 1, lon: 1, tags: { 'communication:amateur_radio:sota': 5 } }]) {
-    assert.equal(candidateFromOsmElement(bad), null, JSON.stringify(bad));
   }
   // a broken or changed file throws (-> a failed load, capped live lookups), never an empty map
   for (const bad of [null, {}, 'x', [], [null, ['A/B-001'], ['A/B-002', 1, 2, 'ok'], 'x', [5, 1, 2]]]) {

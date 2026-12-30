@@ -8,7 +8,6 @@ Scope: SOTA Alerts. What the tool does with the answers is in [sota-alerts](../s
 
 Open, not a rule of this spec (conflicts 4 and 39 of the change `246-baseline-sota-wavelog`):
 
-- When Overpass starts to answer and then stops, the text names an unexpected response and not the time limit.
 - For an HTTP error without its own text, such as 500, the text has only the number and no advice.
 
 ## Requirements
@@ -28,12 +27,11 @@ Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly t
 | --- | --- | --- |
 | `GET api2.sota.org.uk/api/alerts` | the alerts | opening the page, "refresh alerts" / "Alerts aktualisieren" |
 | `GET api2.sota.org.uk/api/summits/{association}/{code}` | one summit that is neither stored nor in the bundled list, or any summit after "reload summit data" / "Gipfeldaten neu laden" | loaded alerts, a shared link, "reload summit data" |
-| `GET api2.sota.org.uk/api/summits/search/{text}` | the summit search | typing, "search" / "suchen", Enter |
-| `POST overpass-api.de/api/interpreter` | summits with a SOTA reference in OpenStreetMap | "find in view" / "im Ausschnitt suchen" |
+| `GET api2.sota.org.uk/api/summits/search/{text}` | the summit search, only when the bundled list cannot be loaded | typing |
 | map tiles from `*.tile.opentopomap.org`, `tile.openstreetmap.org` or `mapsneu.wien.gv.at` | the background of the map | the map on the screen |
 | style, tiles, fonts and symbols from `styles.maptoolkit.org`, `tiles.maptoolkit.org`, `fonts.maptoolkit.org`, `icons.maptoolkit.org` and `tiles.mapterhorn.com` | the hiking map | the map on the screen, with this layer |
 | `GET tiles.mapterhorn.com/{z}/{x}/{y}.webp` | the terrain of a path check: limits in [sota-path-check](../sota-path-check/spec.md) | "path check" / "Funkstrecke prüfen" |
-| `GET data/summit-lookup.json` (bundled) | positions of summits | the first summit that is not stored |
+| `GET data/summit-lookup.json` (bundled) | positions of summits, the summit search and "find in view" / "im Ausschnitt suchen" | the first summit that is not stored, the first search, the first "find in view" |
 | `GET data/summits.json` (bundled) | "all summits" / "Alle Gipfel" | the first use of this button or of a filter for it, a shared link with such a filter |
 
 #### Scenario: Links
@@ -43,14 +41,14 @@ Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly t
 
 ### Requirement: No repeated requests without the operator
 
-The tool SHALL NOT repeat a request to the SOTA API or to Overpass on a timer. It SHALL NOT send a request again by itself after an error. New data SHALL need an action of the operator.
+The tool SHALL NOT repeat a request to the SOTA API on a timer. It SHALL NOT send a request again by itself after an error. New data SHALL need an action of the operator.
 
-Tests: `tests/sota-alerts-api.test.mjs` ("Overpass handles network/CORS failures, refusals and invalid responses without retrying"). SOTA API: no test.
+Tests: no test.
 
 #### Scenario: Page stays open
 
 - **WHEN** the page is open for an hour and the operator does nothing
-- **THEN** the tool sends no request to the SOTA API or to Overpass in this hour after the start
+- **THEN** the tool sends no request to the SOTA API in this hour after the start
 
 ### Requirement: When the alerts are loaded
 
@@ -114,19 +112,24 @@ Tests: `tests/sota-alerts.test.mjs` ("summit lookup: cache, then the static look
 
 ### Requirement: Position of a pin
 
-A pin SHALL keep the position of the result or marker it was made from, without a limit of age and without a request. For "find in view" this is the position in OpenStreetMap. The map SHALL use the position of a pin only if the loaded alerts give none.
+A pin SHALL keep the position of the result or marker it was made from, without a limit of age and without a request. For the search and "find in view" this is the position in the bundled list, or without it the position that the search API gave. The map SHALL use the position of a pin only if the loaded alerts give none.
 
 Tests: no test.
 
 #### Scenario: Pin from the area search
 
-- **WHEN** OE/NO-001 has no alert, is at 47.767, 15.806 in the bundled list and at 47.79, 15.75 in OpenStreetMap
-- **AND** the operator pins it from the results of "find in view"
+- **WHEN** OE/NO-001 has no alert, and the operator chooses it in the list of "find in view"
+- **THEN** its marker is at the position of the bundled list, also after "refresh alerts", and the tool sends no request for this summit
+
+#### Scenario: Pin from the search without the bundled list
+
+- **WHEN** OE/NO-001 has no alert, the bundled list cannot load, and the search API gives 47.79, 15.75
+- **AND** the operator chooses it in the list of the search
 - **THEN** its marker is at 47.79, 15.75, also after "refresh alerts", and the tool sends no request for this summit
 
 #### Scenario: Alert for a pinned summit
 
-- **WHEN** the feed has an alert for this summit at the next visit
+- **WHEN** the feed has an alert for this summit at the next visit, and the bundled list has 47.767, 15.806
 - **THEN** its marker is at 47.767, 15.806, and the pin keeps 47.79, 15.75
 
 ### Requirement: Limits for single summits
@@ -187,7 +190,7 @@ Tests: `tests/sota-alerts.test.mjs` ("lazyRetryOnDemand: a failure is kept until
 
 A bundled file that is not a list, is empty, or has less than 90 % valid entries SHALL count as not loaded. In a file with at least 90 % valid entries the tool SHALL use the valid ones.
 
-Tests: `tests/sota-alerts.test.mjs` ("summit shapes: malformed API, search and OSM data gives null, never a throw").
+Tests: `tests/sota-alerts.test.mjs` ("summit shapes: malformed API and search data gives null, never a throw").
 
 #### Scenario: One entry of 20 is damaged
 
@@ -222,104 +225,46 @@ Tests: `tests/sota-alerts.test.mjs` ("share link: pins and reference validated, 
 
 ### Requirement: When the summit search sends a request
 
-While the operator types, the search SHALL start 350 ms after the last change, with at least 3 characters. "search" / "suchen" and Enter SHALL start it immediately, with any number of characters. An empty field SHALL send nothing. A search SHALL stop after 15 s.
+The summit search SHALL send a request only when the bundled list cannot be loaded (issue #401). Then it SHALL start 350 ms after the last change, with at least 3 characters, and SHALL stop after 15 s. The tool SHALL show only the results that match the whole text (`sota-summits`).
 
-Tests: `tests/e2e/sota-alerts.spec.mjs` ("reference, filters, search, pins, popups and a shared link"; typing only). The limits, the button and Enter: no test.
+Tests: `tests/e2e/sota-alerts.spec.mjs` ("find and pin without the bundled list: …"). The 15 s: no test.
+
+#### Scenario: Bundled list loaded
+
+- **WHEN** the bundled list is loaded and the operator types `schneeberg`
+- **THEN** the tool sends no request
 
 #### Scenario: Two characters
 
-- **WHEN** the operator types `mo`
-- **THEN** the tool sends nothing
-- **AND** after Enter the tool searches for `mo`
+- **WHEN** the bundled list cannot load and the operator types `mo`
+- **THEN** the tool sends nothing, and the list says "without the built-in summit list, the summit search needs 3 characters." / "ohne die eingebaute Gipfelliste braucht die Gipfelsuche 3 Zeichen."
 
 #### Scenario: Field cut below 3 characters
 
-- **WHEN** results are on the screen and the operator deletes characters until 2 are left
-- **THEN** the results go away
+- **WHEN** the bundled list cannot load, results are on the screen, and the operator deletes characters until 2 are left
+- **THEN** the summit results go away, and the list says that the search needs 3 characters
 
 ### Requirement: No second request for the same text
 
 A text whose results arrived SHALL NOT be sent again until the page is loaded again. Capital and small letters, and blanks at the ends, SHALL make no difference.
 
-Tests: `tests/e2e/sota-alerts.spec.mjs` ("summit search: an older search never replaces a newer result or reopens a cleared panel"; the results, not the number of requests). Capital letters: no test.
+Tests: `tests/e2e/sota-alerts.spec.mjs` ("summit search without the built-in list: an older search never replaces a newer result or reopens a cleared list"; the results, not the number of requests). Capital letters: no test.
 
 #### Scenario: Back to the text before
 
-- **WHEN** the operator searches for `mount`, then for `mountain`, then for `MOUNT`
+- **WHEN** the bundled list cannot load, and the operator searches for `mount`, then for `mountain`, then for `MOUNT`
 - **THEN** the third search shows the first results and sends nothing
 
 ### Requirement: The newest search wins
 
-A new name search, "find in view" or a text below 3 characters SHALL cancel the name search before it. An answer that comes late SHALL NOT replace newer results and SHALL NOT open the results again.
+A new search, "find in view" or a text below 2 characters SHALL cancel the search before it. An answer that comes late SHALL NOT replace newer results and SHALL NOT open the list again.
 
-Tests: `tests/sota-alerts.test.mjs` ("createLatest: a newer begin() or cancel() supersedes and aborts the older one"); `tests/e2e/sota-alerts.spec.mjs` ("summit search: an older search never replaces a newer result or reopens a cleared panel").
+Tests: `tests/sota-alerts.test.mjs` ("createLatest: a newer begin() or cancel() supersedes and aborts the older one"); `tests/e2e/sota-alerts.spec.mjs` ("summit search without the built-in list: an older search never replaces a newer result or reopens a cleared list").
 
 #### Scenario: Slow first answer
 
 - **WHEN** the answer for `slow` comes after the answer for the newer search `test`
 - **THEN** the page shows only the results for `test`
-
-### Requirement: When the area search sends a request
-
-"find in view" / "im Ausschnitt suchen" SHALL send one request to Overpass for the visible part of the map, only after a press of the button. If the visible part is more than 4° high or wide, the tool SHALL send nothing and SHALL ask the operator to zoom in.
-
-Tests: no test.
-
-#### Scenario: Map of Central Europe
-
-- **WHEN** the map shows 10° from west to east and the operator presses "find in view"
-- **THEN** nothing is sent, and the results say "zoom in further before searching this area…" / "vor der Suche in diesem Ausschnitt weiter hineinzoomen…"
-
-### Requirement: One area search at a time
-
-Only one area search SHALL run at a time. It SHALL stop after 35 s. While it runs, its button SHALL be disabled.
-
-Tests: `tests/sota-alerts-api.test.mjs` ("Overpass rejects parallel searches and unlocks after a failure", "Overpass aborts a stalled request after 35 seconds and clears its timer"). The button: no test.
-
-#### Scenario: Overpass does not answer
-
-- **WHEN** Overpass does not answer for 35 s
-- **THEN** the results say "Overpass timed out — try again later" / "Overpass antwortet nicht rechtzeitig — später erneut versuchen", and the button is available
-
-### Requirement: Pause after HTTP 429
-
-After an answer with HTTP 429 from Overpass the tool SHALL send no area search for at least 30 s. If `Retry-After` (seconds or a date) is readable and asks for more, the pause SHALL be as long as it says.
-
-Tests: `tests/sota-alerts-api.test.mjs` ("Overpass waits at least 30 seconds after 429 and respects Retry-After").
-
-#### Scenario: Retry-After 120
-
-- **WHEN** Overpass answers with 429 and `Retry-After: 120`, and the operator searches again after 60 s
-- **THEN** nothing is sent, and the results say "Overpass is rate-limiting requests…" / "Overpass bremst die Anfragen…"
-
-### Requirement: What Overpass learns
-
-The request to Overpass SHALL have the four limits of the visible area, no cookies, and as referrer only the origin of the page. It SHALL NOT have the path or the query of the page.
-
-Tests: `tests/sota-alerts-api.test.mjs` ("Overpass sends form data, no credentials and an origin-only Referer policy").
-
-#### Scenario: Page opened from a shared link
-
-- **WHEN** the operator opened `https://example.org/tools/sota-alerts/?pins=OE/WI-001` and presses "find in view"
-- **THEN** the referrer is at most `https://example.org/`
-
-### Requirement: Errors of the area search
-
-When an area search fails for a reason in the table below, the results SHALL say why and what the operator can do (WCAG 2.2 SC 3.3.1, 3.3.3).
-
-Tests: `tests/sota-alerts-api.test.mjs` ("Overpass handles network/CORS failures, refusals and invalid responses without retrying").
-
-#### Scenario: Overpass refuses or fails
-
-- **WHEN** one of these events occurs
-- **THEN** the text has this advice:
-
-| Event | Advice |
-| --- | --- |
-| no connection, or an answer that the browser hides | "Try summit search by name/code instead" / "Stattdessen die Gipfelsuche nach Name/Kennung verwenden" |
-| HTTP 406 | "try summit search by name/code instead" / "stattdessen die Gipfelsuche nach Name/Kennung verwenden" |
-| HTTP 503, 504 | "try again later" / "später erneut versuchen" |
-| an answer that is not JSON | "it may be busy — try again shortly" / "womöglich ausgelastet — gleich erneut versuchen" |
 
 ### Requirement: Data of all summits
 
@@ -379,3 +324,19 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("hiking map: not loaded until chosen; �
 
 - **WHEN** the operator opens the page with OpenTopoMap and does not change the layer
 - **THEN** the browser does not load the library
+
+### Requirement: No "/" in the summit search
+
+The summit search SHALL NOT send "/", because the SOTA API answers HTTP 400 for it. It SHALL send the part after the last "/", and nothing when that part is empty (issue #401).
+
+Tests: `tests/sota-alerts-api.test.mjs` ("summit search: never sends \"/\", only the part after the association"); `tests/e2e/sota-alerts.spec.mjs` ("find and pin without the bundled list: …").
+
+#### Scenario: Reference without the bundled list
+
+- **WHEN** the bundled list cannot load and the operator types `OE/NO-001`
+- **THEN** the tool requests `/api/summits/search/NO-001`, and the list shows only OE/NO-001
+
+#### Scenario: Only the association
+
+- **WHEN** the bundled list cannot load and the operator types `OE/`
+- **THEN** the tool sends nothing

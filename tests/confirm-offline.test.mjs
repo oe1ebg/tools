@@ -102,6 +102,7 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   // the vendored Bootstrap CSS (pilot, #230) and its theme layer, inlined with their licence
   assert.ok(html.includes('Bootstrap  v5.3.9'), 'Bootstrap CSS inlined');
   assert.ok(html.includes('The OE1EBG theme layer for the vendored Bootstrap'), 'bootstrap-theme.css inlined');
+  assert.ok(html.includes('The look of the completion lists of popover()'), 'popover.css inlined');
   assert.ok(!html.includes('bootstrap.min.css.map'), 'no source map reference');
   assert.match(html, /<details class="vendor-license"><summary>Lizenztext bootstrap<\/summary><pre lang="en">The MIT License/);
   assert.ok(!html.includes('<!-- CONFIRM-LICENSES -->'));
@@ -124,7 +125,7 @@ test('offline bundle builds into one self-contained, parseable file', () => {
   if (hasData) for (const f of ['callsigns-oe', 'repeaters-at', 'vienna-locations', 'austria-areas', 'vienna-map']) assert.ok(pre.includes(`"../shared/data/${f}.json"`), f);
   for (const f of ['"../shared/js/maidenhead.js"', '"../shared/js/location/index.js"', '"../shared/vendor/leaflet/leaflet.js"',
     '"../shared/vendor/bootstrap/bootstrap.min.css"', '"../shared/vendor/bootstrap/bootstrap.bundle.min.js"',
-    '"../shared/css/bootstrap-theme.css"']) assert.ok(pre.includes(f), f);
+    '"../shared/css/bootstrap-theme.css"', '"../shared/css/popover.css"']) assert.ok(pre.includes(f), f);
   const ctx = { self: {} };
   vm.runInNewContext(pre, ctx);
   for (const f of ctx.self.CONFIRM_PRECACHE.files) {

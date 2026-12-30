@@ -140,15 +140,15 @@ contains.
 
 ## SOTA Alerts Map
 
-The [SOTA Alerts Map](sota-alerts/index.html) is an online tool: alerts, map
-tiles and summit searches are loaded live.
+The [SOTA Alerts Map](sota-alerts/index.html) is an online tool: alerts and
+map tiles are loaded live.
 
 ### SOTA summit database
 
 - **Publisher:** Summits On The Air (SOTA)
 - **Used:** code, name, coordinates, altitude and points of every summit,
-  for the "all summits" overlay and to place alerted summits without an API
-  call.
+  for the "all summits" overlay, to place alerted summits without an API
+  call, and for the summit search and "find in view".
 - **Licence:** no licence is stated. The data belongs to the SOTA programme.
 - **Source:** [storage.sota.org.uk/summitslist.csv](https://storage.sota.org.uk/summitslist.csv)
 - **Refresh:** weekly build (7-day cache), matching SOTA's own weekly
@@ -159,7 +159,7 @@ tiles and summit searches are loaded live.
 
 - **Publisher:** Summits On The Air (SOTA)
 - **Used:** upcoming activation alerts, details of single summits, and
-  summit search by name or code.
+  summit search by name or code when the bundled summit list cannot load.
 - **Licence:** subject to SOTA's API terms of use (no commercial use, and
   SOTA asks developers to coordinate with the SOTA Management Team).
 - **Source:** `api2.sota.org.uk` (`/api/alerts`, `/api/summits/…`)
@@ -203,16 +203,6 @@ loads terrain *live* and calculates in the browser.
   ΔN 45 and N0 325.
 - **Refresh:** *live* for the terrain, on request. The models are in the
   bundle.
-
-### OpenStreetMap SOTA tags (area search)
-
-- **Publisher:** OpenStreetMap contributors
-- **Used:** peaks tagged with `communication:amateur_radio:sota` inside the
-  visible map area, as a complement to the summit search.
-- **Licence:** [ODbL](https://opendatacommons.org/licenses/odbl/)
-- **Source:** [Overpass API](https://overpass-api.de/) (`overpass-api.de`)
-- **Refresh:** *live*, on request.
-- **Attribution:** "© OpenStreetMap contributors"
 
 Summit popups also link to [sotl.as](https://sotl.as/) and
 [sotadata.org.uk](https://www.sotadata.org.uk/). These are links only.

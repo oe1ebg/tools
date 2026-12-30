@@ -7,18 +7,28 @@ const UMLAUT_AE = { ä: 'ae', ö: 'oe', ü: 'ue' };
 const UMLAUT_PLAIN = { ä: 'a', ö: 'o', ü: 'u' };
 const TOKEN_ABBREV = { str: 'strasse', g: 'gasse', gs: 'gasse', pl: 'platz', pr: 'promenade', st: 'sankt' };
 
-// plain=false: ä -> ae (the standard transliteration);
-// plain=true:  ä -> a  (what people type without umlauts).
+// The characters of a text as a search key: lower case, ß -> ss, umlauts
+// (plain=false: ä -> ae, the standard transliteration; plain=true: ä -> a,
+// what people type without umlauts), other accents removed, and each run
+// of other characters one space. No word is rewritten: a short query stays
+// a prefix of the words it should find.
+export function foldText(s, plain = false) {
+  let t = String(s ?? '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss');
+  const map = plain ? UMLAUT_PLAIN : UMLAUT_AE;
+  t = t.replace(/[äöü]/g, c => map[c]);
+  t = t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  return t.replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+// foldText() for street and place names, with their abbreviations written
+// out ("str." -> "strasse", "st" -> "sankt").
 export function foldName(s, plain = false) {
   let t = String(s ?? '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss');
   // Abbreviations glued to the word: "Quelleng." "Waehringerstr." "Hauptpl."
   t = t.replace(/(\p{L})str\.(?=[\s\d,;]|$)/gu, '$1strasse')
     .replace(/(\p{L})g\.(?=[\s\d,;]|$)/gu, '$1gasse')
     .replace(/(\p{L})pl\.(?=[\s\d,;]|$)/gu, '$1platz');
-  const map = plain ? UMLAUT_PLAIN : UMLAUT_AE;
-  t = t.replace(/[äöü]/g, c => map[c]);
-  t = t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
-  t = t.replace(/[^a-z0-9]+/g, ' ').trim();
+  t = foldText(t, plain);
   if (!t) return '';
   return t.split(' ')
     .map(tok => TOKEN_ABBREV[tok] || (/^[a-z]{3,}str$/.test(tok) ? tok + 'asse' : tok))

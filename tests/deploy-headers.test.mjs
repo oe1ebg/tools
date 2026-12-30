@@ -198,7 +198,7 @@ test('the SOTA Alerts Map may reach exactly the hosts in its code', () => {
   const p = policyFor('/tools/sota-alerts/index.html');
   assert.notEqual(p, CSP.default);
   const hosts = (src, re) => [...new Set([...src.matchAll(re)].map(m => `https://${m[1].replace('{s}.', '*.')}`))].sort();
-  // api.js: every request of the tool (SOTA API, Overpass)
+  // api.js: every request of the tool (the SOTA API)
   const api = hosts(read('tools/sota-alerts/js/api.js'), /['`]https:\/\/([^/'`]+)/g);
   const tiles = hosts(read('tools/sota-alerts/js/map.js'), /L\.tileLayer\('https:\/\/([^/']+)/g);
   assert.ok(api.includes('https://api2.sota.org.uk') && tiles.length >= 3, `${api} ${tiles}`);

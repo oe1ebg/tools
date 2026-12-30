@@ -92,6 +92,7 @@ test('netlog-offline.html is one self-contained, parseable file', () => {
   assert.equal(scripts.length, hasData ? 5 : 4);
   assert.ok(scripts[1].includes('Bootstrap v5.3.9 (https://getbootstrap.com/)'), 'Bootstrap JS inlined');
   assert.ok(scripts[0].includes('OE1EBG_THEME'), 'theme script first');
+  assert.ok(html.includes('The look of the completion lists of popover()'), 'popover.css inlined');
   assert.ok(!/(vendor|shared)\//.test(html.replace(/<script>[\s\S]*?<\/script>/g, '')), 'no reference to shared files left');
   const app = scripts[scripts.length - 1];
   assert.ok(!/^\s*(import|export)\b/m.test(app));

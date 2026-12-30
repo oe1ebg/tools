@@ -1,7 +1,7 @@
 /* The OE1EBG theme layer for the vendored Bootstrap 5.3 CSS (the upstream
    bootstrap.min.css without its source-map comment, in the shared vendor
    directory). Every tool loads it. Order in the page's VENDOR block (or
-   <head>): theme.js, bootstrap.min.css, tokens.css, [custom.css], this
+   <head>): theme.js, bootstrap.min.css, tokens.css, [custom.css], [popover.css], this
    file, the tool's style.css.
 
    tokens.css is the one owner of colours: this file sets Bootstrap's

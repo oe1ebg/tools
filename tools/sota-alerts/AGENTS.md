@@ -34,8 +34,7 @@ In the code:
   them against the upstream fixtures. The policy of `sota-alerts/` needs
   `'wasm-unsafe-eval'` for them, and no page may get `'unsafe-eval'`. The
   specification is [`sota-path-check`](../../openspec/specs/sota-path-check/spec.md).
-- SOTA calls and bundled JSON use the shared helpers in `request.js`;
-  Overpass has its own timeout and cooldown in `api.js`. Keep body reading
+- SOTA calls and bundled JSON use the shared helpers in `request.js`. Keep body reading
   inside the deadlines. Do not replace the manual signal composition with
   APIs outside the root browser floor.
 
@@ -46,11 +45,14 @@ list and for shared links: [`sota-requests`](../../openspec/specs/sota-requests/
 
 In the code: `createSummitResolver()` in `tools/sota-alerts/js/lookup.js`
 finds the positions for alerts and shared links. A pin from a search, a popup
-or "find in view" keeps the position it came with and does not go through it:
-do not add a lookup for pins. Never call `fetchSummit()` directly, also not for
-shared links (`maxLive`). `lazyRetryOnDemand()` remembers a failed load of the
-list. `createLatest()` guards the search panel: every function that fills it
-must supersede the work before.
+or "find in view" keeps the position it came with (the bundled list, or the
+search API without it) and does not go through it: do not add a lookup for
+pins. Never call `fetchSummit()` directly, also not for shared links
+(`maxLive`). `lazyRetryOnDemand()` remembers a failed load of the list; the
+search and "find in view" read the same load (`loadSummitLookup` in
+`app.js`). `find.js` alone decides matches and their order. `createLatest()`
+guards the list of the search: every function that fills it must supersede
+the work before. `searchSummits()` in `api.js` never sends "/".
 
 ## Data and rendering
 
@@ -68,7 +70,8 @@ must supersede the work before.
 
 - `tests/sota-alerts.test.mjs` covers pure modules, cache/static/live order,
   force bypass, concurrency/budgets, deadlines, stale results, and share
-  limits. `tests/sota-alerts-api.test.mjs` covers API/Overpass behaviour.
+  limits. `tests/sota-alerts-find.test.mjs` covers the search (`find.js`),
+  `tests/sota-alerts-api.test.mjs` the search request.
   Run the affected Node tests (or `just test`).
 - After building, run `just e2e sota-alerts` for
   `tests/e2e/sota-alerts.spec.mjs` in the supported projects. Its stubs

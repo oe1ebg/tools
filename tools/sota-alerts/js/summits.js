@@ -1,5 +1,5 @@
 // Summit records: keys, the shapes the different sources deliver (SOTA's
-// per-summit and search API, OSM, the build-time lookup), the meta line,
+// per-summit and search API, the build-time lookup), the meta line,
 // distance/elevation to the reference summit, points colours and links.
 // Pure; the fetching is in api.js, the caching in lookup.js.
 
@@ -60,22 +60,6 @@ export function candidateFromSearchResult(r){
   return { key: r.summitCode, ...splitSummitKey(r.summitCode), name: r.name, altM: r.altM, points: r.points, lat: r.latitude, lon: r.longitude, locator: r.locator || null };
 }
 
-// An Overpass node tagged communication:amateur_radio:sota -> pin candidate.
-// null for a malformed element, one without a reference or coordinates.
-export function candidateFromOsmElement(el){
-  if (!isObject(el) || !isObject(el.tags) || !isLatLon(el.lat, el.lon)) return null;
-  const key = el.tags['communication:amateur_radio:sota'];
-  if (typeof key !== 'string' || !key.includes('/')) return null;
-  const pointsRaw = el.tags['communication:amateur_radio:sota:points'];
-  return {
-    key, ...splitSummitKey(key),
-    name: el.tags.name || key,
-    altM: el.tags.ele ? Math.round(parseFloat(el.tags.ele)) : null,
-    points: pointsRaw ? parseInt(pointsRaw, 10) : null,
-    lat: el.lat, lon: el.lon,
-  };
-}
-
 // data/summit-lookup.json rows ([key, lat, lon, name, altM, points,
 // bonusPoints], oe1ebg/scripts/fetch_summits.py) -> Map<key, record>.
 // Throws unless the file looks like what the build writes, so a broken or
@@ -96,7 +80,7 @@ export function lookupFromRows(rows){
 }
 
 // Shared "480m · 8 pts · JN67dn" summary line, used by the marker popup,
-// the pinned-summits list, and search-result cards. `locator` (Maidenhead
+// the pinned-summits list, and the rows of the search. `locator` (Maidenhead
 // grid) comes straight from the SOTA API.
 export function summitMetaLine(s){
   let ptsPart = null;
