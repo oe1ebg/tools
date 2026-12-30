@@ -27,7 +27,8 @@ from pathlib import Path
 #   set it).
 # - When a download fails, a saved copy up to LIMIT_DAYS old is used, with a
 #   warning and an entry in the report file DATA_FALLBACK_REPORT. An older
-#   copy stops the build.
+#   copy stops the build. One dated exception (LIMIT_EXCEPTION, issue #410)
+#   gives the copy of 2026-10-10 a fixed end date instead.
 # - `pack` and `restore` move the cache directories into and out of the
 #   asset vienna-downloads.tar.gz of the rolling release data-latest
 #   (.github/workflows/data.yml). `notes` writes the release-notes text.
@@ -47,6 +48,12 @@ ASSET = "vienna-downloads.tar.gz"
 DAY = 24 * 60 * 60
 REUSE_SECONDS = 30 * DAY
 LIMIT_DAYS = 90  # inclusive, in whole days of age
+# Owner decision of 2026-12-30 (issue #410): data.wien.gv.at is down, and the
+# only saved copy was downloaded on 2026-10-10. That copy (UTC day of the
+# download) stays usable to the end of 2027-02-07 UTC, 120 days: LIMIT_DAYS
+# plus REUSE_SECONDS. Every other copy keeps LIMIT_DAYS. The exception ends by
+# itself, and this is the only place that writes its dates.
+LIMIT_EXCEPTION = ("2026-10-10", "2027-02-07")  # (download day, last day of use), UTC
 
 # Stadt Wien's WFS sometimes drops a connection (CI saw "Connection timed
 # out" on one of the ~25 requests a cold build makes) or sends only a part of
@@ -88,6 +95,28 @@ def sha256(data: bytes) -> str:
 
 def age_days(t: float) -> int:
     return int((time.time() - t) // DAY)
+
+
+def exception_end(t: float) -> str | None:
+    """The last day of use of LIMIT_EXCEPTION for a copy downloaded at t, else None."""
+    day, end = LIMIT_EXCEPTION
+    return end if iso(t)[:10] == day else None
+
+
+def within_limit(t: float) -> bool:
+    """True when a saved copy downloaded at t can still replace a failed download."""
+    end = exception_end(t)
+    if end:
+        return time.time() < unix(end + "T00:00:00Z") + DAY
+    return age_days(t) <= LIMIT_DAYS
+
+
+def limit_text(t: float) -> str:
+    """The limit that applies to a copy downloaded at t, for the log, the message and the notes."""
+    end = exception_end(t)
+    if end:
+        return f"exception of issue #410 for the copy of {LIMIT_EXCEPTION[0]}: usable until the end of {end} UTC"
+    return f"limit {LIMIT_DAYS} days"
 
 
 def write_atomic(path: Path, data: bytes) -> None:
@@ -170,7 +199,8 @@ def report_fallback(key: str, what: str, downloaded: float) -> None:
         return
     p = Path(path)
     report = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
-    report[key] = {"what": what, "downloaded": iso(downloaded), "age_days": age_days(downloaded)}
+    report[key] = {"what": what, "downloaded": iso(downloaded), "age_days": age_days(downloaded),
+                   "limit": limit_text(downloaded)}
     write_atomic(p, (json.dumps(report, indent=1, sort_keys=True) + "\n").encode())
 
 
@@ -202,10 +232,10 @@ def cached_fetch(cache_dir: Path, name: str, url: str, what: str, check, force_e
         if not saved:
             raise
         days = age_days(saved[1])
-        if days > LIMIT_DAYS:
-            raise SystemExit(f"{name} ({what}): download failed ({e}); saved copy is {days} days old, limit {LIMIT_DAYS} days")
+        if not within_limit(saved[1]):
+            raise SystemExit(f"{name} ({what}): download failed ({e}); saved copy is {days} days old, {limit_text(saved[1])}")
         log(f"WARNING: download of {what} ({name}) failed ({e}); using the saved copy from "
-            f"{iso(saved[1])[:10]}, {days} days old (limit {LIMIT_DAYS} days)")
+            f"{iso(saved[1])[:10]}, {days} days old ({limit_text(saved[1])})")
         report_fallback(f"{cache_dir.name}/{name}", what, saved[1])
         return saved
     raw = json.dumps(answer, ensure_ascii=False).encode("utf-8")
@@ -345,6 +375,8 @@ def notes(report: Path | None, attribution: bool = False) -> str:
                 "The download of these Vienna sources failed. The build used the saved copy:", ""]
         for key, e in sorted(entries.items()):
             line = f"{e['what']} (`{key}`): saved copy from {e['downloaded'][:10]}, {e['age_days']} days old"
+            if e.get("limit"):  # reports from before issue #410 have no limit
+                line += f" ({e['limit']})"
             out.append(f"- {line}")
             if os.environ.get("GITHUB_ACTIONS") == "true":
                 print(f"::warning title=Saved data::{line}", file=sys.stderr)

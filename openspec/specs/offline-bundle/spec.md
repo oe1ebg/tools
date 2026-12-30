@@ -218,13 +218,13 @@ Tests: no test.
 
 ### Requirement: Release and weekly builds survive an outage of the Vienna data
 
-The release build and the weekly rebuild SHALL download each Vienna source again (addresses, GIP names, stops, district borders). When a download fails or is incomplete, the build SHALL use the saved copy of that source if its download was at most 90 days before. The log and the release notes SHALL name each such source and its age. With an older copy the build SHALL stop and name the source, the age and the limit (issue #365).
+The release build and the weekly rebuild SHALL download each Vienna source again. When a download fails or is incomplete, the build SHALL use the saved copy of that source if its download was at most 90 days before. The copy of 2026-10-10 has its own end date (issue #410). The log and the release notes SHALL name each such source and its age. Past the limit the build SHALL stop and name the source, the age and the limit (issue #365).
 
 Tests: `tests/data-cache.test.mjs`. Workflows: no test.
 
 #### Scenario: All sources are available
 
-- **WHEN** a release build or a weekly rebuild runs and every Vienna source answers completely
+- **WHEN** a release build or a weekly rebuild runs and every Vienna source (addresses, GIP names, stops, district borders) answers completely
 - **THEN** the build uses only fresh downloads, also when a younger saved copy is there
 
 #### Scenario: A source fails, and its copy is within the limit
@@ -290,3 +290,25 @@ Tests: `tests/data-cache.test.mjs` ("notes name each saved copy …"). The save 
 
 - **WHEN** the weekly rebuild and its checks pass
 - **THEN** `data-latest` has `vienna-downloads.tar.gz`, its `.sha256`, and notes with "Datenquelle: Stadt Wien – data.wien.gv.at" and the licence
+
+### Requirement: The saved Vienna copy of 2026-10-10 has a fixed end date
+
+When a download fails, a saved copy of a Vienna source downloaded on 2026-10-10 (UTC) SHALL be usable until the end of 2027-02-07 UTC. After that date the build SHALL stop. The log, the failure message and the release notes SHALL name the age and this exception with its end date. Every other saved copy SHALL keep the limit of 90 days (issue #410).
+
+Tests: `tests/data-cache.test.mjs`.
+
+#### Scenario: The saved copy of 2026-10-10
+
+- **WHEN** the download of a source fails on 2027-02-07, and its saved copy was downloaded on 2026-10-10
+- **THEN** the build passes with that copy
+- **AND** the log and the release notes name the source, the age and the exception with the end date 2027-02-07
+
+#### Scenario: The exception ends
+
+- **WHEN** the download of a source fails on 2027-02-08, and its saved copy was downloaded on 2026-10-10
+- **THEN** the build stops, and the message names the source, the age and the end date 2027-02-07
+
+#### Scenario: Copies of other days keep the limit
+
+- **WHEN** the download of a source fails on 2027-01-10, and its saved copy was downloaded on 2026-10-11
+- **THEN** the build stops, and the message names "91 days old" and "limit 90 days"

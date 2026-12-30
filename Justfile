@@ -51,7 +51,8 @@ fetch-repeaters:
 # Wiener Linien stops + the committed snapshots data-src/location-pois.json
 # and data-src/location-aliases.toml. Downloads cached in
 # .cache/vienna-location/ (30 days) — VIENNA_LOCATION_FORCE_REFRESH=1 bypasses.
-# A failed refresh uses the saved copy up to 90 days (scripts/data_cache.py).
+# A failed refresh uses the saved copy up to 90 days (scripts/data_cache.py;
+# the copy of 2026-10-10 until the end of 2027-02-07 UTC, issue #410).
 [doc("Build the (cached) offline Vienna location data (tools/shared/data/)")]
 build-location:
     uv run python scripts/build_location_data.py
@@ -64,7 +65,8 @@ build-areas:
 
 # Offline basemap for the confirmation log's map view: Stadt Wien district
 # boundaries (cached 30 days, VIENNA_MAP_FORCE_REFRESH=1; a failed refresh
-# uses the saved copy up to 90 days) + the committed snapshot
+# uses the saved copy up to 90 days, the copy of 2026-10-10 until the end of
+# 2027-02-07 UTC, issue #410) + the committed snapshot
 # data-src/map-osm.json.
 [doc("Build the (cached) offline basemap (tools/shared/data/)")]
 build-map:

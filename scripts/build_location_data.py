@@ -46,7 +46,8 @@ import data_cache
 #
 # The Stadt Wien downloads are cached in .cache/vienna-location/ by
 # scripts/data_cache.py, which owns the retry, the completeness check, the
-# download time and the fallback to a saved copy (up to 90 days old;
+# download time and the fallback to a saved copy (up to 90 days old, the copy
+# of 2026-10-10 until the end of 2027-02-07 UTC, issue #410;
 # VIENNA_LOCATION_FORCE_REFRESH=1 always tries a download). Text
 # normalization happens at runtime in the browser
 # (tools/shared/js/location/normalize.js) so it exists in exactly one place.

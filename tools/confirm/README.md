@@ -331,7 +331,8 @@ fires.
 - **Address data.** Cached in `.cache/vienna-location/` for 30 days
   (`VIENNA_LOCATION_FORCE_REFRESH=1` forces a refresh). A failed refresh uses
   the saved copy up to 90 days after its download, and an older copy stops
-  the build. `scripts/data_cache.py` owns these rules for all Vienna sources
+  the build. Exception (issue #410): the copy downloaded on 2026-10-10 stays
+  usable until the end of 2027-02-07 UTC. `scripts/data_cache.py` owns these rules for all Vienna sources
   (root `README.md`, "Releases and data refresh"). The script checks an answer before it caches it
   and when it reads it from the cache. The answer needs all the features
   that it says it matched, and the minimum of its district (`MIN_ADDRESSES` in the script).
