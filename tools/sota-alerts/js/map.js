@@ -290,7 +290,7 @@ export function createMap(container, app){
   // rather than a separate floating label.
   function updateDistanceLine(){
     if (distanceLine){ map.removeLayer(distanceLine); distanceLine = null; }
-    const otherKey = hoveredKey || openPopupKey;
+    const otherKey = hoveredKey || openPopupKey || state.pathCheckKey;
     if (!state.referenceKey || !otherKey || otherKey === state.referenceKey) return;
     const ref = state.summitMap.get(state.referenceKey);
     const other = state.summitMap.get(otherKey);

@@ -261,6 +261,8 @@ export function createPathCheck({ panel, getState, onClose }){
   function render(){
     if (!cur) return;
     renderTitle();
+    // room for the table while the terrain loads: the buttons under it stay where they are
+    result.classList.toggle('pc-loading', !problem && (loading || !data));
     if (problem) return showProblem(problem);
     chart.hidden = false;
     if (loading || !data){

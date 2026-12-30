@@ -277,6 +277,9 @@ input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); 
 /* The terrain profile (an inline SVG, Bootstrap has no chart): its box keeps
    the aspect ratio while the terrain loads, so nothing moves. Blocked
    terrain is hatched with a thick outline, not only red. */
+/* About the height of the result table, kept free while the terrain loads:
+   "details" and "station values" under it do not move when the table comes. */
+#path-result.pc-loading{ min-height:20rem; }
 .path-chart{ aspect-ratio:48 / 30; }
 .path-chart svg{ display:block; width:100%; height:100%; }
 .path-chart text{ font-family:var(--font-ui); font-size:12px; fill:var(--text); }

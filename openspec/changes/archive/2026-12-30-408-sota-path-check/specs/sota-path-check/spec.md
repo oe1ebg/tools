@@ -33,6 +33,22 @@ Tests: `tests/e2e/sota-pathcheck.spec.mjs` ("Esc closes the sheet and …", "a r
 - **WHEN** the sheet has opened and the operator presses Tab
 - **THEN** the focus goes to "close" / "schließen"
 
+### Requirement: Map view of a path
+
+The map SHALL show both summits of the path when the path check opens. The card of the summit SHALL close, and the dashed line between the summit and the reference SHALL stay while the path check is open. The tool SHALL treat this view as one that the operator selected: a later fit to the alerts SHALL NOT move the map.
+
+Tests: `tests/e2e/sota-pathcheck.spec.mjs` ("a reference and "path check": table, chart and facts of a free path")
+
+#### Scenario: Both ends in view
+
+- **WHEN** the map shows three pinned summits, one of them 600 km away, and the operator selects "path check" for a summit 34 km from the reference
+- **THEN** the map shows the summit and the reference, and the summit far away is outside the map
+
+#### Scenario: Card closed, line kept
+
+- **WHEN** the operator selects "path check" in the card of a summit
+- **THEN** the card closes, and the dashed line from the summit to the reference stays until the path check closes
+
 ### Requirement: Band switch
 
 The sheet SHALL have a group of three buttons for the band: 2 m (144.3 MHz), 70 cm (432.2 MHz) and 23 cm (1296.2 MHz). 2 m SHALL be the first choice. The sheet SHALL NOT have a switch for the mode. A change of the band SHALL send no request.

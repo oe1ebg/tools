@@ -40,6 +40,7 @@ const state = {
   bounds: null,
   summitMap: new Map(),
   referenceKey: null, // "ASSOC/CODE" of the summit chosen as the distance/elevation reference point, if any
+  pathCheckKey: null, // the summit of the open path check: the map keeps the dashed line to the reference
   candidates: store.loadCandidates(), // pinned summits (searched by name/code), independent of whether they currently have an alert
   userLocation: null, // {lat, lon} from the browser's geolocation API, or null if unavailable/denied
   selectedBands: store.loadBands(), // empty set = no band filter (show all)
@@ -135,14 +136,16 @@ i18nApply();
 
 // The path check (#408): the sheet beside the map. It holds the summit by
 // its key: an alert, a pin or a dot of "all summits".
+const pathSummit = key => state.summitMap.get(key) || loadAllSummits.loaded()?.find(s => s.key === key) || null;
 const pathCheck = createPathCheck({
   panel: $id('path-panel'),
-  getState: () => ({
-    referenceKey: state.referenceKey,
-    summit: key => state.summitMap.get(key) || loadAllSummits.loaded()?.find(s => s.key === key) || null,
-  }),
+  getState: () => ({ referenceKey: state.referenceKey, summit: pathSummit }),
   // the map takes the room back
-  onClose: () => mapView?.map.invalidateSize({ animate: false }),
+  onClose: () => {
+    state.pathCheckKey = null;
+    mapView?.updateDistanceLine();
+    mapView?.map.invalidateSize({ animate: false });
+  },
 });
 
 // The language switch: every text built here again (the map's layer names
@@ -970,7 +973,17 @@ async function init(){
     hasActivationData,
     pathCheck: (key, opener) => {
       pathCheck.open(key, opener);
+      if (!pathCheck.isOpen()) return;
+      // the card would cover the path, above all on a phone; the line stays without it
+      state.pathCheckKey = key;
+      mapView.map.closePopup();
+      mapView.updateDistanceLine();
       mapView.map.invalidateSize({ animate: false }); // the sheet took room from the map
+      // both ends of the path in view, with room above for the card of the upper summit
+      // (less on a phone, whose map is low); the operator asked for it, so no later fit
+      // moves the map again
+      const ends = [key, state.referenceKey].map(pathSummit).filter(Boolean);
+      if (ends.length === 2){ viewChosen(); mapView.map.fitBounds(ends.map(s => [s.lat, s.lon]), { paddingTopLeft: [40, Math.min(170, Math.round(mapView.map.getSize().y / 3))], paddingBottomRight: [40, 40], maxZoom: 12, animate: false }); }
     },
     onLocate: async btn => {
       btn.disabled = true;

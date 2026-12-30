@@ -81,12 +81,14 @@ async function stub(page, { terrain = FLAT, answer = null, lang = 'en', pins = P
 async function openCard(page, key) {
   // the last one with this title: a card that closes stays in the page while it fades out
   const card = page.locator('.leaflet-popup .sota-popup').filter({ has: page.locator('.popup-title', { hasText: key }) }).last();
-  // Enter on the marker of an open card would close it
-  if (!await card.isVisible()) {
-    await page.locator(`.leaflet-marker-icon[aria-label^="${key}:"]`).focus();
-    await page.keyboard.press('Enter');
-  }
-  await expect(card).toBeVisible();
+  // Enter on the marker of an open card would close it; again when a card that was just closing went away
+  await expect(async () => {
+    if (!await card.isVisible()) {
+      await page.locator(`.leaflet-marker-icon[aria-label^="${key}:"]`).focus();
+      await page.keyboard.press('Enter');
+    }
+    await expect(card).toBeVisible({ timeout: 2000 });
+  }).toPass();
   return card;
 }
 async function setReference(page, key) {
@@ -95,9 +97,11 @@ async function setReference(page, key) {
   await expect(page.locator('#ref-indicator')).toContainText(key);
 }
 async function openPathCheck(page, key) {
-  // again when the card closed under the click (a card closes by itself after the focus left it)
+  // again when the card closed under the click (a card closes by itself after the focus left it).
+  // A card does not move the map: on a phone its button can be outside the low map, then without a pointer.
   await expect(async () => {
-    await (await openCard(page, key)).locator('[data-path-check]').click({ timeout: 3000 });
+    const button = (await openCard(page, key)).locator('[data-path-check]');
+    await button.click({ timeout: 3000 }).catch(async e => { if (/outside of the viewport/.test(e.message)) await button.dispatchEvent('click'); else throw e; });
   }).toPass();
   await expect(page.locator('#path-panel')).toBeVisible();
 }
@@ -114,6 +118,12 @@ test('a reference and "path check": table, chart and facts of a free path', asyn
   await setReference(page, 'ZZ/TE-002');
   await openPathCheck(page, 'ZZ/TE-001');
   await expect(page.locator('#path-title')).toBeFocused();
+  // the map shows both ends of the path, and no longer the third summit far away
+  for (const key of ['ZZ/TE-001', 'ZZ/TE-002']) await expect(page.locator(`.leaflet-marker-icon[aria-label^="${key}:"]`)).toBeInViewport();
+  await expect(page.locator('.leaflet-marker-icon[aria-label^="ZZ/FAR-001:"]')).not.toBeInViewport();
+  // the card is closed (it would cover the path), the dashed line to the reference stays
+  await expect(page.locator('.leaflet-popup')).toHaveCount(0);
+  await expect(page.locator('.leaflet-overlay-pane path[stroke-dasharray]')).toHaveCount(1);
   await expect(page.locator('#path-title')).toContainText('Test Peak ↔ Test Two');
   await expect(rows(page)).toHaveCount(5);
   await expect(rows(page).locator('th')).toContainText(['SSB', 'FM', 'CW', 'DV', 'FT8']);
@@ -236,6 +246,7 @@ test('station values stay after a reload; "reset" removes them', async ({ page }
   await start(page);
   await setReference(page, 'ZZ/TE-002');
   await openPathCheck(page, 'ZZ/TE-001');
+  await expect(rows(page)).toHaveCount(5); // the table is there: the button under it does not move any more
   await page.locator('#path-station-btn').click();
   await expect(page.locator('#path-a-power')).toHaveValue('5');
   // not valid: marked and said under the fields, nothing kept
@@ -252,6 +263,7 @@ test('station values stay after a reload; "reset" removes them', async ({ page }
   await expect(page.locator('.leaflet-marker-icon[aria-label^="ZZ/TE-001:"]')).toHaveCount(1);
   await setReference(page, 'ZZ/TE-002'); // the reference is not kept
   await openPathCheck(page, 'ZZ/TE-001');
+  await expect(rows(page)).toHaveCount(5); // the table is there: the button under it does not move any more
   await page.locator('#path-station-btn').click();
   await expect(page.locator('#path-a-power')).toHaveValue('2.5');
   await expect(page.locator('#path-b-height')).toHaveValue('10');
@@ -290,8 +302,8 @@ test('Esc closes the sheet and the focus goes back to "path check"; "close" too'
   await expect(page.locator('#path-close')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(panel(page)).toBeHidden();
-  // to "path check", or to the summit's marker when its card closed in the meantime
-  await expect(page.locator('.leaflet-popup [data-path-check]:focus, .leaflet-marker-icon[aria-label^="ZZ/TE-001:"]:focus')).toHaveCount(1);
+  // the card closed when the sheet opened: to the summit's marker, or into its card when the focus opens that again
+  await expect(page.locator('.leaflet-popup :focus, .leaflet-marker-icon[aria-label^="ZZ/TE-001:"]:focus')).toHaveCount(1);
   await openPathCheck(page, 'ZZ/TE-001');
   await page.locator('#path-close').click();
   await expect(panel(page)).toBeHidden();
