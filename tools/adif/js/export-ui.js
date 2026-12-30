@@ -53,7 +53,7 @@ export async function exportLogWithDecisions({ records: log, columns, target, so
         const fullList = el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary' }, tx('Download complete affected list', 'Vollständige Liste der Betroffenen herunterladen'));
         fullList.addEventListener('click', () => download(JSON.stringify(plan.groups.map(g => ({ field: g.field, reason: g.reason, entries: g.entries })), null, 2), 'application/json', 'adif-export-effects.json'));
         fill(content, el('p', {}, tx('Only the export copy changes. Every unresolved category needs a choice. Cancel to edit individual exceptions in the table. Unsupported transliteration becomes ?.', 'Nur die Export-Kopie ändert sich. Jede offene Kategorie braucht eine Wahl. Abbrechen, um einzelne Ausnahmen in der Tabelle zu bearbeiten. Nicht umschreibbare Zeichen werden zu ?.')), fullList, ...formRows);
-        status.textContent = tx(`${plan.groups.length} decision(s) required; no log download has started.`, `${plan.groups.length} Entscheidung(en) nötig; kein Download des Logs gestartet.`);
+        status.textContent = tx(`${plan.groups.length} decision(s) required. No log download has started.`, `${plan.groups.length} Entscheidung(en) nötig. Kein Download des Logs gestartet.`);
         confirm.disabled = true; preserve.disabled = false;
         for (const select of selects.values()) select.addEventListener('change', () => { confirm.disabled = [...selects.values()].some(s => !s.value); });
         const approved = await new Promise(resolve => {
@@ -85,12 +85,12 @@ export async function exportLogWithDecisions({ records: log, columns, target, so
       }
       dialog.close();
       download(text, target === 'adx' ? ADX_MIME : ADI_MIME, target);
-      if (summaries.length || checked.errors || checked.warnings) onMessage(tx(`Exported ${target.toUpperCase()}: ${checked.errors} error(s), ${checked.warnings} warning(s).${summaries.length ? ' Export transformations: ' + summaries.join('; ') : ''}`, `${target.toUpperCase()} exportiert: ${checked.errors} Fehler, ${checked.warnings} Warnung(en).${summaries.length ? ' Umwandlungen im Export: ' + summaries.join('; ') : ''}`));
+      if (summaries.length || checked.errors || checked.warnings) onMessage(tx(`Exported ${target.toUpperCase()}: ${checked.errors} error(s), ${checked.warnings} warning(s).${summaries.length ? ' Export transformations: ' + summaries.join(' ') : ''}`, `${target.toUpperCase()} exportiert: ${checked.errors} Fehler, ${checked.warnings} Warnung(en).${summaries.length ? ' Umwandlungen im Export: ' + summaries.join(' ') : ''}`));
       return true;
     }
   } catch (error) {
     if (!chunkedIsAbort(error)) {
-      status.textContent = tx(`Export stopped: ${error.message}. No log download started; editor data is unchanged.`, `Export abgebrochen: ${error.message}. Kein Download des Logs gestartet; die Daten im Editor sind unverändert.`);
+      status.textContent = tx(`Export stopped: ${error.message}. No log download started. The editor data is unchanged.`, `Export abgebrochen: ${error.message}. Kein Download des Logs gestartet. Die Daten im Editor sind unverändert.`);
       fill(content); confirm.hidden = true; preserve.hidden = true;
       await new Promise(resolve => { choiceResolve = resolve; });
     }

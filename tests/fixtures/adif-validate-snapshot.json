@@ -19,35 +19,35 @@
       "warning SUSPICIOUS_CITY_VALUE": 365,
       "warning UNKNOWN_FIELD": 10
     },
-    "issues": "2110084e562b6a0e0d23e461783808a607d5a1bdd5b8c5470869a5f953735b70"
+    "issues": "8d7f0b0fa64804cf39a8614260dbc458003a53ccf2b515b048bc271f1e0900b3"
   },
   "fixtures/adif/application-fields.adi": {
     "records": 2,
     "counts": {
       "info APP_FIELD_WITHOUT_TYPE": 1
     },
-    "issues": "e43aa44f2103d26b0cdc545c1d4cecc28c2cdbc3e907041eaa930727b88990eb"
+    "issues": "379423b1bd437c550fb896e43e1abeb424e1c94b793b19248fe38ab83cb2d6fe"
   },
   "fixtures/adif/band-frequency-mismatch.adi": {
     "records": 1,
     "counts": {
       "warning BAND_FREQUENCY_MISMATCH": 1
     },
-    "issues": "b05f076b2bbc2494cea99b3918dfedcc85a99ce7211f43ff7da17e912b635e00"
+    "issues": "2a7e3654119eae13018f023764f3d8c29f34bfd7c9b227d8229c9dabfd9b556b"
   },
   "fixtures/adif/future-version.adi": {
     "records": 1,
     "counts": {
       "warning UNSUPPORTED_ADIF_VERSION": 1
     },
-    "issues": "caa4446cb2369ef2a83c6a95d23d2dec9c7b231cd7b0189c8bbe343b16e0cdf1"
+    "issues": "085d8fb6d56bda42360d51e0836e4d79a5f4e860738babcc488c3973c25b27d4"
   },
   "fixtures/adif/headerless.adi": {
     "records": 2,
     "counts": {
       "info NO_HEADER": 1
     },
-    "issues": "bca0e0ff643ddf558f2a66de62720f3c948f72cf3200002f9dd210526a075a08"
+    "issues": "78a0c92077a822b0710ea97f2150348c402d621e1b07adc29ba854af763cfa81"
   },
   "fixtures/adif/invalid-date.adi": {
     "records": 1,
@@ -61,14 +61,14 @@
     "counts": {
       "error INVALID_GRIDSQUARE": 2
     },
-    "issues": "8a06c42fb1f1e0540fa42a737ff37a2cdf19c479ecaf2695a7060dc476e2b853"
+    "issues": "8eeb5897aa707fb16d137edc1ab1979d7b169bc8a955e25acfceed01f8ac2e80"
   },
   "fixtures/adif/invalid-length.adi": {
     "records": 1,
     "counts": {
       "warning FIELD_LENGTH_MISMATCH": 1
     },
-    "issues": "41e0f9c7b0266031154b24c936e0a404351f7f688687e64bfdd7844d76914b66"
+    "issues": "d77995dd87964631ff4f3e2b43d3d53a0dc29c54532fb4e94d428f775b294128"
   },
   "fixtures/adif/invalid-mode.adi": {
     "records": 1,
@@ -92,7 +92,7 @@
       "warning FIELD_LENGTH_MISMATCH": 1,
       "warning MISSING_QSO_FIELD": 1
     },
-    "issues": "74724dab7047ee4df6120a40f176624aee2b68ce3b9ca806ca53a5a405100484"
+    "issues": "a34c26015990c1a3c3dd134fcb1f64406e0e779ba54f27d44ce278f2723a0830"
   },
   "fixtures/adif/mode-submode-mismatch.adi": {
     "records": 2,
@@ -114,7 +114,7 @@
       "warning RECORD_END_IN_VALUE": 1,
       "warning TAG_IN_VALUE": 2
     },
-    "issues": "91ff4c67e011dae68916bcb0caa82bd64b6ebe67713c2ed4e75c38eacd878274"
+    "issues": "bcc8a09b219c4293e548f1f686f6dae30861250afe4b9c6d84acb151dfe908f1"
   },
   "fixtures/adif/truncated.adi": {
     "records": 2,
@@ -123,14 +123,14 @@
       "error TRUNCATED_FIELD": 1,
       "warning MISSING_QSO_FIELD": 1
     },
-    "issues": "262a7135e0e0faf39cbe44fe37b2696f8d741a1aeb48b0e083606757db2f3dc0"
+    "issues": "4f3b260ae544d51c9f17697816f762291c55858001a89016a16e39aa56ac2d14"
   },
   "fixtures/adif/userdef-typed.adi": {
     "records": 1,
     "counts": {
       "info APP_FIELD_WITHOUT_TYPE": 1
     },
-    "issues": "b2b0c864dbabb552afb7253419bf9e4450c26adb62d6ce7f4e6f7948b361539e"
+    "issues": "85f54d94aa99abf20271fe334e761163dfefc5a42b69798a9b2f03fc5b82bed4"
   },
   "fixtures/adif/userdef.adi": {
     "records": 2,

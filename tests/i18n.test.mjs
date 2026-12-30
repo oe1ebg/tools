@@ -43,5 +43,5 @@ test('numbers and limit messages in German', () => {
   setUiLang('de');
   assert.equal(adifFormatCount(6202), '6.202');
   const m = adifLimitMessage('log.adi', { code: 'FILE', size: 30 * 1024 * 1024, limit: 25 * 1024 * 1024 });
-  assert.match(m, /^log\.adi: nicht geladen, die Datei hat 30 MB, der Editor nimmt bis zu 25 MB pro Datei\. Das Log ist unverändert;/);
+  assert.match(m, /^log\.adi: nicht geladen, die Datei hat 30 MB, der Editor nimmt bis zu 25 MB pro Datei\. Das Log ist unverändert\. Die Datei teilen/);
 });

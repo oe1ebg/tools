@@ -186,7 +186,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("remove …"); `tests/adif-userdef.test.mjs` (
 #### Scenario: Remove a row
 
 - **WHEN** the operator presses "×" of row 2, which has the callsign OE3XYZ
-- **THEN** the editor asks "Delete row 2?" / "Zeile 2 löschen?" with "This removes the QSO with OE3XYZ from the log. This cannot be undone." / "Das entfernt das QSO mit OE3XYZ aus dem Log. Das kann nicht rückgängig gemacht werden." and the buttons "Cancel" / "Abbrechen" and "Delete" / "Löschen"
+- **THEN** the editor asks "Delete row 2?" / "Zeile 2 löschen?" with "This removes the QSO with OE3XYZ from the log. This cannot be undone." / "Das entfernt das QSO mit OE3XYZ aus dem Log. Das lässt sich nicht rückgängig machen." and the buttons "Cancel" / "Abbrechen" and "Delete" / "Löschen"
 
 #### Scenario: Remove a column
 
@@ -211,7 +211,7 @@ Tests: `tests/e2e/adif.spec.mjs` ("remove …"); `tests/adif-userdef.test.mjs` (
 #### Scenario: Question for a column with an active filter
 
 - **WHEN** a filter is active, 4 QSOs have a value in MYCLASS, and the operator presses "×" in the header of MYCLASS
-- **THEN** the question says "This removes the field and its values from the whole log (4 QSOs have a value), also from QSOs that the filter hides. This cannot be undone." / "Das entfernt das Feld und seine Werte aus dem ganzen Log (4 QSOs haben einen Wert), auch aus QSOs, die der Filter ausblendet. Das kann nicht rückgängig gemacht werden."
+- **THEN** the question says "This removes the field and its values from the whole log (4 QSOs have a value), also from QSOs that the filter hides. This cannot be undone." / "Das entfernt das Feld und seine Werte aus dem ganzen Log (4 QSOs haben einen Wert), auch aus QSOs, die der Filter ausblendet. Das lässt sich nicht rückgängig machen."
 
 #### Scenario: Names for screen readers
 

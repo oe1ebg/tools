@@ -19,7 +19,7 @@ Tests: `tests/e2e/adif.spec.mjs`, `tests/e2e/adif-adx.spec.mjs`. Drag and drop: 
 #### Scenario: An empty editor says what to do
 
 - **WHEN** the editor has no log
-- **THEN** the table area shows "drag & drop .adi / .adx file(s) here" / ".adi- / .adx-Datei(en) hierher ziehen" and "or click "add file(s)…" — files are added to the current log; nothing leaves the browser" / "oder „Datei(en) hinzufügen…“ klicken — Dateien kommen zum aktuellen Log dazu; nichts verlässt den Browser"
+- **THEN** the table area shows "drag & drop .adi / .adx file(s) here" / ".adi- / .adx-Datei(en) hierher ziehen" and "or click "add file(s)…". The editor adds the files to the current log. Nothing leaves the browser." / "oder „Datei(en) hinzufügen…“ klicken. Der Editor fügt die Dateien zum aktuellen Log hinzu. Nichts verlässt den Browser."
 
 ### Requirement: A load adds to the log
 
@@ -180,7 +180,7 @@ Tests: `tests/adif-chunked.test.mjs` ("limits: …"); `tests/e2e/adif.spec.mjs`,
 
 - **WHEN** the operator adds a file of more than 50 MiB together with a small log
 - **THEN** the small log loads
-- **AND** the message for the large file gives its size and the limit and ends with "The log is unchanged; split the file or remove what is not needed and add it again." / "Das Log ist unverändert; die Datei teilen oder Unnötiges entfernen und erneut hinzufügen."
+- **AND** the message for the large file gives its size and the limit and ends with "The log is unchanged. Split the file or remove what is not needed, and add it again." / "Das Log ist unverändert. Die Datei teilen oder Unnötiges entfernen und erneut hinzufügen."
 
 ### Requirement: A file with very many errors stays readable
 
@@ -246,7 +246,7 @@ Tests: `tests/e2e/adif.spec.mjs`, `tests/e2e/adif-adx.spec.mjs` ("cancelling a l
 #### Scenario: Cancel keeps the log
 
 - **WHEN** the log has QSOs, the operator adds a large file and presses "Cancel"
-- **THEN** the log has the same QSOs as before, and a message says "Import cancelled; the log is unchanged." / "Import abgebrochen; das Log ist unverändert."
+- **THEN** the log has the same QSOs as before, and a message says "Import cancelled. The log is unchanged." / "Import abgebrochen. Das Log ist unverändert."
 
 ### Requirement: One load at a time
 

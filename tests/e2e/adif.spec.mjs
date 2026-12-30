@@ -263,7 +263,7 @@ test('cancelling a big import leaves the loaded log as it was', { tag: '@adif' }
   });
   await page.locator('#file-input').setInputFiles(bigAdi(100000));
   await expect(page.locator('#import-progress')).toBeHidden({ timeout: 30_000 });
-  await expect(page.locator('#warnings')).toContainText('Import cancelled; the log is unchanged.');
+  await expect(page.locator('#warnings')).toContainText('Import cancelled. The log is unchanged.');
   await expect(page.locator('#stats')).toContainText(/Whole log: 3 QSOs/);
   await expect(page.locator('#file-info')).toHaveText('sample.adi: ADIF 3.1.7');
   await expect(page.locator('#drop tbody')).toContainText('OE3XYZ');
@@ -687,7 +687,7 @@ test('clear: asks every time; Esc and Cancel keep the log, OK empties the editor
   const dlg = page.getByRole('dialog', { name: 'Clear the editor?' });
   await page.locator('#btn-clear').click();
   await expect(dlg).toBeVisible();
-  await expect(dlg).toContainText('not been exported');
+  await expect(dlg).toContainText('you did not export');
   await page.keyboard.press('Escape');
   await expect(dlg).toBeHidden();
   await expect(page.locator('#btn-clear')).toBeFocused();
@@ -712,7 +712,7 @@ test('clear: asks every time; Esc and Cancel keep the log, OK empties the editor
   await expect(page.locator('#stats')).toContainText('3 QSOs');
   await page.locator('#btn-clear').click();
   await expect(dlg).toBeVisible();
-  await expect(dlg).not.toContainText('not been exported');
+  await expect(dlg).not.toContainText('you did not export');
   await dlg.getByRole('button', { name: 'Clear', exact: true }).click();
   await expect(page.locator('#empty-msg')).toBeVisible();
 });

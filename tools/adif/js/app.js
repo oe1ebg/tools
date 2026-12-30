@@ -328,7 +328,7 @@ function renderValidation(){
       el('span', { class: n.warnings ? 'sev-warning' : 'text-body-secondary' }, plural(n.warnings, ['warning', 'warnings'], ['Warnung', 'Warnungen'])),
       el('span', { class: n.infos ? 'sev-info' : 'text-body-secondary' }, plural(n.infos, ['info', 'infos'], ['Hinweis', 'Hinweise']))),
     el('span', { class: 'text-body-secondary' }, tx(`${validationView.scope()}${perFile} · checked against ADIF ${ADIF_SPEC_VERSION}`, `${validationView.scope()}${perFile} · geprüft gegen ADIF ${ADIF_SPEC_VERSION}`)),
-    dropped ? el('span', { class: 'text-body-secondary' }, tx(`${adifFormatCount(dropped)} issue(s) are counted but not listed or flagged (the first ${adifFormatCount(ADIF_LIMITS.maxIssues)} per file are kept)`, `${adifFormatCount(dropped)} Befund(e) gezählt, aber nicht aufgelistet oder markiert (die ersten ${adifFormatCount(ADIF_LIMITS.maxIssues)} pro Datei bleiben)`)) : null);
+    dropped ? el('span', { class: 'text-body-secondary' }, tx(`${adifFormatCount(dropped)} issue(s) counted, but not listed or flagged (the editor keeps the first ${adifFormatCount(ADIF_LIMITS.maxIssues)} per file)`, `${adifFormatCount(dropped)} Befund(e) gezählt, aber nicht aufgelistet oder markiert (der Editor behält die ersten ${adifFormatCount(ADIF_LIMITS.maxIssues)} pro Datei)`)) : null);
   // a status region: only rewritten when its text changes
   const status = document.getElementById('validation-summary');
   if (summary.textContent !== status.textContent) fill(status, [...summary.childNodes]);
@@ -399,7 +399,7 @@ function issueGroups(results){
     }
   }
   const skipped = total - listed;
-  if (skipped > 0) groups.push(el('p', { class: 'mb-0 text-body-secondary' }, tx(`… and ${skipped} more (the first ${MAX_LISTED_ISSUES} are listed).`, `… und ${skipped} weitere (die ersten ${MAX_LISTED_ISSUES} sind aufgelistet).`)));
+  if (skipped > 0) groups.push(el('p', { class: 'mb-0 text-body-secondary' }, tx(`… and ${skipped} more (the list shows the first ${MAX_LISTED_ISSUES}).`, `… und ${skipped} weitere (die Liste zeigt die ersten ${MAX_LISTED_ISSUES}).`)));
   return groups;
 }
 
@@ -670,7 +670,7 @@ function render(){
     dropEl.classList.add('empty');
     document.body.classList.remove('compact');
     fill(dropEl, el('div', { id: 'empty-msg', class: 'm-2 p-4 p-md-5 text-center text-body-secondary' }, tx('drag & drop .adi / .adx file(s) here', '.adi- / .adx-Datei(en) hierher ziehen'), el('br'),
-      el('span', { class: 'small' }, tx('or click "add file(s)…" — files are added to the current log; nothing leaves the browser', 'oder „Datei(en) hinzufügen…“ klicken — Dateien kommen zum aktuellen Log dazu; nichts verlässt den Browser'))));
+      el('span', { class: 'small' }, tx('or click "add file(s)…". The editor adds the files to the current log. Nothing leaves the browser.', 'oder „Datei(en) hinzufügen…“ klicken. Der Editor fügt die Dateien zum aktuellen Log hinzu. Nichts verlässt den Browser.'))));
     updateStats();
     updateFileInfo();
     setExportButtonsDisabled(true);
@@ -1036,7 +1036,7 @@ async function askDeleteRow(ri){
     title: tx(`Delete row ${ri + 1}?`, `Zeile ${ri + 1} löschen?`),
     message: (rec.CALL ? tx(`This removes the QSO with ${rec.CALL} from the log.`, `Das entfernt das QSO mit ${rec.CALL} aus dem Log.`)
       : tx('This removes the QSO from the log.', 'Das entfernt das QSO aus dem Log.')) +
-      tx(' This cannot be undone.', ' Das kann nicht rückgängig gemacht werden.'),
+      tx(' This cannot be undone.', ' Das lässt sich nicht rückgängig machen.'),
     ok: tx('Delete', 'Löschen'),
     back: () => focusRowRemove(currentPos()),
   })) return;
@@ -1081,7 +1081,7 @@ async function askRemoveColumn(name){
     title: tx(`Remove column ${name}?`, `Spalte ${name} entfernen?`),
     message: tx(`This removes the field and its values from the whole log (${count} ${n === 1 ? 'QSO has' : 'QSOs have'} a value)`, `Das entfernt das Feld und seine Werte aus dem ganzen Log (${count} ${n === 1 ? 'QSO hat' : 'QSOs haben'} einen Wert)`) +
       (view ? tx(', also from QSOs that the filter hides', ', auch aus QSOs, die der Filter ausblendet') : '') +
-      tx('. This cannot be undone.', '. Das kann nicht rückgängig gemacht werden.'),
+      tx('. This cannot be undone.', '. Das lässt sich nicht rückgängig machen.'),
     ok: tx('Remove', 'Entfernen'),
     back: focusRemove,
   })) return;
@@ -1294,8 +1294,8 @@ async function loadFiles(fileList){
       onProgress: p => setImportProgress(p),
     });
   } catch (e){
-    if (chunkedIsAbort(e)) addWarning(tx('Import cancelled; the log is unchanged.', 'Import abgebrochen; das Log ist unverändert.'));
-    else { console.error(e); addWarning(tx(`Import failed (${e && e.message ? e.message : e}); the log is unchanged.`, `Import fehlgeschlagen (${e && e.message ? e.message : e}); das Log ist unverändert.`)); }
+    if (chunkedIsAbort(e)) addWarning(tx('Import cancelled. The log is unchanged.', 'Import abgebrochen. Das Log ist unverändert.'));
+    else { console.error(e); addWarning(tx(`Import failed (${e && e.message ? e.message : e}). The log is unchanged.`, `Import fehlgeschlagen (${e && e.message ? e.message : e}). Das Log ist unverändert.`)); }
   } finally {
     importing = null;
     showImportProgress(false);
@@ -1334,7 +1334,7 @@ function applyLoaded(loaded, skipped, files){
     });
     f.warnings.slice(0, MAX_SHOWN_WARNINGS).forEach(addWarning);
     if (f.warnings.length > MAX_SHOWN_WARNINGS) addWarning(tx(`${f.name}: ${adifFormatCount(f.warnings.length - MAX_SHOWN_WARNINGS)} more warning(s) not shown.`, `${f.name}: ${adifFormatCount(f.warnings.length - MAX_SHOWN_WARNINGS)} weitere Warnung(en) nicht angezeigt.`));
-    if (f.result?.issuesDropped) addWarning(tx(`${f.name}: ${adifFormatCount(f.result.issuesDropped)} further issue(s) are counted in the summary but not listed or flagged (the first ${adifFormatCount(ADIF_LIMITS.maxIssues)} are kept).`, `${f.name}: ${adifFormatCount(f.result.issuesDropped)} weitere(r) Befund(e) in der Übersicht gezählt, aber nicht aufgelistet oder markiert (die ersten ${adifFormatCount(ADIF_LIMITS.maxIssues)} bleiben).`));
+    if (f.result?.issuesDropped) addWarning(tx(`${f.name}: ${adifFormatCount(f.result.issuesDropped)} further issue(s) counted in the summary, but not listed or flagged (the editor keeps the first ${adifFormatCount(ADIF_LIMITS.maxIssues)}).`, `${f.name}: ${adifFormatCount(f.result.issuesDropped)} weitere(r) Befund(e) in der Übersicht gezählt, aber nicht aufgelistet oder markiert (der Editor behält die ersten ${adifFormatCount(ADIF_LIMITS.maxIssues)}).`));
   }
   if (files.length === 1) document.getElementById('filename-input').value = files[0].name.replace(/\.[^.]+$/, '') + '.adi';
   rebuildColumns();
@@ -1440,7 +1440,7 @@ async function newLog(){
   commitFocusedCell();
   if (dirty && records.length && !await askConfirm({
     title: tx('Start a new log?', 'Neues Log beginnen?'),
-    message: tx('The current log has edits that have not been exported. A new log discards them.', 'Das aktuelle Log hat Änderungen, die nicht exportiert sind. Ein neues Log verwirft sie.'),
+    message: tx('The current log has edits that you did not export. A new log discards them.', 'Das aktuelle Log hat Änderungen, die nicht exportiert sind. Ein neues Log verwirft sie.'),
     ok: tx('Discard and start new', 'Verwerfen und neu beginnen'),
     back: () => document.getElementById('btn-new').focus(),
   })) return;
@@ -1461,7 +1461,7 @@ async function clearEditor(){
   const n = records.length;
   if (!await askConfirm({
     title: tx('Clear the editor?', 'Editor leeren?'),
-    message: (dirty ? tx('The log has edits that have not been exported; they will be lost. ', 'Das Log hat Änderungen, die nicht exportiert sind; sie gehen verloren. ') : '') +
+    message: (dirty ? tx('The log has edits that you did not export. Clearing discards them. ', 'Das Log hat Änderungen, die nicht exportiert sind. Das Leeren verwirft sie. ') : '') +
       tx(`This removes all ${adifFormatCount(n)} QSO${n === 1 ? '' : 's'} from the editor. Files on your disk are not changed.`, `Das entfernt alle ${adifFormatCount(n)} QSO${n === 1 ? '' : 's'} aus dem Editor. Dateien auf dem Datenträger bleiben unverändert.`),
     ok: tx('Clear', 'Leeren'),
     back: () => document.getElementById('btn-clear').focus(),
@@ -1575,7 +1575,7 @@ document.getElementById('btn-export-csv').addEventListener('click', () => {
   const name = swapExt(document.getElementById('filename-input').value, 'csv');
   const stats = { guarded: 0 };
   downloadText(serializeCSV(records, columns, stats), 'text/csv', name);
-  if (stats.guarded) addWarning(tx(`CSV: ${stats.guarded} value(s) start with =, +, -, @ or a control character; written with a leading ' so spreadsheets don't run them as formulas (numbers like -10 stay as they are; the .adi export is unchanged).`, `CSV: ${stats.guarded} Wert(e) beginnen mit =, +, -, @ oder einem Steuerzeichen; mit vorangestelltem ' geschrieben, damit Tabellenprogramme sie nicht als Formel ausführen (Zahlen wie -10 bleiben; der .adi-Export ist unverändert).`));
+  if (stats.guarded) addWarning(tx(`CSV: ${stats.guarded} value(s) start with =, +, -, @ or a control character. The editor writes them with a leading ' so that spreadsheets do not run them as formulas. Numbers like -10 stay as they are, and the .adi export is unchanged.`, `CSV: ${stats.guarded} Wert(e) beginnen mit =, +, -, @ oder einem Steuerzeichen. Der Editor schreibt sie mit vorangestelltem ', damit Tabellenprogramme sie nicht als Formel ausführen. Zahlen wie -10 bleiben, und der .adi-Export ist unverändert.`));
   dirty = false;
 });
 
