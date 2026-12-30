@@ -68,7 +68,7 @@
     <button type="button" id="btn-new" class="btn btn-sm btn-outline-secondary" title="start an empty log" data-de-title="ein leeres Log beginnen" data-de="neu">new</button>
     <button type="button" id="btn-clear" class="btn btn-sm btn-outline-secondary" title="remove the whole log from the editor" data-de-title="das ganze Log aus dem Editor entfernen" data-de="leeren…" disabled>clear…</button>
     <input id="file-input" type="file" accept=".adi,.adif,.adx,.txt" multiple hidden>
-    <div id="col-order" class="btn-group btn-group-sm" role="group" aria-label="column order" data-de-aria-label="Reihenfolge der Spalten" title="the order of the table's columns; exports keep the file's order" data-de-title="die Reihenfolge der Spalten in der Tabelle; Exporte behalten die der Datei">
+    <div id="col-order" class="btn-group btn-group-sm" role="group" aria-label="column order" data-de-aria-label="Reihenfolge der Spalten" title="the order of the table's columns (exports keep the file's order)" data-de-title="die Reihenfolge der Spalten in der Tabelle (Exporte behalten die der Datei)">
       <button type="button" class="btn" data-col-order="core" aria-pressed="true" data-de="Kernfelder zuerst">core fields first</button>
       <button type="button" class="btn" data-col-order="file" aria-pressed="false" data-de="wie in der Datei">file order</button>
     </div>
@@ -191,7 +191,7 @@
 <main id="drop" class="empty">
   <div id="empty-msg" class="m-2 p-4 p-md-5 text-center text-body-secondary">
     <span data-de=".adi- / .adx-Datei(en) hierher ziehen">drag &amp; drop .adi / .adx file(s) here</span><br>
-    <span class="small" data-de="oder „Datei(en) hinzufügen…“ klicken — Dateien kommen zum aktuellen Log dazu; nichts verlässt den Browser">or click "add file(s)…" — files are added to the current log; nothing leaves the browser</span>
+    <span class="small" data-de="oder „Datei(en) hinzufügen…“ klicken. Der Editor fügt die Dateien zum aktuellen Log hinzu. Nichts verlässt den Browser.">or click "add file(s)…". The editor adds the files to the current log. Nothing leaves the browser.</span>
   </div>
 </main>
 
@@ -222,7 +222,7 @@
     <div class="help-content col-lg-9" data-lang-only="en" lang="en">
       <section id="h-load" aria-labelledby="h-load-t">
         <h3 class="fs-6 mt-3" id="h-load-t">Loading</h3>
-        <p>Drag .adi or .adx files onto the page, or use "add file(s)…". Files are added to the current log; "new" starts an empty one, "clear…" removes the whole log from the editor. Nothing leaves the browser.</p>
+        <p>Drag .adi or .adx files onto the page, or use "add file(s)…". The editor adds the files to the current log. "new" starts an empty log, and "clear…" removes the whole log from the editor. Nothing leaves the browser.</p>
         <p>"single file ↓" saves the whole editor as one HTML file that works without a server and without internet.</p>
       </section>
       <section id="h-edit" aria-labelledby="h-edit-t">
@@ -230,17 +230,17 @@
         <dl class="row">
           <dt class="col-sm-4"><kbd>Enter</kbd></dt><dd class="col-sm-8">take the value and go one row down</dd>
           <dt class="col-sm-4"><kbd>Esc</kbd></dt><dd class="col-sm-8">restore the value from before the edit (in a list of suggestions: close the list first)</dd>
-          <dt class="col-sm-4"><kbd>Tab</kbd></dt><dd class="col-sm-8">next field; at the end of a row, the next row</dd>
+          <dt class="col-sm-4"><kbd>Tab</kbd></dt><dd class="col-sm-8">next field, at the end of a row the next row</dd>
           <dt class="col-sm-4"><kbd>↓</kbd> <kbd>↑</kbd></dt><dd class="col-sm-8">in CONTEST_ID and SUBMODE: go through the suggestions, <kbd>Enter</kbd> takes one</dd>
           <dt class="col-sm-4"><kbd>Alt</kbd>+<kbd>↓</kbd></dt><dd class="col-sm-8">in a date field: open the calendar</dd>
           <dt class="col-sm-4"><kbd>?</kbd></dt><dd class="col-sm-8">this help (outside table cells and fields)</dd>
         </dl>
-        <p>The table shows the core fields (CALL, date, time, band, mode …) first; "file order" in the toolbar shows the file's order. Exports always keep the file's order.</p>
-        <p>Fields with a fixed list in ADIF (BAND, MODE, DXCC, QSL status …) are drop-downs; the empty choice removes the field. A value is never changed by showing it. Dates are shown as YYYY-MM-DD, times as HH:MM or HH:MM:SS (UTC); the file keeps the ADIF format. Edits that were not exported make the browser ask before the tab closes.</p>
+        <p>The table shows the core fields (CALL, date, time, band, mode …) first. "file order" in the toolbar shows the file's order. Exports always keep the file's order.</p>
+        <p>Fields with a fixed list in ADIF (BAND, MODE, DXCC, QSL status …) are drop-downs. The empty choice removes the field. Showing a value never changes it. The editor shows dates as YYYY-MM-DD and times as HH:MM or HH:MM:SS (UTC). The file keeps the ADIF format. When the log has edits that you did not export, the browser asks before the tab closes.</p>
       </section>
       <section id="h-check" aria-labelledby="h-check-t">
         <h3 class="fs-6 mt-3" id="h-check-t">Checks</h3>
-        <p>Every QSO is checked against ADIF 3.1.8. The issues button lists errors, warnings and notes; "row N" goes to the QSO. After a change of language the messages of a check already made stay as they are; the next check (after an edit, or when the file is loaded again) is in the new language.</p>
+        <p>The editor checks every QSO against ADIF 3.1.8. The issues button lists errors, warnings and notes. "row N" goes to the QSO. After a change of language, the messages of an earlier check stay as they are. The next check (after an edit, or when you load the file again) is in the new language.</p>
       </section>
       <section id="h-find" aria-labelledby="h-find-t">
         <h3 class="fs-6 mt-3" id="h-find-t">Search &amp; filter</h3>
@@ -248,13 +248,13 @@
       </section>
       <section id="h-export" aria-labelledby="h-export-t">
         <h3 class="fs-6 mt-3" id="h-export-t">Export</h3>
-        <p>"export .adi" and "export .adx" write a fresh ADIF file; CSV and the SOTA CSV are under the other exports. The file name is the field next to the buttons.</p>
+        <p>"export .adi" and "export .adx" write a fresh ADIF file. CSV and the SOTA CSV are under the other exports. The file name is the field next to the buttons.</p>
       </section>
     </div>
     <div class="help-content col-lg-9" data-lang-only="de" lang="de" hidden>
       <section id="h-load-de" aria-labelledby="h-load-de-t">
         <h3 class="fs-6 mt-3" id="h-load-de-t">Laden</h3>
-        <p>.adi- oder .adx-Dateien auf die Seite ziehen oder „Datei(en) hinzufügen…“ verwenden. Dateien kommen zum aktuellen Log dazu; „neu“ beginnt ein leeres Log, „leeren…“ entfernt das ganze Log aus dem Editor. Nichts verlässt den Browser.</p>
+        <p>.adi- oder .adx-Dateien auf die Seite ziehen oder „Datei(en) hinzufügen…“ verwenden. Der Editor fügt die Dateien zum aktuellen Log hinzu. „neu“ beginnt ein leeres Log, und „leeren…“ entfernt das ganze Log aus dem Editor. Nichts verlässt den Browser.</p>
         <p>„eine Datei ↓“ speichert den ganzen Editor als eine HTML-Datei, die ohne Server und ohne Internet funktioniert.</p>
       </section>
       <section id="h-edit-de" aria-labelledby="h-edit-de-t">
@@ -262,17 +262,17 @@
         <dl class="row">
           <dt class="col-sm-4"><kbd>Enter</kbd></dt><dd class="col-sm-8">Wert übernehmen und eine Zeile nach unten</dd>
           <dt class="col-sm-4"><kbd>Esc</kbd></dt><dd class="col-sm-8">den Wert von vor der Änderung zurückholen (in einer Vorschlagsliste: zuerst die Liste schließen)</dd>
-          <dt class="col-sm-4"><kbd>Tab</kbd></dt><dd class="col-sm-8">nächstes Feld; am Ende einer Zeile die nächste Zeile</dd>
+          <dt class="col-sm-4"><kbd>Tab</kbd></dt><dd class="col-sm-8">nächstes Feld, am Ende einer Zeile die nächste Zeile</dd>
           <dt class="col-sm-4"><kbd>↓</kbd> <kbd>↑</kbd></dt><dd class="col-sm-8">in CONTEST_ID und SUBMODE: durch die Vorschläge gehen, <kbd>Enter</kbd> übernimmt einen</dd>
           <dt class="col-sm-4"><kbd>Alt</kbd>+<kbd>↓</kbd></dt><dd class="col-sm-8">in einem Datumsfeld: den Kalender öffnen</dd>
           <dt class="col-sm-4"><kbd>?</kbd></dt><dd class="col-sm-8">diese Hilfe (außerhalb von Zellen und Feldern)</dd>
         </dl>
-        <p>Die Tabelle zeigt die Kernfelder (CALL, Datum, Zeit, Band, Mode …) zuerst; „wie in der Datei“ in der Werkzeugleiste zeigt die Reihenfolge der Datei. Exporte behalten immer die Reihenfolge der Datei.</p>
-        <p>Felder mit fester Liste in ADIF (BAND, MODE, DXCC, QSL-Status …) sind Auswahllisten; die leere Wahl entfernt das Feld. Ein Wert ändert sich nie nur durch das Anzeigen. Daten erscheinen als JJJJ-MM-TT, Zeiten als HH:MM oder HH:MM:SS (UTC); die Datei behält das ADIF-Format. Bei Änderungen, die noch nicht exportiert sind, fragt der Browser vor dem Schließen des Tabs nach.</p>
+        <p>Die Tabelle zeigt die Kernfelder (CALL, Datum, Zeit, Band, Mode …) zuerst. „wie in der Datei“ in der Werkzeugleiste zeigt die Reihenfolge der Datei. Exporte behalten immer die Reihenfolge der Datei.</p>
+        <p>Felder mit fester Liste in ADIF (BAND, MODE, DXCC, QSL-Status …) sind Auswahllisten. Die leere Wahl entfernt das Feld. Ein Wert ändert sich nie nur durch das Anzeigen. Der Editor zeigt Daten als JJJJ-MM-TT und Zeiten als HH:MM oder HH:MM:SS (UTC). Die Datei behält das ADIF-Format. Bei Änderungen, die noch nicht exportiert sind, fragt der Browser vor dem Schließen des Tabs nach.</p>
       </section>
       <section id="h-check-de" aria-labelledby="h-check-de-t">
         <h3 class="fs-6 mt-3" id="h-check-de-t">Prüfung</h3>
-        <p>Jedes QSO wird gegen ADIF 3.1.8 geprüft. Der Knopf „Befunde zeigen“ listet Fehler, Warnungen und Hinweise; „Zeile N“ springt zum QSO. Nach einem Wechsel der Sprache bleiben die Meldungen einer schon erfolgten Prüfung, wie sie sind; die nächste Prüfung (nach einer Änderung oder beim erneuten Laden) ist in der neuen Sprache.</p>
+        <p>Der Editor prüft jedes QSO gegen ADIF 3.1.8. Der Knopf „Befunde zeigen“ listet Fehler, Warnungen und Hinweise. „Zeile N“ springt zum QSO. Nach einem Wechsel der Sprache bleiben die Meldungen einer früheren Prüfung, wie sie sind. Die nächste Prüfung (nach einer Änderung oder beim erneuten Laden) ist in der neuen Sprache.</p>
       </section>
       <section id="h-find-de" aria-labelledby="h-find-de-t">
         <h3 class="fs-6 mt-3" id="h-find-de-t">Suche und Filter</h3>
@@ -280,7 +280,7 @@
       </section>
       <section id="h-export-de" aria-labelledby="h-export-de-t">
         <h3 class="fs-6 mt-3" id="h-export-de-t">Export</h3>
-        <p>„.adi exportieren“ und „.adx exportieren“ schreiben eine neue ADIF-Datei; CSV und das SOTA-CSV stehen bei den anderen Exporten. Der Dateiname ist das Feld neben den Knöpfen.</p>
+        <p>„.adi exportieren“ und „.adx exportieren“ schreiben eine neue ADIF-Datei. CSV und das SOTA-CSV stehen bei den anderen Exporten. Der Dateiname ist das Feld neben den Knöpfen.</p>
       </section>
     </div>
   </div>

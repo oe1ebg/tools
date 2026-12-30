@@ -226,7 +226,7 @@ function checkFile(d, opts = {}) {
   // the default Leitstelle (newer backups, optional)
   if (FORWARD_DEFAULT_FIELDS.some(k => op[k] !== undefined && typeof op[k] !== 'string')) throw new Error('Sicherung fehlerhaft: Standard-Leitstelle des Einsatzes');
   const records = d.messages.length + d.revisions.length;
-  if (records > BACKUP_MAX_RECORDS && !opts.combined) throw new Error(`Die Sicherung enthält ${records} Meldungen und Fassungen. Das Meldebuch importiert höchstens ${BACKUP_MAX_RECORDS} Meldungen und Fassungen aus einer Datei (mehr ist zu groß für diesen Browser) und hat nichts importiert.`);
+  if (records > BACKUP_MAX_RECORDS && !opts.combined) throw new Error(`Die Sicherung enthält ${records} Meldungen und Fassungen. Das Meldebuch importiert höchstens ${BACKUP_MAX_RECORDS} Meldungen und Fassungen aus einer Datei (mehr ist zu groß für diesen Browser) und hat nichts importiert`);
   return op;
 }
 

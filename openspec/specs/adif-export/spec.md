@@ -182,7 +182,7 @@ Tests: `tests/e2e/adif-adx.spec.mjs` ("cancelling loss decisions …").
 #### Scenario: Error during an export
 
 - **WHEN** the export stops with an error
-- **THEN** the dialog says "Export stopped: …. No log download started; editor data is unchanged." / "Export abgebrochen: …. Kein Download des Logs gestartet; die Daten im Editor sind unverändert."
+- **THEN** the dialog says "Export stopped: …. No log download started. The editor data is unchanged." / "Export abgebrochen: …. Kein Download des Logs gestartet. Die Daten im Editor sind unverändert."
 
 ### Requirement: CSV for spreadsheets
 

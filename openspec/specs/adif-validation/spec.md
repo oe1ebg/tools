@@ -302,7 +302,7 @@ Tests: no test.
 #### Scenario: 620 issues
 
 - **WHEN** a log has 620 issues
-- **THEN** the list ends with "… and 120 more (the first 500 are listed)." / "… und 120 weitere (die ersten 500 sind aufgelistet)."
+- **THEN** the list ends with "… and 120 more (the list shows the first 500)." / "… und 120 weitere (die Liste zeigt die ersten 500)."
 
 ### Requirement: From an issue to its row
 

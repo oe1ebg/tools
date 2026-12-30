@@ -207,7 +207,7 @@ Tests: `tests/netlog-offline.test.mjs` ("precache lists every …", "the hash ig
 
 ### Requirement: The page says when it did not load
 
-If a script of Confirm, Notfunk or Netlog does not load, or if the page did not start after 8 s, a banner SHALL say "Das Werkzeug konnte nicht vollständig geladen werden (Verbindung?). Bitte die Seite neu laden – danach ist es offline verfügbar." Netlog SHALL say the same in the language of the browser ("Netlog could not be loaded completely (connection?). Please reload the page; afterwards it works offline.").
+If a script of Confirm, Notfunk or Netlog does not load, or if the page did not start after 8 s, a banner SHALL say four things: the browser could not load the page completely, the connection can be the cause, the operator reloads the page, and then the page works offline. Confirm and Notfunk SHALL say it in German. Netlog SHALL say it with its name, in the language of the browser.
 
 Tests: no test.
 
@@ -215,6 +215,12 @@ Tests: no test.
 
 - **WHEN** a script of the page does not arrive
 - **THEN** the operator sees the banner, not a page that does not react
+
+#### Scenario: The text of the banner
+
+- **WHEN** Confirm or Notfunk shows the banner
+- **THEN** it says "Der Browser konnte das Tool nicht vollständig laden (Verbindung?). Bitte die Seite neu laden. Danach ist das Tool offline verfügbar."
+- **AND** Netlog says "Der Browser konnte Netlog nicht vollständig laden (Verbindung?). Bitte die Seite neu laden. Danach ist Netlog offline verfügbar." / "The browser could not load Netlog completely (connection?). Reload the page. Then Netlog works offline."
 
 ### Requirement: Release and weekly builds survive an outage of the Vienna data
 
