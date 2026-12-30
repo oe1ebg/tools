@@ -11,7 +11,7 @@ import {
 import { timeDisplayPair, formatAlertsBrief } from '../tools/sota-alerts/js/format.js';
 import {
   splitSummitKey, isLatLon, summitsFromRecords, summitFromApi, candidateFromSearchResult, candidateFromOsmElement, lookupFromRows,
-  summitMetaLine, referenceDiff, referenceDiffText, sotlasPointsColor, summitLinks, sotlasMapUrl,
+  summitMetaLine, referenceDiff, referenceDiffText, sotlasPointsColor, dotSize, summitLinks, sotlasMapUrl,
   normalizeSummitFilter, normalizeRange, countSetFilters, newestActivation, summitFilterPredicate, utcYear, activationLine,
 } from '../tools/sota-alerts/js/summits.js';
 import { shareSearch, parseShareSearch, normalizeSummitRef, sharedLinkKeys, MAX_SHARED_PINS, MAX_SHARED_LIVE_LOOKUPS } from '../tools/sota-alerts/js/share.js';
@@ -151,6 +151,13 @@ test('meta line, distance/elevation to the reference', () => {
   assert.equal(referenceDiff(summits.get('OE/WI-001'), 'XX/NONE', summits), null);
   assert.equal(referenceDiffText(referenceDiff({ lat: 48.2702, lon: 16.2939 }, 'OE/WI-001', summits)), '0.0 km from reference (Hermannskogel)');
   assert.equal(referenceDiffText(null), '');
+});
+
+test('dot size: by zoom level and count', () => {
+  assert.deepEqual([[10, 40], [9, 800], [9, 801], [8, 5], [7, 5], [3, 10000]].map(([z, n]) => dotSize(z, n)), [
+    { radius: 9, weight: 2 }, { radius: 9, weight: 2 }, { radius: 6, weight: 1.5 },
+    { radius: 4.5, weight: 1 }, { radius: 3, weight: 0.5 }, { radius: 3, weight: 0.5 },
+  ]);
 });
 
 test('points colours (sotl.as) and links', () => {

@@ -152,6 +152,13 @@ export function sotlasPointsColor(points){
   }
 }
 
+// The size of an "all summits" dot (#397): smaller when zoomed out or when
+// many are shown, so thousands stay readable as a density picture.
+export function dotSize(zoom, count){
+  if (zoom >= 9) return count > 800 ? { radius: 6, weight: 1.5 } : { radius: 9, weight: 2 };
+  return zoom >= 8 ? { radius: 4.5, weight: 1 } : { radius: 3, weight: 0.5 };
+}
+
 // Path segments must be encoded individually and rejoined with a literal
 // "/" — encoding the combined "ASSOC/CODE" key turns the separator into
 // "%2F", which both sites' routers don't treat as a path boundary (e.g.

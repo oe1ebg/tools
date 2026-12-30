@@ -6,9 +6,8 @@ This spec describes the map with the summits that have an alert and the pinned o
 
 Scope: SOTA Alerts. The requests for tiles and data are in [sota-requests](../sota-requests/spec.md), the filters are in [sota-alerts](../sota-alerts/spec.md), and pins, reference and shared links are in [sota-summits](../sota-summits/spec.md). The reasons for the design are in `design.md` of this capability.
 
-Open, not a rule of this spec (conflicts 25, 26, 28 and 38 of the change `246-baseline-sota-wavelog`):
+Open, not a rule of this spec (conflicts 26, 28 and 38 of the change `246-baseline-sota-wavelog`):
 
-- "all summits" also leaves out a summit of the feed whose alert is filtered out, and a summit whose pin was removed. So these summits have neither a marker nor a dot.
 - After "locate me" the kept view has the exact location as its centre.
 - The popup of a dot closes itself when the map moves to show it whole.
 - The credits of basemap.at start with the German word "Grundkarte:" also on the English page.
@@ -181,35 +180,45 @@ Tests: `tests/sota-alerts.test.mjs` ("summit shapes: …"); `tests/e2e/sota-aler
 
 ### Requirement: Limits of "all summits"
 
-The tool SHALL show the dots only from zoom level 9. It SHALL show them only if at most 800 summits that pass the filters are in the visible area. If one of these two conditions is not met, it SHALL show none and a note SHALL ask the operator to zoom in.
+The tool SHALL show the dots at each zoom level, if at most 10,000 summits that pass the filters are in the visible area. If more pass, it SHALL show none, and a note SHALL ask the operator to zoom in. (#402)
 
-Tests: `tests/e2e/sota-alerts.spec.mjs` (new, filter below the limit). The two notes: no test.
+Tests: `tests/e2e/sota-alerts.spec.mjs` ("all summits: dots at level 8, smaller; …").
 
 #### Scenario: Zoom level 8
 
-- **WHEN** the zoom level is 8
-- **THEN** the note is "zoom in further to show all summits here" / "weiter hineinzoomen, um hier alle Gipfel zu zeigen"
+- **WHEN** the zoom level is 8 and 900 summits in the area pass the filters
+- **THEN** the 900 dots are shown, without a note
 
 #### Scenario: Too many
 
-- **WHEN** 900 summits are in the area and pass the filters
-- **THEN** there are no dots, and the note is "900 summits in view — zoom in further to show them" / "900 Gipfel im Ausschnitt — weiter hineinzoomen, um sie zu zeigen"
+- **WHEN** 10,001 summits are in the area and pass the filters
+- **THEN** there are no dots, and the note is "10001 summits in view — zoom in further to show them" / "10001 Gipfel im Ausschnitt — weiter hineinzoomen, um sie zu zeigen"
 
 #### Scenario: Filter below the limit
 
-- **WHEN** 900 summits are in the area and 40 of them pass the filters
+- **WHEN** 10,001 summits are in the area and 40 of them pass the filters
 - **THEN** the 40 dots are shown, without a note
 
 ### Requirement: No dot under a marker
 
-A summit that has a marker SHALL NOT also have a dot.
+A summit that has a marker SHALL NOT also have a dot. Each other summit that passes the filters SHALL have its dot, also a summit whose pin was removed and a summit whose alert is outside the date range or filtered out. (#402)
 
-Tests: no test.
+Tests: `tests/e2e/sota-alerts.spec.mjs` ("all summits: the dot comes back after \"remove pin\" …"). "Pin a dot": no test.
 
 #### Scenario: Pin a dot
 
 - **WHEN** the operator pins a summit in the popup of its dot
 - **THEN** the dot goes away, and the marker of the pin is there
+
+#### Scenario: Remove a pin
+
+- **WHEN** "all summits" is on and the operator presses "remove pin" / "Pin entfernen" of a pinned summit
+- **THEN** its marker goes away, and its dot is there
+
+#### Scenario: Alert filtered out
+
+- **WHEN** "all summits" is on and the band filter hides the only alert of a summit
+- **THEN** the summit has no marker, and its dot is there
 
 ### Requirement: Colours of the dots
 
@@ -272,9 +281,9 @@ Tests: no test.
 
 ### Requirement: When the map frames the summits
 
-The tool SHALL frame all markers only at a start without a kept view or with a shared link, and after a change of the date range. When the load at such a start fails, the first successful load SHALL frame them, if the operator did not move the map or change the date range before. "refresh alerts" SHALL NOT move the map in other cases. It SHALL NOT zoom in beyond level 11.
+The tool SHALL frame all markers only at a start without a kept view or with a shared link. If that load fails, the first successful load SHALL frame them, unless the operator moved the map or pressed "locate me" before. "refresh alerts", the date fields and "today" SHALL NOT move the map otherwise. It SHALL NOT zoom in beyond level 11. (#402)
 
-Tests: `tests/e2e/sota-alerts.spec.mjs` (six tests from "a successful refresh keeps …"). "No marker to frame": no test.
+Tests: `tests/e2e/sota-alerts.spec.mjs` (seven tests from "a successful refresh keeps …"). "No marker to frame": no test.
 
 #### Scenario: Set a reference
 
@@ -283,7 +292,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` (six tests from "a successful refresh ke
 
 #### Scenario: No marker to frame
 
-- **WHEN** the new date range has no alert and nothing is pinned
+- **WHEN** the map frames the markers, the date range has no alert and nothing is pinned
 - **THEN** the map goes to the location of the operator, when it is known
 - **AND** without a known location the map does not move
 
@@ -310,6 +319,11 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` (six tests from "a successful refresh ke
 #### Scenario: Date range change
 
 - **WHEN** the operator changes a date field or selects "today" / "heute"
+- **THEN** the centre and the zoom stay the same
+
+#### Scenario: Date change after a failed start
+
+- **WHEN** the load of alerts at the start fails without a kept view, the operator changes a date field, and "refresh alerts" then loads alerts
 - **THEN** the map frames the markers
 
 #### Scenario: Shared link
@@ -561,3 +575,24 @@ Tests: `tests/e2e/sota-pathcheck.spec.mjs` ("a reference and …", "no reference
 
 - **WHEN** no reference is set, or the popup is the one of the reference
 - **THEN** the popup has no such button
+
+### Requirement: Size of the dots
+
+A dot of "all summits" SHALL be smaller when the map is zoomed out or when many dots are shown, so that thousands of dots show the density of the summits. Its radius SHALL be 9 px from zoom level 9, 6 px from zoom level 9 with more than 800 dots, 4.5 px at zoom level 8 and 3 px below. (#402)
+
+Tests: `tests/sota-alerts.test.mjs` ("dot size: by zoom level and count"); `tests/e2e/sota-alerts.spec.mjs` ("all summits: a filter switches the dots on …", "all summits: dots at level 8, smaller; …").
+
+#### Scenario: Few at level 10
+
+- **WHEN** the zoom level is 10 and 40 dots are shown
+- **THEN** each dot has a radius of 9 px
+
+#### Scenario: Many at level 10
+
+- **WHEN** the zoom level is 10 and 900 dots are shown
+- **THEN** each dot has a radius of 6 px
+
+#### Scenario: Zoomed out
+
+- **WHEN** the zoom level is 8 and 900 dots are shown
+- **THEN** each dot has a radius of 4.5 px

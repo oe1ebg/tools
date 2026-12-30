@@ -1,5 +1,6 @@
 // scripts/data_cache.py: the saved downloads of the Vienna data (issue #365).
-// A download that fails uses a saved copy up to 90 days old, and the
+// A download that fails uses a saved copy up to 90 days old (the copy of
+// 2026-10-10 until the end of 2027-02-07, issue #410), and the
 // download time stays through pack, restore and repeated fallbacks. No
 // network: urlopen, time.time and time.sleep are stubs, and every cache is a
 // temporary directory.
@@ -140,11 +141,48 @@ out.update(t=t == t0, report=report())
       assert.equal(r.out.t, true, 'the original download time');
       assert.match(r.log, new RegExp(`stops.*HTTP Error 500.*${days} days old \\(limit 90 days\\)`));
       assert.equal(r.out.report['c/stops.json'].age_days, days);
+      assert.equal(r.out.report['c/stops.json'].limit, 'limit 90 days');
     } else {
       assert.match(r.error, /^SystemExit: stops\.json \(stops\): download failed \(HTTP Error 500.*\); saved copy is 91 days old, limit 90 days$/);
     }
   });
 }
+
+// Issue #410: one dated exception for the copy of 2026-10-10. A case sets
+// the clock (NOW) and seeds a copy with its download time.
+const atClock = (downloaded, clock) => `
+NOW = dc.unix("${clock}")
+os.environ["TEST_FORCE"] = "1"
+c = TMP / "c"
+seed(c, "stops.json", answer(20), (NOW - dc.unix("${downloaded}")) / DAY)
+SERVER[:] = [down()]
+a, t = fetch(c)
+out.update(report=report(), notes=dc.notes(TMP / "report.json"))
+`;
+
+pyTest('the copy of 2026-10-10 is used until the end of 2027-02-07', () => {
+  const r = run(atClock('2026-10-10T15:32:00Z', '2027-02-07T23:59:59Z'));
+  assert.equal(r.error, null, r.log);
+  const exception = 'exception of issue #410 for the copy of 2026-10-10: usable until the end of 2027-02-07 UTC';
+  assert.ok(r.log.includes(`from 2026-10-10, 120 days old (${exception})`), r.log);
+  assert.deepEqual(r.out.report['c/stops.json'], {
+    what: 'stops', downloaded: '2026-10-10T15:32:00Z', age_days: 120, limit: exception,
+  });
+  assert.ok(r.out.notes.includes(`- stops (\`c/stops.json\`): saved copy from 2026-10-10, 120 days old (${exception})`), r.out.notes);
+});
+
+pyTest('the copy of 2026-10-10 stops the build from 2027-02-08', () => {
+  const r = run(atClock('2026-10-10T15:32:00Z', '2027-02-08T00:00:00Z'));
+  assert.match(r.error, /^SystemExit: stops\.json \(stops\): download failed \(HTTP Error 500.*\); saved copy is 120 days old, exception of issue #410 for the copy of 2026-10-10: usable until the end of 2027-02-07 UTC$/);
+});
+
+pyTest('a copy of another day keeps the limit of 90 days, also during the exception', () => {
+  const r = run(atClock('2026-10-11T00:00:00Z', '2027-01-10T00:00:00Z'));
+  assert.match(r.error, /saved copy is 91 days old, limit 90 days$/);
+  const ok = run(atClock('2026-10-11T00:00:00Z', '2027-01-09T23:59:59Z'));
+  assert.equal(ok.error, null, ok.log);
+  assert.match(ok.log, /90 days old \(limit 90 days\)/);
+});
 
 pyTest('a failed download without a saved copy stops the build as before', () => {
   const r = run(`
