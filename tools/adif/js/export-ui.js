@@ -69,7 +69,7 @@ export async function exportLogWithDecisions({ records: log, columns, target, so
         continue;
       }
       current = await job.start(applyExportChoicesSteps(plan, {}), { budget: 10 });
-      fill(content, el('p', {}, summaries.length ? summaries.join('; ') : tx('No conversion losses found.', 'Keine Umwandlungsverluste gefunden.')));
+      fill(content, el('p', {}, summaries.length ? summaries.join(' ') : tx('No conversion losses found.', 'Keine Umwandlungsverluste gefunden.')));
       const text = await job.start(target === 'adx' ? serializeADXSteps(current.records, current.columns, undefined, current.defs) : serializeADIFSteps(current.records, current.columns, undefined, current.defs), { budget: 10 });
       const checked = await job.start(target === 'adx' ? validateAdifRecordsSteps(current.records, current.defs, { format: 'adx', lean: true, maxIssues: 100000 }) : validateAdifSteps(text, { lean: true, maxIssues: 100000 }), { budget: 10 });
       if (cancelled) return false;
@@ -77,7 +77,7 @@ export async function exportLogWithDecisions({ records: log, columns, target, so
       // output's conformance independently from conversion-loss approval.
       if (checked.errors) {
         status.textContent = tx(`Selected ${target.toUpperCase()} export: ${checked.errors} validation error(s), ${checked.warnings} warning(s). Cancel to fix them or explicitly export this invalid log.`, `Gewählter ${target.toUpperCase()}-Export: ${checked.errors} Prüffehler, ${checked.warnings} Warnung(en). Abbrechen, um sie zu beheben, oder dieses ungültige Log ausdrücklich exportieren.`);
-        fill(content, el('p', {}, summaries.join('; ')), el('ul', { class: 'text-break' }, ...checked.issues.filter(i => i.severity === 'error').slice(0, 20).map(i => el('li', {}, `${i.field || tx('file', 'Datei')}: ${i.message}`))));
+        fill(content, el('p', {}, summaries.join(' ')), el('ul', { class: 'text-break' }, ...checked.issues.filter(i => i.severity === 'error').slice(0, 20).map(i => el('li', {}, `${i.field || tx('file', 'Datei')}: ${i.message}`))));
         confirm.textContent = tx('Export with reported validation errors', 'Mit den gemeldeten Prüffehlern exportieren'); confirm.disabled = false; preserve.disabled = false;
         const approval = await new Promise(resolve => { choiceResolve = resolve; confirm.onclick = () => finishChoice('export'); });
         if (!approval || cancelled) return false;
