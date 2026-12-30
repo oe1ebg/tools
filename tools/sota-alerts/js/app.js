@@ -254,9 +254,9 @@ const alertsTime = () => timeDisplayPair(alertsStatus.loadedAt.toISOString(), tr
 // True while the start's decision to frame the markers (no kept view, or a
 // shared link) is not yet carried out by a successful load of alerts. The
 // start sets it. A successful load clears it, and so does the operator who
-// chooses a view (moves the map, "locate me", changes the date range): a
-// refresh keeps the view unless it is the first successful load after a
-// failed start and the operator has not chosen a view meanwhile.
+// chooses a view (moves the map or presses "locate me"): a refresh keeps
+// the view unless it is the first successful load after a failed start and
+// the operator has not chosen a view meanwhile.
 let framingOwed = false;
 const viewChosen = () => { framingOwed = false; };
 
@@ -405,10 +405,9 @@ function updateStats(visible, groups, ownSet){
     () => setReference(null));
 }
 
-// fitView: only true for triggers that legitimately change what should
-// be in view (a start without a kept view or with a shared link, paid by
-// the first successful load of alerts, and a date range change) — see
-// map.js renderMarkers() for why this matters.
+// fitView: true only for the framing that the start owes (see framingOwed),
+// paid by the first successful load of alerts — see map.js renderMarkers()
+// for why this matters.
 function renderAll(fitView = false){
   warnings.begin();
   try { renderAllParts(fitView); }
@@ -799,13 +798,11 @@ function setControlsOpen(open){
 const closeShareMenu = () => bootstrap.Dropdown.getOrCreateInstance($id('btn-group-share')).hide();
 
 function wireEvents(){
-  // A changed date range is a deliberate re-scope, so re-frame the view
-  // (unlike most other listeners below, which pass no argument and so
-  // leave the current pan/zoom alone — see renderAll()'s fitView param).
+  // A change of the dates keeps the view, as "refresh alerts" does (#397).
   // first: a complete date is rewritten as YYYY-MM-DD before it is read
   for (const id of ['range-from', 'range-to']){
     isoBindDateField($id(id), document.querySelector(`button.date-pick[data-for="${id}"]`));
-    $id(id).addEventListener('change', () => { viewChosen(); renderAll(true); });
+    $id(id).addEventListener('change', () => renderAll());
   }
   $id('btn-today').addEventListener('click', () => {
     const todayUtc = new Date().toISOString().slice(0, 10);
@@ -813,8 +810,7 @@ function wireEvents(){
       $id(id).value = todayUtc;
       $id(id).removeAttribute('aria-invalid');
     }
-    viewChosen();
-    renderAll(true); // date range change: re-frame the view, same as editing the fields directly
+    renderAll(); // keeps the view, as a change of the date fields does
   });
   $id('callsigns-input').addEventListener('change', e => {
     warnUnless(store.saveOwnCallsigns(e.target.value), 'store-callsigns',
