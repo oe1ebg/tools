@@ -247,8 +247,12 @@ export function createPathCheck({ panel, getState, onClose }){
     fill(title, `${nameOf(a, key)} ↔ ${nameOf(b, refKey)}`, dist ? el('span', { class: 'fw-normal text-body-secondary' }, ` · ${dist}`) : null);
   }
 
+  // a path beyond the limits is no failure: said as a note, not as an error
+  const LIMIT = new Set(['too-long', 'too-many-tiles']);
+  const LONG_PATH_M = 300_000;
+
   function showProblem(p){
-    setStatus(problemText(p), 'text-danger-emphasis fw-semibold');
+    setStatus(problemText(p), LIMIT.has(p.code) ? '' : 'text-danger-emphasis fw-semibold');
     fill(result, RETRY.has(p.code) ? el('button', { type: 'button', class: BTN, id: 'path-retry', onclick: () => { title.focus(); check(); } }, tx('try again', 'erneut versuchen')) : null);
     chart.hidden = true;
     fill(chart);
@@ -292,7 +296,9 @@ export function createPathCheck({ panel, getState, onClose }){
       `Die Modelle weichen bei ${differ.length} von ${est.modes.length} Modes ab: ${differ.join(', ')}. Diese Ergebnisse sind unsicher.`) + saveNote, 'fw-semibold', '≠');
     else setStatus(tx('Both models give the same result for all modes.', 'Beide Modelle geben für alle Modes dasselbe Ergebnis.') + saveNote, 'text-body-secondary', '=');
 
-    fill(result, resultTable(bandLabel, estP, est));
+    fill(result, resultTable(bandLabel, estP, est), plan.distanceM > LONG_PATH_M ? el('p', { class: 'small text-body-secondary mb-2', id: 'path-long' },
+      tx(`This path is longer than ${LONG_PATH_M / 1000} km. The estimate describes normal conditions. A contact over such a path usually needs a tropospheric opening, and the path check does not include one.`,
+        `Diese Funkstrecke ist länger als ${LONG_PATH_M / 1000} km. Die Schätzung beschreibt normale Bedingungen. Eine Verbindung über so eine Strecke braucht meist eine Überreichweite, und die fehlt in der Prüfung.`)) : null);
 
     const an = analyse({ elevations, stepM: plan.stepM }, hA, hB, fMhz);
     const aName = nameOf(cur.a, cur.key), w = an.worst, short = !Number.isFinite(w.clearanceM);
@@ -331,7 +337,7 @@ export function createPathCheck({ panel, getState, onClose }){
     const a = end(cur.a), b = end(cur.b);
     let plan;
     try { plan = planProfile(a, b); }
-    catch (err){ problem = { code: err.message, detail: err.message }; render(); return; } // no request above 300 km
+    catch (err){ problem = { code: err.message, detail: err.message }; render(); return; } // no request above the limit
     loading = true;
     render();
     try {

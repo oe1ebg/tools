@@ -218,14 +218,14 @@ Tests: `tests/sota-propagation.test.mjs` ("ITM: every row …", "P.1812: every r
 
 ### Requirement: Terrain data
 
-The terrain SHALL come from `https://tiles.mapterhorn.com/{z}/{x}/{y}.webp` (512 px, Terrarium: height = R·256 + G + B/256 − 32768 m). The zoom SHALL be 12 up to 100 km and 11 above. The profile SHALL follow the great circle with bilinear interpolation, a point for each 30 m, and at most 2000 intervals. An end SHALL have the higher of the tile height and the known height of its summit.
+The terrain SHALL come from `https://tiles.mapterhorn.com/{z}/{x}/{y}.webp` (512 px, Terrarium: height = R·256 + G + B/256 − 32768 m). A pixel SHALL be at most half a step, with zoom 12 as the finest. The profile SHALL follow the great circle with bilinear interpolation, a point for each 30 m, and at most 2000 intervals. An end SHALL have the higher of the tile height and the known height of its summit.
 
 Tests: `tests/sota-pathcheck.test.mjs` ("Terrarium decoding", "tile plan: …", "bilinear …").
 
 #### Scenario: Zoom
 
-- **WHEN** a path is 100 km long, and another is 100.1 km long
-- **THEN** the first uses zoom 12 and the second zoom 11
+- **WHEN** the paths are 99 km, 192 km, 300 km, 600 km and 990 km long at 47° north
+- **THEN** they use the zooms 12, 11, 10, 9 and 8, and each needs at most 20 tiles
 
 #### Scenario: Summit higher than its tile
 
@@ -258,20 +258,31 @@ Tests: `tests/sota-pathcheck.test.mjs` ("loadTerrainTiles: …"); `tests/e2e/sot
 - **WHEN** the operator opens another path check while tiles are loading
 - **THEN** the tool cancels the loads of the first check
 
-### Requirement: Path longer than 300 km
+### Requirement: Note for a long path
 
-If the distance is more than 300 km, the tool SHALL send no request and SHALL show the text "The path is longer than 300 km." / "Die Funkstrecke ist länger als 300 km." It SHALL show no estimate. If the path needs more than 80 tiles, the tool SHALL send no request and SHALL say so.
+For a path above 300 km the sheet SHALL say under the table that the estimate describes normal conditions, and that a contact over such a path usually needs a tropospheric opening, which the path check does not include. The text SHALL be in English and German.
 
-Tests: `tests/sota-pathcheck.test.mjs` ("too-long above 300 km and …"); `tests/e2e/sota-pathcheck.spec.mjs` ("a path above 300 km: …").
+Tests: no test.
 
-#### Scenario: 301 km
+#### Scenario: 600 km
 
-- **WHEN** the operator opens a path check for a path of 301 km
+- **WHEN** the path is 600 km long
+- **THEN** the sheet shows the table and the note under it
+
+### Requirement: Path longer than 1000 km
+
+If the distance is more than 1000 km, the tool SHALL send no request and SHALL show the text "The path is longer than 1000 km." / "Die Funkstrecke ist länger als 1000 km." It SHALL show no estimate. The text SHALL be a note, not an error, without "try again". If the path needs more than 80 tiles, the tool SHALL send no request and SHALL say so.
+
+Tests: `tests/sota-pathcheck.test.mjs` ("too-long above 1000 km and …"); `tests/e2e/sota-pathcheck.spec.mjs` ("a path above 1000 km: …").
+
+#### Scenario: 1001 km
+
+- **WHEN** the operator opens a path check for a path of 1001 km
 - **THEN** the sheet shows the text and the browser sends no terrain request
 
-#### Scenario: 300 km
+#### Scenario: 1000 km
 
-- **WHEN** the path is 300 km
+- **WHEN** the path is 1000 km
 - **THEN** the tool loads the tiles and shows the estimate
 
 #### Scenario: Too many tiles

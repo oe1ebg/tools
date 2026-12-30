@@ -9,7 +9,7 @@
 ## 2. Terrain and estimate (SOTA Alerts)
 
 - [x] 2.1 `js/terrain.js`, `js/pathgeom.js`, `js/linkbudget.js`, `js/store.js`, `js/api.js` (`terrainTileUrl`, `loadTerrainTiles`)
-- [x] 2.2 Test, scenarios "Zoom", "Summit higher than its tile", "Step", "301 km", "300 km", "Too many tiles": `tests/sota-pathcheck.test.mjs` ("tile plan: …", "too-long above 300 km …", "bilinear …")
+- [x] 2.2 Test, scenarios "Zoom", "Summit higher than its tile", "Step", "1001 km", "1000 km", "Too many tiles": `tests/sota-pathcheck.test.mjs` ("tile plan: …", "too-long above 300 km …", "bilinear …")
 - [x] 2.3 Test, scenarios "Noise figure and SNR", "SSB on 2 m", "Lower power", "Limits", "Rows": `tests/sota-pathcheck.test.mjs` ("worked example: …", "verdict limits: …", "the lower power …", "FM and DV …")
 - [x] 2.4 Test, scenarios "Free-space loss", "Blocked path" (the geometry), "Ground near the ends": `tests/sota-pathcheck.test.mjs` ("free-space loss", "earth bulge …", "first Fresnel …", "a flat 10 km …", "ground within …")
 - [x] 2.5 Test, scenarios "Kept" (the store), "Damaged storage": `tests/sota-pathcheck.test.mjs` ("path station: …")
@@ -23,7 +23,7 @@
 - [x] 3.4 E2E, scenarios "Open", "Phone", "Esc", "Tab order", "Reference cleared": `tests/e2e/sota-pathcheck.spec.mjs` ("a reference and …", "phone: …", "Esc closes the sheet …")
 - [x] 3.5 E2E, scenarios "Change the band", "No check, no request", "Switch", "German number": `tests/e2e/sota-pathcheck.spec.mjs` ("a change of band: …", "no reference: …", "German and English; …")
 - [x] 3.6 E2E, scenarios "Header", "Both models", "Different verdicts", "Same verdict, far apart", "Summary", "Blocked": `tests/e2e/sota-pathcheck.spec.mjs` ("a reference and …", "a blocked path: …")
-- [x] 3.7 E2E, scenarios "A tile fails", "Timeout", "301 km", "Reset", "Kept", "Invalid value", "Copy the link": `tests/e2e/sota-pathcheck.spec.mjs` ("a failing tile: …", "a tile that …", "a path above 300 km: …", "station values stay …", "the share link has neither …")
+- [x] 3.7 E2E, scenarios "A tile fails", "Timeout", "1001 km", "Reset", "Kept", "Invalid value", "Copy the link": `tests/e2e/sota-pathcheck.spec.mjs` ("a failing tile: …", "a tile that …", "a path above 300 km: …", "station values stay …", "the share link has neither …")
 - [x] 3.8 E2E, scenarios "Cell", "Narrow", "320 px": `tests/e2e/sota-pathcheck.spec.mjs` ("axe-core WCAG 2.2 …", "phone: …")
 - [x] 3.10 Manual check of the requirement "What stays in this browser": the name `sota-alerts-path-station`, and "Path check not kept"
 

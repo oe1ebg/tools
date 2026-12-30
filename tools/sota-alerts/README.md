@@ -251,9 +251,11 @@ from two models side by side: ITU-R P.1812 first, and ITM (Longley-Rice) as the 
 [`sota-requests`](../../openspec/specs/sota-requests/spec.md)):
 `GET https://tiles.mapterhorn.com/{z}/{x}/{y}.webp`, started by "path check"
 only. Limits: at most 80 tiles for a check, 6 at the same time, 15 s for each
-tile, one load for each tile in a visit, no request above 300 km, and a new
+tile, one load for each tile in a visit, no request above 1000 km, and a new
 check cancels the one before. A change of the band or of a station value
-sends no request. A path needs 15 to 22 tiles of about 2 to 3 MB in total.
+sends no request. The zoom follows the spacing of the samples (12 up to about
+100 km, 10 at 300 km, 8 at 1000 km), so a path needs at most about 20 tiles
+of about 2 to 3 MB in total.
 The host is in `connect-src` already (hiking map).
 
 **Models** (`vendor/propagation/`): `p1812.js` and `p1812.wasm` (ITU-R P.1812

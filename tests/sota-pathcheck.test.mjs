@@ -62,7 +62,7 @@ test('Terrarium decoding', () => {
 
 const pt = (lat, lon, knownHeightM) => ({ lat, lon, knownHeightM });
 
-test('tile plan: zoom 12 up to 100 km, zoom 11 above, one step for each 30 m', () => {
+test('tile plan: the zoom follows the step (12 to about 100 km, 10 at 300 km, 8 at 1000 km), one step for each 30 m', () => {
   const short = planProfile(pt(47, 11), pt(47, 11.1)); // ~7.6 km
   assert.equal(short.zoom, 12);
   assert.equal(short.intervals, Math.ceil(short.distanceM / 30));
@@ -73,6 +73,15 @@ test('tile plan: zoom 12 up to 100 km, zoom 11 above, one step for each 30 m', (
   const long = planProfile(pt(47, 11), pt(47, 11 + 110 / 75.9));
   assert.equal(long.zoom, 11);
   assert.ok(long.intervals <= 2000);
+  // a pixel is at most half a step, so a long path needs coarse tiles and not more of them
+  for (const [km, zoom] of [[192, 11], [300, 10], [600, 9], [990, 8]]){
+    const p = planProfile(pt(47, 5), pt(47, 5 + km / 75.9));
+    assert.equal(p.zoom, zoom, `${km} km`);
+    assert.equal(p.intervals, 2000);
+    assert.ok(p.tiles.length <= 20, `${km} km: ${p.tiles.length} tiles`);
+    const pixel = 40075016.686 * Math.cos(47 * Math.PI / 180) / 512 / 2 ** p.zoom;
+    assert.ok(pixel <= p.stepM / 2 && pixel > p.stepM / 4, `${km} km: pixel ${pixel} m, step ${p.stepM} m`);
+  }
 });
 
 test('tile plan: a path across a tile border needs both tiles', () => {
@@ -84,13 +93,14 @@ test('tile plan: a path across a tile border needs both tiles', () => {
   assert.equal(new Set(p.tiles.map(t => `${t.x}/${t.y}`)).size, p.tiles.length);
 });
 
-test('too-long above 300 km and not at 300 km; too-many-tiles', () => {
+test('too-long above 1000 km and not at 1000 km; the tiles stay under the limit', () => {
   // a degree of latitude is 111.195 km on the sphere used
-  assert.throws(() => planProfile(pt(40, 10), pt(40 + 300.5 / 111.195, 10)), /too-long/);
-  assert.doesNotThrow(() => planProfile(pt(40, 10), pt(40 + 299.9 / 111.195, 10)));
-  // tiles get narrow near the pole: 15 degrees of longitude at 80 N are about 290 km and need more than 80 tiles
-  assert.throws(() => planProfile(pt(80, 0), pt(80, 15)), /too-many-tiles/);
-  assert.equal(planProfile(pt(75, 0), pt(75, 10)).tiles.length, 62);
+  assert.throws(() => planProfile(pt(40, 10), pt(40 + 1000.5 / 111.195, 10)), /too-long/);
+  assert.doesNotThrow(() => planProfile(pt(40, 10), pt(40 + 999.9 / 111.195, 10)));
+  // tiles are narrow near the pole, and the zoom follows the latitude: also there far under 80 tiles
+  for (const [a, b] of [[pt(80, 0), pt(80, 15)], [pt(75, 0), pt(75, 10)], [pt(60, 5), pt(68.9, 5)], [pt(44, 6), pt(50, 15)], [pt(-1, 179), pt(1, -179)]]){
+    assert.ok(planProfile(a, b).tiles.length <= 40, `${a.lat},${a.lon} to ${b.lat},${b.lon}: ${planProfile(a, b).tiles.length} tiles`);
+  }
 });
 
 test('bilinear sampling with a fake pixel getter, higher known height at each end', () => {

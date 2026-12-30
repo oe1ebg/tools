@@ -63,6 +63,10 @@ The sheet is a region like `#list-panel`, with `closeOnEscape()`. Alternative: B
 
 The button is in the popup of a marker and of a dot. Alternative: a button in each list row. Rejected: rows are `role="button"`, and a button inside would nest interactive elements (SC 4.1.2).
 
+### A limit of 1000 km, and the zoom follows the step
+
+The profile has at most 2000 samples. The zoom makes a pixel at most half a step: zoom 12 up to about 100 km, 10 at 300 km, 8 at 1000 km. A path thus needs at most about 20 tiles at each distance. Rejected: a fixed zoom 11 with a limit of 300 km (the first version), because the download then grows with the distance and the limit comes from the download and not from the models. Above 1000 km the fixed air values and the 4/3 earth say little. A path above the limit gets a note and not an error. A path above 300 km gets a sentence that the estimate describes normal conditions (owner decision, 2026-12-30).
+
 ### Requests in `api.js`
 
 The terrain tiles load in `api.js`, like every other request. `tests/deploy-headers.test.mjs` derives the hosts from it, and a test checks that the list has no duplicates. A new host in another module would be invisible to the policy test.

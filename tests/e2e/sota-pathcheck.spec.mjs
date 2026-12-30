@@ -11,11 +11,11 @@ const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQV
 const TILE_HOSTS = /^https:\/\/([a-c]\.tile\.opentopomap\.org|tile\.openstreetmap\.org|mapsneu\.wien\.gv\.at)\//;
 const TERRAIN_HOST = /^https:\/\/tiles\.mapterhorn\.com\//;
 
-// Two pinned summits 32 km apart, and one more than 300 km away.
+// Two pinned summits 32 km apart, and one more than 1000 km away.
 const PINS = [
   { key: 'ZZ/TE-001', assoc: 'ZZ', code: 'TE-001', name: 'Test Peak', altM: 1000, points: 4, lat: 47.5, lon: 15.5 },
   { key: 'ZZ/TE-002', assoc: 'ZZ', code: 'TE-002', name: 'Test Two', altM: 800, points: 2, lat: 47.6, lon: 15.9 },
-  { key: 'ZZ/FAR-001', assoc: 'ZZ', code: 'FAR-001', name: 'Far Peak', altM: 500, points: 1, lat: 52.5, lon: 13.4 },
+  { key: 'ZZ/FAR-001', assoc: 'ZZ', code: 'FAR-001', name: 'Far Peak', altM: 500, points: 1, lat: 60.2, lon: 24.9 },
 ];
 
 /* ---------- Terrarium tiles as PNG ---------- */
@@ -101,7 +101,7 @@ async function openPathCheck(page, key) {
   // A card does not move the map: on a phone its button can be outside the low map, then without a pointer.
   await expect(async () => {
     const button = (await openCard(page, key)).locator('[data-path-check]');
-    await button.click({ timeout: 3000 }).catch(async e => { if (/outside of the viewport/.test(e.message)) await button.dispatchEvent('click'); else throw e; });
+    await button.click({ timeout: 3000 }).catch(async e => { if (/outside of the viewport/.test(e.message)) await button.dispatchEvent('click', undefined, { timeout: 2000 }); else throw e; }); // with a limit: the card can be gone by then
   }).toPass();
   await expect(page.locator('#path-panel')).toBeVisible();
 }
@@ -231,12 +231,14 @@ test('a tile that does not answer: the timeout in text, no estimate', async ({ p
   await expect(page.locator('#path-result table')).toHaveCount(0);
 });
 
-test('a path above 300 km: the text, and no tile request', async ({ page }) => {
+test('a path above 1000 km: the text as a note, and no tile request', async ({ page }) => {
   const requests = await stub(page);
   await start(page);
   await setReference(page, 'ZZ/FAR-001');
   await openPathCheck(page, 'ZZ/TE-001');
-  await expect(page.locator('#path-status')).toHaveText('The path is longer than 300 km.');
+  await expect(page.locator('#path-status')).toHaveText('The path is longer than 1000 km.');
+  await expect(page.locator('#path-status')).not.toHaveClass(/text-danger/); // a limit, not an error
+  await expect(page.locator('#path-retry')).toHaveCount(0);
   await expect(page.locator('#path-result table')).toHaveCount(0);
   expect(requests).toEqual([]);
 });

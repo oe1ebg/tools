@@ -275,7 +275,8 @@ const alertsTime = () => timeDisplayPair(alertsStatus.loadedAt.toISOString(), tr
 // refresh keeps the view unless it is the first successful load after a
 // failed start and the operator has not chosen a view meanwhile.
 let framingOwed = false;
-const viewChosen = () => { framingOwed = false; };
+let viewWasChosen = false; // also before start-up has decided on the framing (a path check opened at once)
+const viewChosen = () => { framingOwed = false; viewWasChosen = true; };
 
 // Returns whether new alerts were loaded. A failed refresh keeps the alerts
 // already shown (marked as stale) rather than emptying the map.
@@ -1032,7 +1033,7 @@ async function init(){
     // first-ever visit or a shared link: frame to whatever's there;
     // otherwise (returning visitor, no shared link) keep their restored view.
     // A failed load leaves the framing owed to the first successful refresh.
-    framingOwed = appliedSharedState || !hasSavedView;
+    framingOwed = !viewWasChosen && (appliedSharedState || !hasSavedView);
     const loaded = await loadAlerts();
     await loadSummits(false);
     renderAll(framingOwed);
