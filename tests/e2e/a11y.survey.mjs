@@ -92,7 +92,6 @@ const VIEWS = [
     await p.route('https://api2.sota.org.uk/**', r => {
       const path = new URL(r.request().url()).pathname;
       if (path === '/api/alerts') return r.fulfill({ json: ALERTS });
-      if (path.startsWith('/api/summits/search/')) return r.fulfill({ json: [{ summitCode: 'ZZ/TE-002', name: 'Demo Two', altM: 800, points: 2, latitude: 47.6, longitude: 15.6, locator: null }] });
       return r.fulfill({ status: 404, json: {} });
     });
     await p.goto(BASE + 'sota-alerts/'); await p.locator('#map.leaflet-container').waitFor();
@@ -102,10 +101,12 @@ const VIEWS = [
     for (const g of ['filters', 'summits', 'share']) { await p.locator(`#btn-group-${g}`).click(); await p.locator(`#${g}-panel.show`).waitFor(); }
     await p.locator('#btn-toggle-list').click(); await p.locator('#list-items .list-item').first().waitFor();
   }],
-  ['sota-alerts', 'search results, a pin and a message', async p => {
-    await p.locator('#summit-search').fill('Demo');
-    const pin = p.locator('#search-panel [data-pin-cand-key]');
-    await pin.waitFor(); await pin.click();
+  ['sota-alerts', 'the list of the search, open', async p => {
+    await p.locator('#summit-search').fill('OE0QX');
+    await p.locator('#summit-pop .ac-item').first().waitFor();
+  }],
+  ['sota-alerts', 'a chosen result and a message', async p => {
+    await p.locator('#summit-search').press('Enter'); await p.locator('.found-ring.chosen').waitFor();
     await p.locator('#range-from').fill('2020-01-01'); await p.locator('#range-from').press('Tab'); await p.locator('#warnings').waitFor();
   }],
   ['wavelog-import', 'start', async p => {

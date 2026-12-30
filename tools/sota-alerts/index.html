@@ -20,11 +20,13 @@
 <meta property="og:locale" content="en">
 <meta name="twitter:card" content="summary_large_image">
 <!-- Theme first (sets data-theme before anything paints), then Bootstrap,
-     the shared tokens and theme layer, Leaflet's styles and the page's own. -->
+     the shared tokens, the completion list of the search, the theme layer,
+     Leaflet's styles and the page's own. -->
 <script src="../shared/js/theme.js"></script>
 <link rel="stylesheet" href="../shared/vendor/bootstrap/bootstrap.min.css">
 <script src="../shared/vendor/bootstrap/bootstrap.bundle.min.js"></script>
 <link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="../shared/css/popover.css">
 <link rel="stylesheet" href="../shared/css/bootstrap-theme.css">
 <link rel="stylesheet" href="../shared/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
@@ -63,8 +65,8 @@
   </div>
 </header>
 
-<!-- The area that "controls" folds in (#373): the toolbar, the status line
-     and the search results. The warnings and the list stay. -->
+<!-- The area that "controls" folds in (#373): the toolbar and the status
+     line. The warnings and the list stay. -->
 <div id="controls-area" class="flex-shrink-0">
 
 <!-- The toolbar (#372): the date range and "refresh alerts" always there,
@@ -110,9 +112,9 @@
       <div role="group" aria-labelledby="summit-find-title">
         <label for="summit-search" id="summit-find-title" class="d-block small fw-semibold text-uppercase text-body-secondary" data-de="Suchen und anheften">find and pin</label>
         <div class="panel-row d-flex flex-wrap align-items-center gap-2">
-        <input id="summit-search" class="form-control form-control-sm" type="text" placeholder="name or code…" data-de-placeholder="Name oder Kennung…">
-        <button type="button" id="btn-summit-search" class="btn btn-sm btn-outline-secondary" data-de="suchen">search</button>
-        <button type="button" id="btn-area-search" class="btn btn-sm btn-outline-secondary" title="find summits tagged in OpenStreetMap within the current map view (coverage is partial)" data-de-title="in OpenStreetMap markierte Gipfel im aktuellen Kartenausschnitt suchen (lückenhaft)" data-de="im Ausschnitt suchen">find in view</button>
+        <!-- the matches as a list under the field (shared popover(), js/app.js wireFind()) -->
+        <div class="ac-wrap"><input id="summit-search" class="form-control form-control-sm" type="text" autocomplete="off" spellcheck="false" placeholder="name, reference or callsign…" data-de-placeholder="Name, Kennung oder Rufzeichen…"><div id="summit-pop" class="ac-pop" role="listbox" aria-label="matches" data-de-aria-label="Treffer" hidden></div></div>
+        <button type="button" id="btn-area-search" class="btn btn-sm btn-outline-secondary" title="list the summits of the built-in list in the current map view" data-de-title="die Gipfel der eingebauten Liste im aktuellen Kartenausschnitt auflisten" data-de="im Ausschnitt suchen">find in view</button>
         <button type="button" id="btn-refresh-summits" class="btn btn-sm btn-outline-secondary" title="load the summit positions again from the SOTA API, not from the local cache" data-de-title="die Gipfelpositionen neu von der SOTA-API laden, nicht aus dem lokalen Zwischenspeicher" data-de="Gipfeldaten neu laden">reload summit data</button>
         </div>
       </div>
@@ -178,12 +180,11 @@
   <span id="ref-indicator" class="fw-semibold"></span>
 </div>
 
-<!-- Screen-reader announcement of the search panel's state (searching…,
-     n results, failed); the panel itself holds the full result cards. -->
+<!-- Screen-reader announcement of the search's state (the numbers of
+     matches, failed); the list under the field holds the matches. -->
 <div id="search-status" class="visually-hidden" role="status"></div>
 <!-- "link copied" of "share": outside the menu, so it stays while the menu closes -->
 <span id="share-status" class="visually-hidden" role="status"></span>
-<div id="search-panel" class="list-group list-group-flush overflow-auto flex-shrink-0" role="region" aria-label="summit search results" data-de-aria-label="Ergebnisse der Gipfelsuche" hidden></div>
 </div>
 
 <!-- js/warnings.js; a Tab stop, because it scrolls -->
@@ -218,6 +219,9 @@
       </section>
       <section id="h-compare" aria-labelledby="h-compare-t">
         <h3 class="fs-6 mt-3" id="h-compare-t">Comparing summits</h3>
+        <p>Type in "find and pin" (in "summits") to find a summit by its name or reference, or an alert by the activator's callsign. From 2 characters, a list opens below the field. The page searches the summit list that comes with it and sends no request. Accents and capital letters do not matter: "otscher" finds "Ötscher". A reference can be "OE/NO-001", "no-001" or "oeno001", also incomplete. A callsign also finds its alerts with a prefix or a suffix, such as "OE1ABC/P". Alerts come first, then summits. Better matches come first, and of equal matches the nearest to the centre of the map. The list shows how many matches there are.</p>
+        <p>Each row shows where the result is: pinned, on the map, or on the map outside the view. An alert can also show "hidden by the filters". While the list is open, a ring marks each match in the view. The row with the focus or the pointer has a stronger ring. ↓ and ↑ move in the list, and Esc closes it. Enter chooses the first row or the row with the focus. A choice opens the card of the summit, with a ring until the card closes. A summit that is not on the map is pinned first. The map moves only when the summit is outside the view.</p>
+        <p>"find in view" lists the summits of the same list in the visible part of the map, the nearest to the centre first. It works at each zoom level and sends no request. The filters of "all summits" do not apply to it. If the page cannot load its summit list, the search asks SOTA's API from 3 characters, and "find in view" cannot list summits.</p>
         <p>"set as reference" in a summit's card (or a click on a list row) picks a reference summit (yellow). Any other summit's card then shows the distance and height difference, and a dashed line connects the two. Pinned summits (pink) stay on the map and in the list.</p>
         <p>The switch "all summits" in "summits" shows every SOTA summit in the view as a dot (at most 10,000). The dots are smaller when you zoom out or when there are many. The filters for these dots are next to it: points (from, to), activations (from, to, and "never" for summits without an activation) and "this year, by anyone" (the current year in UTC). The filters act only on the dots: alerts, pinned summits and the reference always stay. A change of a filter also switches "all summits" on. The activations are as old as the summit list of the page. The group shows its newest date. The filters stay in this browser.</p>
       </section>
@@ -242,6 +246,9 @@
       </section>
       <section id="h-compare-de" aria-labelledby="h-compare-de-t">
         <h3 class="fs-6 mt-3" id="h-compare-de-t">Gipfel vergleichen</h3>
+        <p>„Suchen und anheften“ (unter „Gipfel“) findet einen Gipfel nach Name oder Kennung und einen Alert nach dem Rufzeichen der Aktivierenden. Ab 2 Zeichen öffnet sich unter dem Feld eine Liste. Die Seite durchsucht die Gipfelliste, die mit ihr kommt, und sendet keine Anfrage. Akzente und Großbuchstaben spielen keine Rolle: „otscher“ findet „Ötscher“. Eine Kennung kann „OE/NO-001“, „no-001“ oder „oeno001“ sein, auch unvollständig. Ein Rufzeichen findet seine Alerts auch mit Vorsatz oder Zusatz, zum Beispiel „OE1ABC/P“. Alerts stehen zuerst, dann Gipfel. Bessere Treffer stehen vorne, bei gleichen Treffern der nächste zur Kartenmitte. Die Liste zeigt die Zahl der Treffer.</p>
+        <p>Jede Zeile zeigt, wo das Ergebnis ist: angeheftet, auf der Karte oder auf der Karte außerhalb des Ausschnitts. Ein Alert kann auch „durch Filter verborgen“ zeigen. Solange die Liste offen ist, markiert ein Ring jeden Treffer im Ausschnitt. Die Zeile mit dem Fokus oder unter der Maus hat einen stärkeren Ring. ↓ und ↑ bewegen sich in der Liste, Esc schließt sie. Enter wählt die erste Zeile oder die Zeile mit dem Fokus. Eine Wahl öffnet die Karte des Gipfels, mit einem Ring, bis die Karte schließt. Wenn der Gipfel nicht auf der Karte ist, heftet die Seite ihn zuerst an. Die Karte bewegt sich nur, wenn der Gipfel außerhalb des Ausschnitts ist.</p>
+        <p>„im Ausschnitt suchen“ listet die Gipfel derselben Liste im sichtbaren Teil der Karte, die nächsten zur Mitte zuerst. Es geht bei jeder Zoomstufe und sendet keine Anfrage. Die Filter von „Alle Gipfel“ wirken nicht darauf. Wenn die Seite ihre Gipfelliste nicht laden kann, fragt die Suche ab 3 Zeichen bei der SOTA-API. „im Ausschnitt suchen“ kann dann keine Gipfel auflisten.</p>
         <p>„als Bezug setzen“ in der Karte eines Gipfels (oder ein Klick auf eine Zeile der Liste) wählt einen Bezugsgipfel (gelb). Die Karte jedes anderen Gipfels zeigt dann Entfernung und Höhenunterschied, eine gestrichelte Linie verbindet die beiden. Angeheftete Gipfel (rosa) bleiben auf der Karte und in der Liste.</p>
         <p>Der Schalter „Alle Gipfel“ unter „Gipfel“ zeigt jeden SOTA-Gipfel im Ausschnitt als Punkt (höchstens 10.000). Bei kleiner Zoomstufe oder vielen Punkten sind die Punkte kleiner. Daneben stehen die Filter für diese Punkte: Punkte (von, bis), Aktivierungen (von, bis und „nie“ für Gipfel ohne Aktivierung) und „heuer, von irgendwem“ (das aktuelle Jahr in UTC). Die Filter wirken nur auf die Punkte: Alerts, angeheftete Gipfel und der Bezug bleiben immer. Eine Änderung eines Filters schaltet auch „Alle Gipfel“ ein. Die Aktivierungen sind so alt wie die Gipfelliste der Seite. Die Gruppe zeigt ihr neuestes Datum. Die Filter bleiben in diesem Browser.</p>
       </section>

@@ -49,7 +49,8 @@ browser loads.
 | `js/sw-core.js` | service worker logic (cache-first, own caches only). A tool's `sw.js` sets `self.OE1EBG_SW` and imports it | confirm, notfunk, netlog |
 | `js/sw-move.js` | move worker for installs from before `/tools/` (see below). The site build stages it as `/confirm/sw.js` and `/notfunk/sw.js` | old installs of confirm, notfunk |
 | `css/tokens.css` | the colour and font tokens (light, dark), `box-sizing`, `[hidden]` | all tools, the manuals |
-| `css/custom.css` | what Bootstrap lacks, for the tools with log forms and the list dialogs. It has completion dropdowns, location search, offline map and pins, update bar, sticky column names, dense field labels and the 44 px touch size. Each rule carries a `needed by:` mark | confirm, notfunk, netlog, wavelog-import |
+| `css/custom.css` | what Bootstrap lacks, for the tools with log forms and the list dialogs. It has info lines under fields, location search, offline map and pins, update bar, sticky column names, dense field labels and the 44 px touch size. Each rule carries a `needed by:` mark | confirm, notfunk, netlog, wavelog-import |
+| `css/popover.css` | the look of the completion lists of `popover()` (`js/dom.js`): Bootstrap has no list under a field. Each rule carries a `needed by:` mark | confirm, notfunk, netlog, sota-alerts |
 | `css/bootstrap-theme.css` | the OE1EBG theme layer for the vendored Bootstrap CSS. It sets Bootstrap's variables from the tokens (`--bs-primary` is the OE1EBG blue) and has reboot fixes. It also holds the shared look of `.btn`, `.btn-group`, the disclosure button (`.btn.disclosure`), option chips (`.btn-check`), `.badge.chip`, `.form-control`, `.table`, the `<dialog class="modal">` frame, and what the common header needs beyond Bootstrap | all tools |
 | `data/` | build-time data, git-ignored (see below) | confirm, notfunk |
 | `vendor/leaflet/` | Leaflet 1.9.4, unmodified (BSD-2) | confirm, sota-alerts |
@@ -484,7 +485,7 @@ API and service workers are missing on plain `http://` and `file://`.
 - **Theme and CSS:** `<script src="../shared/js/theme.js"></script>` first in
   `<head>`, then `../shared/vendor/bootstrap/bootstrap.min.css`,
   `../shared/css/tokens.css`, [`../shared/css/custom.css`],
-  `../shared/css/bootstrap-theme.css`, then the tool's `style.css`
+  [`../shared/css/popover.css`], `../shared/css/bootstrap-theme.css`, then the tool's `style.css`
   (`tests/tools-html.test.mjs` checks the order). A tool that uses
   Bootstrap's JS components loads `../shared/vendor/bootstrap/bootstrap.bundle.min.js`
   after `bootstrap.min.css` (confirm, notfunk, netlog, adif, sota-alerts). No
@@ -519,14 +520,14 @@ API and service workers are missing on plain `http://` and `file://`.
   (`.btn` …, `.dropdown-item`, `.chip`), a text link that is a button is
   `.btn.btn-link.p-0`, and every text field or list is `.form-control` or
   `.form-select`. A control with a look of its own (a suggestion, a
-  calendar day) gets its whole look from its own class. `custom.css` holds
-  only what Bootstrap lacks, and every rule group there is marked
+  calendar day) gets its whole look from its own class. `custom.css` and
+  `popover.css` hold only what Bootstrap lacks, and every rule group there is marked
   `/* needed by: tool, … */` (tool directory names) and says why.
   `tests/bootstrap.test.mjs` checks the buttons and that each named tool
   loads the file.
   **The Bootstrap base (#234):** every tool loads the vendored
   `vendor/bootstrap/bootstrap.min.css` first (after theme.js), then
-  `tokens.css` and, where a tool needs it, `custom.css`, then
+  `tokens.css` and, where a tool needs them, `custom.css` and `popover.css`, then
   `css/bootstrap-theme.css`, then its `style.css`. Theme mapping and overrides go
   in the theme layer, never into the vendor directory. The layer sets
   Bootstrap's `--bs-*` variables from the tokens only. It uses no literal

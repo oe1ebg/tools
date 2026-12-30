@@ -21,7 +21,7 @@ This tool was built with AI assistance and talks to `api2.sota.org.uk` directly,
 
 **Condition to revisit:** the usage or the distribution of this tool changes materially. Then, before the tool is expanded further, reach out to the SOTA management through `https://www.sota.org.uk/Contact` and/or join the group "API-consumers" of the SOTA Reflector.
 
-The tool respects the request not to load the API heavily. It stores positions, has no polling, and loads alerts only at the start and after a click. Read this decision before a change of the spec that adds or widens a request to the SOTA API. The area search uses only OpenStreetMap and Overpass, so these terms do not apply to it.
+The tool respects the request not to load the API heavily. It stores positions, has no polling, and loads alerts only at the start and after a click. Read this decision before a change of the spec that adds or widens a request to the SOTA API. The search and "find in view" use the bundled list and send no request to the SOTA API when the list is loaded.
 
 ### Direct requests from the browser, no proxy
 
@@ -57,18 +57,16 @@ A link is input from anyone. A link that somebody made with thousands of referen
 
 A server that hangs must not stop the start or a refresh (#13). The SOTA API usually answers in less than a second, so 15 and 20 s stop only a hanging request. The bundled files have 10 to 18 MB and can need minutes on a slow line. A total limit would stop a load that works, so only 30 s without data end it. `AbortSignal.timeout()` and `AbortSignal.any()` are not in all supported browsers, so the code combines the signals itself.
 
-### Overpass for the summits of an area
+### Search and find in view use the bundled list
 
-The SOTA API has no request for "all summits in this area". Some peaks in OpenStreetMap have the tag `communication:amateur_radio:sota`, and Overpass can search for them in an area. Only a small part has the tag: 191 of 3,881 in Austria (5 %), about 1.5 % worldwide. So it helps to find some candidates and is not a complete list, and the page says so.
+The search and "find in view" use the bundled list of summits in the browser, and send no request when it is loaded (#401). Before, "find in view" asked Overpass for the peaks with the tag `communication:amateur_radio:sota` in OpenStreetMap. Only about 5 % of the summits in Austria and 1.5 % worldwide have the tag. The bundled list has all summits, also those without an alert, and its positions are those of SOTA.
 
-Small areas only, one search at a time, no automatic retry and a pause after HTTP 429 follow the fair use of Overpass. There is no second server as a fallback.
+Alternative: keep Overpass for "find in view". Rejected: the results were incomplete, the request needed a pause after HTTP 429, and it sent the origin to one more server.
 
-### Overpass gets the origin as referrer
-
-Overpass wants a referrer from browser clients ([operator guidance](https://github.com/drolbr/Overpass-API/issues/791)). The tool sends only the origin, because the path and the query of the page can have the content of a shared link. A privacy setting of the browser can still remove the referrer. Then Overpass can refuse, and the message says so. A refusal without CORS headers looks the same as no network, so the message names both.
+The SOTA search API stays as a fallback when the bundled list cannot load. The API answers HTTP 400 for "/", so the tool sends only the part after the association.
 
 ## Consequences
 
 - A new request, or a higher limit, changes the spec and is visible in a review.
 - The tool works only with a network.
-- Positions of summits with an alert are as old as the last build, until the operator presses "reload summit data". A pin keeps its position, so a pin from "find in view" has the one of OpenStreetMap, which can be different from the one of SOTA.
+- Positions of summits with an alert are as old as the last build, until the operator presses "reload summit data". A pin keeps its position. A pin from the search or "find in view" has the position of the bundled list, or of the SOTA search API when the list is not available.

@@ -3,20 +3,20 @@
 // before adding requests.
 
 import { localZoneText } from '../../shared/js/time.js';
-import { copyToClipboard, fill, trackExpanded } from '../../shared/js/dom.js';
+import { copyToClipboard, fill, popover, trackExpanded } from '../../shared/js/dom.js';
 import { closeOnEscape, closePanel } from '../../shared/js/panels.js';
 import { commitUrl, extLink, releaseText } from '../../shared/js/sources.js';
 import { initHelpDialog } from '../../shared/js/helpdialog.js';
 import { tx, i18nInit, i18nApply, i18nToggle } from '../../shared/js/i18n.js';
 import { isoDateFromText, isoBindDateField } from '../../shared/js/isodate.js';
-import { fetchAlerts, fetchSummit, searchSummits, searchOsmSummitsInView, fetchJson, SUMMIT_LOOKUP_URL, ALL_SUMMITS_URL } from './api.js';
+import { fetchAlerts, fetchSummit, searchSummits, fetchJson, SUMMIT_LOOKUP_URL, ALL_SUMMITS_URL } from './api.js';
 import {
   parseAlerts, computeDataBounds, filterAlertsByRange, capDefaultToDate, groupAlertsBySummit, alertSummitKey,
   matchesBandModeFilter, facetsPresent, bandsOffered, BAND_SORT_ORDER, MODE_SORT_ORDER, parseOwnCallsigns, isOwnAlert,
 } from './alerts.js';
-import { formatAlertsBrief, timeDisplayPair } from './format.js';
+import { timeDisplayPair } from './format.js';
 import {
-  splitSummitKey, candidateFromSearchResult, candidateFromOsmElement, lookupFromRows, summitsFromRecords,
+  splitSummitKey, candidateFromSearchResult, lookupFromRows, summitsFromRecords,
   normalizeSummitFilter, normalizeRange, countSetFilters, newestActivation, summitFilterPredicate, utcYear, EMPTY_SUMMIT_FILTER,
 } from './summits.js';
 import { createSummitResolver, lazy, lazyRetryOnDemand, FALLBACK_LIVE_BUDGET } from './lookup.js';
@@ -26,13 +26,12 @@ import * as store from './store.js';
 import { createWarnings } from './warnings.js';
 import { createMap, USER_LOCATION_ZOOM } from './map.js';
 import {
-  renderAlertList, renderCandidatesList, renderSearchResults, setSearchHint, renderFacetGroup, renderStats, renderRefIndicator,
+  renderAlertList, renderCandidatesList, renderFindList, renderFacetGroup, renderStats, renderRefIndicator,
   renderFoldCount, renderFoldSign,
 } from './view.js';
+import { summitIndex, findSummits, summitsInView, findAlerts } from './find.js';
 
 const $id = id => document.getElementById(id);
-
-const AREA_SEARCH_MAX_SPAN_DEG = 4; // keep Overpass queries small/fast and fair-use-friendly
 
 const state = {
   rawAlerts: [],
@@ -46,6 +45,7 @@ const state = {
   summitFilter: store.loadSummitFilter(), // the filters of the "all summits" dots (summits.js)
   timeDisplay: 'utc', // 'utc' | 'local' — set for real by initTimeDisplay() during init(), before anything renders
   currentGroups: new Map(), // this render's summit key -> {alerts, ...}, used by the pinned-summits list to show "alert: ..." without a separate lookup
+  chosenKey: null, // the summit chosen in the list of "find and pin", until its card closes (chooseResult())
 };
 
 const warnings = createWarnings($id('warnings'), { afterLast: $id('map') });
@@ -197,7 +197,7 @@ async function applySharedStateFromUrl(){
   const refKey = shared.ref;
   // The reference always needs its own marker to mean anything (distance/
   // elevation math needs its coordinates), so it gets resolved as a pin
-  // too, same as clicking "set as reference" in a search result — and
+  // too, same as clicking "set as reference" in a card — and
   // first, so the live-lookup cap below never cuts it.
   const pinKeys = sharedLinkKeys(shared);
 
@@ -337,14 +337,6 @@ function renderAlertsAge(){
 
 /* ---------- rendering ---------- */
 
-// Search-result cards aren't built from the date-filtered alert set
-// computed inside renderAll() (they're independent, on-demand lookups),
-// so re-derive it the same way, directly from the date inputs on screen.
-function alertsForSummitInRange(key){
-  return filterAlertsByRange(state.rawAlerts, rangeDate('range-from'), rangeDate('range-to'))
-    .filter(a => alertSummitKey(a) === key);
-}
-
 // The identity of a range warning is the range as one item: a closed one
 // comes back when the range changes.
 function checkRangeWarning(from, to, bounds){
@@ -439,95 +431,201 @@ function renderAllParts(fitView){
   const ctx = { ownSet, summitMap: state.summitMap, referenceKey: state.referenceKey, timeDisplay: state.timeDisplay, groups };
   renderAlertList($id('list-items'), visible, ctx, mapView.hover);
   renderCandidatesList($id('candidates-items'), state.candidates, ctx, { hover: mapView.hover, unpin: unpinCandidate });
+  markChosenRows();
   mapView.renderAllSummitsOverlay(); // re-exclude/-include summits that just became (un)pinned or the reference
   updateStats(visible, groups, ownSet);
 }
 
-/* ---------- summit search / pin panel ---------- */
+/* ---------- "find and pin": the search and "find in view" ---------- */
 
-// Session-only, case-insensitive memoization of search results — retyping/
-// backspacing to a term already searched (common while narrowing a query)
-// shouldn't re-hit the API for the exact same string.
+// The field searches the bundled summit list (find.js) and the loaded
+// alerts, and sends no request. Only when the list cannot load does it ask
+// the SOTA search API (the fallback), with the rules of sota-requests.
+const FIND_MIN_CHARS = 2;
+const FIND_DEBOUNCE_MS = 120;
+const FALLBACK_MIN_CHARS = 3;
+const FALLBACK_DEBOUNCE_MS = 350;
+// Session-only, case-insensitive memo of the fallback's answers: a text
+// whose answer arrived is not sent again.
 const summitSearchCache = new Map();
-// "Latest wins" for the search panel: every name search, area search and
-// clearing of the box supersedes (and aborts) the one before, so a slow
-// response to an earlier keystroke can't overwrite a later one's results
-// or reopen a panel that was cleared meanwhile.
+// "Latest wins" for the list: a text search, the fallback, "find in view"
+// and a text below the minimum each supersede (and abort) the one before,
+// so a late answer never replaces newer matches or opens the list again.
 const summitSearch = createLatest();
-let summitSearchDebounceTimer = null; // debounce for auto-search-as-you-type in the "pin a summit" box
+let findTimer = null;
+let findList = null; // popover() of #summit-search, wireFind()
+let findRings = [];  // the matches with a position, for the rings: [{ key, lat, lon }]
 
-function cancelSummitSearch(){
-  clearTimeout(summitSearchDebounceTimer);
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const mapCentre = () => { const c = mapView.map.getCenter(); return { lat: c.lat, lon: c.lng }; };
+const viewBounds = () => {
+  const b = mapView.map.getBounds();
+  return { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() };
+};
+const hasMarker = key => state.currentGroups.has(key) && state.summitMap.has(key);
+
+// #search-status is a live region: only write it when the text changes.
+function setSearchStatus(text){
+  const status = $id('search-status');
+  if (status.textContent !== text) status.textContent = text;
+}
+
+// Where a result is, as the badge of its row; '' for a summit that is not
+// on the map.
+function placeOf(key, rec, alert){
+  if (alert && !state.currentGroups.get(key)?.alerts.includes(alert)) return tx('hidden by the filters', 'durch Filter verborgen');
+  if (state.candidates.has(key)) return tx('pinned', 'angeheftet');
+  if (!hasMarker(key)) return '';
+  return mapView.inView(rec) ? tx('on the map', 'auf der Karte') : tx('on the map, outside the view', 'auf der Karte, außerhalb des Ausschnitts');
+}
+
+const countText = (n, total, en, de) => total > n ? tx(`${en} (${n} of ${total})`, `${de} (${n} von ${total})`) : tx(`${en} (${total})`, `${de} (${total})`);
+
+// The rings of the matches, only while the list is open; activeKey: the
+// match with the focus or the pointer.
+const ringMatches = (activeKey = null) => mapView.markFound($id('summit-pop').hidden ? [] : findRings, activeKey);
+
+// The list under the field: notes, then the sections, and the rings.
+function showFind(notes, sections = []){
+  const rows = sections.flatMap(s => s.rows);
+  findRings = rows.filter(r => r.rec).map(r => ({ key: r.key, lat: r.rec.lat, lon: r.rec.lon }));
+  const pop = $id('summit-pop');
+  renderFindList(pop, { notes, sections, timeDisplay: state.timeDisplay }, { choose: chooseResult, focus: ringMatches, leave: () => ringMatches() });
+  findList.update();
+  ringMatches();
+}
+
+// The matches of a text: the alerts by callsign first, then the summits.
+// summits: findSummits()'s answer, or null when it is not there.
+function showMatches(alerts, summits, notes = []){
+  const sections = [];
+  if (alerts.total){
+    sections.push({ head: countText(alerts.rows.length, alerts.total, 'Alerts', 'Alerts'), rows: alerts.rows.map(alert => {
+      const key = alertSummitKey(alert);
+      const rec = state.summitMap.get(key) || loadSummitLookup.loaded()?.get(key);
+      return { key, rec, alert, place: rec ? placeOf(key, rec, alert) : '' };
+    }) });
+  }
+  if (summits?.total){
+    sections.push({ head: countText(summits.rows.length, summits.total, 'Summits', 'Gipfel'),
+      rows: summits.rows.map(({ key, rec }) => ({ key, rec, place: placeOf(key, rec) })) });
+  }
+  const n = summits?.total || 0;
+  if (!alerts.total && !n && !notes.length) notes = [tx('no summit and no alert found.', 'kein Gipfel und kein Alert gefunden.')];
+  showFind(notes, sections);
+  setSearchStatus(tx(`${alerts.total} alert${alerts.total === 1 ? '' : 's'}, ${n} summit${n === 1 ? '' : 's'} found`,
+    `${alerts.total} ${alerts.total === 1 ? 'Alert' : 'Alerts'}, ${n} Gipfel gefunden`));
+}
+
+function clearFind(){
+  clearTimeout(findTimer);
   summitSearch.cancel();
+  showFind([]);
+  setSearchStatus('');
 }
 
-const searchPanel = () => $id('search-panel');
-const searchStatus = () => $id('search-status');
-const hint = text => setSearchHint(searchPanel(), searchStatus(), text);
-
-function clearSearchPanel(){
-  const panel = searchPanel();
-  panel.hidden = true;
-  panel.replaceChildren();
-  searchStatus().textContent = '';
-}
-
-function showCandidates(cands, emptyMsg){
-  renderSearchResults(searchPanel(), searchStatus(), cands, emptyMsg, {
-    isPinned: key => state.candidates.has(key),
-    referenceKey: () => state.referenceKey,
-    alertBrief: key => formatAlertsBrief(alertsForSummitInRange(key), state.timeDisplay),
-  }, {
-    pin: cand => pinCandidate(cand),
-    setRef: cand => pinCandidate(cand, { asReference: true }),
-  });
-}
-
-async function doSummitSearch(term){
-  // Supersede the previous search first, before any of the early returns
-  // below (empty term, cache hit) — they show something newer, too.
+async function findText(term){
   const run = summitSearch.begin();
-  const trimmed = term.trim();
-  if (!trimmed){ clearSearchPanel(); return; }
-
-  const cacheKey = trimmed.toLowerCase();
-  const cached = summitSearchCache.get(cacheKey);
-  if (cached){
-    showCandidates(cached.map(candidateFromSearchResult).filter(Boolean), tx('no summits found.', 'keine Gipfel gefunden.'));
-    return;
-  }
-
-  hint(tx('searching…', 'suche…'));
-  let results;
-  try { results = await searchSummits(trimmed, run.signal); }
-  catch (err) {
-    if (isAbort(err) || !run.isCurrent()) return; // superseded by a newer search
-    hint(tx(`search failed (${err.message}).`, `Suche fehlgeschlagen (${err.message}).`));
-    return;
-  }
-  summitSearchCache.set(cacheKey, results);
+  if (!loadSummitLookup.loaded()) showFind([tx('searching…', 'suche…')]);
+  let lookup;
+  try { lookup = await loadSummitLookup(); }
+  catch { await findWithApi(run, term); return; }
   if (!run.isCurrent()) return;
-  showCandidates(results.map(candidateFromSearchResult).filter(Boolean), tx('no summits found.', 'keine Gipfel gefunden.'));
+  showMatches(findAlerts(state.rawAlerts, term), findSummits(summitIndex(lookup), term, mapCentre()));
 }
 
-async function doAreaSearch(){
-  const btn = $id('btn-area-search');
-  if (btn.disabled) return;
-  const run = summitSearch.begin(); // the same panel: supersedes a running name search
-  const bounds = mapView.map.getBounds();
-  if (bounds.getNorth() - bounds.getSouth() > AREA_SEARCH_MAX_SPAN_DEG || bounds.getEast() - bounds.getWest() > AREA_SEARCH_MAX_SPAN_DEG){
-    hint(tx('zoom in further before searching this area (keeps the query small and fast).', 'vor der Suche in diesem Ausschnitt weiter hineinzoomen (hält die Abfrage klein und schnell).'));
+// The fallback: the SOTA search API, 3 characters and 350 ms after the
+// last change as before; its answer is filtered and ordered by find.js.
+async function findWithApi(run, term){
+  if (!run.isCurrent()) return;
+  const alerts = findAlerts(state.rawAlerts, term);
+  if (term.length < FALLBACK_MIN_CHARS){
+    showMatches(alerts, null, [tx('without the built-in summit list, the summit search needs 3 characters.', 'ohne die eingebaute Gipfelliste braucht die Gipfelsuche 3 Zeichen.')]);
     return;
   }
-  hint(tx('searching OpenStreetMap for tagged summits in view…', 'suche in OpenStreetMap markierte Gipfel im Ausschnitt…'));
-  let elements;
-  btn.disabled = true;
-  try { elements = await searchOsmSummitsInView(bounds); }
-  catch (err) { if (run.isCurrent()) hint(tx(`OSM search failed (${err.message}).`, `OSM-Suche fehlgeschlagen (${err.message}).`)); return; }
-  finally { btn.disabled = false; }
+  const cacheKey = term.toLowerCase();
+  let answer = summitSearchCache.get(cacheKey);
+  if (!answer){
+    await delay(FALLBACK_DEBOUNCE_MS - FIND_DEBOUNCE_MS);
+    if (!run.isCurrent()) return;
+    showFind([tx('searching…', 'suche…')]);
+    try { answer = await searchSummits(term, run.signal); }
+    catch (err) {
+      if (isAbort(err) || !run.isCurrent()) return;
+      const text = tx(`search failed (${err.message}).`, `Suche fehlgeschlagen (${err.message}).`);
+      showFind([text]);
+      setSearchStatus(text);
+      return;
+    }
+    summitSearchCache.set(cacheKey, answer);
+    if (!run.isCurrent()) return;
+  }
+  const entries = answer.map(candidateFromSearchResult).filter(Boolean).map(c => [c.key, c]);
+  showMatches(alerts, findSummits(summitIndex(entries), term, mapCentre()));
+}
+
+// "find in view": the summits of the bundled list in the visible part of
+// the map, nearest to the centre first. No request: without the list it
+// says so.
+async function findInView(){
+  clearTimeout(findTimer);
+  const run = summitSearch.begin();
+  $id('summit-search').focus(); // the list belongs to the field
+  if (!loadSummitLookup.loaded()) showFind([tx('searching…', 'suche…')]);
+  let lookup;
+  try { lookup = await loadSummitLookup(); }
+  catch {
+    if (!run.isCurrent()) return;
+    const text = tx('the built-in summit list is not available, so the page cannot list the summits in view.', 'die eingebaute Gipfelliste ist nicht verfügbar, daher kann die Seite die Gipfel im Ausschnitt nicht auflisten.');
+    showFind([text]);
+    setSearchStatus(text);
+    return;
+  }
   if (!run.isCurrent()) return;
-  const cands = elements.map(candidateFromOsmElement).filter(Boolean);
-  showCandidates(cands, tx('no OSM-tagged SOTA summits found in this view (coverage is partial — most summits are not tagged in OSM yet).', 'keine in OSM markierten SOTA-Gipfel in diesem Ausschnitt (die Abdeckung ist lückenhaft — die meisten Gipfel sind in OSM noch nicht markiert).'));
+  const { rows, total } = summitsInView(summitIndex(lookup), viewBounds(), mapCentre());
+  const head = total > rows.length
+    ? tx(`In view: ${rows.length} of ${total} summits, nearest first`, `Im Ausschnitt: ${rows.length} von ${total} Gipfeln, nächste zuerst`)
+    : tx(`In view: ${total} summit${total === 1 ? '' : 's'}, nearest first`, `Im Ausschnitt: ${total} Gipfel, nächste zuerst`);
+  showFind(total ? [] : [tx('no summit in view.', 'kein Gipfel im Ausschnitt.')],
+    total ? [{ head, rows: rows.map(({ key, rec }) => ({ key, rec, place: placeOf(key, rec) })) }] : []);
+  setSearchStatus(tx(`${total} summit${total === 1 ? '' : 's'} in view`, `${total} Gipfel im Ausschnitt`));
+}
+
+// The one place that marks the rows of the chosen result in the list panel.
+function markChosenRows(){
+  for (const row of document.querySelectorAll('#list-panel .list-item')){
+    const on = !!state.chosenKey && row.dataset.summitKey === state.chosenKey;
+    row.classList.toggle('found', on);
+    if (on) row.setAttribute('aria-current', 'true');
+    else row.removeAttribute('aria-current');
+  }
+}
+function setChosen(key){
+  state.chosenKey = key;
+  markChosenRows();
+}
+
+// A result is chosen: a summit that is not on the map is pinned first,
+// then its card opens with the ring (map.js showFound()).
+function chooseResult(key, rec){
+  findList.hide();
+  if (!hasMarker(key)) pinCandidate({ key, ...splitSummitKey(key), ...rec });
+  setChosen(key);
+  mapView.showFound(key, $id('summit-search'));
+  document.querySelector('#list-panel .list-item.found')?.scrollIntoView({ block: 'nearest' });
+}
+
+function wireFind(){
+  const input = $id('summit-search');
+  findList = popover(input, $id('summit-pop'), { onToggle: () => ringMatches() });
+  input.addEventListener('input', () => {
+    clearTimeout(findTimer);
+    summitSearch.cancel();
+    const term = input.value.trim();
+    if (term.length < FIND_MIN_CHARS){ clearFind(); return; }
+    findTimer = setTimeout(() => findText(term), FIND_DEBOUNCE_MS);
+  });
+  $id('btn-area-search').addEventListener('click', findInView);
 }
 
 /* ---------- geolocation ---------- */
@@ -892,30 +990,7 @@ function wireEvents(){
   wireListToggle($id('list-items'));
   $id('list-items').addEventListener('keydown', onListRowKeydown);
   wireListToggle($id('candidates-items'));
-  $id('btn-summit-search').addEventListener('click', () => {
-    clearTimeout(summitSearchDebounceTimer);
-    doSummitSearch($id('summit-search').value);
-  });
-  $id('summit-search').addEventListener('keydown', e => {
-    if (e.key === 'Enter'){ clearTimeout(summitSearchDebounceTimer); doSummitSearch(e.target.value); }
-  });
-  // Auto-search once there's enough to search for, debounced so it fires
-  // after typing pauses rather than on every keystroke (polite to the
-  // API, and avoids a flash of "no summits found" for a term still being
-  // typed). Below 3 characters, clear any stale results instead of
-  // leaving an outdated list on screen — Enter/the button still work
-  // regardless of length if you want to search a 1-2 character term.
-  $id('summit-search').addEventListener('input', e => {
-    clearTimeout(summitSearchDebounceTimer);
-    const term = e.target.value.trim();
-    if (term.length < 3){
-      cancelSummitSearch(); // a search still running must not reopen the panel
-      clearSearchPanel();
-      return;
-    }
-    summitSearchDebounceTimer = setTimeout(() => doSummitSearch(term), 350);
-  });
-  $id('btn-area-search').addEventListener('click', doAreaSearch);
+  wireFind();
 }
 
 /* ---------- init ---------- */
@@ -941,6 +1016,7 @@ async function init(){
     setReference,
     pin: pinCandidate,
     unpin: unpinCandidate,
+    setChosen,
     setAllSummitsNote,
     setMapWarning: text => (text ? warnings.add(text, 'map') : warnings.drop('map')),
     allSummits: loadAllSummits.loaded,

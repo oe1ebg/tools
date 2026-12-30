@@ -122,10 +122,10 @@ test('the primary tokens keep WCAG AA contrast in both modes (SC 1.4.3, 1.4.11)'
   }
 });
 
-// The suggestions of Confirm, Notfunk and Netlog (custom.css, .ac-pop): the
+// The suggestions of Confirm, Notfunk, Netlog and SOTA Alerts (popover.css, .ac-pop): the
 // focused one has the theme's 2 px ring, also with forced colours, where the tint goes away.
 test('the focused suggestion has the focus ring, also in forced colours (SC 2.4.7, 1.4.11)', () => {
-  const css = read(join(TOOLS, 'shared', 'css', 'custom.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = read(join(TOOLS, 'shared', 'css', 'popover.css')).replace(/\/\*[\s\S]*?\*\//g, '');
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim(), body: m[2] }));
   for (const r of rules.filter(r => /\.ac-item:focus\b/.test(r.sel))) assert.ok(!/outline\s*:\s*none/.test(r.body), `${r.sel} hides the ring`);
   assert.ok(rules.some(r => /\.ac-item:focus-visible/.test(r.sel) && /outline\s*:\s*2px solid var\(--accent\)/.test(r.body)), 'the ring on :focus-visible');
@@ -229,36 +229,41 @@ test('every <button> of a page has a Bootstrap class', () => {
   }
 });
 
-// custom.css holds only what Bootstrap lacks. Every rule sits under a
-// /* needed by: tool, … */ mark that names tools which load the sheet, so a
-// rule whose last user is gone can be found and deleted.
-test('every rule of custom.css is marked with tools that load it', () => {
-  const css = read(join(TOOLS, 'shared', 'css', 'custom.css'));
-  const loaders = PAGES.filter(d => read(join(TOOLS, d, 'index.html')).includes('href="../shared/css/custom.css"'));
-  const parts = css.split(/\/\*\s*needed by:/);
-  assert.ok(parts.length > 1, 'no marks');
-  assert.ok(!/\{/.test(parts[0].replace(/\/\*[\s\S]*?\*\//g, '')), 'a rule before the first mark');
-  for (const part of parts.slice(1)) {
-    const names = /^([\s\w,-]*)/.exec(part)[1].split(',').map(n => n.trim()).filter(Boolean);
-    assert.ok(names.length, 'an empty mark');
-    for (const n of names) assert.ok(loaders.includes(n), `"${n}" does not load it`);
-  }
-});
+// custom.css and popover.css hold only what Bootstrap lacks. Every rule sits
+// under a /* needed by: tool, … */ mark that names tools which load the
+// sheet, so a rule whose last user is gone can be found and deleted.
+for (const sheet of ['custom.css', 'popover.css']) {
+  test(`every rule of ${sheet} is marked with tools that load it`, () => {
+    const css = read(join(TOOLS, 'shared', 'css', sheet));
+    const loaders = PAGES.filter(d => read(join(TOOLS, d, 'index.html')).includes(`href="../shared/css/${sheet}"`));
+    const parts = css.split(/\/\*\s*needed by:/);
+    assert.ok(parts.length > 1, 'no marks');
+    assert.ok(!/\{/.test(parts[0].replace(/\/\*[\s\S]*?\*\//g, '')), 'a rule before the first mark');
+    for (const part of parts.slice(1)) {
+      const names = /^([\s\w,-]*)/.exec(part)[1].split(',').map(n => n.trim()).filter(Boolean);
+      assert.ok(names.length, 'an empty mark');
+      for (const n of names) assert.ok(loaders.includes(n), `"${n}" does not load it`);
+    }
+  });
+}
 
 // ---------- the disclosure look (.btn.disclosure, #371) ----------
 
-// Rules of the theme as [selectors, declarations, inside @media forced-colors].
-function themeRules() {
-  const css = read(THEME).replace(/\/\*[\s\S]*?\*\//g, '');
+// The rules of a style sheet as [selectors, declarations, the condition of
+// the @media around it ('' for none)]. One level of @media, as the sheets have.
+function cssRules(file) {
+  const css = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
   const out = [];
-  let forced = false;
+  let media = '';
   for (const m of css.matchAll(/(@media[^{]*\{)|([^{}]+)\{([^{}]*)\}|(\})/g)) {
-    if (m[1]) forced = /forced-colors/.test(m[1]);
-    else if (m[4]) forced = false;
-    else out.push({ sel: m[2].trim().split(',').map(s => s.trim()), decl: m[3], forced });
+    if (m[1]) media = m[1];
+    else if (m[4]) media = '';
+    else out.push({ sel: m[2].trim().split(',').map(s => s.trim()), decl: m[3], media });
   }
   return out;
 }
+// Rules of the theme, with `forced` for those inside @media forced-colors.
+const themeRules = () => cssRules(THEME).map(r => ({ ...r, forced: /forced-colors/.test(r.media) }));
 
 test('the disclosure look is opt-in: a rule that names .disclosure names it in every selector, except the shared open fill', () => {
   for (const r of themeRules().filter(r => r.sel.some(s => s.includes('.disclosure')))) {
@@ -275,4 +280,10 @@ test('the chevron: 12 px, turned when open, without motion, system colours in fo
   assert.match(one('.btn.disclosure[aria-expanded="true"]::after', true), /background-color:HighlightText/);
   assert.match(one('.btn.disclosure[aria-expanded="true"]', true), /background-color:Highlight;/);
   for (const r of rules.filter(r => r.sel.some(s => s.includes('.disclosure')))) assert.ok(!/transition|animation/.test(r.decl), r.sel.join(','));
+});
+
+test('SOTA Alerts: each animation only without reduced motion (the pulse of the chosen ring)', () => {
+  const moving = cssRules(join(TOOLS, 'sota-alerts', 'style.css')).filter(r => /(^|;|\s)(animation|transition)\s*:/.test(r.decl));
+  assert.ok(moving.length, 'no animation found: the test reads the wrong file');
+  for (const r of moving) assert.match(r.media, /prefers-reduced-motion:\s*no-preference/, r.sel.join(','));
 });

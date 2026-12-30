@@ -4,7 +4,8 @@
    theme layer (bootstrap-theme.css). Only what Bootstrap lacks is here: the
    pins and their colours, the map beside the list, Leaflet in the page's
    theme. The shared custom.css is not loaded: its map rules are for the
-   offline maps of Confirm and Notfunk. */
+   offline maps of Confirm and Notfunk. The list of the search has the shared
+   look of popover.css. */
 
 :root{
   --own: #008300;
@@ -63,8 +64,8 @@ html{ height:100%; }
 /* the raised ground and the quiet hairline of the tokens: Bootstrap's
    .bg-body-* read its own rgb copies, and its .border-bottom is as strong as
    a field's frame */
-#toolbar, #search-panel{ background:var(--bg-raised); }
-#toolbar, #statusbar, #search-panel{ border-bottom:1px solid var(--line); }
+#toolbar{ background:var(--bg-raised); }
+#toolbar, #statusbar{ border-bottom:1px solid var(--line); }
 /* an open group is a line of its own below the row (index.html), set apart
    by the same hairline; so are the two lines of "summits" */
 #filters-panel > div, #summits-panel > div, #all-summits-line{ border-top:1px solid var(--line); }
@@ -109,7 +110,8 @@ html{ height:100%; }
 /* (7em with a narrow padding: a date in tabular digits, and the toolbar is
    one row from 1024 px) */
 .input-group > .iso-date{ width:7em; padding-inline:.25rem; font-variant-numeric:tabular-nums; }
-#callsigns-input, #summit-search{ width:12em; }
+#callsigns-input{ width:12em; }
+#summit-search{ width:17em; max-width:100%; }
 /* "share": as wide as its entries, and they wrap only on a narrow window
    (Bootstrap's menu takes the width of its narrow .dropdown box, and has no
    limit at the window) */
@@ -126,8 +128,7 @@ input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); 
 #btn-clear-ref-toolbar{ min-width:24px; }
 /* the reference: the amber of its pin, as text */
 #ref-indicator, .ref-diff{ color:var(--warn); }
-/* these scroll in themselves, so the map keeps its room */
-#search-panel{ max-height:12em; }
+/* scrolls in itself, so the map keeps its room */
 #warnings{ max-height:6em; }
 /* a warning's ✕ is one symbol: wide and high enough to hit (WCAG 2.5.8) */
 #warnings .warning-close{ min-width:24px; min-height:24px; }
@@ -203,6 +204,34 @@ input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); 
 .sota-popup{ width:19em; max-width:100%; font-size:14px; --bs-border-color:var(--line); }
 .leaflet-popup-content{ overflow-y:auto; margin:12px 28px 12px 14px; }
 .popup-title{ font-size:15px; }
+/* Leaflet's own z-indexes (up to 1000) stay inside the map, so the list of
+   the search (popover.css) is over it */
+#map{ isolation:isolate; }
+/* The list of the search (popover.css, js/view.js renderFindList()): it
+   scrolls when the window is low, and a row wraps on a narrow window (a
+   long name, the place of the result on its own line) */
+#summit-pop{ max-height:min(24em, 55vh); overflow-y:auto; }
+#summit-pop button.ac-item{ flex-wrap:wrap; row-gap:0; }
+#summit-pop button.ac-item small{ order:3; flex:1 0 100%; }
+#summit-pop button.ac-item .badge{ margin-left:auto; font-weight:normal; }
+/* The rings of the matches on the map (js/map.js markFound()): two tones,
+   so a ring shows on each map layer and in both themes; the result with the
+   focus or the pointer stronger, in the accent. Outlines, not shadows:
+   forced colours remove shadows. Leaflet has no ring marker. */
+.found-ring{ border:3px solid var(--bg); outline:3px solid var(--text); border-radius:50%; }
+.found-ring.active{ outline:5px solid var(--accent); }
+@media (forced-colors: active){
+  .found-ring{ border-color:Canvas; outline-color:CanvasText; }
+  .found-ring.active{ outline-color:Highlight; }
+}
+/* the chosen result: a short pulse, only without reduced motion */
+@media (prefers-reduced-motion: no-preference){
+  .found-ring.chosen{ animation:found-pulse 1s ease-out 3; }
+}
+@keyframes found-pulse{ from{ outline-offset:0; } 50%{ outline-offset:6px; } to{ outline-offset:0; } }
+/* the row of the chosen result in the list (aria-current) */
+.list-item.found{ outline:3px solid var(--accent); outline-offset:-3px; }
+@media (forced-colors: active){ .list-item.found{ outline-color:Highlight; } }
 /* The links in the credits: underlined, as the colour alone does not set
    them apart from the text around them (WCAG 1.4.1); leaflet.css removes
    the line. */
@@ -230,7 +259,7 @@ input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); 
   /* iOS zooms into a field with text under 16px */
   :root .form-control{ font-size:16px; min-height:44px; }
   /* 44px for the buttons of the page too; those of the header stay compact */
-  :is(#toolbar, #statusbar, #search-panel, #warnings, #main) .btn{ min-width:44px; min-height:44px; }
+  :is(#toolbar, #statusbar, #warnings, #main) .btn{ min-width:44px; min-height:44px; }
   #filters-panel .form-check{ min-height:44px; padding-top:.6em; }
   /* "locate me" on the map: as the other frequent actions */
   .locate-control button{ width:44px; height:44px; }

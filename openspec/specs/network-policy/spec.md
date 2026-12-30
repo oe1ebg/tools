@@ -82,7 +82,7 @@ Tests: `tests/deploy-headers.test.mjs` ("htaccess.example sends the same headers
 | Page | Requests | Pictures |
 | --- | --- | --- |
 | tools, overview, manuals | none | `data:` |
-| `sota-alerts/` | `api2.sota.org.uk`, `overpass-api.de`, `styles.maptoolkit.org`, `tiles.maptoolkit.org`, `fonts.maptoolkit.org`, `icons.maptoolkit.org`, `tiles.mapterhorn.com` | `data:`, `*.tile.opentopomap.org`, `tile.openstreetmap.org`, `mapsneu.wien.gv.at` |
+| `sota-alerts/` | `api2.sota.org.uk`, `styles.maptoolkit.org`, `tiles.maptoolkit.org`, `fonts.maptoolkit.org`, `icons.maptoolkit.org`, `tiles.mapterhorn.com` | `data:`, `*.tile.opentopomap.org`, `tile.openstreetmap.org`, `mapsneu.wien.gv.at` |
 | `wavelog-import/` | each `https:` host, `http://localhost`, `http://127.0.0.1` | `data:` |
 | the single files, `downloads/notfunk-einfuehrung/` | none | `data:`, `blob:` |
 
