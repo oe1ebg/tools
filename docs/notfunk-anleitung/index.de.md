@@ -9,14 +9,16 @@
 { .tool-actions }
 
 Das [Notfunk-Meldebuch](../notfunk/index.html) ist ein Meldebuch für den
-Notfunk in Wien: Meldungen aufnehmen, lückenlos nummerieren, an die
-Meldesammelstelle übergeben, übertragen und ausdrucken. Es läuft im Browser
-und ohne Internet; alle Daten bleiben auf dem Gerät.
+Notfunk in Wien. Damit nehmen Sie Meldungen auf und nummerieren sie lückenlos.
+Sie übergeben die Meldungen an die Meldesammelstelle, übertragen sie und
+drucken sie aus. Das Meldebuch läuft im Browser und ohne Internet. Alle Daten
+bleiben auf dem Gerät.
 
 !!! warning "Entwurf"
     Das Meldungsformat ist noch nicht mit dem Notfunkreferat Wien und der
     Meldesammelstelle abgestimmt. Felder, Bezeichnungen und die
-    Dringlichkeitsstufen können sich ändern. Für Übungen gedacht.
+    Dringlichkeitsstufen können sich ändern. Das Meldebuch ist für Übungen
+    gedacht.
 
 ## Präsentation
 
@@ -49,12 +51,13 @@ Die Präsentation zur Einführung in das Notfunk-Meldebuch (Deutsch):
 - [Tastatur und Hilfe](reference/keyboard.de.md)
 - [Quellen](reference/sources.de.md): Richtlinie, Lichtinseln und Rechtsgrundlagen.
 
-Die Kurzfassung steht im Werkzeug selbst: **„? Hilfe“** ganz rechts in der
-Kopfzeile, <kbd>F1</kbd> oder <kbd>?</kbd> (außerhalb von Textfeldern).
+Eine Kurzfassung steht in der Hilfe im Werkzeug. Sie öffnen die Hilfe mit
+**„? Hilfe“** ganz rechts in der Kopfzeile, mit <kbd>F1</kbd> oder mit
+<kbd>?</kbd> (außerhalb von Textfeldern).
 
 ## Stand der Abstimmung
 
-Mit der Meldesammelstelle bzw. dem Stab ist noch abzustimmen:
+Noch offen mit der Meldesammelstelle oder dem Stab:
 
 - Bezeichnung und Nummernschema der Referenz.
 - Dringlichkeitsstufen und ihre Bedeutung.

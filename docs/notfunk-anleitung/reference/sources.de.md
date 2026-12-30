@@ -3,8 +3,8 @@
 [← Notfunk-Anleitung](../index.de.md) · [Notfunk-Meldebuch öffnen](../../notfunk/index.html)
 { .doc-nav }
 
-Die Einführung stützt sich auf diese Dokumente; sie gelten, nicht diese
-Anleitung. Das Meldungsformat des Meldebuchs ist ein Entwurf
+Die Einführung stützt sich auf diese Dokumente. Maßgeblich sind die Dokumente,
+nicht diese Anleitung. Das Meldungsformat des Meldebuchs ist ein Entwurf
 ([Stand der Abstimmung](../index.de.md#stand-der-abstimmung)).
 
 - **Richtlinie Notfunk, Teil 2 – Wien**, Ausgabe 1.0 vom 2024-10-20,
@@ -27,7 +27,7 @@ Anleitung. Das Meldungsformat des Meldebuchs ist ein Entwurf
 - **Lichtinseln der Stadt Wien:**
   [ORF Wien, „Drei Kerzen“](https://wien.orf.at/stories/3253406/) und
   [Erzdiözese Wien, Nachricht zu den Lichtinseln](https://erzdioezese-wien.at/site/home/nachrichten/article/128073.html)
-  (Hintergrund; die Richtlinie ist maßgeblich).
+  (Hintergrund, maßgeblich ist die Richtlinie).
 - **Rechtsgrundlagen, die die Richtlinie nennt** (Datenschutz):
   Datenschutzgesetz § 10 im [Rechtsinformationssystem des Bundes](https://www.ris.bka.gv.at/)
   und das [Wiener Katastrophenhilfe- und Krisenmanagementgesetz (W-KKG),
