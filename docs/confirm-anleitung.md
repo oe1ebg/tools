@@ -349,7 +349,7 @@ Kreis. Stationen ohne Standort stehen unter der Karte.
 
 | Export | Inhalt |
 | --- | --- |
-| CSV | eine Zeile pro Check-in, für Excel. Trennzeichen `;` (deutsches Excel) oder `,`, optional mit Operator-Kommentaren. Vor Werte, die mit `=`, `+`, `-` oder `@` beginnen (zum Beispiel eine Notiz „- Akku leer“), setzt das Werkzeug ein `'`. Damit führt Excel sie nicht als Formel aus. Zahlen wie `-10` bleiben unverändert. |
+| CSV | eine Zeile pro Check-in, für Excel. Trennzeichen `;` (deutsches Excel) oder `,`, optional mit Operator-Kommentaren. Vor Werten, die mit `=`, `+`, `-` oder `@` beginnen (zum Beispiel eine Notiz „- Akku leer“), setzt das Werkzeug ein `'`. Damit führt Excel sie nicht als Formel aus. Zahlen wie `-10` bleiben unverändert. |
 | ADIF (.adi) | für Logbuchprogramme, ADIF 3.1.7. Eine Verbindung über Relais bekommt `PROP_MODE=RPT`. |
 | KML (Karte) | Stationen mit Standort für Google Earth / Google My Maps |
 | Zusammenfassung | Text: Rufzeichen, Statistik (beim Probealarm Sirenen-Noten und AT-Alert), Standorte, Kommentare und Operators |
