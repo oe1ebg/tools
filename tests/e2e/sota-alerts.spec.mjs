@@ -119,7 +119,8 @@ test('reference, filters, search, pins, popups and a shared link', async ({ page
   await page.keyboard.press('Enter');
   const popup = page.locator('.leaflet-popup .sota-popup');
   await expect(page.locator('.leaflet-popup :focus')).toHaveCount(1); // focus moved into the popup
-  await expect(popup.locator('.popup-title')).toHaveText('Test Peak ZZ/TE-001');
+  await expect(popup.locator('.popup-title')).toHaveText('Test Peak');
+  await expect(popup).toContainText('ZZ/TE-001');
   await expect(popup.locator('.comment')).toHaveText('<b>not bold</b>');
   await expect(popup.getByRole('link', { name: 'sotl.as ↗' })).toHaveAttribute('href', 'https://sotl.as/summits/ZZ/TE-001');
   await expect(popup.locator('.ref-diff')).toContainText('from reference');
@@ -984,6 +985,44 @@ test('groups: "share" is a menu over the map; a choice, Esc and a click outside 
   await page.locator('.leaflet-control-zoom-in').click();
   await expect(menu).toBeHidden();
   await expectLook(button, false);
+
+  // the zoom button with Enter from the keyboard: the same
+  await open();
+  await page.locator('.leaflet-control-zoom-in').focus();
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeHidden();
+  await expectLook(button, false);
+});
+
+// A move of the map by the tool is not the operator's: the start framing
+// after the alerts load (fitBounds) leaves "share" open.
+test('groups: "share" stays open while the map frames the alerts that come in', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__copied = t; return Promise.resolve(); } }, configurable: true });
+  });
+  await hookLeaflet(page);
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  let held;
+  const asked = new Promise(resolve => { held = resolve; });
+  await stubSota(page, {
+    '/api/alerts': route => held(route),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+  });
+  await page.goto('tools/sota-alerts/');
+  const route = await asked;
+  const menu = page.locator('#share-panel');
+  await page.locator('#btn-group-share').click();
+  await expect(menu).toBeVisible();
+  const before = await page.evaluate(() => window.__map.getCenter());
+  await route.fulfill({ json: alertsIn(3) });
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  // the map has framed the markers
+  await expect.poll(() => page.evaluate(() => window.__map.getCenter())).not.toEqual(before);
+  await expect(menu).toBeVisible();
+  await page.locator('#btn-share').click();
+  await expect(page.locator('#btn-share')).toHaveText('link copied ✓');
+  expect(await page.evaluate(() => window.__copied)).toContain('tools/sota-alerts/');
 });
 
 test('toolbar: the buttons are as high as the date fields; the controls of a row in "filters" and "summits" share one centre line', async ({ page }, testInfo) => {
@@ -1563,23 +1602,30 @@ const ALERTED = { ...summitJson, name: 'Alerted', points: 1, latitude: 47.505, l
 const PINNED = { key: 'ZZ/TE-002', assoc: 'ZZ', code: 'TE-002', name: 'Pinned', points: 1, lat: 47.495, lon: 15.495 };
 
 // The dots are drawn on a canvas: count the circle markers that are on the
-// map (L.circleMarker wrapped as Leaflet defines L).
-async function stubDots(page, { records = DOTS, keep = null } = {}) {
-  await page.addInitScript(([view, pinned, kept]) => {
-    localStorage.setItem('sota-alerts-map-view', JSON.stringify(view));
-    localStorage.setItem('sota-alerts-candidates', JSON.stringify([pinned]));
-    if (kept) localStorage.setItem('sota-alerts-summit-filter', JSON.stringify(kept));
+// map (L.circleMarker wrapped as Leaflet defines L). The map is
+// window.__map (L.map wrapped the same way).
+function hookLeaflet(page) {
+  return page.addInitScript(() => {
     window.__dots = [];
     Object.defineProperty(window, 'L', {
       configurable: true,
       get: () => undefined,
       set(v) {
-        const make = v.circleMarker;
+        const make = v.circleMarker, makeMap = v.map;
         v.circleMarker = (...a) => { const m = make(...a); window.__dots.push(m); return m; };
+        v.map = (...a) => (window.__map = makeMap(...a));
         Object.defineProperty(window, 'L', { value: v, writable: true, configurable: true });
       },
     });
+  });
+}
+async function stubDots(page, { records = DOTS, keep = null } = {}) {
+  await page.addInitScript(([view, pinned, kept]) => {
+    localStorage.setItem('sota-alerts-map-view', JSON.stringify(view));
+    localStorage.setItem('sota-alerts-candidates', JSON.stringify([pinned]));
+    if (kept) localStorage.setItem('sota-alerts-summit-filter', JSON.stringify(kept));
   }, [VIEW, PINNED, keep]);
+  await hookLeaflet(page);
   await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
   const at = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 19);
   await stubSota(page, {
@@ -1607,7 +1653,7 @@ async function dotPopupLine(page, key) {
   await expect(page.locator('.leaflet-popup')).toHaveCount(0);
   await page.evaluate(([lat, lon]) => window.__dots.find(m => m._map && m.getLatLng().lat === lat && m.getLatLng().lng === lon).openPopup(), [d.lat, d.lon]);
   const line = page.locator('.leaflet-popup .sota-popup .activations');
-  await expect(page.locator('.leaflet-popup .popup-title')).toContainText(key);
+  await expect(page.locator('.leaflet-popup .sota-popup')).toContainText(key);
   return line;
 }
 
@@ -2015,3 +2061,217 @@ test('hiking map kept, the style answers 503: OpenTopoMap and a warning; the nex
   await expect(page.getByLabel(HIKING)).toBeChecked();
   await expect(page.locator('#warnings')).toBeEmpty();
 });
+
+/* ---------- the cards (#403, part of #397) ---------- */
+
+// One summit, ZZ/TE-001, with `n` alerts; the view kept at its place, so
+// the start does not move the map.
+const CARD_ALERTS = n => Array.from({ length: n }, (_, i) => ({ id: i + 1, dateActivated: new Date(Date.now() + (3 + i) * 3600_000).toISOString().slice(0, 19),
+  associationCode: 'ZZ', summitCode: 'TE-001', summitDetails: 'Test Peak', frequency: '7.032-cw', comments: i ? '' : 'first one',
+  activatingCallsign: `OE${i}XYZ`, activatorName: '', posterCallsign: 'OE3XYZ' }));
+async function stubCard(page, alerts) {
+  await hookLeaflet(page);
+  await keepView(page, VIEW);
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  await stubSota(page, {
+    '/api/alerts': route => route.fulfill({ json: alerts }),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+  });
+}
+
+// Moves the map so that the pin of the marker (or of the dot at `dot`)
+// stands at the fractions fx, fy of the map, 10 px inside its edges, and
+// opens its card as a click does. Returns the card, the map, the visible
+// controls and the pin, in the coordinates of the window, and how often
+// the map started to move for the card.
+const openCardAt = (page, fx, fy, dot = null) => page.evaluate(([fx, fy, dot]) => {
+  const map = window.__map;
+  map.closePopup();
+  // a move draws the dots again: find the dot after it
+  const find = () => {
+    let found = null;
+    if (dot) found = window.__dots.find(m => m._map && m.getLatLng().lat === dot.lat && m.getLatLng().lng === dot.lon);
+    else map.eachLayer(l => { if (l instanceof L.Marker && l.getPopup()) found = l; });
+    return found;
+  };
+  const size = map.getSize();
+  const p = map.latLngToContainerPoint(find().getLatLng());
+  map.panBy([p.x - (10 + fx * (size.x - 20)), p.y - (10 + fy * (size.y - 20))], { animate: false });
+  const layer = find();
+  let moves = 0;
+  const count = () => { moves++; };
+  map.on('movestart', count);
+  const centre = map.getCenter();
+  layer.fire('click');
+  map.off('movestart', count);
+  const box = r => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+  const c = map.getContainer();
+  const m = c.getBoundingClientRect();
+  const pin = map.latLngToContainerPoint(layer.getLatLng());
+  // this card: Leaflet fades the one before out, and removes it later
+  const popup = layer.getPopup().getElement();
+  const tip = popup.querySelector('.leaflet-popup-tip');
+  const content = popup.querySelector('.leaflet-popup-content');
+  return {
+    card: box(popup.querySelector('.leaflet-popup-content-wrapper').getBoundingClientRect()),
+    map: box(m),
+    controls: [...c.querySelectorAll('.leaflet-control')].filter(n => n.getClientRects().length).map(n => box(n.getBoundingClientRect())),
+    pin: { x: m.left + pin.x, y: m.top + pin.y },
+    tip: tip.getClientRects().length ? box(tip.getBoundingClientRect()) : null,
+    scrolls: content.scrollHeight > content.clientHeight && getComputedStyle(content).overflowY === 'auto',
+    sideways: content.scrollWidth - content.clientWidth,
+    text: content.textContent,
+    moves, moved: !map.getCenter().equals(centre),
+  };
+}, [fx, fy, dot]);
+
+// The card is completely in the map, under no control, the map did not
+// move, and the tip shows only below a card that is above its pin.
+function expectCardPlaced(at, label) {
+  const { card, map, controls, pin, tip } = at;
+  expect(card.left, label).toBeGreaterThanOrEqual(map.left);
+  expect(card.top, label).toBeGreaterThanOrEqual(map.top);
+  expect(card.right, label).toBeLessThanOrEqual(map.right);
+  expect(card.bottom, label).toBeLessThanOrEqual(map.bottom);
+  for (const c of controls) {
+    const apart = card.right <= c.left || c.right <= card.left || card.bottom <= c.top || c.bottom <= card.top;
+    expect(apart, `${label}: under the control at ${JSON.stringify(c)}`).toBe(true);
+  }
+  expect([at.moves, at.moved], label).toEqual([0, false]);
+  if (tip) {
+    expect(card.bottom, `${label}: a tip, so the card is above the pin`).toBeLessThanOrEqual(pin.y);
+    expect(Math.abs((tip.left + tip.right) / 2 - pin.x), `${label}: the tip is on the pin`).toBeLessThanOrEqual(2);
+  }
+}
+
+const PLACES = [[0, 0], [0.5, 0], [1, 0], [0, 0.5], [0.5, 0.5], [1, 0.5], [0, 1], [0.5, 1], [1, 1]];
+for (const width of [1400, 390, 320]) {
+  test(`cards: at the corners, the edges and the centre of the map, ${width} px wide, the card is in the map and under no control`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await stubCard(page, CARD_ALERTS(8));
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#stats')).toHaveText('8 alerts · 1 summits on map · 0 yours');
+    for (const [fx, fy] of PLACES) {
+      const at = await openCardAt(page, fx, fy);
+      expectCardPlaced(at, `${width} px, pin at ${fx}, ${fy}`);
+      // eight alerts are higher than the room on a phone: they scroll in the card
+      if (width === 320) expect(at.scrolls, `${fx}, ${fy}`).toBe(true);
+    }
+  });
+}
+
+test('cards: the card of a dot in a corner is in the map, and the map does not move for it', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout: the dots in a wide view');
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await stubDots(page);
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('1 alerts · 2 summits on map · 0 yours');
+  await openGroups(page, ['btn-group-summits']);
+  await page.locator('#btn-toggle-all-summits').click();
+  await expectDots(page, 900);
+  for (const [fx, fy] of [[0, 0], [1, 1]]) {
+    const at = await openCardAt(page, fx, fy, DOTS[0]);
+    expect(at.text).toContain('ZZ/DT-000');
+    expectCardPlaced(at, `dot at ${fx}, ${fy}`);
+  }
+});
+
+test('cards: the pointer on a pin at the edge opens its card in the map, and the map does not move', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'hover: desktop');
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await stubCard(page, CARD_ALERTS(2));
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 1 summits on map · 0 yours');
+  await openCardAt(page, 1, 0.5);
+  await page.evaluate(() => window.__map.closePopup());
+  await expect(page.locator('.leaflet-popup')).toHaveCount(0);
+  const centre = await page.evaluate(() => window.__map.getCenter());
+  // a real pointer: hover() would first scroll the pin into the window,
+  // and Firefox scrolls the map's own box for that
+  const pin = await page.locator('.leaflet-marker-icon[aria-label^="ZZ/TE-001:"]').boundingBox();
+  await page.mouse.move(pin.x + pin.width / 2, pin.y + pin.height / 2);
+  const card = page.locator('.leaflet-popup-content-wrapper');
+  await expect(card).toBeVisible();
+  const [c, m] = await Promise.all([card.boundingBox(), page.locator('#map').boundingBox()]);
+  expect(c.x + c.width).toBeLessThanOrEqual(m.x + m.width);
+  expect(c.y).toBeGreaterThanOrEqual(m.y);
+  expect(await page.evaluate(() => window.__map.getCenter())).toEqual(centre);
+});
+
+// Two alerts at fixed times in Vienna (UTC+1 in December): the second one
+// is on the next day there.
+const DATED = ['2027-12-17T14:05:00Z', '2027-12-17T23:30:00Z'].map((d, i) => ({ ...CARD_ALERTS(1)[0], id: i + 1, dateActivated: d, activatingCallsign: `OE${i + 1}XYZ` }));
+
+test.describe('cards in Vienna', () => {
+  test.use({ timezoneId: 'Europe/Vienna' });
+  test('cards: the order of the parts; each alert has its date and time, the other zone below with its date only on another day', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await stubCard(page, DATED);
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#stats')).toHaveText('2 alerts · 1 summits on map · 0 yours');
+    // the centre of a desktop map has room: the card is above the pin, with the tip
+    const centre = await openCardAt(page, 0.5, 0.5);
+    if (!testInfo.project.name.startsWith('mobile')) expect(centre.tip).not.toBeNull();
+    const popup = page.locator('.leaflet-popup .sota-popup');
+    // name; reference, height and points; the two links on one line; the buttons; the alerts
+    await expect(popup.locator(':scope > *')).toHaveText([
+      'Test Peak', 'ZZ/TE-001 · 1000m · 4 pts · JN77SM', 'sotadata ↗sotl.as ↗', /^set as referencepin this summit$/, /^OE1XYZ/, /^OE2XYZ/]);
+    const tops = await popup.locator('a').evaluateAll(as => as.map(a => a.getBoundingClientRect().top));
+    expect(tops[0]).toBe(tops[1]);
+    const times = page.locator('.leaflet-popup .sota-popup .alert-time');
+    const others = page.locator('.leaflet-popup .sota-popup .alert-time-other');
+    await expect(times).toHaveText(['2027-12-17 14:05Z', '2027-12-17 23:30Z']);
+    await expect(others).toHaveText(['local 15:05', 'local 2027-12-18 00:30']);
+    // local selected: UTC is the other zone
+    await page.locator('[data-time-choice="local"]').click();
+    await openCardAt(page, 0.5, 0.5);
+    await expect(times).toHaveText(['2027-12-17 15:05', '2027-12-18 00:30']);
+    await expect(others).toHaveText(['UTC 14:05Z', 'UTC 2027-12-17 23:30Z']);
+  });
+});
+
+// No sideways scroll with a card open, at 320 px and at 200 % zoom of a
+// 1280 px window (WCAG 1.4.10, 1.4.4), in English and German.
+for (const width of [320, 640]) {
+  test(`cards: reflow at ${width} px with a card open, in English and German`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await stubCard(page, CARD_ALERTS(3));
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#stats')).toHaveText('3 alerts · 1 summits on map · 0 yours');
+    for (const lang of ['en', 'de']) {
+      if (lang === 'de') await page.locator('[data-lang="de"]').click();
+      const at = await openCardAt(page, 1, 0);
+      expectCardPlaced(at, lang);
+      expect(await page.locator('html').evaluate(e => e.scrollWidth - e.clientWidth), lang).toBeLessThanOrEqual(0);
+      expect(at.sideways, lang).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+// The credits are in this check: their links are underlined (WCAG 1.4.1).
+for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark', 'none'], ['forced colours', 'light', 'active']]) {
+  test(`cards: axe-core WCAG 2.2 A/AA on the map with a card open and the credits, ${label}`, async ({ page, browserName }) => {
+    requireAxe(test);
+    chromiumForcedColors(test, forced, browserName);
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.emulateMedia({ colorScheme: theme, forcedColors: forced });
+    await page.addInitScript({ content: AXE }); // an init script is not subject to the page's CSP
+    await stubCard(page, CARD_ALERTS(2));
+    await page.goto('tools/sota-alerts/');
+    await expect(page.locator('#stats')).toHaveText('2 alerts · 1 summits on map · 0 yours');
+    await openCardAt(page, 0.5, 0.5);
+    await expect(page.locator('.leaflet-popup .sota-popup')).toBeVisible();
+    const violations = await page.evaluate(async () => {
+      await Promise.all(document.getAnimations().map(x => x.finished.catch(() => {})));
+      const r = await globalThis.axe.run({ include: [['#map']] },
+        { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
+      return r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+    });
+    expect(violations).toEqual([]);
+    // axe leaves `link-in-text-block` open over the tiles (it cannot read
+    // the background there): the links of the credits are underlined
+    const lines = await page.locator('.leaflet-control-attribution a').evaluateAll(as => as.map(a => getComputedStyle(a).textDecorationLine));
+    expect(lines.length).toBeGreaterThan(1);
+    expect(new Set(lines)).toEqual(new Set(['underline']));
+  });
+}

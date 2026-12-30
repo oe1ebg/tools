@@ -7,6 +7,7 @@ import { alertPopup, allSummitPopup } from './view.js';
 import { isOwnAlert } from './alerts.js';
 import { sotlasPointsColor, dotSize, sotlasMapUrl, splitSummitKey } from './summits.js';
 import { loadMapView, saveMapView, loadBaseLayer, saveBaseLayer } from './store.js';
+import { placeCard, cardMaxSize } from './card-place.js';
 import { tx } from '../../shared/js/i18n.js';
 
 export const USER_LOCATION_ZOOM = 9; // regional view, not street-level — shared by every "center on me" case (initial geolocation, empty-state fallback, the "locate me" button) so they stay consistent
@@ -71,6 +72,13 @@ function maptoolkitLogo(){
   };
   return logo;
 }
+
+// The options of every card (the popups of the markers and of the dots).
+// autoPan:false: the map does not move for a card. Leaflet's default pans
+// the map to show the card, and the view would jump while the pointer only
+// passes over pins at the edge (a card opens on hover too). positionCard()
+// moves the card into the map instead.
+const CARD = { autoPan: false };
 
 const sotaCredit = () => tx('alert &amp; summit data from SOTA (unofficial)', 'Alert- und Gipfeldaten von SOTA (inoffiziell)');
 
@@ -260,6 +268,43 @@ export function createMap(container, app){
     map.attributionControl.setPrefix(`<a href="https://leafletjs.com" title="${tx('A JavaScript library for interactive maps', 'Eine JavaScript-Bibliothek für interaktive Karten')}" target="_blank" rel="noopener">Leaflet</a>`);
   };
   map.on('popupopen', leafletTexts);
+
+  // The open card is always completely in the map and clear of its
+  // controls (zoom, "locate me", layers, the credits, the logo), which are
+  // over the cards. Their sizes change with touch, the layer and the
+  // language, so they are measured each time (card-place.js has the rule).
+  // Leaflet keeps its own place of the card; the CSS `translate` moves it
+  // from there, and leaves the tip on the pin. The sizes go inline on the
+  // content: popup.update() would build the content again and lose the focus.
+  let openCard = null;
+  function positionCard(){
+    const box = openCard?.getElement();
+    if (!box) return;
+    const wrap = box.querySelector('.leaflet-popup-content-wrapper');
+    const content = box.querySelector('.leaflet-popup-content');
+    const tip = box.querySelector('.leaflet-popup-tip-container');
+    box.style.translate = tip.style.translate = '';
+    content.style.maxWidth = content.style.maxHeight = '';
+    const c = map.getContainer();
+    const m = c.getBoundingClientRect();
+    const rel = r => ({ x: r.left - m.left, y: r.top - m.top, w: r.width, h: r.height });
+    const obstacles = [...c.querySelectorAll('.leaflet-control')]
+      .filter(n => n.getClientRects().length).map(n => rel(n.getBoundingClientRect()));
+    const size = { w: m.width, h: m.height };
+    // the limits are for the whole card: less its margins and border
+    const limits = () => cardMaxSize({ map: size, cardWidth: wrap.offsetWidth, obstacles });
+    content.style.maxWidth = `${limits().maxW - (wrap.offsetWidth - content.offsetWidth)}px`;
+    content.style.maxHeight = `${limits().maxH - (wrap.offsetHeight - content.offsetHeight)}px`;
+    const card = rel(wrap.getBoundingClientRect());
+    const p = map.latLngToContainerPoint(openCard.getLatLng());
+    const at = placeCard({ map: size, card, natural: card, anchor: p, obstacles });
+    box.style.translate = `${at.x - card.x}px ${at.y - card.y}px`;
+    tip.hidden = !at.tip;
+    tip.style.translate = `${at.tipShift}px 0`;
+  }
+  map.on('popupopen', e => { openCard = e.popup; positionCard(); });
+  map.on('popupclose', e => { if (openCard === e.popup) openCard = null; });
+  map.on('moveend resize', positionCard); // a zoom ends with moveend too
   // After a change of language: the control's names and the credits.
   const relabelLayers = () => {
     for (const l of LAYERS){
@@ -349,13 +394,9 @@ export function createMap(container, app){
         },
         unpin: () => app.unpin(group.key),
       };
-      // autoPan:false — Leaflet's default popup behavior pans the map to
-      // keep it in view when opened, which is fine for a deliberate click
-      // but would otherwise yank the view around as you casually hover
-      // markers near the edge of the screen.
       const marker = L.marker([summit.lat, summit.lon], { icon: markerIcon(isOwn, group.key === referenceKey, isCandidate) })
         .bindPopup(() => alertPopup(group, summit,
-          { ownSet, referenceKey, summitMap, isCandidate, timeDisplay: state.timeDisplay }, on), { autoPan: false })
+          { ownSet, referenceKey, summitMap, isCandidate, timeDisplay: state.timeDisplay }, on), CARD)
         .addTo(markerLayer);
       markerByKey.set(group.key, marker);
       // Leaflet makes the marker a focusable button (keyboard: true); give
@@ -465,7 +506,7 @@ export function createMap(container, app){
           clearRef: () => { app.setReference(null); marker.closePopup(); },
           pin: () => { app.pin(cand()); marker.closePopup(); },
           unpin: () => { app.unpin(entry.key); marker.closePopup(); },
-        }));
+        }), CARD);
       marker.addTo(allSummitsLayer);
     }
   }
