@@ -367,12 +367,13 @@ export function createMap(container, app){
     });
   }
 
-  // A click on ✕ of a card must not move the focus: Safari does not focus
-  // the link and sends the focus to the page before "popupclose", so the
+  // A click on ✕ or on a button of a card must not move the focus: Safari
+  // does not focus them and sends the focus to the page before "popupclose"
+  // (✕, or "set as reference" that renders the markers again), so the
   // handlers that return the focus from the card would not see it there.
   // One function, so that each open of the same card adds it once.
   function keepFocusOnClose(e){
-    if (e.target.closest('.leaflet-popup-close-button')) e.preventDefault();
+    if (e.target.closest('.leaflet-popup-close-button, button')) e.preventDefault();
   }
 
   // A single shared canvas renderer for the "all summits" overlay —
