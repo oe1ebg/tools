@@ -80,7 +80,7 @@ async function stub(page, { terrain = FLAT, answer = null, lang = 'en', pins = P
 // A summit's card, from the keyboard (a marker can sit under a control).
 async function openCard(page, key) {
   // the last one with this title: a card that closes stays in the page while it fades out
-  const card = page.locator('.leaflet-popup .sota-popup').filter({ has: page.locator('.popup-title', { hasText: key }) }).last();
+  const card = page.locator('.leaflet-popup .sota-popup').filter({ has: page.getByText(key, { exact: true }) }).last();
   // Enter on the marker of an open card would close it; again when a card that was just closing went away
   await expect(async () => {
     if (!await card.isVisible()) {
