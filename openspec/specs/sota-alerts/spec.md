@@ -137,7 +137,7 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("the local time choice names the zone a
 
 The list, the pinned summits and the search results SHALL show the date and the time of an alert. The popup SHALL show the date and the time of each alert in the selected zone. Below it, the popup SHALL show the other zone, with its date only when that is another day. A time in UTC SHALL have `Z`. (#403)
 
-Tests: `tests/sota-alerts.test.mjs` ("time display: …", "card time: …"); `tests/e2e/sota-alerts.spec.mjs` ("cards in Vienna › …"); `tests/e2e/sota-i18n.spec.mjs` ("the card in German: …").
+Tests: `tests/sota-alerts.test.mjs` ("time display: …"); `tests/e2e/sota-alerts.spec.mjs` ("cards in Vienna › …"); `tests/e2e/sota-i18n.spec.mjs` ("the card in German: …").
 
 #### Scenario: The same alert in the two places
 

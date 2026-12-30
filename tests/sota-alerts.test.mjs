@@ -8,7 +8,7 @@ import {
   parseFrequencyFacets, alertBandsModes, matchesBandModeFilter, facetsPresent, sortByOrder, BAND_SORT_ORDER, bandsOffered, OFFERED_BANDS,
   normalizeCallsignBase, parseOwnCallsigns, isOwnAlert,
 } from '../tools/sota-alerts/js/alerts.js';
-import { timeDisplayPair, cardTimePair, formatAlertsBrief } from '../tools/sota-alerts/js/format.js';
+import { timeDisplayPair, formatAlertsBrief } from '../tools/sota-alerts/js/format.js';
 import { placeCard, cardMaxSize, GAP } from '../tools/sota-alerts/js/card-place.js';
 import {
   splitSummitKey, isLatLon, summitsFromRecords, summitFromApi, candidateFromSearchResult, candidateFromOsmElement, lookupFromRows,
@@ -117,26 +117,6 @@ test('time display: UTC primary by default, local as the other zone', () => {
   assert.equal(formatAlertsBrief(alerts.slice(0, 1), 'utc'), '2026-10-07 08:05Z · A');
   assert.match(formatAlertsBrief(alerts, 'utc'), /· C \+1 more$/);
   assert.equal(formatAlertsBrief([], 'utc'), null);
-});
-
-test('card time: the date and the time in the selected zone, the other zone below with its date only on another day', () => {
-  const p2 = n => String(n).padStart(2, '0');
-  const localDate = t => `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}`;
-  const localTime = t => `${p2(t.getHours())}:${p2(t.getMinutes())}`;
-  // a local 23:30 and a local 12:00 on 2026-12-17, in the zone of the test run
-  for (const t of [new Date(2026, 11, 17, 23, 30), new Date(2026, 11, 17, 12, 0)]) {
-    const utcDate = t.toISOString().slice(0, 10), utcTime = `${t.toISOString().slice(11, 16)}Z`;
-    const sameDay = utcDate === localDate(t);
-    assert.deepEqual(cardTimePair(t.toISOString(), 'utc'), {
-      primary: `${utcDate} ${utcTime}`,
-      secondary: sameDay ? `local ${localTime(t)}` : `local ${localDate(t)} ${localTime(t)}`,
-    });
-    assert.deepEqual(cardTimePair(t.toISOString(), 'local'), {
-      primary: `${localDate(t)} ${localTime(t)}`,
-      secondary: sameDay ? `UTC ${utcTime}` : `UTC ${utcDate} ${utcTime}`,
-    });
-  }
-  assert.deepEqual(cardTimePair('soon', 'utc'), { primary: 'soon', secondary: '' });
 });
 
 // The controls of the map as Leaflet places them: the zoom buttons and

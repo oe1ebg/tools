@@ -2186,7 +2186,10 @@ test('cards: the pointer on a pin at the edge opens its card in the map, and the
   await page.evaluate(() => window.__map.closePopup());
   await expect(page.locator('.leaflet-popup')).toHaveCount(0);
   const centre = await page.evaluate(() => window.__map.getCenter());
-  await page.locator('.leaflet-marker-icon[aria-label^="ZZ/TE-001:"]').hover();
+  // a real pointer: hover() would first scroll the pin into the window,
+  // and Firefox scrolls the map's own box for that
+  const pin = await page.locator('.leaflet-marker-icon[aria-label^="ZZ/TE-001:"]').boundingBox();
+  await page.mouse.move(pin.x + pin.width / 2, pin.y + pin.height / 2);
   const card = page.locator('.leaflet-popup-content-wrapper');
   await expect(card).toBeVisible();
   const [c, m] = await Promise.all([card.boundingBox(), page.locator('#map').boundingBox()]);

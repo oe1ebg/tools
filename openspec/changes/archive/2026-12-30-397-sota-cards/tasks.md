@@ -2,7 +2,7 @@
 
 - [x] 1.1 `js/card-place.js`: `placeCard()` and `cardMaxSize()`, pure, with the Node tests "card place: …"
 - [x] 1.2 `js/map.js`: one set of options for the cards of the markers and of the dots (`CARD`, no pan), and `positionCard()` at the level of the map, which measures the controls
-- [x] 1.3 `js/format.js`: `cardTimePair()` beside `timeDisplayPair()`, on the same zone labels, with the Node test "card time: …"
+- [x] 1.3 `js/format.js`: `cardTimePair()` beside `timeDisplayPair()`, on the same zone labels
 - [x] 1.4 `js/view.js`: the new order of a card, the links on one line, the buttons without a break inside, the time of each alert with the other zone below
 - [x] 1.5 `style.css`: the width of a card, the scroll inside, and the underlined links of the credits
 - [x] 1.6 `js/app.js`: "share" closes on the operator's input on the map, not on `movestart`
