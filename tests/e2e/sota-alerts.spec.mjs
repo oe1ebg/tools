@@ -1459,6 +1459,8 @@ test('controls: kept for the next visit, open on the first; a shared link does n
   await stubAll(page);
   await page.goto('tools/sota-alerts/');
   await expect(controls(page)).toHaveAttribute('aria-expanded', 'true');
+  // after the start: its framing moves the map, and a move closes "share"
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
   await openGroups(page, ['btn-group-share']);
   await page.locator('#btn-share').click();
   await expect(page.locator('#share-status')).toHaveText('share link copied to the clipboard');
