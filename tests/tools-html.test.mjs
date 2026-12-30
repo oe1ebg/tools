@@ -58,14 +58,15 @@ for (const page of PAGES) {
     const theme = head.indexOf('<script src="../shared/js/theme.js"></script>');
     assert.ok(theme > 0, 'loads shared/js/theme.js');
     assert.ok(theme < head.indexOf('<link rel="stylesheet"'), 'theme.js before the first stylesheet');
-    // Bootstrap's CSS first, the shared tokens and custom rules, the theme
+    // Bootstrap's CSS first, the shared tokens, custom rules and completion
+    // lists (custom.css, popover.css, each where the tool needs it), the theme
     // layer over them, the tool's own style.css last (other vendor
     // files such as Leaflet's may sit in between; tools/shared/README.md,
     // "Theme and CSS")
     const sheets = [...head.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(m => m[1])
       .filter(h => !h.includes('/leaflet/'));
-    const custom = sheets.includes('../shared/css/custom.css') ? ['../shared/css/custom.css'] : [];
-    assert.deepEqual(sheets, ['../shared/vendor/bootstrap/bootstrap.min.css', '../shared/css/tokens.css', ...custom,
+    const optional = ['../shared/css/custom.css', '../shared/css/popover.css'].filter(h => sheets.includes(h));
+    assert.deepEqual(sheets, ['../shared/vendor/bootstrap/bootstrap.min.css', '../shared/css/tokens.css', ...optional,
       '../shared/css/bootstrap-theme.css', 'style.css']);
     assert.ok(!/<style\b/i.test(html), 'no inline <style> (style.css)');
     assert.ok(!/\sstyle\s*=/i.test(markup(html)), 'no style="" attributes');

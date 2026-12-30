@@ -122,10 +122,10 @@ test('the primary tokens keep WCAG AA contrast in both modes (SC 1.4.3, 1.4.11)'
   }
 });
 
-// The suggestions of Confirm, Notfunk and Netlog (custom.css, .ac-pop): the
+// The suggestions of Confirm, Notfunk, Netlog and SOTA Alerts (popover.css, .ac-pop): the
 // focused one has the theme's 2 px ring, also with forced colours, where the tint goes away.
 test('the focused suggestion has the focus ring, also in forced colours (SC 2.4.7, 1.4.11)', () => {
-  const css = read(join(TOOLS, 'shared', 'css', 'custom.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = read(join(TOOLS, 'shared', 'css', 'popover.css')).replace(/\/\*[\s\S]*?\*\//g, '');
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim(), body: m[2] }));
   for (const r of rules.filter(r => /\.ac-item:focus\b/.test(r.sel))) assert.ok(!/outline\s*:\s*none/.test(r.body), `${r.sel} hides the ring`);
   assert.ok(rules.some(r => /\.ac-item:focus-visible/.test(r.sel) && /outline\s*:\s*2px solid var\(--accent\)/.test(r.body)), 'the ring on :focus-visible');
@@ -229,21 +229,23 @@ test('every <button> of a page has a Bootstrap class', () => {
   }
 });
 
-// custom.css holds only what Bootstrap lacks. Every rule sits under a
-// /* needed by: tool, … */ mark that names tools which load the sheet, so a
-// rule whose last user is gone can be found and deleted.
-test('every rule of custom.css is marked with tools that load it', () => {
-  const css = read(join(TOOLS, 'shared', 'css', 'custom.css'));
-  const loaders = PAGES.filter(d => read(join(TOOLS, d, 'index.html')).includes('href="../shared/css/custom.css"'));
-  const parts = css.split(/\/\*\s*needed by:/);
-  assert.ok(parts.length > 1, 'no marks');
-  assert.ok(!/\{/.test(parts[0].replace(/\/\*[\s\S]*?\*\//g, '')), 'a rule before the first mark');
-  for (const part of parts.slice(1)) {
-    const names = /^([\s\w,-]*)/.exec(part)[1].split(',').map(n => n.trim()).filter(Boolean);
-    assert.ok(names.length, 'an empty mark');
-    for (const n of names) assert.ok(loaders.includes(n), `"${n}" does not load it`);
-  }
-});
+// custom.css and popover.css hold only what Bootstrap lacks. Every rule sits
+// under a /* needed by: tool, … */ mark that names tools which load the
+// sheet, so a rule whose last user is gone can be found and deleted.
+for (const sheet of ['custom.css', 'popover.css']) {
+  test(`every rule of ${sheet} is marked with tools that load it`, () => {
+    const css = read(join(TOOLS, 'shared', 'css', sheet));
+    const loaders = PAGES.filter(d => read(join(TOOLS, d, 'index.html')).includes(`href="../shared/css/${sheet}"`));
+    const parts = css.split(/\/\*\s*needed by:/);
+    assert.ok(parts.length > 1, 'no marks');
+    assert.ok(!/\{/.test(parts[0].replace(/\/\*[\s\S]*?\*\//g, '')), 'a rule before the first mark');
+    for (const part of parts.slice(1)) {
+      const names = /^([\s\w,-]*)/.exec(part)[1].split(',').map(n => n.trim()).filter(Boolean);
+      assert.ok(names.length, 'an empty mark');
+      for (const n of names) assert.ok(loaders.includes(n), `"${n}" does not load it`);
+    }
+  });
+}
 
 // ---------- the disclosure look (.btn.disclosure, #371) ----------
 

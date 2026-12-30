@@ -109,6 +109,7 @@ export function trackExpanded(button, panel) {
 // enterPicksFirst: Enter in the input takes the first item; set it to false
 // where the items are only guesses that must not replace valid input, or
 // pass a function (first item's button -> boolean) to decide per Enter.
+// onToggle(visible): called when the dropdown opens or closes.
 // For screen readers it is a combobox (WAI-ARIA APG): the input says
 // whether suggestions are open (aria-expanded) and where they are
 // (aria-controls); the dropdown is a listbox, its buttons are options
@@ -135,7 +136,7 @@ function popoverRoles(pop) {
   }
 }
 
-export function popover(input, pop, { enterPicksFirst = true, label = 'Vorschläge' } = {}) {
+export function popover(input, pop, { enterPicksFirst = true, label = 'Vorschläge', onToggle = null } = {}) {
   if (!pop.id) pop.id = `ac-pop-${++popoverIds}`;
   pop.setAttribute('role', 'listbox');
   if (!pop.hasAttribute('aria-label')) pop.setAttribute('aria-label', label);
@@ -146,8 +147,10 @@ export function popover(input, pop, { enterPicksFirst = true, label = 'Vorschlä
   pop.addEventListener('focusin', ev => { const o = ev.target.closest('[role=option]'); if (o) o.setAttribute('aria-selected', 'true'); });
   pop.addEventListener('focusout', ev => { const o = ev.target.closest('[role=option]'); if (o) o.setAttribute('aria-selected', 'false'); });
   const show = visible => {
+    const changed = pop.hidden === visible;
     pop.hidden = !visible;
     input.setAttribute('aria-expanded', visible ? 'true' : 'false');
+    if (changed && onToggle) onToggle(visible);
   };
   show(false);
   const focusInside = () => document.activeElement === input || pop.contains(document.activeElement);
@@ -194,8 +197,8 @@ export function popover(input, pop, { enterPicksFirst = true, label = 'Vorschlä
     } else if (ev.key === 'Escape') {
       ev.preventDefault();
       ev.stopPropagation();
+      input.focus(); // first: the focus on the field shows the list (update())
       api.hide();
-      input.focus();
     }
   });
   return api;

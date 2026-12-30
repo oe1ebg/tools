@@ -1,8 +1,8 @@
-// DOM for the popups, the alert and pinned-summit lists, the search
-// results, the band/mode checkboxes and the status bar. Built with el()
+// DOM for the popups, the alert and pinned-summit lists, the list of the
+// search, the band/mode checkboxes and the status bar. Built with el()
 // (../shared/js/dom.js), never HTML strings: names, comments and
-// frequencies come from the SOTA API and OSM. The actions come in as
-// callbacks from app.js.
+// frequencies come from the SOTA API. The actions come in as callbacks
+// from app.js.
 
 import { el, fill } from '../../shared/js/dom.js';
 import { alertSummitKey, isOwnAlert, sortByOrder } from './alerts.js';
@@ -169,58 +169,30 @@ export function renderCandidatesList(container, candidates, ctx, on){
   }));
 }
 
-/* ---------- summit search / pin panel ---------- */
+/* ---------- the list of "find and pin" ---------- */
 
-// The panel's hint line (searching…, failed, nothing found), also told
-// to screen readers through the #search-status live region. It opens the
-// panel, as the results do.
-export function setSearchHint(panel, status, text){
-  panel.hidden = false;
-  fill(panel, el('div', { class: 'list-group-item text-body-secondary' }, text));
-  status.textContent = text;
-}
-
-// Results of a SOTA name/code search or an OSM area search — both produce
-// the same {key, assoc, code, name, altM, points, lat, lon} candidate shape.
-// ctx: { isPinned(key), referenceKey(), alertBrief(key) }; on: { pin, setRef }
-export function renderSearchResults(panel, status, cands, emptyMsg, ctx, on){
-  if (!cands.length){ setSearchHint(panel, status, emptyMsg); return; }
-  const shown = Math.min(cands.length, 30);
-  status.textContent = tx(`${shown} summit${shown === 1 ? '' : 's'} found`, `${shown} Gipfel gefunden`);
-  panel.hidden = false;
-  const refButtons = [];
-  const pinButtons = new Map();
-  const markPinned = b => { b.textContent = tx('pinned ✓', 'angeheftet ✓'); b.disabled = true; };
-  // Refresh every reference button in this panel, not just the one
-  // clicked — setting a new reference un-sets whichever summit was
-  // previously the reference, which might also be listed here.
-  const syncRefButtons = () => refButtons.forEach(b => {
-    const isNowRef = b.dataset.setrefCandKey === ctx.referenceKey();
-    b.disabled = isNowRef;
-    b.textContent = isNowRef ? tx('reference ✓', 'Bezug ✓') : tx('set as reference', 'als Bezug setzen');
-  });
-  fill(panel, cands.slice(0, 30).map(cand => {
-    const pinned = ctx.isPinned(cand.key);
-    const isRef = cand.key === ctx.referenceKey();
-    const meta = summitMetaLine(cand);
-    const alertBrief = ctx.alertBrief(cand.key);
-    const refBtn = el('button', { type: 'button', class: BTN, 'data-setref-cand-key': cand.key, disabled: isRef,
-      onclick: () => {
-        on.setRef(cand);
-        syncRefButtons();
-        const pinBtn = pinButtons.get(cand.key);
-        if (pinBtn) markPinned(pinBtn);
-      } }, isRef ? tx('reference ✓', 'Bezug ✓') : tx('set as reference', 'als Bezug setzen'));
-    const pinBtn = el('button', { type: 'button', class: BTN, 'data-pin-cand-key': cand.key, disabled: pinned,
-      onclick: () => { on.pin(cand); markPinned(pinBtn); } }, pinned ? tx('pinned ✓', 'angeheftet ✓') : tx('+ pin', '+ anheften'));
-    refButtons.push(refBtn);
-    if (!pinButtons.has(cand.key)) pinButtons.set(cand.key, pinBtn);
-    return el('div', { class: 'search-result list-group-item' },
-      el('div', { class: 'd-flex flex-wrap align-items-center justify-content-between gap-2' },
-        el('span', null, cand.name, ' ', el('span', { class: 'font-monospace text-body-secondary' }, cand.key), meta ? ` · ${meta}` : ''),
-        el('span', { class: 'd-flex flex-wrap gap-2' }, refBtn, pinBtn)),
-      alertBrief ? el('div', { class: 'text-body-secondary' }, tx(`alert: ${alertBrief}`, `Alert: ${alertBrief}`)) : null);
-  }));
+// The matches under the field (the shared popover(), app.js wireFind()):
+// note lines, then each section with its head line and a row for each
+// alert or summit, with its place.
+// model: { notes: [text], sections: [{ head, rows: [{ key, rec, alert, place }] }],
+//          timeDisplay }; a row without `alert` is a summit.
+// on: { choose(key, rec), focus(key) (the focus or the pointer), leave() }
+export function renderFindList(pop, model, on){
+  const line = text => el('div', { class: 'ac-head' }, text);
+  const button = (key, rec, main, detail, place) => el('button', { type: 'button', class: 'ac-item', 'data-find-key': key,
+    onclick: () => on.choose(key, rec), onfocus: () => on.focus(key), onmouseenter: () => on.focus(key), onmouseleave: on.leave },
+  el('b', null, main), el('small', null, detail), place ? el('span', { class: 'badge rounded-pill border text-body-secondary' }, place) : null);
+  const row = ({ key, rec, alert, place }) => {
+    if (!alert){
+      const meta = summitMetaLine(rec);
+      return button(key, rec, key, meta ? `${rec.name} · ${meta}` : rec.name, place);
+    }
+    const detail = [rec?.name, key, timeDisplayPair(alert.dateActivated, true, model.timeDisplay).primary, alert.frequency].filter(Boolean).join(' · ');
+    // without a position there is nothing to show on the map: a line, not a choice
+    return rec ? button(key, rec, alert.activatingCallsign, detail, place)
+      : line(`${alert.activatingCallsign} · ${detail} · ${tx('no position', 'keine Position')}`);
+  };
+  fill(pop, model.notes.map(line), model.sections.map(({ head, rows }) => [line(head), rows.map(row)]));
 }
 
 /* ---------- band/mode facets, status bar ---------- */

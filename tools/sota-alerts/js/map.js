@@ -120,6 +120,7 @@ function locateIcon(){
 }
 
 // app: { state, setReference(key|null), pin(cand, opts), unpin(key),
+//        setChosen(key|null) (the chosen result of "find and pin"),
 //        setAllSummitsNote(text), setMapWarning(text|null) (about the base layer),
 //        allSummits() (the loaded overlay data or null),
 //        dotFilter() (a test for a record of the overlay data, or null for none),
@@ -319,6 +320,52 @@ export function createMap(container, app){
 
   const markerLayer = L.layerGroup().addTo(map);
   const markerByKey = new Map(); // summit key → its marker: the summits that have a marker now
+
+  // The rings of "find and pin" (app.js wireFind()): around each match in
+  // the view while the list is open (markFound), and around the chosen
+  // result until its card closes (showFound). Under the pins, and neither
+  // a target nor a Tab stop.
+  const foundLayer = L.layerGroup().addTo(map);
+  let chosenRing = null;
+  const ring = (s, cls) => L.marker([s.lat, s.lon], {
+    interactive: false, keyboard: false, zIndexOffset: -1000,
+    icon: L.divIcon({ className: `found-ring ${cls}`, iconSize: [44, 44] }),
+  }).addTo(foundLayer);
+  const inView = s => s.lat != null && s.lon != null && map.getBounds().contains([s.lat, s.lon]);
+  // found: [{ key, lat, lon }]; activeKey: the match with the focus or the pointer
+  function markFound(found, activeKey = null){
+    foundLayer.eachLayer(l => { if (l !== chosenRing) foundLayer.removeLayer(l); });
+    const keys = new Set([state.chosenKey]);
+    for (const s of found){
+      if (keys.has(s.key) || !inView(s)) continue;
+      keys.add(s.key);
+      ring(s, s.key === activeKey ? 'active' : '');
+    }
+  }
+  // Opens the card of a summit with a marker, as a click does. The map moves
+  // only when the summit is outside the view. When the card closes, the ring
+  // goes and app.setChosen(null) ends the choice; the focus goes from the
+  // card to returnFocus.
+  function showFound(key, returnFocus){
+    const marker = markerByKey.get(key);
+    const s = state.summitMap.get(key);
+    if (!marker || !s) return;
+    if (!inView(s)) map.setView([s.lat, s.lon], Math.max(map.getZoom(), 10));
+    markFound([]);
+    chosenRing?.remove();
+    const shown = chosenRing = ring(s, 'active chosen');
+    pinnedPopupKey = key;
+    marker.openPopup();
+    marker.getPopup().getElement()?.querySelector('button, a[href]')?.focus();
+    marker.once('popupclose', e => {
+      // the focus was in the card: the handler of the marker (renderMarkers)
+      // has put it on the marker already
+      const at = document.activeElement;
+      if (at === marker.getElement() || e.popup.getElement()?.contains(at)) returnFocus?.focus();
+      shown.remove();
+      if (chosenRing === shown){ chosenRing = null; app.setChosen(null); }
+    });
+  }
 
   // A single shared canvas renderer for the "all summits" overlay —
   // Leaflet's default per-marker SVG rendering visibly lags once you're
@@ -524,6 +571,9 @@ export function createMap(container, app){
 
   return {
     map,
+    inView,
+    markFound,
+    showFound,
     updateDistanceLine,
     hover,
     renderMarkers,

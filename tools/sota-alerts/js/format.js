@@ -42,8 +42,8 @@ export function cardTimePair(dateActivated, mode){
   return { primary: `${a.date} ${a.time}`, secondary: b.label(b.date === a.date ? b.time : `${b.date} ${b.time}`) };
 }
 
-// One-line "when · who" summary for a single alert, shared by search-result
-// cards and the pinned-summits list — anywhere a summit needs to show
+// One-line "when · who" summary for a single alert, for
+// the pinned-summits list — where a summit needs to show
 // "there's an alert here" without the full popup.
 export function formatAlertBrief(a, mode){
   const when = timeDisplayPair(a.dateActivated, true, mode).primary;

@@ -26,6 +26,19 @@ function alertsIn(hours) {
   ];
 }
 
+// A small bundled summit list (data/summit-lookup.json), in place of the
+// built one: OE/WI-001 of alertsIn(), a summit for the search ("test"), a
+// name with an umlaut, and summits near and far from each other.
+const LOOKUP = [
+  ['OE/WI-001', 48.2697, 16.2939, 'Hermannskogel', 542, 1, null],
+  ['ZZ/TE-002', 47.6, 15.6, 'Test Two', 800, 2, null],
+  ['OE/NO-001', 47.7672, 15.8064, 'Schneeberg - Klosterwappen', 2076, 10, null],
+  ['OE/NO-002', 47.8297, 15.2131, 'Ötscher', 1893, 10, null],
+  ['OE/NO-003', 47.72, 15.74, 'Schneealpe Nord', 1500, 6, null],
+  ['OE/ST-003', 47.0, 14.0, 'Schneekogel', 1700, 6, null],
+];
+const stubLookup = page => page.route('**/data/summit-lookup.json', route => route.fulfill({ json: LOOKUP }));
+
 test('renders stubbed alerts on the map', async ({ page }) => {
   const api = [];
   await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
@@ -51,6 +64,7 @@ test('renders stubbed alerts on the map', async ({ page }) => {
 test('reference, filters, search, pins, popups and a shared link', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name.startsWith('mobile'), 'desktop layout: list and filters visible without the phone toggle');
   await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  await stubLookup(page);
   await page.route('https://api2.sota.org.uk/**', route => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/alerts') {
@@ -63,9 +77,6 @@ test('reference, filters, search, pins, popups and a shared link', async ({ page
     }
     if (path === '/api/summits/ZZ/TE-002') {
       return route.fulfill({ json: { name: 'Test Two', altM: 800, points: 2, latitude: 47.6, longitude: 15.6, locator: null } });
-    }
-    if (path === '/api/summits/search/test') {
-      return route.fulfill({ json: [{ summitCode: 'ZZ/TE-002', name: 'Test Two', altM: 800, points: 2, latitude: 47.6, longitude: 15.6, locator: null }] });
     }
     return route.fulfill({ status: 404, json: {} });
   });
@@ -97,14 +108,14 @@ test('reference, filters, search, pins, popups and a shared link', async ({ page
   await page.locator('#callsigns-input').press('Tab');
   await expect(stats).toHaveText('2 alerts · 2 summits on map · 1 yours');
 
-  // search and pin
+  // search and pin: choosing a summit without a marker pins it
   await openGroups(page, ['btn-group-summits']);
   await page.locator('#summit-search').fill('test');
-  const result = page.locator('#search-panel .search-result', { hasText: 'ZZ/TE-002' });
+  const result = page.locator('#summit-pop .ac-item', { hasText: 'ZZ/TE-002' });
   await expect(result).toContainText('Test Two');
-  await expect(page.locator('#search-status')).toHaveText('1 summit found');
-  await result.getByRole('button', { name: '+ pin' }).click();
-  await expect(result.getByRole('button', { name: 'pinned ✓' })).toBeDisabled();
+  await expect(page.locator('#search-status')).toHaveText('0 alerts, 1 summit found');
+  await result.click();
+  await expect(page.locator('#summit-pop')).toBeHidden();
   await expect(page.locator('#candidates-items')).toContainText('pinned summits');
   await expect(page.locator('#candidates-items .list-item')).toContainText('Test Two');
   await expect(stats).toHaveText('2 alerts · 3 summits on map · 1 yours');
@@ -117,7 +128,8 @@ test('reference, filters, search, pins, popups and a shared link', async ({ page
   // (from the keyboard: the marker can sit under the attribution control)
   await page.locator('.leaflet-marker-icon[aria-label^="ZZ/TE-001:"]').focus();
   await page.keyboard.press('Enter');
-  const popup = page.locator('.leaflet-popup .sota-popup');
+  // (the card of the chosen search result fades out meanwhile)
+  const popup = page.locator('.leaflet-popup .sota-popup', { hasText: 'ZZ/TE-001' });
   await expect(page.locator('.leaflet-popup :focus')).toHaveCount(1); // focus moved into the popup
   await expect(popup.locator('.popup-title')).toHaveText('Test Peak');
   await expect(popup).toContainText('ZZ/TE-001');
@@ -395,8 +407,9 @@ test('a shared link frames the markers, also with a kept view', async ({ page })
   await expect.poll(async () => framesMarkers(await storedView(page))).toBe(true);
 });
 
-test('summit search: an older search never replaces a newer result or reopens a cleared panel', async ({ page }) => {
+test('summit search without the built-in list: an older search never replaces a newer result or reopens a cleared list', async ({ page }) => {
   await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  await page.route('**/data/summit-lookup.json', route => route.fulfill({ json: { summits: [] } }));
   const held = {};
   await stubSota(page, {
     '/api/alerts': route => route.fulfill({ json: [] }),
@@ -409,9 +422,9 @@ test('summit search: an older search never replaces a newer result or reopens a 
   await expect(page.locator('#stats')).toHaveText('0 alerts · 0 summits on map · 0 yours');
   await openGroups(page, ['btn-group-summits']);
   const input = page.locator('#summit-search');
-  const panel = page.locator('#search-panel');
-  const fresh = panel.locator('.search-result', { hasText: 'ZZ/TE-002' });
-  const stale = panel.locator('.search-result', { hasText: 'ZZ/TE-009' });
+  const panel = page.locator('#summit-pop');
+  const fresh = panel.locator('.ac-item', { hasText: 'ZZ/TE-002' });
+  const stale = panel.locator('.ac-item', { hasText: 'ZZ/TE-009' });
 
   // the newer search is answered first, the older one afterwards
   await input.fill('slow');
@@ -427,10 +440,10 @@ test('summit search: an older search never replaces a newer result or reopens a 
   await expect(fresh).toBeVisible();
   await release(held.slower, searchHit('ZZ/TE-009', 'Stale'));
 
-  // the box cut below 3 characters while a search runs
+  // the field cut below 2 characters while a search runs
   await input.fill('slowest');
   await expect.poll(() => !!held.slowest).toBe(true);
-  await input.fill('sl');
+  await input.fill('s');
   await expect(panel).toBeHidden();
   await release(held.slowest, searchHit('ZZ/TE-009', 'Stale'));
 
@@ -439,6 +452,165 @@ test('summit search: an older search never replaces a newer result or reopens a 
   await input.fill('test');
   await expect(fresh).toBeVisible();
   await expect(stale).toHaveCount(0);
+});
+
+/* ---------- "find and pin": the list under the field (#401) ---------- */
+
+// The view of these tests (1100 × 800, zoom 9): the stub alert on ZZ/TE-001
+// (47.5, 15.5) and LOOKUP's summits in Lower Austria are inside, OE/WI-001
+// (48.27, 16.29) and OE/ST-003 (47.0, 14.0) outside.
+const FIND_VIEW = { lat: 47.6, lng: 15.6, zoom: 9 };
+async function openFind(page, { lookup = true } = {}) {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await keepView(page, FIND_VIEW);
+  const searches = [];
+  await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  if (lookup) await stubLookup(page);
+  else await page.route('**/data/summit-lookup.json', route => route.fulfill({ json: { summits: [] } }));
+  await stubSota(page, {
+    '/api/alerts': route => route.fulfill({ json: alertsIn(3) }),
+    '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
+    '/api/summits/OE/WI-001': route => route.fulfill({ json: { ...summitJson, name: 'Hermannskogel', latitude: 48.2697, longitude: 16.2939 } }),
+  });
+  await page.route('https://api2.sota.org.uk/api/summits/search/**', route => {
+    searches.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ json: [
+      { summitCode: 'OE/TE-002', name: 'Teststein', altM: 900, points: 2, latitude: 47.65, longitude: 15.65 },
+      { summitCode: 'DM/TE-002', name: 'Testberg', altM: 300, points: 1, latitude: 52, longitude: 9 },
+    ] });
+  });
+  await page.goto('tools/sota-alerts/');
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 2 summits on map · 0 yours');
+  await openGroups(page, ['btn-group-summits']);
+  return searches;
+}
+const findRows = page => page.locator('#summit-pop .ac-item');
+const findKeys = page => findRows(page).evaluateAll(rows => rows.map(r => r.dataset.findKey));
+const focusedKey = page => page.evaluate(() => document.activeElement.dataset.findKey || document.activeElement.id);
+const mapCentre = page => page.evaluate(() => {
+  const v = JSON.parse(localStorage.getItem('sota-alerts-map-view'));
+  return [v.lat.toFixed(4), v.lng.toFixed(4), v.zoom];
+});
+
+test('find and pin: names and references from the bundled list, the keyboard of the list, its name in both languages', async ({ page }) => {
+  const searches = await openFind(page);
+  const input = page.locator('#summit-search');
+  const pop = page.locator('#summit-pop');
+  await expect(page.locator('#btn-summit-search')).toHaveCount(0);
+  // accents and case do not matter; a reference in each form
+  for (const [term, keys] of [['otscher', ['OE/NO-002']], ['OE/NO-001', ['OE/NO-001']], ['no-001', ['OE/NO-001']], ['oeno001', ['OE/NO-001']]]) {
+    await input.fill(term);
+    await expect.poll(() => findKeys(page), term).toEqual(keys);
+  }
+  // equal matches: the nearest to the centre of the map first; the count
+  await input.fill('schnee');
+  await expect.poll(() => findKeys(page)).toEqual(['OE/NO-003', 'OE/NO-001', 'OE/ST-003']);
+  await expect(pop.locator('.ac-head')).toHaveText('Summits (3)');
+  await expect(page.locator('#search-status')).toHaveText('0 alerts, 3 summits found');
+  await expect(input).toHaveAttribute('aria-expanded', 'true');
+  await expect(pop).toHaveAccessibleName('matches');
+  // ↓ into the list and on, ↑ back to the field, Esc closes it
+  await input.press('ArrowDown');
+  expect(await focusedKey(page)).toBe('OE/NO-003');
+  await page.keyboard.press('ArrowDown');
+  expect(await focusedKey(page)).toBe('OE/NO-001');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  expect(await focusedKey(page)).toBe('summit-search');
+  await page.keyboard.press('Escape');
+  await expect(pop).toBeHidden();
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#summits-panel')).toBeVisible(); // Esc in the open list closes only the list
+  // Enter chooses the first: not on the map, so it is pinned, and its card opens
+  await input.fill('schneealpe');
+  await expect.poll(() => findKeys(page)).toEqual(['OE/NO-003']);
+  await input.press('Enter');
+  await expect(page.locator('.leaflet-popup .popup-title')).toHaveText('Schneealpe Nord');
+  await expect(page.locator('.leaflet-popup :focus')).toHaveCount(1);
+  await expect(page.locator('#stats')).toHaveText('2 alerts · 3 summits on map · 0 yours');
+  // the list says that it is pinned now
+  await input.fill('schneealpe');
+  await expect(findRows(page).locator('.badge')).toHaveText('pinned');
+  // German: the name of the list and the texts
+  await page.locator('[data-lang="de"]').click();
+  await input.fill('schnee');
+  await expect(pop.locator('.ac-head')).toHaveText('Gipfel (3)');
+  await expect(pop).toHaveAccessibleName('Treffer');
+  await expect(page.locator('#search-status')).toHaveText('0 Alerts, 3 Gipfel gefunden');
+  expect(searches).toEqual([]); // the bundled list: no request
+});
+
+test('find and pin: alerts by callsign first, with their place; choosing a summit with a marker keeps the view and marks its row; the rings', async ({ page }) => {
+  await openFind(page);
+  await page.locator('#btn-toggle-list').click();
+  const input = page.locator('#summit-search');
+  const pop = page.locator('#summit-pop');
+  const rings = page.locator('.found-ring');
+  // a callsign with a suffix finds the alert of its base call
+  await input.fill('OE3XYZ/P');
+  await expect(pop.locator('.ac-head')).toHaveText(['Alerts (1)']);
+  await expect(findRows(page)).toHaveCount(1);
+  await expect(findRows(page).locator('b')).toHaveText('OE3XYZ');
+  await expect(findRows(page).locator('.badge')).toHaveText('on the map');
+  await input.fill('OE1ABC');
+  await expect(findRows(page).locator('.badge')).toHaveText('on the map, outside the view');
+  // a ring for each match in the view; the focused or pointed one stronger
+  await input.fill('schnee');
+  await expect.poll(() => findKeys(page)).toEqual(['OE/NO-003', 'OE/NO-001', 'OE/ST-003']);
+  await expect(rings).toHaveCount(2); // OE/ST-003 is outside the view
+  await expect(page.locator('.found-ring.active')).toHaveCount(0);
+  await input.press('ArrowDown');
+  await expect(page.locator('.found-ring.active')).toHaveCount(1);
+  await findRows(page).nth(1).hover();
+  await expect(page.locator('.found-ring.active')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(rings).toHaveCount(0);
+  // choose the alert on ZZ/TE-001: the card opens, the view stays, its row is marked
+  const before = await mapCentre(page);
+  await input.fill('OE3XYZ');
+  await findRows(page).first().click();
+  await expect(page.locator('.leaflet-popup .popup-title')).toHaveText('Test Peak');
+  await expect(page.locator('.found-ring.chosen')).toHaveCount(1);
+  const row = page.locator('#list-items .list-item', { hasText: 'ZZ/TE-001' });
+  await expect(row).toHaveAttribute('aria-current', 'true');
+  expect(await mapCentre(page)).toEqual(before);
+  // the card closes: the ring and the mark go, the focus is in the field again
+  await page.locator('.leaflet-popup-close-button').click();
+  await expect(rings).toHaveCount(0);
+  await expect(row).not.toHaveAttribute('aria-current', 'true');
+  await expect(input).toBeFocused();
+  // an alert that the filters hide says so
+  await openGroups(page, ['btn-group-filters']);
+  await page.locator('#band-checks label', { hasText: /^2m$/ }).click();
+  await input.fill('OE3XYZ');
+  await expect(findRows(page).locator('.badge')).toHaveText('hidden by the filters');
+});
+
+test('find in view: only the summits in the view of the bundled list, nearest first, no request', async ({ page }) => {
+  const searches = await openFind(page);
+  await page.locator('#btn-area-search').click();
+  await expect(page.locator('#summit-pop')).toBeVisible();
+  await expect(page.locator('#summit-pop .ac-head')).toHaveText('In view: 4 summits, nearest first');
+  await expect.poll(() => findKeys(page)).toEqual(['ZZ/TE-002', 'OE/NO-003', 'OE/NO-001', 'OE/NO-002']);
+  await expect(page.locator('.found-ring')).toHaveCount(4);
+  await expect(page.locator('#search-status')).toHaveText('4 summits in view');
+  // the focus is in the field: ↓ goes into the list
+  await page.keyboard.press('ArrowDown');
+  expect(await focusedKey(page)).toBe('ZZ/TE-002');
+  expect(searches).toEqual([]);
+});
+
+test('find and pin without the bundled list: the SOTA API gets no "/", and "find in view" says why it cannot list', async ({ page }) => {
+  const searches = await openFind(page, { lookup: false });
+  const input = page.locator('#summit-search');
+  await input.fill('te');
+  await expect(page.locator('#summit-pop .ac-head')).toHaveText(['without the built-in summit list, the summit search needs 3 characters.']);
+  await input.fill('OE/TE-002');
+  await expect.poll(() => findKeys(page)).toEqual(['OE/TE-002']); // the answer filtered by the whole text
+  expect(searches).toEqual(['/api/summits/search/TE-002']);
+  await page.locator('#btn-area-search').click();
+  await expect(page.locator('#summit-pop .ac-head')).toHaveText('the built-in summit list is not available, so the page cannot list the summits in view.');
+  expect(searches).toHaveLength(1);
 });
 
 test('a shared link: malformed and repeated pins skipped, live lookups capped', async ({ page }) => {
@@ -776,11 +948,11 @@ test('the local time choice names the zone and its offset', async ({ page }) => 
 
 const stubAll = async page => {
   await page.route(TILE_HOSTS, route => route.fulfill({ contentType: 'image/png', body: TILE }));
+  await stubLookup(page);
   await stubSota(page, {
     '/api/alerts': route => route.fulfill({ json: alertsIn(3) }),
     '/api/summits/ZZ/TE-001': route => route.fulfill({ json: summitJson }),
     '/api/summits/ZZ/TE-002': route => route.fulfill({ json: { ...summitJson, name: 'Test Two' } }),
-    '/api/summits/search/test': route => route.fulfill({ json: searchHit('ZZ/TE-002', 'Test Two') }),
   });
 };
 
@@ -794,17 +966,17 @@ const TAB_ORDER = ['home-link', 'timeChoice=utc', 'timeChoice=local', 'lang=de',
   'themeChoice=light', 'themeChoice=auto', 'themeChoice=dark', 'btn-controls', 'github-link', 'btn-help',
   'btn-group-filters', 'range-from', 'for=range-from', 'range-to', 'for=range-to', 'btn-today',
   ...BANDS.map(b => `band-checks-${b}`), 'mode-checks-CW', 'mode-checks-FM', 'btn-clear-bandmode',
-  'btn-group-summits', 'summit-search', 'btn-summit-search', 'btn-area-search', 'btn-refresh-summits',
+  'btn-group-summits', 'summit-search', 'btn-area-search', 'btn-refresh-summits',
   'btn-toggle-all-summits', 'sf-pts-min', 'sf-pts-max', 'sf-act-min', 'sf-act-max', 'btn-sf-never', 'sf-year-any', 'btn-clear-summitfilter',
   'btn-toggle-list', 'btn-group-share', 'btn-refresh-alerts',
-  'btn-clear-ref-toolbar', 'setrefCandKey=ZZ/TE-002',
+  'btn-clear-ref-toolbar',
   'map', 'callsigns-input', 'toggleRef=', 'removeCandidate=ZZ/TE-002', 'row ZZ/TE-001', 'row OE/WI-001'];
 const tabStop = () => {
   const e = document.activeElement;
   if (!e || e === document.body) return '';
   if (e.closest('#map') && e.id !== 'map') return 'in map';
   if (e.id) return e.id;
-  for (const k of ['timeChoice', 'lang', 'themeChoice', 'for', 'setrefCandKey', 'pinCandKey', 'toggleRef', 'removeCandidate']) if (e.dataset[k] !== undefined) return `${k}=${e.dataset[k]}`;
+  for (const k of ['timeChoice', 'lang', 'themeChoice', 'for', 'toggleRef', 'removeCandidate']) if (e.dataset[k] !== undefined) return `${k}=${e.dataset[k]}`;
   return e.dataset.summitKey ? `row ${e.dataset.summitKey}` : e.tagName.toLowerCase();
 };
 // "share" last: it is a menu, and a click outside closes it
@@ -826,7 +998,7 @@ test('keyboard: the Tab order with every group open', async ({ page, browserName
   await page.locator('#btn-toggle-list').click();
   await openGroups(page);
   await page.locator('#summit-search').fill('test');
-  await page.locator('#search-panel').getByRole('button', { name: '+ pin' }).click();
+  await page.locator('#summit-pop .ac-item', { hasText: 'ZZ/TE-002' }).click();
   await page.locator('#list-items .list-item', { hasText: 'ZZ/TE-001' }).click();
   await expect(page.locator('#ref-indicator')).toContainText('(ZZ/TE-001)');
   // no browser calendar: no calendar buttons (isodate.js)
@@ -1042,7 +1214,7 @@ test('toolbar: the buttons are as high as the date fields; the controls of a row
   const centres = async sels => Promise.all(sels.map(async sel => [sel, (await box(sel)).centre]));
   const oneLine = rows => { for (const [sel, c] of rows) expect(Math.abs(c - rows[0][1]), sel).toBeLessThanOrEqual(1); };
   oneLine(await centres(['#band-checks .form-check', '#mode-checks .form-check', '#btn-clear-bandmode']));
-  oneLine(await centres(['#summit-search', '#btn-summit-search', '#btn-area-search', '#btn-refresh-summits']));
+  oneLine(await centres(['#summit-search', '#btn-area-search', '#btn-refresh-summits']));
   oneLine(await centres(['#btn-toggle-all-summits', '#sf-pts-min', '#sf-act-min', '#btn-sf-never', 'label[for="sf-year-any"]', '#btn-clear-summitfilter']));
 });
 
@@ -1258,6 +1430,10 @@ for (const [label, theme, forced] of [['light', 'light', 'none'], ['dark', 'dark
     await page.locator('#btn-toggle-list').click();
     await openGroups(page);
     expect(await axe()).toEqual([]);
+    // the list of the search, open (inside #toolbar)
+    await page.locator('#summit-search').fill('schnee');
+    await expect(page.locator('#summit-pop .ac-item')).toHaveCount(3);
+    expect(await axe()).toEqual([]);
     // folded in (#373): the header with the summary and its signs
     await page.locator('#band-checks input').first().check();
     // the keyboard: a hovered button would change its colours while axe reads them
@@ -1310,14 +1486,18 @@ for (const width of [320, 640]) {
     await fits('html');
     await page.locator('#btn-toggle-list').click();
     await openGroups(page, ['btn-group-filters', 'btn-group-summits']);
-    await page.locator('#summit-search').fill('test');
-    await expect(page.locator('#search-panel')).toContainText('Test Two');
     await expect(page.locator('#list-panel')).toBeVisible();
     await expect(page.locator('#range-from')).toBeVisible();
     for (const lang of ['en', 'de']) {
       if (lang === 'de') await page.locator('[data-lang="de"]').click();
       await openGroups(page, ['btn-group-share']);
-      for (const sel of ['html', '#toolbar', '#search-panel', '#list-panel']) await fits(sel);
+      for (const sel of ['html', '#toolbar', '#list-panel']) await fits(sel);
+      // the list of the search, open: inside the window, no sideways scroll
+      await page.locator('#summit-search').fill('');
+      await page.locator('#summit-search').fill('schnee');
+      await expect(page.locator('#summit-pop .ac-item')).toHaveCount(3);
+      for (const sel of ['html', '#toolbar', '#summit-pop']) await fits(sel);
+      expect(await page.locator('#summit-pop').evaluate(m => m.getBoundingClientRect().right <= innerWidth && m.getBoundingClientRect().left >= 0), lang).toBe(true);
       // the menu is inside the window (Popper rounds its offset: 1 px)
       expect(await page.locator('#share-panel').evaluate(m => m.getBoundingClientRect().right <= innerWidth + 1 && m.getBoundingClientRect().left >= -1), lang).toBe(true);
       await page.locator('#btn-help').click();
@@ -1917,7 +2097,7 @@ async function stubHiking(page) {
     }
     if (host === 'tiles.maptoolkit.org') { seen.tiles++; return route.fulfill({ contentType: 'application/x-protobuf', body: Buffer.alloc(0) }); }
     seen.other++;
-    return route.fulfill({ status: 404, body: '' });
+    return route.fulfill({ json: { summits: [] } });
   });
   return seen;
 }
