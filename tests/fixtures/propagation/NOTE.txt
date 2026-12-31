@@ -1,0 +1,4 @@
+Source: https://github.com/eeveetza/p1812 (commit in COMMIT), matlab/validation_profiles and matlab/validation_results.
+Copied unchanged. The reference implementation is ITU-R P.1812-6 (validate_p1812.m header: "Aligned with ITU-R P.1812-6").
+Licence: see LICENSE-eeveetza-p1812.txt (copy/modify/distribute allowed, with notices).
+Result files hold the reference "Lb (dB)" row; the profile files hold terrain, dN, N0 and the measurement table (frequency, heights, polarisation, time percentage).

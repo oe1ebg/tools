@@ -119,6 +119,10 @@ jobs:
               - 'docs/**'
               - 'tests/e2e/**'
               - 'tests/fixtures/pages/**'
+              # the path check's models: sources of the committed .wasm
+              # files and the fixtures of tests/sota-propagation.test.mjs
+              - 'tests/fixtures/propagation/**'
+              - 'third_party/**'
               - 'examples/**'
               - 'deploy/**'
               - 'scripts/**'

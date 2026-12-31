@@ -559,6 +559,27 @@ Tests: `tests/e2e/sota-alerts.spec.mjs` ("\"locate me\" on the map: …").
 - **WHEN** the focus is on "zoom out", the operator presses Tab and then Enter, and the browser gives the location
 - **THEN** the focus was on "locate me", and the map shows the location at zoom level 9
 
+### Requirement: Button for the path check in a popup
+
+The popup of a summit and the popup of a dot SHALL have the button "path check" / "Funkstrecke prüfen" after the buttons for the reference and the pin, when a reference is set and this summit is not the reference. The button SHALL open the sheet of [sota-path-check](../sota-path-check/spec.md).
+
+Tests: `tests/e2e/sota-pathcheck.spec.mjs` ("a reference and …", "no reference: …"). The popup of a dot: no test.
+
+#### Scenario: Popup of a summit
+
+- **WHEN** a reference is set and the operator opens the popup of another summit
+- **THEN** the popup has "path check" / "Funkstrecke prüfen" after the buttons for the reference and the pin
+
+#### Scenario: Popup of a dot
+
+- **WHEN** a reference is set and the operator opens the popup of a dot
+- **THEN** the popup has the button "path check" / "Funkstrecke prüfen"
+
+#### Scenario: Reference or no reference
+
+- **WHEN** no reference is set, or the popup is the one of the reference
+- **THEN** the popup has no such button
+
 ### Requirement: Size of the dots
 
 A dot of "all summits" SHALL be smaller when the map is zoomed out or when many dots are shown, so that thousands of dots show the density of the summits. Its radius SHALL be 9 px from zoom level 9, 6 px from zoom level 9 with more than 800 dots, 4.5 px at zoom level 8 and 3 px below. (#402)

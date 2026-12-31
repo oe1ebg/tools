@@ -25,6 +25,7 @@ import { createLatest, createExclusive, isAbort } from './request.js';
 import * as store from './store.js';
 import { createWarnings } from './warnings.js';
 import { createMap, USER_LOCATION_ZOOM } from './map.js';
+import { createPathCheck } from './pathcheck.js';
 import {
   renderAlertList, renderCandidatesList, renderFindList, renderFacetGroup, renderStats, renderRefIndicator,
   renderFoldCount, renderFoldSign,
@@ -38,6 +39,7 @@ const state = {
   bounds: null,
   summitMap: new Map(),
   referenceKey: null, // "ASSOC/CODE" of the summit chosen as the distance/elevation reference point, if any
+  pathCheckKey: null, // the summit of the open path check: the map keeps the dashed line to the reference
   candidates: store.loadCandidates(), // pinned summits (searched by name/code), independent of whether they currently have an alert
   userLocation: null, // {lat, lon} from the browser's geolocation API, or null if unavailable/denied
   selectedBands: store.loadBands(), // empty set = no band filter (show all)
@@ -132,6 +134,20 @@ const LANG_PREF = 'oe1ebg-sota-lang';
 i18nInit(LANG_PREF);
 i18nApply();
 
+// The path check (#408): the sheet beside the map. It holds the summit by
+// its key: an alert, a pin or a dot of "all summits".
+const pathSummit = key => state.summitMap.get(key) || loadAllSummits.loaded()?.find(s => s.key === key) || null;
+const pathCheck = createPathCheck({
+  panel: $id('path-panel'),
+  getState: () => ({ referenceKey: state.referenceKey, summit: pathSummit }),
+  // the map takes the room back
+  onClose: () => {
+    state.pathCheckKey = null;
+    mapView?.updateDistanceLine();
+    mapView?.map.invalidateSize({ animate: false });
+  },
+});
+
 // The language switch: every text built here again (the map's layer names
 // and credits too); the view, the filters and the pins stay. Notes already
 // in the warnings box keep their language.
@@ -141,6 +157,7 @@ function relabel(){
   renderSummitFilterPanel();
   mapView?.relabel();
   renderAll();
+  pathCheck.relabel();
 }
 
 // The date range fields hold typed text (ISO, ../shared/js/isodate.js):
@@ -258,7 +275,8 @@ const alertsTime = () => timeDisplayPair(alertsStatus.loadedAt.toISOString(), tr
 // the view unless it is the first successful load after a failed start and
 // the operator has not chosen a view meanwhile.
 let framingOwed = false;
-const viewChosen = () => { framingOwed = false; };
+let viewWasChosen = false; // also before start-up has decided on the framing (a path check opened at once)
+const viewChosen = () => { framingOwed = false; viewWasChosen = true; };
 
 // Returns whether new alerts were loaded. A failed refresh keeps the alerts
 // already shown (marked as stale) rather than emptying the map.
@@ -434,6 +452,7 @@ function renderAllParts(fitView){
   markChosenRows();
   mapView.renderAllSummitsOverlay(); // re-exclude/-include summits that just became (un)pinned or the reference
   updateStats(visible, groups, ownSet);
+  pathCheck.refresh(); // a new or cleared reference, or moved summit data
 }
 
 /* ---------- "find and pin": the search and "find in view" ---------- */
@@ -1034,6 +1053,20 @@ async function init(){
     allSummits: loadAllSummits.loaded,
     dotFilter,
     hasActivationData,
+    pathCheck: (key, opener) => {
+      pathCheck.open(key, opener);
+      if (!pathCheck.isOpen()) return;
+      // the card would cover the path, above all on a phone; the line stays without it
+      state.pathCheckKey = key;
+      mapView.map.closePopup();
+      mapView.updateDistanceLine();
+      mapView.map.invalidateSize({ animate: false }); // the sheet took room from the map
+      // both ends of the path in view, with room above for the card of the upper summit
+      // (less on a phone, whose map is low); the operator asked for it, so no later fit
+      // moves the map again
+      const ends = [key, state.referenceKey].map(pathSummit).filter(Boolean);
+      if (ends.length === 2){ viewChosen(); mapView.map.fitBounds(ends.map(s => [s.lat, s.lon]), { paddingTopLeft: [40, Math.min(170, Math.round(mapView.map.getSize().y / 3))], paddingBottomRight: [40, 40], maxZoom: 12, animate: false }); }
+    },
     onLocate: async btn => {
       btn.disabled = true;
       const loc = await tryGeolocate();
@@ -1084,7 +1117,7 @@ async function init(){
     // first-ever visit or a shared link: frame to whatever's there;
     // otherwise (returning visitor, no shared link) keep their restored view.
     // A failed load leaves the framing owed to the first successful refresh.
-    framingOwed = appliedSharedState || !hasSavedView;
+    framingOwed = !viewWasChosen && (appliedSharedState || !hasSavedView);
     const loaded = await loadAlerts();
     await loadSummits(false);
     renderAll(framingOwed);

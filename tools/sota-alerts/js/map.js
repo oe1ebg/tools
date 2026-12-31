@@ -125,7 +125,8 @@ function locateIcon(){
 //        allSummits() (the loaded overlay data or null),
 //        dotFilter() (a test for a record of the overlay data, or null for none),
 //        hasActivationData() (the loaded list has activations),
-//        onLocate(button) ("locate me" pressed) }
+//        onLocate(button) ("locate me" pressed),
+//        pathCheck(key, opener) ("path check" in a card, pathcheck.js) }
 export function createMap(container, app){
   const { state } = app;
   let distanceLine = null;   // the polyline+label currently shown between the reference and a hovered/opened summit
@@ -392,7 +393,7 @@ export function createMap(container, app){
   // rather than a separate floating label.
   function updateDistanceLine(){
     if (distanceLine){ map.removeLayer(distanceLine); distanceLine = null; }
-    const otherKey = hoveredKey || openPopupKey;
+    const otherKey = hoveredKey || openPopupKey || state.pathCheckKey;
     if (!state.referenceKey || !otherKey || otherKey === state.referenceKey) return;
     const ref = state.summitMap.get(state.referenceKey);
     const other = state.summitMap.get(otherKey);
@@ -449,6 +450,7 @@ export function createMap(container, app){
           if (s) app.pin({ key: group.key, ...splitSummitKey(group.key), ...s });
         },
         unpin: () => app.unpin(group.key),
+        pathCheck: opener => app.pathCheck(group.key, opener),
       };
       const marker = L.marker([summit.lat, summit.lon], { icon: markerIcon(isOwn, group.key === referenceKey, isCandidate) })
         .bindPopup(() => alertPopup(group, summit,
@@ -476,7 +478,8 @@ export function createMap(container, app){
       marker.on('mouseover', () => {
         hoveredKey = group.key;
         cancelClosePopup();
-        marker.openPopup();
+        // not again when open: openPopup() builds the card again, and the keyboard focus in it would be lost
+        if (!marker.isPopupOpen()) marker.openPopup();
         updateDistanceLine();
       });
       marker.on('mouseout', () => {
@@ -558,11 +561,12 @@ export function createMap(container, app){
       const cand = () => ({ ...entry, ...splitSummitKey(entry.key) });
       // a function, not a node: re-evaluated on each open so pin/reference state stays current
       marker.bindPopup(() => allSummitPopup(entry,
-        { pinned: state.candidates.has(entry.key), isRef: entry.key === state.referenceKey, hasActivationData: app.hasActivationData() }, {
+        { pinned: state.candidates.has(entry.key), isRef: entry.key === state.referenceKey, hasRef: !!state.referenceKey, hasActivationData: app.hasActivationData() }, {
           setRef: () => { app.pin(cand(), { asReference: true }); marker.closePopup(); },
           clearRef: () => { app.setReference(null); marker.closePopup(); },
           pin: () => { app.pin(cand()); marker.closePopup(); },
           unpin: () => { app.unpin(entry.key); marker.closePopup(); },
+          pathCheck: opener => app.pathCheck(entry.key, opener),
         }), CARD);
       marker.addTo(allSummitsLayer);
     }

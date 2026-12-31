@@ -8,6 +8,7 @@
 # the same as there (tests/deploy-headers.test.mjs compares them).
 # Origin note: see nginx.conf.example (storage is per origin, not directory).
 AddType application/manifest+json .webmanifest
+AddType application/wasm .wasm
 AddDefaultCharset utf-8
 
 <IfModule mod_deflate.c>
@@ -29,7 +30,7 @@ AddDefaultCharset utf-8
   # error responses too. The later `set` replaces the earlier one. Style
   # attributes: see nginx.conf.example.
   Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-6Jwd06Z8FR8Fy8OGEqS2hn97N2NWR/PYUKUOv1Uj0XU=' 'sha256-+4m3a81sCsNa2s/i8bdzqE8hsJzDhiIcqKzuaa3KdyE=' 'sha256-LHvy8oHjjLhgC9We/B8R0d5sADFsRWIc8rJydfntnJI='; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https://*.tile.opentopomap.org https://tile.openstreetmap.org https://mapsneu.wien.gv.at; connect-src 'self' https://api2.sota.org.uk https://styles.maptoolkit.org https://tiles.maptoolkit.org https://fonts.maptoolkit.org https://icons.maptoolkit.org https://tiles.mapterhorn.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" "expr=%{REQUEST_URI} =~ m#/sota-alerts/#"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https://*.tile.opentopomap.org https://tile.openstreetmap.org https://mapsneu.wien.gv.at; connect-src 'self' https://api2.sota.org.uk https://styles.maptoolkit.org https://tiles.maptoolkit.org https://fonts.maptoolkit.org https://icons.maptoolkit.org https://tiles.mapterhorn.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" "expr=%{REQUEST_URI} =~ m#/sota-alerts/#"
   Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" "expr=%{REQUEST_URI} =~ m#/wavelog-import/#"
   Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'" "expr=%{REQUEST_URI} =~ m#/adif-editor\.html$#"
   Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" "expr=%{REQUEST_URI} =~ m#/(confirm-offline|notfunk-offline|netlog-offline)\.html$#"

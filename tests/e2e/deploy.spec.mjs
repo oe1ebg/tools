@@ -63,6 +63,8 @@ test('security headers on pages, assets and errors', async ({ request }) => {
   expect(csp['tools/confirm/']).not.toMatch(/script-src[^;]*unsafe-inline/);
   expect(csp['tools/no-such-file.html']).toBe(csp['tools/']);
   expect(csp['tools/sota-alerts/']).toContain('https://api2.sota.org.uk');
+  expect(csp['tools/sota-alerts/']).toContain("script-src 'self' 'wasm-unsafe-eval'"); // path check: WebAssembly
+  expect(csp['tools/confirm/']).not.toContain('wasm-unsafe-eval');
   expect(csp['tools/confirm/confirm-offline.html']).toContain("script-src 'self' 'unsafe-inline'");
   expect(csp['tools/adif/adif-editor.html']).toContain("script-src 'self' 'unsafe-inline'");
 });

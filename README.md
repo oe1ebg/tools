@@ -11,7 +11,7 @@ including servers without internet access. Source code, issues and releases:
 | Notfunk-Meldebuch: offline emergency message log (PWA, draft) | `tools/notfunk/` | no (after the first load) |
 | Netlog: notes for radio nets, keyboard-first, German/English (PWA) | `tools/netlog/` | no (after the first load) |
 | ADIF editor: view, validate, edit and convert `.adi` / `.adx` logs | `tools/adif/` | no |
-| SOTA Alerts Map | `tools/sota-alerts/` | **yes** (SOTA API, map tiles) |
+| SOTA Alerts Map, with a path check (terrain profile and radio estimate) | `tools/sota-alerts/` | **yes** (SOTA API, map tiles, terrain tiles) |
 | Wavelog import: your logbook's QSOs into the local callsign store | `tools/wavelog-import/` | **yes** (your Wavelog instance, only when you start an import) |
 
 Everything runs in the browser: plain HTML, CSS and ES modules, with
@@ -73,8 +73,12 @@ again after you install them (see *Why it matters* below).
   responses:
   - a Content-Security-Policy per location. It allows bundle files only,
     the three inline load-failure scripts by sha256, the SOTA Alerts Map's
-    API and tile hosts, and `'unsafe-inline'` only for the three
+    API and tile hosts, `'wasm-unsafe-eval'` for `sota-alerts/` only (the
+    models of the path check), and `'unsafe-inline'` only for the three
     single-file versions.
+  - `application/wasm` as the type of `.wasm` files. The path check of the
+    SOTA Alerts Map needs it. Without it, or without `'wasm-unsafe-eval'`
+    in a site's own policy, the sheet says that the models do not run.
   - `frame-ancestors 'none'` and `X-Frame-Options: DENY` (only a header can
     refuse framing)
   - `X-Content-Type-Options: nosniff`
@@ -579,6 +583,13 @@ content in the bundle keeps its own licence:
   them. The Maptoolkit logo there is Maptoolkit's, shown as its terms require.
   A site that uses the bundle must check those terms itself
   (`tools/sota-alerts/README.md`).
+- **crc-covlib** (ITU-R P.1812; MIT, © His Majesty the King in Right of
+  Canada, Communications Research Centre Canada) and **NTIA ITM** (public
+  domain in the USA, with an acknowledgement of NTIA and its disclaimer),
+  compiled to
+  WebAssembly for the path check of the SOTA Alerts Map
+  (`tools/sota-alerts/vendor/propagation/`), with their licence files next to
+  them. The digital maps of ITU are not bundled.
 - **Arimo:** the font subset of the PDF writer (`tools/shared/vendor/arimo/`)
   is under the SIL Open Font License 1.1, with its `LICENSE` file next to it.
 

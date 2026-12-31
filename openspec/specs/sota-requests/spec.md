@@ -16,7 +16,7 @@ Open, not a rule of this spec (conflicts 4 and 39 of the change `246-baseline-so
 
 SOTA Alerts SHALL send requests to other hosts only for the purposes in the list below, and only to these hosts. A new host, purpose, trigger or a higher limit SHALL need a change of this spec.
 
-Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly the hosts in its code"; the hosts of the hiking map are listed in the test, because they are in the service's style).
+Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly the hosts in its code"; the hosts of the hiking map are listed in the test, because they are in the service's style; the test reads `api.js`, with no duplicates); `tests/e2e/sota-pathcheck.spec.mjs` ("a change of band: …").
 
 #### Scenario: All requests
 
@@ -30,6 +30,7 @@ Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly t
 | `GET api2.sota.org.uk/api/summits/search/{text}` | the summit search, only when the bundled list cannot be loaded | typing |
 | map tiles from `*.tile.opentopomap.org`, `tile.openstreetmap.org` or `mapsneu.wien.gv.at` | the background of the map | the map on the screen |
 | style, tiles, fonts and symbols from `styles.maptoolkit.org`, `tiles.maptoolkit.org`, `fonts.maptoolkit.org`, `icons.maptoolkit.org` and `tiles.mapterhorn.com` | the hiking map | the map on the screen, with this layer |
+| `GET tiles.mapterhorn.com/{z}/{x}/{y}.webp` | the terrain of a path check: limits in [sota-path-check](../sota-path-check/spec.md) | "path check" / "Funkstrecke prüfen" |
 | `GET data/summit-lookup.json` (bundled) | positions of summits, the summit search and "find in view" / "im Ausschnitt suchen" | the first summit that is not stored, the first search, the first "find in view" |
 | `GET data/summits.json` (bundled) | "all summits" / "Alle Gipfel" | the first use of this button or of a filter for it, a shared link with such a filter |
 
@@ -301,7 +302,7 @@ Tests: `tests/sota-alerts.test.mjs` ("withDeadline: touch() turns it into a stal
 
 The map SHALL load tiles only for the selected layer and for the area on and near the screen. For "Austria (basemap.at)" / "Österreich (basemap.at)" it SHALL load no tiles outside the area 46.3–49.1° N, 9.4–17.3° E.
 
-Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly the hosts in its code"; the hosts only); `tests/e2e/sota-alerts.spec.mjs` ("hiking map: not loaded until chosen; …"). basemap.at outside Austria: no test.
+Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly the hosts in its code"); `tests/e2e/sota-alerts.spec.mjs` ("hiking map: not loaded until chosen; …"); `tests/e2e/sota-pathcheck.spec.mjs` ("no reference: …"). basemap.at outside Austria: no test.
 
 #### Scenario: basemap.at outside Austria
 
@@ -310,7 +311,7 @@ Tests: `tests/deploy-headers.test.mjs` ("the SOTA Alerts Map may reach exactly t
 
 #### Scenario: Hiking map not selected
 
-- **WHEN** another layer is selected, and the hiking map was not used in this visit
+- **WHEN** another layer is selected, and the hiking map was not used in this visit and the operator opened no path check
 - **THEN** the tool sends no request to Maptoolkit or Mapterhorn
 
 ### Requirement: Library of the hiking map

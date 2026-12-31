@@ -193,6 +193,84 @@
 <main id="main" class="d-flex flex-column flex-md-row">
   <div id="map" role="region" aria-label="map of SOTA alerts and summits" data-de-aria-label="Karte der SOTA-Alerts und Gipfel"></div>
   <div id="list-panel" class="overflow-auto" role="region" aria-label="alert and pinned summit list" data-de-aria-label="Liste der Alerts und angehefteten Gipfel" hidden><div id="own-calls" class="p-2"><label for="callsigns-input" class="d-block small fw-semibold text-uppercase text-body-secondary" data-de="eigene Rufzeichen hervorheben">highlight my callsign(s)</label><input id="callsigns-input" class="form-control form-control-sm" type="text" placeholder="OE1ABC, OE1ABC/P"></div><div id="candidates-items" class="list-group list-group-flush"></div><div id="list-items" class="list-group list-group-flush"></div></div>
+  <!-- The path check (#408, js/pathcheck.js): "path check" in a summit's
+       card opens it for the path from that summit to the reference. Beside
+       the map from 768 px, below it on a phone; not a modal, so the map
+       stays usable. Esc or "close" closes it. -->
+  <aside id="path-panel" class="overflow-auto" role="region" aria-label="path check" data-de-aria-label="Funkstrecke prüfen" hidden>
+    <div class="path-head d-flex align-items-start gap-2 px-2 py-2 border-bottom">
+      <h2 id="path-title" class="h6 mb-0 me-auto" tabindex="-1"></h2>
+      <button type="button" id="path-close" class="btn btn-sm btn-outline-secondary" aria-keyshortcuts="Escape" data-de="schließen">close</button>
+    </div>
+    <div class="px-2 pt-2 pb-3">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2" role="group" aria-labelledby="path-band-title">
+        <div class="small fw-semibold text-uppercase text-body-secondary" id="path-band-title" data-de="Band">band</div>
+        <div id="path-band" class="btn-group btn-group-sm">
+          <input type="radio" class="btn-check" name="path-band" id="path-band-2m" value="2m" checked>
+          <label class="btn btn-outline-secondary" for="path-band-2m">2 m</label>
+          <input type="radio" class="btn-check" name="path-band" id="path-band-70cm" value="70cm">
+          <label class="btn btn-outline-secondary" for="path-band-70cm">70 cm</label>
+          <input type="radio" class="btn-check" name="path-band" id="path-band-23cm" value="23cm">
+          <label class="btn btn-outline-secondary" for="path-band-23cm">23 cm</label>
+        </div>
+      </div>
+      <p id="path-status" class="small mb-2" role="status"></p>
+      <div id="path-result"></div>
+      <div id="path-chart" class="path-chart my-2"></div>
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <button type="button" id="path-facts-btn" class="btn btn-sm btn-outline-secondary disclosure" aria-expanded="false" aria-controls="path-facts" data-de="Details">details</button>
+        <button type="button" id="path-station-btn" class="btn btn-sm btn-outline-secondary disclosure" aria-expanded="false" aria-controls="path-station" data-de="Stationswerte">station values</button>
+      </div>
+      <div id="path-facts" class="mb-2" hidden></div>
+      <div id="path-station" class="mb-2" hidden>
+        <div class="row gx-2">
+          <fieldset class="col-6">
+            <legend class="small fw-semibold mb-1" data-de="dieser Gipfel">this summit</legend>
+            <label for="path-a-power" class="form-label small mb-0" data-de="Leistung (W)">power (W)</label>
+            <input id="path-a-power" class="form-control form-control-sm mb-1" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-end="a" data-field="powerW">
+            <label for="path-a-gain" class="form-label small mb-0" data-de="Antennengewinn (dBi)">antenna gain (dBi)</label>
+            <input id="path-a-gain" class="form-control form-control-sm mb-1" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-end="a" data-field="gainDbi">
+            <label for="path-a-height" class="form-label small mb-0" data-de="Antennenhöhe über Grund (m)">antenna height above ground (m)</label>
+            <input id="path-a-height" class="form-control form-control-sm" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-end="a" data-field="heightM">
+          </fieldset>
+          <fieldset class="col-6">
+            <legend class="small fw-semibold mb-1" data-de="Bezug">reference</legend>
+            <label for="path-b-power" class="form-label small mb-0" data-de="Leistung (W)">power (W)</label>
+            <input id="path-b-power" class="form-control form-control-sm mb-1" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-end="b" data-field="powerW">
+            <label for="path-b-gain" class="form-label small mb-0" data-de="Antennengewinn (dBi)">antenna gain (dBi)</label>
+            <input id="path-b-gain" class="form-control form-control-sm mb-1" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-end="b" data-field="gainDbi">
+            <label for="path-b-height" class="form-label small mb-0" data-de="Antennenhöhe über Grund (m)">antenna height above ground (m)</label>
+            <input id="path-b-height" class="form-control form-control-sm" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-end="b" data-field="heightM">
+          </fieldset>
+        </div>
+        <div id="path-station-error" class="invalid-feedback d-block" data-de="Leistung über 0 bis 1500 W, Gewinn −20 bis 40 dBi, Höhe 0 bis 100 m." hidden>Power above 0 up to 1500 W, gain −20 to 40 dBi, height 0 to 100 m.</div>
+        <p class="small text-body-secondary mt-2 mb-1" data-de="Die Werte bleiben in diesem Browser. Die Schätzung nimmt die kleinere Leistung.">The values stay in this browser. The estimate uses the lower power.</p>
+        <button type="button" id="path-station-reset" class="btn btn-sm btn-outline-secondary" data-de="zurücksetzen">reset</button>
+      </div>
+      <div class="path-notes small text-body-secondary" data-lang-only="en" lang="en">
+        <p class="mb-2">This is an estimate. On an obstructed path, it can be wrong by 10 dB or more. On a free path, P.1812 often shows about 7 dB more loss on 2 m than ITM. P.1812 counts flat ground next to a low antenna as an obstacle, and ITM does not. The terrain grid cannot show whether the summit is flat or pointed. It does not include sporadic E, ducts, aircraft scatter, trees and buildings.</p>
+        <h3 class="small fw-semibold text-body mb-1">Model and sources</h3>
+        <ul class="ps-3 mb-0">
+          <li>P.1812: <a href="https://www.itu.int/rec/R-REC-P.1812/en" target="_blank" rel="noopener">ITU-R P.1812 ↗</a>, from <a href="https://github.com/ic-crc/crc-covlib" target="_blank" rel="noopener">crc-covlib ↗</a> (Communications Research Centre Canada). 50 % of time and locations, inland, no clutter, ΔN 45 and N0 325.</li>
+          <li>ITM: the <a href="https://its.ntia.gov/software/itm" target="_blank" rel="noopener">Irregular Terrain Model of NTIA/ITS ↗</a> (Longley-Rice), point to point, <a href="https://github.com/NTIA/itm" target="_blank" rel="noopener">source code ↗</a>. Continental temperate climate, average ground.</li>
+          <li>Free-space loss: <a href="https://www.itu.int/rec/R-REC-P.525/en" target="_blank" rel="noopener">ITU-R P.525 ↗</a>. Fresnel zone: <a href="https://www.itu.int/rec/R-REC-P.526/en" target="_blank" rel="noopener">ITU-R P.526 ↗</a>. Earth curvature 4/3: <a href="https://www.itu.int/rec/R-REC-P.453/en" target="_blank" rel="noopener">ITU-R P.453 ↗</a>.</li>
+          <li>Noise: noise figures of 10, 7 and 6 dB are assumptions of this tool, see <a href="https://www.itu.int/rec/R-REC-P.372/en" target="_blank" rel="noopener">ITU-R P.372 ↗</a>.</li>
+          <li>Terrain: <a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener">Mapterhorn ↗</a>.</li>
+        </ul>
+      </div>
+      <div class="path-notes small text-body-secondary" data-lang-only="de" lang="de" hidden>
+        <p class="mb-2">Das ist eine Schätzung. Auf einer verdeckten Strecke kann sie um 10 dB oder mehr falsch sein. Auf einer freien Strecke zeigt P.1812 auf 2 m oft etwa 7 dB mehr Dämpfung als ITM. P.1812 zählt flachen Boden neben einer niedrigen Antenne als Hindernis, ITM nicht. Das Geländeraster zeigt nicht, ob der Gipfel flach oder spitz ist. Sporadic E, Ducts, Aircraft Scatter, Bäume und Gebäude fehlen.</p>
+        <h3 class="small fw-semibold text-body mb-1">Modell und Quellen</h3>
+        <ul class="ps-3 mb-0">
+          <li>P.1812: <a href="https://www.itu.int/rec/R-REC-P.1812/en" target="_blank" rel="noopener">ITU-R P.1812 ↗</a>, aus <a href="https://github.com/ic-crc/crc-covlib" target="_blank" rel="noopener">crc-covlib ↗</a> (Communications Research Centre Canada). 50 % der Zeit und der Orte, Binnenland, ohne Bebauung, ΔN 45 und N0 325.</li>
+          <li>ITM: das <a href="https://its.ntia.gov/software/itm" target="_blank" rel="noopener">Irregular Terrain Model von NTIA/ITS ↗</a> (Longley-Rice), Punkt zu Punkt, <a href="https://github.com/NTIA/itm" target="_blank" rel="noopener">Quellcode ↗</a>. Gemäßigtes Kontinentalklima, mittlerer Boden.</li>
+          <li>Freiraumdämpfung: <a href="https://www.itu.int/rec/R-REC-P.525/en" target="_blank" rel="noopener">ITU-R P.525 ↗</a>. Fresnelzone: <a href="https://www.itu.int/rec/R-REC-P.526/en" target="_blank" rel="noopener">ITU-R P.526 ↗</a>. Erdkrümmung 4/3: <a href="https://www.itu.int/rec/R-REC-P.453/en" target="_blank" rel="noopener">ITU-R P.453 ↗</a>.</li>
+          <li>Rauschen: Die Rauschzahlen von 10, 7 und 6 dB sind Annahmen dieses Tools, siehe <a href="https://www.itu.int/rec/R-REC-P.372/en" target="_blank" rel="noopener">ITU-R P.372 ↗</a>.</li>
+          <li>Gelände: <a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener">Mapterhorn ↗</a>.</li>
+        </ul>
+      </div>
+    </div>
+  </aside>
 </main>
 
 <!-- Help: "? Help" in the header or ? outside text fields (shared
@@ -205,7 +283,7 @@
   </div>
   <div class="modal-body help-body"><div class="row">
     <nav class="help-nav col-lg-3 nav flex-lg-column align-self-start sticky-lg-top" aria-label="help sections" data-de-aria-label="Abschnitte der Hilfe">
-      <a class="nav-link px-2 py-1" href="#h-map" data-de="Karte und Alerts">Map and alerts</a><a class="nav-link px-2 py-1" href="#h-compare" data-de="Gipfel vergleichen">Comparing summits</a><a class="nav-link px-2 py-1" href="#h-share" data-de="Teilen">Sharing</a><a class="nav-link px-2 py-1" href="#h-data" data-de="Daten und Datenschutz">Data and privacy</a>
+      <a class="nav-link px-2 py-1" href="#h-map" data-de="Karte und Alerts">Map and alerts</a><a class="nav-link px-2 py-1" href="#h-compare" data-de="Gipfel vergleichen">Comparing summits</a><a class="nav-link px-2 py-1" href="#h-path" data-de="Funkstrecke prüfen">Path check</a><a class="nav-link px-2 py-1" href="#h-share" data-de="Teilen">Sharing</a><a class="nav-link px-2 py-1" href="#h-data" data-de="Daten und Datenschutz">Data and privacy</a>
     </nav>
     <div class="help-content col-lg-9" data-lang-only="en" lang="en">
       <p class="text-body-secondary">unofficial · uses SOTA's public API, not affiliated with the SOTA Association</p>
@@ -224,6 +302,12 @@
         <p>"find in view" lists the summits of the same list in the visible part of the map, the nearest to the centre first. It works at each zoom level and sends no request. The filters of "all summits" do not apply to it. If the page cannot load its summit list, the search asks SOTA's API from 3 characters, and "find in view" cannot list summits.</p>
         <p>"set as reference" in a summit's card (or a click on a list row) picks a reference summit (yellow). Any other summit's card then shows the distance and height difference, and a dashed line connects the two. Pinned summits (pink) stay on the map and in the list.</p>
         <p>The switch "all summits" in "summits" shows every SOTA summit in the view as a dot (at most 10,000). The dots are smaller when you zoom out or when there are many. The filters for these dots are next to it: points (from, to), activations (from, to, and "never" for summits without an activation) and "this year, by anyone" (the current year in UTC). The filters act only on the dots: alerts, pinned summits and the reference always stay. A change of a filter also switches "all summits" on. The activations are as old as the summit list of the page. The group shows its newest date. The filters stay in this browser.</p>
+      </section>
+      <section id="h-path" aria-labelledby="h-path-t">
+        <h3 class="fs-6 mt-3" id="h-path-t">Path check</h3>
+        <p>When a reference is set, the card of every other summit has "path check". It opens a sheet beside the map (below it on a phone) for the path from that summit to the reference, and the map shows both summits. It shows for 2 m, 70 cm or 23 cm whether a contact is likely in SSB, FM, CW, DV and FT8. Two propagation models calculate the path loss: ITU-R P.1812, and ITM (Longley-Rice) as a second opinion. A mark (≠) and a line under the row show where they give a different result or are more than 10 dB apart. The terrain profile shows the line of sight, the Fresnel zone and the terrain that blocks the path. "station values" sets the power, the antenna gain and the antenna height at both ends. Esc or "close" closes the sheet.</p>
+        <p>This is an estimate. On an obstructed path, it can be wrong by 10 dB or more. On a free path, P.1812 often shows about 7 dB more loss on 2 m than ITM. P.1812 counts flat ground next to a low antenna as an obstacle, and ITM does not. The terrain grid cannot show whether the summit is flat or pointed. The path check works up to 1000 km.</p>
+        <p>Data: the page loads terrain tiles from Mapterhorn only when you open a path check. These requests show Mapterhorn the area of the path. The station values stay in this browser. The path check is not part of a shared link. It needs WebAssembly and a current browser. Without them, the sheet says so and the rest of the map works.</p>
       </section>
       <section id="h-share" aria-labelledby="h-share-t">
         <h3 class="fs-6 mt-3" id="h-share-t">Sharing</h3>
@@ -251,6 +335,12 @@
         <p>„im Ausschnitt suchen“ listet die Gipfel derselben Liste im sichtbaren Teil der Karte, die nächsten zur Mitte zuerst. Es geht bei jeder Zoomstufe und sendet keine Anfrage. Die Filter von „Alle Gipfel“ wirken nicht darauf. Wenn die Seite ihre Gipfelliste nicht laden kann, fragt die Suche ab 3 Zeichen bei der SOTA-API. „im Ausschnitt suchen“ kann dann keine Gipfel auflisten.</p>
         <p>„als Bezug setzen“ in der Karte eines Gipfels (oder ein Klick auf eine Zeile der Liste) wählt einen Bezugsgipfel (gelb). Die Karte jedes anderen Gipfels zeigt dann Entfernung und Höhenunterschied, eine gestrichelte Linie verbindet die beiden. Angeheftete Gipfel (rosa) bleiben auf der Karte und in der Liste.</p>
         <p>Der Schalter „Alle Gipfel“ unter „Gipfel“ zeigt jeden SOTA-Gipfel im Ausschnitt als Punkt (höchstens 10.000). Bei kleiner Zoomstufe oder vielen Punkten sind die Punkte kleiner. Daneben stehen die Filter für diese Punkte: Punkte (von, bis), Aktivierungen (von, bis und „nie“ für Gipfel ohne Aktivierung) und „heuer, von irgendwem“ (das aktuelle Jahr in UTC). Die Filter wirken nur auf die Punkte: Alerts, angeheftete Gipfel und der Bezug bleiben immer. Eine Änderung eines Filters schaltet auch „Alle Gipfel“ ein. Die Aktivierungen sind so alt wie die Gipfelliste der Seite. Die Gruppe zeigt ihr neuestes Datum. Die Filter bleiben in diesem Browser.</p>
+      </section>
+      <section id="h-path-de" aria-labelledby="h-path-de-t">
+        <h3 class="fs-6 mt-3" id="h-path-de-t">Funkstrecke prüfen</h3>
+        <p>Wenn ein Bezug gesetzt ist, hat die Karte jedes anderen Gipfels „Funkstrecke prüfen“. Das öffnet einen Bereich neben der Karte (am Handy darunter) für die Strecke von diesem Gipfel zum Bezug. Der Kartenausschnitt zeigt dann beide Gipfel. Der Bereich zeigt für 2 m, 70 cm oder 23 cm, ob eine Verbindung in SSB, FM, CW, DV und FT8 wahrscheinlich ist. Zwei Ausbreitungsmodelle berechnen die Streckendämpfung: ITU-R P.1812 und als zweite Meinung ITM (Longley-Rice). Ein Zeichen (≠) und eine Zeile darunter zeigen, wo sie verschiedene Ergebnisse geben. Das gilt auch, wenn sie mehr als 10 dB auseinanderliegen. Das Geländeprofil zeigt die Sichtlinie, die Fresnelzone und das Gelände, das die Strecke verdeckt. „Stationswerte“ setzt Leistung, Antennengewinn und Antennenhöhe an beiden Enden. Esc oder „schließen“ schließt den Bereich.</p>
+        <p>Das ist eine Schätzung. Auf einer verdeckten Strecke kann sie um 10 dB oder mehr falsch sein. Auf einer freien Strecke zeigt P.1812 auf 2 m oft etwa 7 dB mehr Dämpfung als ITM. P.1812 zählt flachen Boden neben einer niedrigen Antenne als Hindernis, ITM nicht. Das Geländeraster zeigt nicht, ob der Gipfel flach oder spitz ist. Die Prüfung geht bis 1000 km.</p>
+        <p>Daten: Die Seite lädt Geländekacheln von Mapterhorn erst, wenn eine Prüfung offen ist. Diese Abfragen zeigen Mapterhorn das Gebiet der Strecke. Die Stationswerte bleiben in diesem Browser. Die Prüfung ist nicht Teil eines geteilten Links. Sie braucht WebAssembly und einen aktuellen Browser. Ohne sie sagt der Bereich das, und der Rest der Karte funktioniert.</p>
       </section>
       <section id="h-share-de" aria-labelledby="h-share-de-t">
         <h3 class="fs-6 mt-3" id="h-share-de-t">Teilen</h3>
