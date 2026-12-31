@@ -69,13 +69,13 @@ zurück.
 
 Wenn ein Tab nicht sichern kann (zum Beispiel bei vollem Speicher), lädt das
 Werkzeug diesen Tab **nicht** neu. Die Eingabe bleibt stehen, und die
-Schaltfläche heißt „Update wartet: Eingabe klären“. Eine rote Meldung unter
+Schaltfläche heißt „Update wartet: Eingabe klären“. Ein roter Hinweis unter
 der Kopfzeile sagt, was nicht gesichert ist. Dort können Sie den Text in die
 Zwischenablage kopieren. Wenn das nicht geht, erscheint der Text zum
 Markieren und Kopieren von Hand. Sie können auch „Erneut versuchen“ wählen.
 Oder Sie wählen, mit Rückfrage, „Trotzdem aktualisieren“: Dann geht der
 genannte Text verloren. Wenn ein anderer Tab das Update schon installiert
-hat, steht dieselbe Meldung dort („Neuladen nicht ausgeführt“). Die Seite
+hat, steht derselbe Hinweis dort („Neuladen nicht ausgeführt“). Die Seite
 läuft dann bis zum Neuladen mit der alten Version.
 
 Wenn das Laden der neuen Version fehlschlägt, steht „Update fehlgeschlagen“
@@ -122,10 +122,10 @@ den gelöschten. Sie enthält die Daten **unverschlüsselt**.
   nichts verloren. Wählen Sie beim Wiederherstellen **alle Teile gemeinsam
   aus**. Markieren Sie dazu in der Dateiauswahl mehrere Dateien. Das Werkzeug
   übernimmt die Teile wie eine einzige Sicherung, ganz oder gar nicht. Wenn
-  ein Teil fehlt, stellt das Werkzeug nichts wieder her. Die Meldung nennt
+  ein Teil fehlt, stellt das Werkzeug nichts wieder her. Der Hinweis nennt
   dann den fehlenden Teil.
   Beim Sichern in Teilen fragt der Browser vielleicht, ob mehrere Downloads
-  erlaubt sind. Die Meldung sagt nur, dass N Downloads gestartet sind.
+  erlaubt sind. Der Hinweis sagt nur, dass N Downloads gestartet sind.
   **Prüfen Sie, dass alle N Dateien angekommen sind.** Das Werkzeug vermerkt
   eine Sicherung in Teilen nicht von selbst als gemacht. Nur der
   Bestätigungsverkehr kann die Teile wiederherstellen. Das geht
@@ -133,7 +133,7 @@ den gelöschten. Sie enthält die Daten **unverschlüsselt**.
   einen einzelnen Teil als unvollständige Sicherung einspielen. Alle Teile
   zusammen dürfen höchstens 12 Dateien, 480 MB und 1000000 Zeilen und
   Versionen umfassen. Wenn ein Log dafür zu groß ist, meldet das Werkzeug „Zu
-  groß für eine einzige Sicherung“. Diese Meldung kommt **vor** dem Download.
+  groß für eine einzige Sicherung“. Dieser Hinweis kommt **vor** dem Download.
   Sichern Sie die Logs dann einzeln. Das Werkzeug verteilt auch einen
   einzelnen sehr langen Text (eine Notiz oder einen Kommentar über 50 MB) auf
   mehrere Teile. Beim Wiederherstellen setzt es den Text wieder zusammen. Wenn

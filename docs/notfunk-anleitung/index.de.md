@@ -51,7 +51,7 @@ Die Präsentation zur Einführung in das Notfunk-Meldebuch (Deutsch):
 - [Tastatur und Hilfe](reference/keyboard.de.md)
 - [Quellen](reference/sources.de.md): Richtlinie, Lichtinseln und Rechtsgrundlagen.
 
-Eine Kurzfassung steht in der Hilfe im Werkzeug. Sie öffnen die Hilfe mit
+Eine Kurzfassung steht in der Hilfe des Meldebuchs. Sie öffnen die Hilfe mit
 **„? Hilfe“** ganz rechts in der Kopfzeile, mit <kbd>F1</kbd> oder mit
 <kbd>?</kbd> (außerhalb von Textfeldern).
 
