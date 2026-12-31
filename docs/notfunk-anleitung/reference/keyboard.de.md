@@ -20,7 +20,7 @@
 | <kbd>Alt</kbd>+<kbd>W</kbd> (Mac: <kbd>⌥</kbd>+<kbd>W</kbd>) | nach dem Speichern eines Eingangs: „Jetzt weiterleiten“ |
 | <kbd>F1</kbd>, <kbd>?</kbd> | Hilfe (<kbd>?</kbd> nur außerhalb von Textfeldern). <kbd>Esc</kbd> schließt sie |
 
-## Hilfe im Werkzeug
+## Hilfe im Meldebuch
 
 ![Hilfe](../../img/notfunk-hilfe.png)
 
