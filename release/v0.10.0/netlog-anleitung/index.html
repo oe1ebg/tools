@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Netlog: Anleitung</title>
+<script src="../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="../shared/css/docs.css">
+</head>
+<body>
+<main class="doc">
+<p class="doc-nav"><a href="../">← Alle Tools</a></p>
+<h1 id="netlog-anleitung">Netlog: Anleitung</h1>
+<p class="tool-actions"><a class="tool-launch" href="../netlog/index.html">Netlog öffnen <span aria-hidden="true">→</span></a>
+<a href="../">Alle Tools</a> ·
+<a download="netlog-offline.html" href="../netlog/netlog-offline.html">Offline-Datei</a> ·
+<a href="https://github.com/oe1ebg/tools/tree/main/tools/netlog">Quellcode</a></p>
+<p><a href="../netlog/index.html">Netlog</a> ist ein Notizblock für Funkrunden auf einem Relais
+oder einer Frequenz. Sie nehmen die Stationen auf und notieren, was Sie hören.
+Sie bereiten vor, was Sie selbst sagen wollen. Als Rundenleitung behalten Sie
+Sprechreihenfolge, Runden und Übergaben im Blick. Netlog läuft im Browser und
+ohne Internet. Alle Daten bleiben auf dem Gerät.</p>
+<p>Die Kurzfassung steht im Werkzeug selbst: <strong>„? Hilfe“</strong> ganz rechts in der
+Kopfzeile oder die Taste <kbd>?</kbd> außerhalb von Textfeldern. Die Bilder
+zeigen die Beispieldaten <code>netlog-full.json</code>. Alle Rufzeichen und Namen darin
+sind erfunden.</p>
+<h2 id="kurz-so-gehts-los">Kurz: so geht's los</h2>
+<ol>
+<li><a href="../netlog/index.html">Netlog öffnen</a>, einmal mit Internet
+   (<a href="#vorbereitung">Vorbereitung</a>).</li>
+<li>Eine Sitzung mit „+ Neue Sitzung“ beginnen
+   (<a href="#eine-sitzung-anlegen">Eine Sitzung anlegen</a>).</li>
+<li>Jede Station unter „Station zur Runde hinzufügen“ eintragen.</li>
+<li>Die Rundenleitung bestimmen
+   (<a href="#sprechfolge-sternverkehr-reihum-oder-freie-runde">Sprechfolge</a>).</li>
+<li>Bei jedem Wechsel „▶ Weiter“ drücken
+   (<a href="#wer-ist-dran-die-sprechreihenfolge">Wer ist dran</a>).</li>
+<li>Wenn Sie dran sind, „Ich bin dran“ öffnen (<a href="#ich-bin-dran">Ich bin dran</a>).</li>
+<li>Am Ende die Sitzung sichern
+   (<a href="#sichern-und-wiederherstellen">Sichern und Wiederherstellen</a>).</li>
+</ol>
+<h2 id="vorbereitung">Vorbereitung</h2>
+<p><strong>Offline verwenden.</strong> Öffnen Sie Netlog einmal mit Internet. Danach
+funktioniert es auch ohne Verbindung. „offline bereit ✓“ im Statusfeld zeigt
+das an. Für einen Laptop ohne Server gibt es die <strong>Offline-Datei</strong>, eine
+einzige HTML-Datei. Diese Datei hat einen eigenen Datenbestand. Sie übertragen
+Daten zwischen beiden Versionen mit einer Sicherung.</p>
+<p><strong>Speicher.</strong> „Speicher dauerhaft ✓“ heißt: Der Browser löscht die Daten nicht
+von selbst. Bei „Speicher nicht dauerhaft“ kann der Browser die Daten bei
+Platzmangel löschen. Sichern Sie dann regelmäßig.</p>
+<p><strong>Sprache und Zeit.</strong> „DE“ und „EN“ in der Kopfzeile wechseln die Sprache.
+„UTC“ und die Zeitzone daneben, zum Beispiel „Europe/Vienna (MESZ)“, wechseln die
+Zeitanzeige. Netlog speichert alle Zeiten in
+UTC.</p>
+<h2 id="eine-sitzung-anlegen">Eine Sitzung anlegen</h2>
+<p>Eine <strong>Sitzung</strong> ist eine Funkrunde an einem Tag. Eine <strong>Serie</strong> fasst
+regelmäßige Sitzungen zusammen, zum Beispiel jeden Mittwoch. Eine Serie ist
+nicht nötig.</p>
+<p><img alt="Eine Serie mit ihren Sitzungen" src="../img/netlog-sitzungen.png"></p>
+<ol>
+<li>Unter „Sitzungen &amp; Serien“ „+ Neue Sitzung“ wählen.</li>
+<li>Wenn die Runde zu einer Serie gehört, die Serie wählen.</li>
+<li>„Mein Rufzeichen“ eintragen.</li>
+<li>Wenn bekannt, Relais, Frequenz und Betriebsart eintragen.</li>
+<li>Die „Sprechfolge“ wählen.</li>
+<li>„Sitzung beginnen“ wählen.</li>
+</ol>
+<p>Wenn die Runde schon läuft, tragen Sie unter „Beginn bei Runde“ die aktuelle
+Runde ein. Haken Sie dann „Einstieg in eine laufende Runde (Beginnzeit
+unbekannt)“ an. Netlog erfindet keine früheren Runden und keine Beginnzeit.</p>
+<p>Eine Serie legen Sie mit „+ Neue Serie“ an. Sie speichert Relais, Frequenz,
+Sprechfolge und die „Übliche Rundenleitung (nur Vorschlag)“. Eine neue
+Sitzung der Serie übernimmt diese Werte. „+ Sitzung“ auf der Karte einer Serie
+beginnt eine neue Sitzung dieser Serie.</p>
+<p><strong>Stationen aufnehmen.</strong> Tragen Sie das Rufzeichen unter „Station zur Runde
+hinzufügen“ ein. Ein unvollständiges Rufzeichen ist erlaubt, zum Beispiel
+<code>OE0QX?</code> oder nur <code>?</code>. Netlog schlägt bekannte Stationen aus früheren Sitzungen
+und aus der Rufzeichenliste vor. <kbd>Enter</kbd> im Feld „Name (optional)“
+oder „+ Teilnehmer hinzufügen“ nimmt die Station auf.</p>
+<h2 id="sprechfolge-sternverkehr-reihum-oder-freie-runde">Sprechfolge: Sternverkehr, Reihum oder Freie Runde</h2>
+<p>Die <strong>Sprechfolge</strong> legt fest, wer nach wem spricht. Sie ändern sie in der
+Ansicht „Rundenleitung“ unter „Diese Sitzung“. Die Änderung behält alle
+Notizen und Durchgänge.</p>
+<p><img alt="„Diese Sitzung“ mit der Sprechfolge" src="../img/netlog-diese-sitzung.png"></p>
+<table>
+<thead>
+<tr>
+<th>Sprechfolge</th>
+<th>Ablauf</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sternverkehr</strong></td>
+<td>Jede Station gibt an die Rundenleitung zurück. Die Rundenleitung ruft die nächste Station auf.</td>
+</tr>
+<tr>
+<td><strong>Reihum</strong></td>
+<td>Jede Station übergibt direkt an die nächste Station der Reihe. Die Rundenleitung spricht als Erste.</td>
+</tr>
+<tr>
+<td><strong>Freie Runde</strong></td>
+<td>Die Stationen sprechen spontan. Netlog sagt keine Reihenfolge voraus und braucht keine Rundenleitung.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Die Rundenleitung bestimmen.</strong> „Zur Rundenleitung machen“ neben dem
+Rufzeichen einer Station bestimmt die Rundenleitung. In der Ansicht
+„Rundenleitung“ macht „☆ NCS“ dasselbe. Danach steht dort „★ Rundenleitung“
+und „★ NCS“. Ein zweiter Klick nimmt die Rundenleitung wieder weg. Eine
+Sitzung hat höchstens eine Rundenleitung. Netlog zeichnet jeden Wechsel als
+Übergabe mit Uhrzeit auf.</p>
+<p><strong>Sternverkehr braucht eine Rundenleitung.</strong> Ohne Rundenleitung zeigt Netlog
+„▶ zuerst Rundenleitung bestimmen“ und sagt niemanden voraus.</p>
+<p><strong>Die Reihenfolge.</strong> Die Teilnehmerliste links ist die Sprechreihenfolge. Die
+Rundenleitung steht immer oben. „↑ Nach oben“ und „↓ Nach unten“ unter der
+Liste verschieben die gewählte Station um einen Platz. Das ändert nie, wer
+schon gesprochen hat.</p>
+<p><strong>Stationen, die nicht dran sind.</strong> Netlog überspringt Stationen mit dem Status
+„Pause / kurz weg“, „im Hintergrund“ und „abgemeldet“. Die Liste zeigt sie
+grau und schraffiert. „Retour“ macht eine Station wieder aktiv.</p>
+<h2 id="wer-ist-dran-die-sprechreihenfolge">Wer ist dran: die Sprechreihenfolge</h2>
+<p>Über der Teilnehmerliste zeigt Netlog die Sprechreihenfolge dieser Runde. Ein
+kleines Bild zeigt die Sprechfolge: einen Stern, einen Ring oder lose Punkte.
+Daneben steht der Name der Sitzung.</p>
+<ul>
+<li><strong>Rot</strong> ist die Station, die gerade spricht. In der Liste hat ihre Zeile
+  einen roten Balken.</li>
+<li><strong>Gelb</strong> ist die Station, die als Nächstes dran ist.</li>
+<li>„NCS“ kennzeichnet die Rundenleitung, „ich“ Ihre eigene Station.</li>
+</ul>
+<p>Ein Klick auf ein Rufzeichen öffnet die Notizen dieser Station.</p>
+<p><img alt="Sternverkehr: die Rundenleitung spricht, alle anderen waren dran" src="../img/netlog-sternverkehr.png"></p>
+<p><strong>Weitergeben.</strong> „▶ Weiter: …“ unter dem Notizfeld zeichnet einen Durchgang
+der nächsten Station auf. Netlog öffnet dann diese Station. Dieselbe Wirkung
+haben <kbd>⌘</kbd>+<kbd>Enter</kbd> (Mac) oder <kbd>Strg</kbd>+<kbd>Enter</kbd>
+im Notizfeld. Außerhalb von Textfeldern macht <kbd>.</kbd> dasselbe bei der
+Station, die gerade spricht.</p>
+<p><strong>Nur ansehen.</strong> Ein Klick auf eine Station, <kbd>j</kbd> oder <kbd>k</kbd>
+öffnet die Station nur. Das zeichnet keinen Durchgang auf. <kbd>.</kbd> und
+<kbd>,</kbd> bei einer anderen Station bewegen nur die Auswahl vor oder
+zurück.</p>
+<p><strong>Sternverkehr.</strong> Nach jeder Station ist wieder die Rundenleitung dran. Wenn
+alle Stationen dran waren, zeigt die Seite der Rundenleitung den grünen Knopf
+„▶ Runde 5 beginnen · weiter: …“. Erst dieser Knopf beginnt die nächste Runde.</p>
+<p><strong>Reihum.</strong> Nach der letzten Station ist wieder die erste dran. Das Zeichen ↺
+unter der Liste zeigt das. Die Übergabe nach der letzten Station beginnt die
+nächste Runde. Auf der Seite der Rundenleitung bietet das auch der grüne Knopf
+„▶ Runde … beginnen“ an.</p>
+<p><img alt="Reihum: die Rundenleitung spricht, „ich“ ist als Nächstes dran" src="../img/netlog-reihum.png"></p>
+<p><strong>Freie Runde.</strong> Der Knopf heißt „🎙 … spricht“ für die gewählte Station. Er
+zeichnet einen Durchgang auf, auch mehrmals. Das ist freiwillig. Ohne gewählte
+Station steht dort „Station wählen“.</p>
+<p><strong>Ihr Stand.</strong> Neben „Runde …“ über den Notizen steht immer eine Zeile für
+Sie:</p>
+<table>
+<thead>
+<tr>
+<th>Anzeige</th>
+<th>Bedeutung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>„🎙 Du bist jetzt dran“</td>
+<td>Ihre Station spricht.</td>
+</tr>
+<tr>
+<td>„▶ Du bist als Nächstes dran“</td>
+<td>Ihre Station kommt als nächste.</td>
+</tr>
+<tr>
+<td>„Du kommst nach der Rundenleitung“</td>
+<td>Sternverkehr: nach der Rundenleitung kommt Ihre Station.</td>
+</tr>
+<tr>
+<td>„5 von 6 waren dran“</td>
+<td>So viele Stationen haben in dieser Runde gesprochen.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Runden.</strong> Eine neue Runde beginnt nur, wenn Sie sie beginnen. Eine Notiz,
+ein Umsortieren oder ein Wechsel der Rundenleitung beginnt keine Runde.
+„Rückgängig“ (↺ in der Kopfzeile, <kbd>⌘</kbd>/<kbd>Strg</kbd>+<kbd>Z</kbd>)
+nimmt eine Runde wieder zurück.</p>
+<p><strong>Die Ansicht „Rundenleitung“.</strong> Dort stehen alle Stationen mit ihrem Status
+und der Reihenfolge. Sie melden Stationen an und ab und setzen sie auf Pause.
+Jede Änderung hat ihre Uhrzeit. „Runde beenden“ meldet alle Stationen ab.</p>
+<p><img alt="Stationen und Reihenfolge in der Ansicht „Rundenleitung“" src="../img/netlog-rundenleitung.png"></p>
+<h2 id="ich-bin-dran">Ich bin dran</h2>
+<p>„Ich bin dran“ sammelt auf einer Seite, was Sie selbst sagen wollen. Sie öffnen
+die Seite auf drei Wegen:</p>
+<ul>
+<li>mit der Taste <kbd>m</kbd> außerhalb von Textfeldern,</li>
+<li>mit „Das bist du: „Ich bin dran“ öffnen“ bei Ihrer eigenen Station,</li>
+<li>von selbst, wenn „▶ Weiter“ an Ihre Station übergibt.</li>
+</ul>
+<p>Netlog erkennt Ihre Station an „Mein Rufzeichen“. Die Listen kennzeichnen sie
+mit „ich“.</p>
+<p><img alt="Ich bin dran: Übergabe, offene Antworten und ein eigenes Thema" src="../img/netlog-ich-bin-dran.png"></p>
+<p><strong>Übergabe.</strong> Ganz oben steht, an wen Sie übergeben. Im Sternverkehr ist das
+„Zurück an die Rundenleitung: …“. Sonst steht dort „Übergabe an: …“.
+„Weitergeben ▶“ oder <kbd>⌘</kbd>/<kbd>Strg</kbd>+<kbd>Enter</kbd> übergibt.
+Diese Tasten wirken auch in einem Textfeld.</p>
+<p><strong>Offene Antworten.</strong> Eine Notiz mit „○ Antwort“ kommt in diese Liste. Die Taste
+<kbd>r</kbd> bei einer gewählten Notiz macht dasselbe. Darunter schreiben Sie
+Ihre Antwort vor. Ein Haken markiert den Eintrag als erledigt. Er steht dann unter
+„Beantwortet“. Dort holt „Wieder öffnen“ ihn zurück. „↑“ und „↓“ ändern
+die Reihenfolge.</p>
+<p><strong>Eigenes Thema.</strong> Ins Feld unter der Liste schreiben Sie, was Sie erwähnen
+wollen. <kbd>Enter</kbd> oder „Hinzufügen“ fügt das Thema hinzu.</p>
+<p><strong>Rundennotizen.</strong> Darunter stehen alle Notizen der aktuellen und der vorigen
+Runde, nach Stationen geordnet. „R4“ kennzeichnet eine Notiz aus Runde 4. Ein
+Klick auf „→“ öffnet die Notiz bei ihrer Station. <kbd>b</kbd> führt zurück.</p>
+<p><strong>Durchgang beenden.</strong> „Durchgang beenden“ schließt Ihren Durchgang ab. Offene
+Einträge bleiben für den nächsten Durchgang. „Ich bin dran“ beginnt
+und beendet nie eine Runde.</p>
+<h2 id="sichern-und-wiederherstellen">Sichern und Wiederherstellen</h2>
+<p>Netlog speichert jede Änderung sofort im Browser. „gespeichert“ in der
+Kopfzeile bestätigt das. Eine Sicherung ist eine Kopie außerhalb des Browsers.
+Wenn der Browser die Daten löscht, bleibt Ihnen nur die Sicherung. Netlog
+speichert die Sicherung als JSON-Datei.</p>
+<p><strong>Das Statusfeld.</strong> Das Feld neben „gespeichert“ zeigt „✓ OK“ oder einen
+Hinweis mit „⚠“. Ein Klick öffnet die Einzelheiten. Die Zeile „Sicherung“ zeigt
+für die offene Sitzung zum Beispiel „Noch keine Sicherung · 28 Notizen“. Ein
+Klick auf diese Anzeige lädt eine Sicherung der Sitzung herunter.</p>
+<p><img alt="Das Statusfeld mit Offline-Betrieb, Speicher und Sicherung" src="../img/netlog-status.png"></p>
+<p><strong>Wo Sie sichern.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Was</th>
+<th>Wo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>eine Sitzung</td>
+<td>„Sichern (JSON)“ in der Zeile der Sitzung oder die Anzeige „Sicherung“ im Statusfeld</td>
+</tr>
+<tr>
+<td>eine Serie mit allen Sitzungen</td>
+<td>„Sichern (JSON)“ auf der Karte der Serie</td>
+</tr>
+<tr>
+<td>alles</td>
+<td>„Alles sichern (JSON)“ unter „Sicherung und Daten“</td>
+</tr>
+</tbody>
+</table>
+<p>Netlog meldet nur den Beginn des Downloads. Prüfen Sie selbst, ob die Datei
+angekommen ist. Eine Sicherung ist nicht verschlüsselt. Wer die Datei hat, kann
+sie lesen.</p>
+<p><strong>Wiederherstellen.</strong></p>
+<ol>
+<li>Wenn eine Sitzung offen ist, „← Sitzungen“ wählen.</li>
+<li>Zu „Sicherung und Daten“ blättern.</li>
+<li>„Wiederherstellen…“ wählen.</li>
+<li>Die Sicherungsdatei wählen.</li>
+<li>Die Meldung unter den Knöpfen lesen.</li>
+</ol>
+<p><img alt="Sichern und Wiederherstellen mit der Meldung nach einem Import" src="../img/netlog-sichern.png"></p>
+<p>Netlog prüft die ganze Datei, bevor es etwas ändert. Eine fehlerhafte Datei
+lehnt es mit dem Grund ab, und nichts ändert sich. Ein Import überschreibt nie
+gespeicherte Daten. Eine gleiche Sitzung überspringt Netlog. Eine geänderte
+Sitzung kommt als Kopie mit „(Import)“ im Namen dazu. „Wiederherstellen…“ auf
+der Karte einer Serie nimmt nur eine Sicherung dieser Serie an.</p>
+<p><strong>Grenzen.</strong> Eine Sicherung hat höchstens 50 MB und 200.000 Einträge. Wenn
+„Alles sichern (JSON)“ größer wäre, sichern Sie die Sitzungen einzeln.</p>
+<h2 id="hilfe-und-tastatur">Hilfe und Tastatur</h2>
+<p>„? Hilfe“ oder die Taste <kbd>?</kbd> öffnet die Hilfe mit allen Tasten.
+„Ausführliche Anleitung mit Bildern (online)“ unten in der Hilfe öffnet diese
+Anleitung.</p>
+<p><img alt="Die Hilfe mit den Tasten" src="../img/netlog-hilfe.png"></p>
+<p>Einzelne Buchstaben wirken nur außerhalb von Textfeldern. <kbd>Esc</kbd>
+verlässt ein Feld, und der Text bleibt als Entwurf. Die wichtigsten Tasten:</p>
+<table>
+<thead>
+<tr>
+<th>Taste</th>
+<th>Wirkung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><kbd>j</kbd> / <kbd>k</kbd></td>
+<td>nächste oder vorige Station</td>
+</tr>
+<tr>
+<td><kbd>i</kbd></td>
+<td>in das Notizfeld der gewählten Station</td>
+</tr>
+<tr>
+<td><kbd>Enter</kbd></td>
+<td>Notiz speichern</td>
+</tr>
+<tr>
+<td><kbd>.</kbd> / <kbd>,</kbd></td>
+<td>eine Station vor oder zurück in der Runde, bei der sprechenden Station: weitergeben</td>
+</tr>
+<tr>
+<td><kbd>⌘</kbd>/<kbd>Strg</kbd>+<kbd>Enter</kbd></td>
+<td>Notiz speichern und weitergeben</td>
+</tr>
+<tr>
+<td><kbd>r</kbd></td>
+<td>gewählte Notiz für eine Antwort markieren</td>
+</tr>
+<tr>
+<td><kbd>m</kbd></td>
+<td>„Ich bin dran“</td>
+</tr>
+<tr>
+<td><kbd>x</kbd></td>
+<td>in „Ich bin dran“: Eintrag erledigen oder wieder öffnen</td>
+</tr>
+<tr>
+<td><kbd>b</kbd></td>
+<td>zurück, woher Sie gekommen sind</td>
+</tr>
+<tr>
+<td><kbd>/</kbd></td>
+<td>Suche in allen Sitzungen</td>
+</tr>
+<tr>
+<td><kbd>⌘</kbd>/<kbd>Strg</kbd>+<kbd>Z</kbd></td>
+<td>Rückgängig</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<p class="tool-actions"><a class="tool-launch" href="../netlog/index.html">Netlog öffnen <span aria-hidden="true">→</span></a></p>
+<footer class="doc-footer">Quellcode: <a href="https://github.com/oe1ebg/tools">github.com/oe1ebg/tools</a> · Version v0.10.0 (commit <a href="https://github.com/oe1ebg/tools/commit/455694a4c9817d4508f6904fffcf1a12bad9e4cb">455694a</a>)</footer>
+</main>
+</body>
+</html>

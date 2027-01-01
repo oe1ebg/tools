@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOTA Alerts Map</title>
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="SOTA alerts on a map.">
+<!-- Link previews: a static card per tool (scripts/make_og_cards.py). Crawlers
+     want an absolute og:image URL; a host that embeds the bundle can set it. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OE1EBG Tools">
+<meta property="og:title" content="SOTA Alerts Map">
+<meta property="og:description" content="SOTA alerts on a map.">
+<meta property="og:image" content="og-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SOTA Alerts Map – OE1EBG Tools">
+<meta property="og:locale" content="en">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Theme first (sets data-theme before anything paints), then Bootstrap,
+     the shared tokens, the completion list of the search, the theme layer,
+     Leaflet's styles and the page's own. -->
+<script src="../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../shared/vendor/bootstrap/bootstrap.min.css">
+<script src="../shared/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="../shared/css/popover.css">
+<link rel="stylesheet" href="../shared/css/bootstrap-theme.css">
+<link rel="stylesheet" href="../shared/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="h-100 d-flex flex-column">
+
+<header id="site-header" class="d-flex flex-wrap align-items-center column-gap-2 row-gap-1 sticky-top border-bottom px-2 px-md-3 py-1">
+  <a id="home-link" class="d-inline-block py-1 text-body-secondary text-decoration-none" href="../" data-de="← Alle Tools">← All tools</a>
+  <!-- from 992 px: below, the header with "controls" (#373) is one line
+       without it, so "controls" keeps its line when it folds in -->
+  <h1 class="title h6 mb-0 fw-semibold text-uppercase d-none d-lg-block">SOTA Alerts Map</h1>
+  <div class="hdr-controls d-md-flex flex-wrap justify-content-end align-items-center gap-2 ms-auto">
+    <div id="time-toggle" class="btn-group btn-group-sm toggle" role="group" aria-label="time display" data-de-aria-label="Zeitanzeige" title="show alert times in UTC or your local time zone" data-de-title="Zeiten der Alerts in UTC oder in der eigenen Zeitzone zeigen">
+      <button type="button" class="btn" data-time-choice="utc" aria-pressed="false">UTC</button>
+      <button type="button" class="btn" data-time-choice="local" aria-pressed="false">local</button>
+    </div>
+    <div id="lang-toggle" class="btn-group btn-group-sm toggle" role="group" aria-label="language" data-de-aria-label="Sprache">
+      <button type="button" class="btn" data-lang="de" lang="de" aria-pressed="false">DE</button>
+      <button type="button" class="btn" data-lang="en" lang="en" aria-pressed="false">EN</button>
+    </div>
+    <div id="theme-toggle" class="btn-group btn-group-sm toggle" role="group" aria-label="color theme" data-de-aria-label="Farbschema">
+      <button type="button" class="btn" data-theme-choice="light" aria-pressed="false" title="light theme" data-de-title="helles Farbschema" data-de="hell">light</button>
+      <button type="button" class="btn" data-theme-choice="auto" aria-pressed="false" title="match system theme" data-de-title="wie das System" data-de="auto">auto</button>
+      <button type="button" class="btn" data-theme-choice="dark" aria-pressed="false" title="dark theme" data-de-title="dunkles Farbschema" data-de="dunkel">dark</button>
+    </div>
+    <!-- "controls" folds the area above the map in and out (#373, js/app.js
+         setControlsOpen()): aria-controls names all that folds. While it is
+         folded in, #fold-summary shows the number of alerts, and a sign for a
+         set filter or for old alerts. Where the line has no room for all,
+         they go on short lines, so the header keeps one line. -->
+    <span id="fold-summary" class="small d-inline-flex flex-wrap column-gap-1 lh-1" hidden><span id="fold-count" class="text-nowrap"></span><span id="fold-filter" class="text-nowrap" hidden></span><span id="fold-stale" class="text-nowrap" hidden></span></span>
+    <button type="button" id="btn-controls" class="btn btn-sm btn-outline-secondary disclosure" aria-expanded="true" aria-controls="controls-area time-toggle lang-toggle theme-toggle github-link" data-de="Bedienung">controls</button>
+    <!-- the source code: an icon, so the header keeps one line; hidden on a phone (#372) -->
+    <a id="github-link" class="btn btn-sm btn-outline-secondary d-none d-md-inline-flex align-items-center" href="https://github.com/oe1ebg/tools/tree/main/tools/sota-alerts" target="_blank" rel="noopener" title="source code on GitHub (opens in a new tab)" data-de-title="Quellcode auf GitHub (öffnet in neuem Tab)"><svg class="icon-github" aria-hidden="true" focusable="false" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span class="visually-hidden" data-de="Quellcode auf GitHub (öffnet in neuem Tab)">source code on GitHub (opens in a new tab)</span></a>
+    <button id="btn-help" type="button" class="btn btn-sm btn-outline-secondary" aria-haspopup="dialog" aria-controls="help-dlg" aria-keyshortcuts="?" title="help: the map, alerts, summits, sharing (? outside text fields)" data-de-title="Hilfe: Karte, Alerts, Gipfel, Teilen (? außerhalb von Textfeldern)"><span aria-hidden="true">?</span> <span data-de="Hilfe">Help</span></button>
+  </div>
+</header>
+
+<!-- The area that "controls" folds in (#373): the toolbar and the status
+     line. The warnings and the list stay. -->
+<div id="controls-area" class="flex-shrink-0">
+
+<!-- The toolbar (#372): the date range and "refresh alerts" always there,
+     the rest in four groups (WAI-ARIA APG disclosure). filters and summits
+     are Bootstrap collapses that open in place (js/panels.js); share is a
+     Bootstrap dropdown over the map (#400); the list is the panel beside the
+     map. Each panel follows its button in the DOM, so it follows it in the
+     Tab order; .order-last puts a collapse on its own line below the row. Below Bootstrap's md (768 px) the date range is part
+     of "filters" (style.css). The layout of a panel is on its inner box:
+     padding on the collapse itself would make it jump at the start and the
+     end of its animation. -->
+<div id="toolbar" class="d-flex flex-wrap align-items-center column-gap-1 row-gap-2 px-1 px-md-2 py-2">
+  <button type="button" id="btn-group-filters" class="btn btn-sm btn-outline-secondary disclosure" data-bs-toggle="collapse" data-bs-target="#filters-panel" aria-expanded="false" aria-controls="filters-panel"><svg class="group-icon d-none d-md-inline" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg><span class="group-label" data-de="Filter">filters</span></button>
+  <div id="range-box" class="col-12 col-md-auto order-last order-md-0 d-none d-md-flex flex-wrap align-items-center gap-1">
+    <label for="range-from" class="small text-body-secondary" data-de="Zeitraum (UTC)">date range (UTC)</label>
+    <div class="input-group input-group-sm w-auto">
+      <input id="range-from" class="iso-date form-control" type="text" aria-label="from date (UTC)" data-de-aria-label="von (Datum, UTC)" placeholder="YYYY-MM-DD" data-de-placeholder="JJJJ-MM-TT" inputmode="numeric" maxlength="10" autocomplete="off" spellcheck="false">
+      <button type="button" class="date-pick btn btn-outline-secondary" data-for="range-from" title="choose the first date" aria-label="choose the first date (UTC)" data-de-title="das erste Datum wählen" data-de-aria-label="das erste Datum wählen (UTC)"><svg class="icon-calendar" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+      <span class="input-group-text" aria-hidden="true">→</span>
+      <input id="range-to" class="iso-date form-control" type="text" aria-label="to date (UTC)" data-de-aria-label="bis (Datum, UTC)" placeholder="YYYY-MM-DD" data-de-placeholder="JJJJ-MM-TT" inputmode="numeric" maxlength="10" autocomplete="off" spellcheck="false">
+      <button type="button" class="date-pick btn btn-outline-secondary" data-for="range-to" title="choose the last date" aria-label="choose the last date (UTC)" data-de-title="das letzte Datum wählen" data-de-aria-label="das letzte Datum wählen (UTC)"><svg class="icon-calendar" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+    </div>
+    <button type="button" id="btn-today" class="btn btn-sm btn-outline-secondary" title="jump the date range to today (UTC)" data-de-title="den Zeitraum auf heute setzen (UTC)" data-de="heute">today</button>
+  </div>
+  <div id="filters-panel" class="collapse order-last col-12">
+    <div class="d-flex flex-wrap align-items-start column-gap-4 row-gap-2 pt-2">
+      <div role="group" aria-labelledby="band-checks-title">
+        <div class="small fw-semibold text-uppercase text-body-secondary" id="band-checks-title" data-de="Band">band</div>
+        <div id="band-checks" class="panel-row"></div>
+      </div>
+      <div role="group" aria-labelledby="mode-checks-title">
+        <div class="small fw-semibold text-uppercase text-body-secondary" id="mode-checks-title" data-de="Mode">mode</div>
+        <div id="mode-checks" class="panel-row"></div>
+      </div>
+      <button type="button" id="btn-clear-bandmode" class="btn btn-sm btn-outline-secondary align-self-end" data-de="Filter löschen">clear filter</button>
+    </div>
+  </div>
+  <button type="button" id="btn-group-summits" class="btn btn-sm btn-outline-secondary disclosure" data-bs-toggle="collapse" data-bs-target="#summits-panel" aria-expanded="false" aria-controls="summits-panel"><svg class="group-icon d-none d-md-inline" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20 9 7l4 7 2.5-4L22 20z"/></svg><span class="group-label" data-de="Gipfel">summits</span></button>
+  <!-- The filters of "all summits" act on the dots only (js/summits.js,
+       summitFilterPredicate()); alerts, pins and the reference always stay. -->
+  <div id="summits-panel" class="collapse order-last col-12">
+    <div class="pt-2">
+      <div role="group" aria-labelledby="summit-find-title">
+        <label for="summit-search" id="summit-find-title" class="d-block small fw-semibold text-uppercase text-body-secondary" data-de="Suchen und anheften">find and pin</label>
+        <div class="panel-row d-flex flex-wrap align-items-center gap-2">
+        <!-- the matches as a list under the field (shared popover(), js/app.js wireFind()) -->
+        <div class="ac-wrap"><input id="summit-search" class="form-control form-control-sm" type="text" autocomplete="off" spellcheck="false" placeholder="name, reference or callsign…" data-de-placeholder="Name, Kennung oder Rufzeichen…"><div id="summit-pop" class="ac-pop" role="listbox" aria-label="matches" data-de-aria-label="Treffer" hidden></div></div>
+        <button type="button" id="btn-area-search" class="btn btn-sm btn-outline-secondary" title="list the summits of the built-in list in the current map view" data-de-title="die Gipfel der eingebauten Liste im aktuellen Kartenausschnitt auflisten" data-de="im Ausschnitt suchen">find in view</button>
+        <button type="button" id="btn-refresh-summits" class="btn btn-sm btn-outline-secondary" title="load the summit positions again from the SOTA API, not from the local cache" data-de-title="die Gipfelpositionen neu von der SOTA-API laden, nicht aus dem lokalen Zwischenspeicher" data-de="Gipfeldaten neu laden">reload summit data</button>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap align-items-start column-gap-4 row-gap-2 mt-2 pt-2" id="all-summits-line" role="group" aria-labelledby="all-summits-label">
+        <div>
+          <label for="btn-toggle-all-summits" id="all-summits-label" class="d-block small fw-semibold text-uppercase text-body-secondary" data-de="Alle Gipfel">all summits</label>
+          <div class="panel-row form-check form-switch mb-0"><input type="checkbox" role="switch" id="btn-toggle-all-summits" class="form-check-input" title="show every SOTA summit in the current view, also those without an alert or a pin. The build makes this list, so the page sends no request to the SOTA API." data-de-title="jeden SOTA-Gipfel im Ausschnitt zeigen, auch die ohne Alert oder Pin. Die Liste entsteht beim Bauen, daher fragt die Seite nicht bei der SOTA-API ab."></div>
+        </div>
+        <div role="group" aria-labelledby="sf-pts-title">
+          <div class="small fw-semibold text-uppercase text-body-secondary" id="sf-pts-title" data-de="Punkte">points</div>
+          <div class="panel-row d-flex flex-wrap align-items-center gap-2">
+            <label for="sf-pts-min" class="small" data-de="von">from</label>
+            <select id="sf-pts-min" class="form-select form-select-sm w-auto"><option value="" data-de="egal">any</option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="10">10</option></select>
+            <label for="sf-pts-max" class="small" data-de="bis">to</label>
+            <select id="sf-pts-max" class="form-select form-select-sm w-auto"><option value="" data-de="egal">any</option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="10">10</option></select>
+          </div>
+        </div>
+        <div role="group" aria-labelledby="sf-act-title">
+          <div class="small fw-semibold text-uppercase text-body-secondary" id="sf-act-title" data-de="Aktivierungen">activations</div>
+          <div class="panel-row d-flex flex-wrap align-items-center gap-2">
+            <label for="sf-act-min" class="small" data-de="von">from</label>
+            <input id="sf-act-min" class="sf-act form-control form-control-sm" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
+            <label for="sf-act-max" class="small" data-de="bis">to</label>
+            <input id="sf-act-max" class="sf-act form-control form-control-sm" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
+            <button type="button" id="btn-sf-never" class="btn btn-sm btn-outline-secondary" title="only summits without an activation" data-de-title="nur Gipfel ohne Aktivierung" data-de="nie">never</button>
+          </div>
+          <div id="sf-act-error" class="invalid-feedback d-block" data-de="ganze Zahl ab 0 oder leer" hidden>whole number from 0, or empty</div>
+        </div>
+        <div role="group" aria-labelledby="sf-year-title">
+          <div class="small fw-semibold text-uppercase text-body-secondary" id="sf-year-title" data-de="heuer, von irgendwem">this year, by anyone</div>
+          <div class="panel-row d-flex align-items-center"><div id="sf-year" class="btn-group btn-group-sm">
+            <input type="radio" class="btn-check" name="sf-year" id="sf-year-any" value="any" checked>
+            <label class="btn btn-outline-secondary" for="sf-year-any" data-de="egal">any</label>
+            <input type="radio" class="btn-check" name="sf-year" id="sf-year-yes" value="yes">
+            <label class="btn btn-outline-secondary" for="sf-year-yes" data-de="aktiviert">activated</label>
+            <input type="radio" class="btn-check" name="sf-year" id="sf-year-no" value="no">
+            <label class="btn btn-outline-secondary" for="sf-year-no" data-de="nicht aktiviert">not activated</label>
+          </div></div>
+        </div>
+        <button type="button" id="btn-clear-summitfilter" class="btn btn-sm btn-outline-secondary align-self-end" data-de="Filter löschen">clear filter</button>
+        <span id="all-summits-note" class="panel-row d-flex align-items-center small text-body-secondary align-self-end" role="status"></span>
+        <p id="sf-status" class="small text-body-secondary mb-0 w-100"></p>
+      </div>
+    </div>
+  </div>
+  <button type="button" id="btn-toggle-list" class="btn btn-sm btn-outline-secondary disclosure" aria-expanded="false" aria-controls="list-panel"><svg class="group-icon d-none d-md-inline" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="group-label" data-de="Liste">list</span></button>
+  <!-- "share": a menu for a moment (js/app.js closeShareMenu()) -->
+  <div class="dropdown">
+    <button type="button" id="btn-group-share" class="btn btn-sm btn-outline-secondary disclosure" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-controls="share-panel"><svg class="group-icon d-none d-md-inline" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span class="group-label" data-de="Teilen">share</span></button>
+    <div id="share-panel" class="dropdown-menu dropdown-menu-end shadow">
+      <button type="button" id="btn-share" class="dropdown-item text-wrap" title="copy a link that reproduces this date range, the filters, reference summit, and pinned summits" data-de-title="einen Link kopieren, der diesen Zeitraum, die Filter, den Bezugsgipfel und die angehefteten Gipfel wiederherstellt" data-de="Link zu dieser Ansicht kopieren">copy link to this view</button>
+      <button type="button" id="btn-open-sotlas" class="dropdown-item text-wrap" title="open sotl.as, centered on the same area this map is currently showing" data-de-title="sotl.as öffnen, mit demselben Ausschnitt wie diese Karte" data-de="diesen Ausschnitt auf sotl.as öffnen ↗">open this area on sotl.as ↗</button>
+    </div>
+  </div>
+  <!-- the one primary action, last; on a phone only its icon (style.css), from
+       768 px only its text -->
+  <button type="button" id="btn-refresh-alerts" class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center gap-1 ms-auto"><svg class="icon-refresh d-md-none" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg><span class="refresh-label" data-de="Alerts aktualisieren">refresh alerts</span></button>
+</div>
+
+<div id="statusbar" class="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 px-2 px-md-3 py-1 small">
+  <span id="stats" class="text-body-secondary"></span>
+  <span id="alerts-age" class="text-body-secondary"></span>
+  <span id="ref-indicator" class="fw-semibold"></span>
+</div>
+
+<!-- Screen-reader announcement of the search's state (the numbers of
+     matches, failed); the list under the field holds the matches. -->
+<div id="search-status" class="visually-hidden" role="status"></div>
+<!-- "link copied" of "share": outside the menu, so it stays while the menu closes -->
+<span id="share-status" class="visually-hidden" role="status"></span>
+</div>
+
+<!-- js/warnings.js; a Tab stop, because it scrolls -->
+<div id="warnings" class="alert alert-warning rounded-0 border-0 mb-0 small overflow-auto flex-shrink-0" role="status" tabindex="0" aria-label="warnings" data-de-aria-label="Hinweise" hidden></div>
+
+<main id="main" class="d-flex flex-column flex-md-row">
+  <div id="map" role="region" aria-label="map of SOTA alerts and summits" data-de-aria-label="Karte der SOTA-Alerts und Gipfel"></div>
+  <div id="list-panel" class="overflow-auto" role="region" aria-label="alert and pinned summit list" data-de-aria-label="Liste der Alerts und angehefteten Gipfel" hidden><div id="own-calls" class="p-2"><label for="callsigns-input" class="d-block small fw-semibold text-uppercase text-body-secondary" data-de="eigene Rufzeichen hervorheben">highlight my callsign(s)</label><input id="callsigns-input" class="form-control form-control-sm" type="text" placeholder="OE1ABC, OE1ABC/P"></div><div id="candidates-items" class="list-group list-group-flush"></div><div id="list-items" class="list-group list-group-flush"></div></div>
+  <!-- The path check (#408, js/pathcheck.js): "path check" in a summit's
+       card opens it for the path from that summit to the reference. Beside
+       the map from 768 px, below it on a phone; not a modal, so the map
+       stays usable. Esc or "close" closes it. -->
+  <aside id="path-panel" class="overflow-auto" role="region" aria-label="path check" data-de-aria-label="Funkstrecke prüfen" hidden>
+    <div class="path-head d-flex align-items-start gap-2 px-2 py-2 border-bottom">
+      <h2 id="path-title" class="h6 mb-0 me-auto" tabindex="-1"></h2>
+      <button type="button" id="path-close" class="btn btn-sm btn-outline-secondary" aria-keyshortcuts="Escape" data-de="schließen">close</button>
+    </div>
+    <div class="px-2 pt-2 pb-3">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2" role="group" aria-labelledby="path-band-title">
+        <div class="small fw-semibold text-uppercase text-body-secondary" id="path-band-title" data-de="Band">band</div>
+        <div id="path-band" class="btn-group btn-group-sm">
+          <input type="radio" class="btn-check" name="path-band" id="path-band-2m" value="2m" checked>
+          <label class="btn btn-outline-secondary" for="path-band-2m">2 m</label>
+          <input type="radio" class="btn-check" name="path-band" id="path-band-70cm" value="70cm">
+          <label class="btn btn-outline-secondary" for="path-band-70cm">70 cm</label>
+          <input type="radio" class="btn-check" name="path-band" id="path-band-23cm" value="23cm">
+          <label class="btn btn-outline-secondary" for="path-band-23cm">23 cm</label>
+        </div>
+      </div>
+      <p id="path-status" class="small mb-2" role="status"></p>
+      <div id="path-result"></div>
+      <div id="path-chart" class="path-chart my-2"></div>
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <button type="button" id="path-facts-btn" class="btn btn-sm btn-outline-secondary disclosure" aria-expanded="false" aria-controls="path-facts" data-de="Details">details</button>
+        <button type="button" id="path-station-btn" class="btn btn-sm btn-outline-secondary disclosure" aria-expanded="false" aria-controls="path-station" data-de="Stationswerte">station values</button>
+      </div>
+      <div id="path-facts" class="mb-2" hidden></div>
+      <div id="path-station" class="mb-2" hidden>
+        <div class="row gx-2">
+          <fieldset class="col-6">
+            <legend class="small fw-semibold mb-1" data-de="dieser Gipfel">this summit</legend>
+            <label for="path-a-power" class="form-label small mb-0" data-de="Leistung (W)">power (W)</label>
+            <input id="path-a-power" class="form-control form-control-sm mb-1" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-end="a" data-field="powerW">
+            <label for="path-a-gain" class="form-label small mb-0" data-de="Antennengewinn (dBi)">antenna gain (dBi)</label>
+            <input id="path-a-gain" class="form-control form-control-sm mb-1" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-end="a" data-field="gainDbi">
+            <label for="path-a-height" class="form-label small mb-0" data-de="Antennenhöhe über Grund (m)">antenna height above ground (m)</label>
+            <input id="path-a-height" class="form-control form-control-sm" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-end="a" data-field="heightM">
+          </fieldset>
+          <fieldset class="col-6">
+            <legend class="small fw-semibold mb-1" data-de="Bezug">reference</legend>
+            <label for="path-b-power" class="form-label small mb-0" data-de="Leistung (W)">power (W)</label>
+            <input id="path-b-power" class="form-control form-control-sm mb-1" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-end="b" data-field="powerW">
+            <label for="path-b-gain" class="form-label small mb-0" data-de="Antennengewinn (dBi)">antenna gain (dBi)</label>
+            <input id="path-b-gain" class="form-control form-control-sm mb-1" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-end="b" data-field="gainDbi">
+            <label for="path-b-height" class="form-label small mb-0" data-de="Antennenhöhe über Grund (m)">antenna height above ground (m)</label>
+            <input id="path-b-height" class="form-control form-control-sm" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-end="b" data-field="heightM">
+          </fieldset>
+        </div>
+        <div id="path-station-error" class="invalid-feedback d-block" data-de="Leistung über 0 bis 1500 W, Gewinn −20 bis 40 dBi, Höhe 0 bis 100 m." hidden>Power above 0 up to 1500 W, gain −20 to 40 dBi, height 0 to 100 m.</div>
+        <p class="small text-body-secondary mt-2 mb-1" data-de="Die Werte bleiben in diesem Browser. Die Schätzung nimmt die kleinere Leistung.">The values stay in this browser. The estimate uses the lower power.</p>
+        <button type="button" id="path-station-reset" class="btn btn-sm btn-outline-secondary" data-de="zurücksetzen">reset</button>
+      </div>
+      <div class="path-notes small text-body-secondary" data-lang-only="en" lang="en">
+        <p class="mb-2">This is an estimate. On an obstructed path, it can be wrong by 10 dB or more. On a free path, P.1812 often shows about 7 dB more loss on 2 m than ITM. P.1812 counts flat ground next to a low antenna as an obstacle, and ITM does not. The terrain grid cannot show whether the summit is flat or pointed. It does not include sporadic E, ducts, aircraft scatter, trees and buildings.</p>
+        <h3 class="small fw-semibold text-body mb-1">Model and sources</h3>
+        <ul class="ps-3 mb-0">
+          <li>P.1812: <a href="https://www.itu.int/rec/R-REC-P.1812/en" target="_blank" rel="noopener">ITU-R P.1812 ↗</a>, from <a href="https://github.com/ic-crc/crc-covlib" target="_blank" rel="noopener">crc-covlib ↗</a> (Communications Research Centre Canada). 50 % of time and locations, inland, no clutter, ΔN 45 and N0 325.</li>
+          <li>ITM: the <a href="https://its.ntia.gov/software/itm" target="_blank" rel="noopener">Irregular Terrain Model of NTIA/ITS ↗</a> (Longley-Rice), point to point, <a href="https://github.com/NTIA/itm" target="_blank" rel="noopener">source code ↗</a>. Continental temperate climate, average ground.</li>
+          <li>Free-space loss: <a href="https://www.itu.int/rec/R-REC-P.525/en" target="_blank" rel="noopener">ITU-R P.525 ↗</a>. Fresnel zone: <a href="https://www.itu.int/rec/R-REC-P.526/en" target="_blank" rel="noopener">ITU-R P.526 ↗</a>. Earth curvature 4/3: <a href="https://www.itu.int/rec/R-REC-P.453/en" target="_blank" rel="noopener">ITU-R P.453 ↗</a>.</li>
+          <li>Noise: noise figures of 10, 7 and 6 dB are assumptions of this tool, see <a href="https://www.itu.int/rec/R-REC-P.372/en" target="_blank" rel="noopener">ITU-R P.372 ↗</a>.</li>
+          <li>Terrain: <a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener">Mapterhorn ↗</a>.</li>
+        </ul>
+      </div>
+      <div class="path-notes small text-body-secondary" data-lang-only="de" lang="de" hidden>
+        <p class="mb-2">Das ist eine Schätzung. Auf einer verdeckten Strecke kann sie um 10 dB oder mehr falsch sein. Auf einer freien Strecke zeigt P.1812 auf 2 m oft etwa 7 dB mehr Dämpfung als ITM. P.1812 zählt flachen Boden neben einer niedrigen Antenne als Hindernis, ITM nicht. Das Geländeraster zeigt nicht, ob der Gipfel flach oder spitz ist. Sporadic E, Ducts, Aircraft Scatter, Bäume und Gebäude fehlen.</p>
+        <h3 class="small fw-semibold text-body mb-1">Modell und Quellen</h3>
+        <ul class="ps-3 mb-0">
+          <li>P.1812: <a href="https://www.itu.int/rec/R-REC-P.1812/en" target="_blank" rel="noopener">ITU-R P.1812 ↗</a>, aus <a href="https://github.com/ic-crc/crc-covlib" target="_blank" rel="noopener">crc-covlib ↗</a> (Communications Research Centre Canada). 50 % der Zeit und der Orte, Binnenland, ohne Bebauung, ΔN 45 und N0 325.</li>
+          <li>ITM: das <a href="https://its.ntia.gov/software/itm" target="_blank" rel="noopener">Irregular Terrain Model von NTIA/ITS ↗</a> (Longley-Rice), Punkt zu Punkt, <a href="https://github.com/NTIA/itm" target="_blank" rel="noopener">Quellcode ↗</a>. Gemäßigtes Kontinentalklima, mittlerer Boden.</li>
+          <li>Freiraumdämpfung: <a href="https://www.itu.int/rec/R-REC-P.525/en" target="_blank" rel="noopener">ITU-R P.525 ↗</a>. Fresnelzone: <a href="https://www.itu.int/rec/R-REC-P.526/en" target="_blank" rel="noopener">ITU-R P.526 ↗</a>. Erdkrümmung 4/3: <a href="https://www.itu.int/rec/R-REC-P.453/en" target="_blank" rel="noopener">ITU-R P.453 ↗</a>.</li>
+          <li>Rauschen: Die Rauschzahlen von 10, 7 und 6 dB sind Annahmen dieses Tools, siehe <a href="https://www.itu.int/rec/R-REC-P.372/en" target="_blank" rel="noopener">ITU-R P.372 ↗</a>.</li>
+          <li>Gelände: <a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener">Mapterhorn ↗</a>.</li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- Help: "? Help" in the header or ? outside text fields (shared
+     ../shared/js/helpdialog.js). Esc or "Close" closes it. -->
+<dialog id="help-dlg" class="modal help-dlg" aria-labelledby="help-title"><div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down"><div class="modal-content">
+  <div class="modal-header flex-wrap column-gap-3 row-gap-2">
+    <h2 id="help-title" class="modal-title fs-5 me-auto" data-de="Hilfe">Help</h2>
+    <a href="https://github.com/oe1ebg/tools/tree/main/tools/sota-alerts#readme" target="_blank" rel="noopener" data-de="Mehr im README (online, Englisch)">More in the README (online)</a>
+    <button type="button" id="help-close" class="btn btn-primary" data-de="Schließen (Esc)">Close (Esc)</button>
+  </div>
+  <div class="modal-body help-body"><div class="row">
+    <nav class="help-nav col-lg-3 nav flex-lg-column align-self-start sticky-lg-top" aria-label="help sections" data-de-aria-label="Abschnitte der Hilfe">
+      <a class="nav-link px-2 py-1" href="#h-map" data-de="Karte und Alerts">Map and alerts</a><a class="nav-link px-2 py-1" href="#h-compare" data-de="Gipfel vergleichen">Comparing summits</a><a class="nav-link px-2 py-1" href="#h-path" data-de="Funkstrecke prüfen">Path check</a><a class="nav-link px-2 py-1" href="#h-share" data-de="Teilen">Sharing</a><a class="nav-link px-2 py-1" href="#h-data" data-de="Daten und Datenschutz">Data and privacy</a>
+    </nav>
+    <div class="help-content col-lg-9" data-lang-only="en" lang="en">
+      <p class="text-body-secondary">unofficial · uses SOTA's public API, not affiliated with the SOTA Association</p>
+      <section id="h-map" aria-labelledby="h-map-t">
+        <h3 class="fs-6 mt-3" id="h-map-t">Map and alerts</h3>
+        <p>The map shows the alerts that SOTA's feed currently lists, within the date range ("today" sets both dates to the current UTC date). A change of the dates keeps the map view. Alerts of your own callsigns ("highlight my callsign(s)" in "list") are green. Times are in UTC or your local time zone (switch in the header).</p>
+        <p>The buttons above the map open their groups below the row: "filters" (bands, modes) and "summits" (find and pin, all summits). "list" opens the list beside the map, with the field for your callsigns. "share" opens a menu over the map. A choice, Esc or a click outside closes the menu. A number on a button shows how many of its filters are set. Esc in an open group closes it. On a phone, the date range is in "filters".</p>
+        <p>"controls" in the header folds the area above the map in and out, so the map gets more room. Folded in, the header keeps "← All tools", the number of alerts, "controls" and the help. "filter" shows that a filter is set. "⚠ old" shows that a refresh failed and the alerts are old. The choice stays in this browser and is not part of a shared link.</p>
+        <p>Hovering a summit opens its card. A click keeps it open. "locate me" below the zoom buttons centres the map on your location.</p>
+        <p>The layer button at the top right of the map selects the map: "Outdoor (OpenTopoMap)" (the default), "Hiking (Maptoolkit)" with marked hiking routes, "Streets (OpenStreetMap)" or "Austria (basemap.at)". The page loads the hiking map's program only when you select it, and it needs WebGL 2. If the page cannot show it, the map shows OpenTopoMap and a warning. Your choice stays for the next visit.</p>
+      </section>
+      <section id="h-compare" aria-labelledby="h-compare-t">
+        <h3 class="fs-6 mt-3" id="h-compare-t">Comparing summits</h3>
+        <p>Type in "find and pin" (in "summits") to find a summit by its name or reference, or an alert by the activator's callsign. From 2 characters, a list opens below the field. The page searches the summit list that comes with it and sends no request. Accents and capital letters do not matter: "otscher" finds "Ötscher". A reference can be "OE/NO-001", "no-001" or "oeno001", also incomplete. A callsign also finds its alerts with a prefix or a suffix, such as "OE1ABC/P". Alerts come first, then summits. Better matches come first, and of equal matches the nearest to the centre of the map. The list shows how many matches there are.</p>
+        <p>Each row shows where the result is: pinned, on the map, or on the map outside the view. An alert can also show "hidden by the filters". While the list is open, a ring marks each match in the view. The row with the focus or the pointer has a stronger ring. ↓ and ↑ move in the list, and Esc closes it. Enter chooses the first row or the row with the focus. A choice opens the card of the summit, with a ring until the card closes. A summit that is not on the map is pinned first. The map moves only when the summit is outside the view.</p>
+        <p>"find in view" lists the summits of the same list in the visible part of the map, the nearest to the centre first. It works at each zoom level and sends no request. The filters of "all summits" do not apply to it. If the page cannot load its summit list, the search asks SOTA's API from 3 characters, and "find in view" cannot list summits.</p>
+        <p>"set as reference" in a summit's card (or a click on a list row) picks a reference summit (yellow). Any other summit's card then shows the distance and height difference, and a dashed line connects the two. Pinned summits (pink) stay on the map and in the list.</p>
+        <p>The switch "all summits" in "summits" shows every SOTA summit in the view as a dot (at most 10,000). The dots are smaller when you zoom out or when there are many. The filters for these dots are next to it: points (from, to), activations (from, to, and "never" for summits without an activation) and "this year, by anyone" (the current year in UTC). The filters act only on the dots: alerts, pinned summits and the reference always stay. A change of a filter also switches "all summits" on. The activations are as old as the summit list of the page. The group shows its newest date. The filters stay in this browser.</p>
+      </section>
+      <section id="h-path" aria-labelledby="h-path-t">
+        <h3 class="fs-6 mt-3" id="h-path-t">Path check</h3>
+        <p>When a reference is set, the card of every other summit has "path check". It opens a sheet beside the map (below it on a phone) for the path from that summit to the reference, and the map shows both summits. It shows for 2 m, 70 cm or 23 cm whether a contact is likely in SSB, FM, CW, DV and FT8. Two propagation models calculate the path loss: ITU-R P.1812, and ITM (Longley-Rice) as a second opinion. A mark (≠) and a line under the row show where they give a different result or are more than 10 dB apart. The terrain profile shows the line of sight, the Fresnel zone and the terrain that blocks the path. "station values" sets the power, the antenna gain and the antenna height at both ends. Esc or "close" closes the sheet.</p>
+        <p>This is an estimate. On an obstructed path, it can be wrong by 10 dB or more. On a free path, P.1812 often shows about 7 dB more loss on 2 m than ITM. P.1812 counts flat ground next to a low antenna as an obstacle, and ITM does not. The terrain grid cannot show whether the summit is flat or pointed. The path check works up to 1000 km.</p>
+        <p>Data: the page loads terrain tiles from Mapterhorn only when you open a path check. These requests show Mapterhorn the area of the path. The station values stay in this browser. The path check is not part of a shared link. It needs WebAssembly and a current browser. Without them, the sheet says so and the rest of the map works.</p>
+      </section>
+      <section id="h-share" aria-labelledby="h-share-t">
+        <h3 class="fs-6 mt-3" id="h-share-t">Sharing</h3>
+        <p>"copy link to this view" in the menu "share" copies a link with the date range, band and mode filters, the summit filters, the reference and the pinned summits. Whoever opens it sees the same summits. Their own callsigns, theme and time display stay as they are, and their own pins stay too. "link copied ✓" shows when the link is in the clipboard.</p>
+      </section>
+      <section id="h-data" aria-labelledby="h-data-t">
+        <h3 class="fs-6 mt-3" id="h-data-t">Data and privacy</h3>
+        <p>This map needs the internet: alerts come from SOTA's public API, map tiles from the map server. Summit positions come from a list that comes with the page. The page looks up a summit live only when it is not in this list. Your filters and last view stay in this browser. After a change of language, notes already shown stay as they are. New ones come in the new language. ✕ closes a warning above the map until it applies again (the same action fails again, another summit has no position, or the date range changes). After a reload, all warnings that apply show again.</p>
+      </section>
+    </div>
+    <div class="help-content col-lg-9" data-lang-only="de" lang="de" hidden>
+      <p class="text-body-secondary">inoffiziell · verwendet die öffentliche API von SOTA, nicht mit der SOTA Association verbunden</p>
+      <section id="h-map-de" aria-labelledby="h-map-de-t">
+        <h3 class="fs-6 mt-3" id="h-map-de-t">Karte und Alerts</h3>
+        <p>Die Karte zeigt die Alerts, die der Feed von SOTA gerade führt, im Zeitraum („heute“ setzt beide Daten auf das aktuelle UTC-Datum). Eine Änderung der Daten lässt den Ausschnitt, wie er ist. Alerts der eigenen Rufzeichen („eigene Rufzeichen hervorheben“ unter „Liste“) sind grün. Zeiten in UTC oder in der eigenen Zeitzone (Schalter in der Kopfzeile).</p>
+        <p>Die Knöpfe über der Karte öffnen ihre Gruppen unter der Zeile: „Filter“ (Bänder, Modes) und „Gipfel“ (Suchen und anheften, alle Gipfel). „Liste“ öffnet die Liste neben der Karte, mit dem Feld für die eigenen Rufzeichen. „Teilen“ öffnet ein Menü über der Karte. Eine Wahl, Esc oder ein Klick daneben schließt das Menü. Eine Zahl auf einem Knopf zeigt, wie viele seiner Filter gesetzt sind. Esc in einer offenen Gruppe schließt sie. Am Handy ist der Zeitraum unter „Filter“.</p>
+        <p>„Bedienung“ in der Kopfzeile klappt den Bereich über der Karte ein und aus. So bekommt die Karte mehr Platz. Eingeklappt bleiben „← Alle Tools“, die Zahl der Alerts, „Bedienung“ und die Hilfe. „Filter“ zeigt, dass ein Filter gesetzt ist. „⚠ alt“ zeigt, dass das Aktualisieren fehlgeschlagen ist und die Alerts alt sind. Die Wahl bleibt in diesem Browser und ist nicht Teil eines geteilten Links.</p>
+        <p>Wenn die Maus über einem Gipfel ist, öffnet sich seine Karte. Ein Klick hält sie offen. „eigener Standort“ unter den Zoomknöpfen setzt die Karte auf den eigenen Standort.</p>
+        <p>Der Knopf für die Kartenebenen rechts oben auf der Karte wählt die Karte: „Gelände (OpenTopoMap)“ (die Vorgabe), „Wandern (Maptoolkit)“ mit markierten Wanderwegen, „Straßen (OpenStreetMap)“ oder „Österreich (basemap.at)“. Die Seite lädt das Programm der Wanderkarte erst, wenn die Wanderkarte gewählt ist. Die Wanderkarte braucht WebGL 2. Wenn die Seite sie nicht zeigen kann, zeigt die Karte OpenTopoMap und einen Hinweis. Die Wahl bleibt für den nächsten Besuch.</p>
+      </section>
+      <section id="h-compare-de" aria-labelledby="h-compare-de-t">
+        <h3 class="fs-6 mt-3" id="h-compare-de-t">Gipfel vergleichen</h3>
+        <p>„Suchen und anheften“ (unter „Gipfel“) findet einen Gipfel nach Name oder Kennung und einen Alert nach dem Rufzeichen der Aktivierenden. Ab 2 Zeichen öffnet sich unter dem Feld eine Liste. Die Seite durchsucht die Gipfelliste, die mit ihr kommt, und sendet keine Anfrage. Akzente und Großbuchstaben spielen keine Rolle: „otscher“ findet „Ötscher“. Eine Kennung kann „OE/NO-001“, „no-001“ oder „oeno001“ sein, auch unvollständig. Ein Rufzeichen findet seine Alerts auch mit Vorsatz oder Zusatz, zum Beispiel „OE1ABC/P“. Alerts stehen zuerst, dann Gipfel. Bessere Treffer stehen vorne, bei gleichen Treffern der nächste zur Kartenmitte. Die Liste zeigt die Zahl der Treffer.</p>
+        <p>Jede Zeile zeigt, wo das Ergebnis ist: angeheftet, auf der Karte oder auf der Karte außerhalb des Ausschnitts. Ein Alert kann auch „durch Filter verborgen“ zeigen. Solange die Liste offen ist, markiert ein Ring jeden Treffer im Ausschnitt. Die Zeile mit dem Fokus oder unter der Maus hat einen stärkeren Ring. ↓ und ↑ bewegen sich in der Liste, Esc schließt sie. Enter wählt die erste Zeile oder die Zeile mit dem Fokus. Eine Wahl öffnet die Karte des Gipfels, mit einem Ring, bis die Karte schließt. Wenn der Gipfel nicht auf der Karte ist, heftet die Seite ihn zuerst an. Die Karte bewegt sich nur, wenn der Gipfel außerhalb des Ausschnitts ist.</p>
+        <p>„im Ausschnitt suchen“ listet die Gipfel derselben Liste im sichtbaren Teil der Karte, die nächsten zur Mitte zuerst. Es geht bei jeder Zoomstufe und sendet keine Anfrage. Die Filter von „Alle Gipfel“ wirken nicht darauf. Wenn die Seite ihre Gipfelliste nicht laden kann, fragt die Suche ab 3 Zeichen bei der SOTA-API. „im Ausschnitt suchen“ kann dann keine Gipfel auflisten.</p>
+        <p>„als Bezug setzen“ in der Karte eines Gipfels (oder ein Klick auf eine Zeile der Liste) wählt einen Bezugsgipfel (gelb). Die Karte jedes anderen Gipfels zeigt dann Entfernung und Höhenunterschied, eine gestrichelte Linie verbindet die beiden. Angeheftete Gipfel (rosa) bleiben auf der Karte und in der Liste.</p>
+        <p>Der Schalter „Alle Gipfel“ unter „Gipfel“ zeigt jeden SOTA-Gipfel im Ausschnitt als Punkt (höchstens 10.000). Bei kleiner Zoomstufe oder vielen Punkten sind die Punkte kleiner. Daneben stehen die Filter für diese Punkte: Punkte (von, bis), Aktivierungen (von, bis und „nie“ für Gipfel ohne Aktivierung) und „heuer, von irgendwem“ (das aktuelle Jahr in UTC). Die Filter wirken nur auf die Punkte: Alerts, angeheftete Gipfel und der Bezug bleiben immer. Eine Änderung eines Filters schaltet auch „Alle Gipfel“ ein. Die Aktivierungen sind so alt wie die Gipfelliste der Seite. Die Gruppe zeigt ihr neuestes Datum. Die Filter bleiben in diesem Browser.</p>
+      </section>
+      <section id="h-path-de" aria-labelledby="h-path-de-t">
+        <h3 class="fs-6 mt-3" id="h-path-de-t">Funkstrecke prüfen</h3>
+        <p>Wenn ein Bezug gesetzt ist, hat die Karte jedes anderen Gipfels „Funkstrecke prüfen“. Das öffnet einen Bereich neben der Karte (am Handy darunter) für die Strecke von diesem Gipfel zum Bezug. Der Kartenausschnitt zeigt dann beide Gipfel. Der Bereich zeigt für 2 m, 70 cm oder 23 cm, ob eine Verbindung in SSB, FM, CW, DV und FT8 wahrscheinlich ist. Zwei Ausbreitungsmodelle berechnen die Streckendämpfung: ITU-R P.1812 und als zweite Meinung ITM (Longley-Rice). Ein Zeichen (≠) und eine Zeile darunter zeigen, wo sie verschiedene Ergebnisse geben. Das gilt auch, wenn sie mehr als 10 dB auseinanderliegen. Das Geländeprofil zeigt die Sichtlinie, die Fresnelzone und das Gelände, das die Strecke verdeckt. „Stationswerte“ setzt Leistung, Antennengewinn und Antennenhöhe an beiden Enden. Esc oder „schließen“ schließt den Bereich.</p>
+        <p>Das ist eine Schätzung. Auf einer verdeckten Strecke kann sie um 10 dB oder mehr falsch sein. Auf einer freien Strecke zeigt P.1812 auf 2 m oft etwa 7 dB mehr Dämpfung als ITM. P.1812 zählt flachen Boden neben einer niedrigen Antenne als Hindernis, ITM nicht. Das Geländeraster zeigt nicht, ob der Gipfel flach oder spitz ist. Die Prüfung geht bis 1000 km.</p>
+        <p>Daten: Die Seite lädt Geländekacheln von Mapterhorn erst, wenn eine Prüfung offen ist. Diese Abfragen zeigen Mapterhorn das Gebiet der Strecke. Die Stationswerte bleiben in diesem Browser. Die Prüfung ist nicht Teil eines geteilten Links. Sie braucht WebAssembly und einen aktuellen Browser. Ohne sie sagt der Bereich das, und der Rest der Karte funktioniert.</p>
+      </section>
+      <section id="h-share-de" aria-labelledby="h-share-de-t">
+        <h3 class="fs-6 mt-3" id="h-share-de-t">Teilen</h3>
+        <p>„Link zu dieser Ansicht kopieren“ im Menü „Teilen“ kopiert einen Link mit Zeitraum, Band- und Mode-Filter, Gipfelfilter, Bezug und angehefteten Gipfeln. Wer ihn öffnet, sieht dieselben Gipfel. Eigene Rufzeichen, Farbschema und Zeitanzeige bleiben, wie sie sind, und eigene Pins bleiben erhalten. „Link kopiert ✓“ erscheint, wenn der Link in der Zwischenablage ist.</p>
+      </section>
+      <section id="h-data-de" aria-labelledby="h-data-de-t">
+        <h3 class="fs-6 mt-3" id="h-data-de-t">Daten und Datenschutz</h3>
+        <p>Diese Karte braucht das Internet: Die Alerts kommen von der öffentlichen API von SOTA, die Kartenkacheln vom Kartenserver. Gipfelpositionen stammen aus einer Liste, die mit der Seite kommt. Nur einen dort fehlenden Gipfel schlägt die Seite live nach. Filter und letzter Ausschnitt bleiben in diesem Browser. Nach einem Wechsel der Sprache bleiben schon angezeigte Hinweise, wie sie sind. Neue erscheinen in der neuen Sprache. ✕ schließt einen Hinweis über der Karte, bis er wieder zutrifft (dieselbe Aktion schlägt wieder fehl, ein weiterer Gipfel hat keine Position oder der Zeitraum ändert sich). Nach dem Neuladen erscheinen alle zutreffenden Hinweise wieder.</p>
+      </section>
+    </div>
+  </div></div>
+  <!-- Release (a build of a version tag) and commit, from build-info.js
+       (js/app.js, showBuild()). -->
+  <p id="build-line" class="modal-footer justify-content-start mb-0 small text-body-secondary"></p>
+</div></div></dialog>
+
+<script src="../shared/vendor/leaflet/leaflet.js"></script>
+<!-- build-info.js (written by scripts/build_site.py): release and commit
+     for the help's foot; missing on a dev server without a build = "dev". -->
+<script src="build-info.js"></script>
+<!-- ES modules (js/, plus ../shared/js/), served over http only. -->
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

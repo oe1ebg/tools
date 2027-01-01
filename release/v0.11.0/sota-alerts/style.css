@@ -1,0 +1,357 @@
+/* SOTA Alerts Map. The colour tokens, color-scheme and [hidden] come from
+   the shared tokens.css; the page base, layout and components
+   (collapse, alert, buttons, fields, lists) from Bootstrap with the shared
+   theme layer (bootstrap-theme.css). Only what Bootstrap lacks is here: the
+   pins and their colours, the map beside the list, Leaflet in the page's
+   theme. The shared custom.css is not loaded: its map rules are for the
+   offline maps of Confirm and Notfunk. The list of the search has the shared
+   look of popover.css. */
+
+:root{
+  --own: #008300;
+  /* own callsign as text / row tint (the pin keeps --own) */
+  --own-text: #007400;
+  --own-soft: rgba(0,131,0,.08);
+  --leaflet-layers-icon-filter: none;
+  /* Pin/marker categorical colors, validated with the dataviz skill's
+     CVD-simulation checker (all-pairs mode, since any two pin categories
+     can sit side by side on the map) — see README.md. --pin-default is
+     separate from --accent on purpose: --accent is the toolbar's
+     button/link color and shouldn't change just because the pin palette
+     does. Fills and borders only: as text they miss 4.5:1 (--warn, the
+     text amber, stands for --route there). */
+  --pin-default: #2a78d6;
+  --candidate: #e87ba4;
+  --route: #eda100;
+  --route-soft: rgba(237,161,0,.18);
+}
+/* (screen only, as the dark set of tokens.css) */
+@media screen{
+  :root[data-theme="dark"]{
+    --own-text: #6fcf73;
+    --own-soft: rgba(111,207,115,.12);
+    --leaflet-layers-icon-filter: invert(1) hue-rotate(180deg);
+    --pin-default: #3987e5;
+    --candidate: #d55181;
+    --route: #c98500;
+    --route-soft: rgba(201,133,0,.18);
+  }
+}
+
+/* the page is as high as the window and the map takes the rest: .h-100 of
+   <body> needs a height here */
+html{ height:100%; }
+
+/* ---------- "controls" in the header (#373) ---------- */
+/* Below 768 px the shared header (bootstrap-theme.css) puts every control
+   but the help on the second line. "controls" and the summary of the
+   folded-in area stay on the first line, before the help: so the button
+   keeps its place in both states. */
+@media (max-width: 767.98px){
+  .hdr-controls > #fold-summary, .hdr-controls > #btn-controls{ order:1; }
+  .hdr-controls > #btn-controls{ margin-left:auto; }
+  .hdr-controls > #btn-help{ margin-left:0; }
+  /* The folded line fits 320 px, also in German with both signs and in the
+     wider font of Safari: the narrow padding of the toolbar's buttons, and
+     the summary takes the room that is left. Its basis 0 lets the header
+     shrink it, and its parts go on short lines (index.html), before the help
+     goes on the next line. */
+  .hdr-controls > #btn-controls{ --bs-btn-padding-x:.25rem; gap:.2em; }
+  .hdr-controls > #fold-summary{ flex:1 1 0; }
+}
+
+/* ---------- the bars above the map ---------- */
+/* the raised ground and the quiet hairline of the tokens: Bootstrap's
+   .bg-body-* read its own rgb copies, and its .border-bottom is as strong as
+   a field's frame */
+#toolbar{ background:var(--bg-raised); }
+#toolbar, #statusbar{ border-bottom:1px solid var(--line); }
+/* an open group is a line of its own below the row (index.html), set apart
+   by the same hairline; so are the two lines of "summits" */
+#filters-panel > div, #summits-panel > div, #all-summits-line{ border-top:1px solid var(--line); }
+/* One height and one centre line for the controls of a row (#400): the
+   shared theme's .btn-sm is about 25 px high, Bootstrap's small fields 31 px
+   (.form-control-sm), and Bootstrap has no class that gives a button the
+   height of a field. The label of a field or a group is above its row.
+   (the height of Bootstrap's .form-control-sm) */
+#controls-area{ --row-height:calc(.875rem * 1.5 + .5rem + 2 * var(--bs-border-width)); }
+#toolbar .btn-sm, #filters-panel .btn, #summits-panel .btn{ min-height:var(--row-height); display:inline-flex; align-items:center; }
+.panel-row{ min-height:var(--row-height); }
+#band-checks.panel-row, #mode-checks.panel-row, .panel-row.form-switch{ display:flex; flex-wrap:wrap; align-items:center; }
+/* "all summits" (.form-switch): Bootstrap's switch is 2em × 1em, below the
+   target size of 24 px (SC 2.5.8) */
+#btn-toggle-all-summits{ width:2.75em; height:1.5em; margin-top:0; cursor:pointer; }
+/* Forced colours drop the colours of Bootstrap's knob (a fixed SVG): the
+   knob in system colours, the checked switch filled (SC 1.4.11) */
+@media (forced-colors: active){
+  #btn-toggle-all-summits{ forced-color-adjust:none; background-color:Canvas; border-color:ButtonText; background-size:calc(1.5em - 2 * var(--bs-border-width)) 100%; background-image:radial-gradient(circle closest-side, ButtonText 70%, transparent 76%); }
+  #btn-toggle-all-summits:checked{ background-color:Highlight; border-color:Highlight; background-image:radial-gradient(circle closest-side, HighlightText 70%, transparent 76%); }
+}
+/* Below Bootstrap's md the date range is part of "filters": shown while the
+   group is open. Bootstrap sets aria-expanded on the button, so the open
+   state has one source. (!important: over .d-none, which hides it there) */
+@media (max-width: 767.98px){
+  #btn-group-filters[aria-expanded="true"] ~ #range-box{ display:flex !important; }
+  /* The closed row fits 320 px with the 44 px targets of touch, also in the
+     wider system font of Safari: Bootstrap's .btn-sm has no smaller padding,
+     and the shared disclosure gap is for wide windows. The toolbar's own
+     padding is .px-1 there (index.html). */
+  #toolbar > .btn, #toolbar > .dropdown > .btn{ --bs-btn-padding-x:.25rem; }
+  #toolbar > .btn.disclosure, #toolbar > .dropdown > .btn.disclosure{ gap:.2em; }
+  /* "refresh alerts" as its icon only, with the text as its name: Bootstrap's
+     .visually-hidden has no responsive variant */
+  .refresh-label{ position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+}
+/* the icons of the group buttons, "refresh alerts" and the source link:
+   as big as the calendar of the date fields */
+.group-icon, .icon-refresh, .icon-github{ width:1.1em; height:1.1em; flex:none; }
+/* fields as wide as their usual content (Bootstrap's take the whole line) */
+/* (.input-group: as strong as Bootstrap's width:1% there) */
+/* (7em with a narrow padding: a date in tabular digits, and the toolbar is
+   one row from 1024 px) */
+.input-group > .iso-date{ width:7em; padding-inline:.25rem; font-variant-numeric:tabular-nums; }
+#callsigns-input{ width:12em; }
+#summit-search{ width:17em; max-width:100%; }
+/* "share": as wide as its entries, and they wrap only on a narrow window
+   (Bootstrap's menu takes the width of its narrow .dropdown box, and has no
+   limit at the window) */
+#share-panel{ width:max-content; max-width:calc(100vw - 1rem); }
+/* a count of activations: a few digits */
+.sf-act{ width:5em; }
+/* aria-invalid is the one state (not Bootstrap's .is-invalid) */
+input.iso-date[aria-invalid="true"]{ border-color:var(--err); color:var(--err); }
+.icon-calendar{ width:1.1em; height:1.1em; }
+/* the alerts on screen are the last-known ones: a refresh failed
+   (!important: over .text-body-secondary) */
+#alerts-age.stale{ color:var(--warn) !important; font-weight:600; }
+/* a button that is one symbol: wide enough to hit (WCAG 2.5.8) */
+#btn-clear-ref-toolbar{ min-width:24px; }
+/* the reference: the amber of its pin, as text */
+#ref-indicator, .ref-diff{ color:var(--warn); }
+/* scrolls in itself, so the map keeps its room */
+#warnings{ max-height:6em; }
+/* a warning's ✕ is one symbol: wide and high enough to hit (WCAG 2.5.8) */
+#warnings .warning-close{ min-width:24px; min-height:24px; }
+
+/* ---------- the map and the list beside it ---------- */
+/* basis 0 (Bootstrap's .flex-fill keeps auto); on a low window, or with the
+   filters open on a phone, a usable map is left and the page scrolls */
+#main{ flex:1; min-height:240px; }
+/* isolation: Leaflet's panes have z-indexes up to 1000 and the shared
+   .dropdown-menu has 20, so the menu "share" would be below the map */
+#map{ flex:1; min-width:0; background:var(--bg-raised); isolation:isolate; }
+#list-panel{ flex:none; width:22em; border-left:1px solid var(--line); font-size:14px; }
+/* a row is text to read, not Bootstrap's dim action */
+#list-panel .list-group{ --bs-list-group-action-color:var(--text); --bs-list-group-action-hover-color:var(--text); }
+@media (max-width: 767.98px){
+  #main{ flex:1 0 auto; }
+  #map{ min-height:240px; }
+  #list-panel{ width:auto; max-height:40vh; border-left:0; border-top:1px solid var(--line); }
+}
+.list-section-title{ background:var(--bg-raised); }
+/* the callsign field above the rows: the hairline of the rows */
+#own-calls{ border-bottom:1px solid var(--line); }
+/* A row sets its tint as the list's own variables, so it stays on hover.
+   The reference is the strongest: there is one at a time. Its left border,
+   and a pin's, have the colour of the marker on the map. Order: reference >
+   pinned > own, as for the pins. */
+#list-panel .list-item{ border-left:3px solid transparent; cursor:pointer; }
+.list-item.own{ --bs-list-group-bg:var(--own-soft); --bs-list-group-action-hover-bg:var(--own-soft); }
+#list-panel .list-item.candidate{ border-left-color:var(--candidate); }
+.list-item.is-ref{ --bs-list-group-bg:var(--route-soft); --bs-list-group-action-hover-bg:var(--route-soft); }
+#list-panel .list-item.is-ref{ border-left-color:var(--route); }
+.own b{ color:var(--own-text); }
+/* the focus ring inside the row, the list clips it (alert rows are
+   role=button; a pinned summit's row shows the focus of its visually hidden
+   reference button) */
+.list-item:focus-visible, .list-item.kbd-focus{ outline:2px solid var(--accent); outline-offset:-2px; }
+
+/* ---------- Leaflet in the page's theme ---------- */
+/* (leaflet.css has white boxes, black text and its own link blue) */
+.leaflet-container{ font-family:var(--font-ui); }
+.leaflet-container a{ color:var(--accent-text); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip{ background:var(--bg); color:var(--text); }
+.leaflet-container a.leaflet-popup-close-button{ color:var(--text-dim); }
+.leaflet-bar a{ background:var(--bg-raised); color:var(--text); border-bottom:1px solid var(--line); }
+.leaflet-bar a:hover{ background:var(--bg); color:var(--text); }
+.leaflet-container .leaflet-control-attribution{ background:var(--bg); color:var(--text-dim); }
+.leaflet-control-layers{ background:var(--bg-raised); color:var(--text); }
+.leaflet-control-layers-toggle{ filter:var(--leaflet-layers-icon-filter, none); }
+.leaflet-control-layers-separator{ border-color:var(--line); }
+/* "locate me" below the zoom buttons (js/map.js): a native button in
+   Leaflet's bar, with the look of the zoom buttons (leaflet.css styles only
+   links there) and a focus ring that the map does not clip */
+.locate-control button{ display:flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:0; border-radius:2px; background:var(--bg-raised); color:var(--text); cursor:pointer; }
+.locate-control button:hover{ background:var(--bg); }
+.locate-control button:disabled{ color:var(--text-dim); cursor:wait; }
+.locate-control button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.locate-control svg{ width:18px; height:18px; }
+@media (forced-colors: active){
+  .locate-control button{ border:1px solid ButtonText; }
+  .locate-control button:focus-visible{ outline-color:Highlight; }
+}
+/* The Maptoolkit logo with the hiking map (js/map.js maptoolkitLogo(); Leaflet
+   has no logo control): its terms want it always visible, so the credits at
+   the bottom right wrap before they reach it (76 px + the margins), for every
+   layer, so they do not move when the layer changes. */
+.maptoolkit-logo img{ display:block; }
+.leaflet-bottom.leaflet-right{ max-width:calc(100% - 96px); }
+/* The cards (Leaflet's popups, js/view.js): one width for every card, wide
+   enough for each German button on one line, and the name a little larger.
+   js/map.js positionCard() limits the content to the free space of the map,
+   and the content scrolls inside it. The right margin keeps the content
+   clear of Leaflet's ✕. */
+.sota-popup{ width:19em; max-width:100%; font-size:14px; --bs-border-color:var(--line); }
+.leaflet-popup-content{ overflow-y:auto; margin:12px 28px 12px 14px; }
+.popup-title{ font-size:15px; }
+/* Leaflet's own z-indexes (up to 1000) stay inside the map, so the list of
+   the search (popover.css) is over it */
+#map{ isolation:isolate; }
+/* The list of the search (popover.css, js/view.js renderFindList()): it
+   scrolls when the window is low, and a row wraps on a narrow window (a
+   long name, the place of the result on its own line) */
+#summit-pop{ max-height:min(24em, 55vh); overflow-y:auto; }
+#summit-pop button.ac-item{ flex-wrap:wrap; row-gap:0; }
+#summit-pop button.ac-item small{ order:3; flex:1 0 100%; }
+#summit-pop button.ac-item .badge{ margin-left:auto; font-weight:normal; }
+/* The rings of the matches on the map (js/map.js markFound()): two tones,
+   so a ring shows on each map layer and in both themes; the result with the
+   focus or the pointer stronger, in the accent. Outlines, not shadows:
+   forced colours remove shadows. Leaflet has no ring marker. */
+.found-ring{ border:3px solid var(--bg); outline:3px solid var(--text); border-radius:50%; }
+.found-ring.active{ outline:5px solid var(--accent); }
+@media (forced-colors: active){
+  .found-ring{ border-color:Canvas; outline-color:CanvasText; }
+  .found-ring.active{ outline-color:Highlight; }
+}
+/* the chosen result: a short pulse, only without reduced motion */
+@media (prefers-reduced-motion: no-preference){
+  .found-ring.chosen{ animation:found-pulse 1s ease-out 3; }
+}
+@keyframes found-pulse{ from{ outline-offset:0; } 50%{ outline-offset:6px; } to{ outline-offset:0; } }
+/* the row of the chosen result in the list (aria-current) */
+.list-item.found{ outline:3px solid var(--accent); outline-offset:-3px; }
+@media (forced-colors: active){ .list-item.found{ outline-color:Highlight; } }
+/* The links in the credits: underlined, as the colour alone does not set
+   them apart from the text around them (WCAG 1.4.1); leaflet.css removes
+   the line. */
+.leaflet-container .leaflet-control-attribution a{ text-decoration:underline; }
+
+/* ---------- the pins (js/map.js markerIcon()) ---------- */
+.sota-pin{ width:26px; height:34px; }
+.sota-pin svg{ width:100%; height:100%; display:block; } /* the <svg> has no size of its own — this makes the wrapping div's width/height the actual source of truth for icon size, which the .reference/.candidate rules then override */
+.sota-pin.default path{ fill:var(--pin-default); }
+.sota-pin.own path{ fill:var(--own); }
+/* Plain, solid fill colors — a drop-shadow glow/outline turned out too
+   subtle to notice twice in a row, so each state just gets its own
+   unmistakable pin color instead of a color plus an effect layered on
+   top. Priority when a summit is more than one of these at once:
+   reference > candidate > own > default (there's only ever one
+   reference; many summits can be pinned or "yours"). */
+.sota-pin.candidate{ width:28px; height:37px; }
+.sota-pin.candidate path{ fill:var(--candidate); }
+.sota-pin.reference{ width:32px; height:42px; }
+.sota-pin.reference path{ fill:var(--route); }
+.sota-pin circle{ fill:#fff; }
+
+/* ---------- the path check (#408, js/pathcheck.js) ---------- */
+/* The sheet stands beside the map like the list, below it on a phone, where
+   the map keeps its 240 px: Bootstrap's offcanvas is always modal and would
+   cover the map. Its head stays at the top while the sheet scrolls, so
+   "close" is one tap away. The wide table needs 40rem (from 1400 px). */
+#path-panel{ flex:none; width:min(26rem, 42vw); border-left:1px solid var(--line); font-size:14px; background:var(--bg); }
+@media (min-width: 1400px){ #path-panel{ width:40rem; } }
+@media (max-width: 767.98px){
+  #path-panel{ width:auto; max-height:70vh; border-left:0; border-top:1px solid var(--line); }
+}
+.path-head{ position:sticky; top:0; z-index:1; background:var(--bg); }
+/* a <label class="btn"> centres its text in the 44 px of touch only as flex */
+#path-band > .btn{ display:inline-flex; align-items:center; }
+/* The result table: denser cells than the theme's table, so the five
+   columns fit 320 px. */
+.pc-table > :not(caption) > * > *{ padding:.3em .25em; vertical-align:middle; }
+.pc-table caption{ color:var(--text-dim); }
+.pc-model, .pc-apart{ white-space:nowrap; }
+.pc-apart{ text-align:right; }
+/* the head of the scale: the two pins on two lines */
+.pc-key > span[aria-hidden]{ display:block; line-height:1.25; white-space:nowrap; }
+/* The lamp of a verdict: a disc in the colour of the state with ✓, ~ or ✕
+   in it, beside the word: colour, symbol and text (WCAG 1.4.1). Bootstrap's
+   badge is a pill for text, not a disc with a symbol. */
+.pc-lamp{ display:inline-grid; place-items:center; width:1.35em; height:1.35em; margin-right:.3em; border-radius:50%; color:var(--bg); font-size:.85em; font-weight:700; line-height:1; vertical-align:-.1em; }
+.pc-likely .pc-lamp{ background:var(--ok); }
+.pc-marginal .pc-lamp{ background:var(--warn); }
+.pc-unlikely .pc-lamp{ background:var(--err); }
+/* The scale −30 … +30 dB of a row (an SVG, aria-hidden: the cells carry the
+   numbers): the three zones, P.1812's pin above, ITM's below, the bar
+   between them. Its axis under the last row has the same width; the outer
+   labels stand inside the ends, so nothing sticks out of the table. */
+.pc-scale{ display:block; width:7.5rem; height:22px; }
+.pc-zone-likely{ fill:var(--ok); }
+.pc-zone-marginal{ fill:var(--warn); }
+.pc-zone-unlikely{ fill:var(--err); }
+.pc-pin, .pc-span{ fill:var(--text); }
+.pc-axis-labels{ display:flex; justify-content:space-between; width:7.5rem; font-size:12px; color:var(--text-dim); }
+.pc-axis-labels > span{ width:0; display:flex; justify-content:center; white-space:nowrap; }
+.pc-axis-labels > span:first-child{ justify-content:flex-start; }
+.pc-axis-labels > span:last-child{ justify-content:flex-end; }
+/* A row where the models give different words, or margins more than 10 dB
+   apart: a bar at its left edge, and the line under it (.pc-note) says it in
+   words. A border, not a shadow: forced colours keep borders. */
+.pc-split > *{ border-bottom-width:0; }
+.pc-split > th, .pc-note > td{ border-left:3px solid var(--text); padding-left:.5em; }
+.pc-note > td{ padding-top:0; }
+/* ≠ and = before a summary or a note: a sign in a box, so it reads as a mark */
+.pc-flag{ display:inline-grid; place-items:center; width:1.3em; height:1.3em; border:1.5px solid currentColor; border-radius:3px; font-weight:700; line-height:1; }
+/* Below 1400 px the sheet is narrow: the verdict word, "dB" and the long
+   model names ("ITU-R", "(Longley-Rice)") only for
+   screen readers (Bootstrap's .visually-hidden has no responsive variant),
+   "apart" only in the notes, a shorter scale. */
+@media (max-width: 1399.98px){
+  .pc-word, .pc-unit, .pc-long{ position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+  .pc-apart{ display:none; }
+  .pc-scale, .pc-axis-labels{ width:5rem; }
+  /* four labels do not fit under the shorter scale: the two ends stay */
+  .pc-axis-labels > span:not(:first-child):not(:last-child){ display:none; }
+}
+/* The terrain profile (an inline SVG, Bootstrap has no chart): its box keeps
+   the aspect ratio while the terrain loads, so nothing moves. Blocked
+   terrain is hatched with a thick outline, not only red. */
+/* About the height of the result table, kept free while the terrain loads:
+   "details" and "station values" under it do not move when the table comes. */
+#path-result.pc-loading{ min-height:20rem; }
+.path-chart{ aspect-ratio:48 / 30; }
+.path-chart svg{ display:block; width:100%; height:100%; }
+.path-chart text{ font-family:var(--font-ui); font-size:12px; fill:var(--text); }
+.pc-terrain{ fill:var(--line-strong); stroke:var(--text-dim); stroke-width:1; }
+.pc-grid{ stroke:var(--line); stroke-width:1; }
+.pc-axis{ stroke:var(--text-dim); stroke-width:1; }
+.pc-los{ fill:none; stroke:var(--accent-text); stroke-width:2; }
+.pc-fresnel{ fill:none; stroke:var(--accent-text); stroke-width:1.5; stroke-dasharray:6 4; }
+.pc-hatch{ stroke:var(--err); stroke-width:1.5; }
+.pc-blocked{ fill:none; stroke:var(--err); stroke-width:3.5; stroke-linejoin:round; }
+.pc-mark{ stroke:var(--text); stroke-width:2; }
+/* forced colours: the system colours, set here, so the lamp, the scale and
+   the chart keep their shapes and lines */
+@media (forced-colors: active){
+  .pc-lamp, .pc-scale, .path-chart svg{ forced-color-adjust:none; }
+  .pc-model .pc-lamp{ background:Canvas; color:CanvasText; border:1px solid CanvasText; }
+  .pc-zone-likely, .pc-zone-marginal, .pc-zone-unlikely{ fill:GrayText; }
+  .pc-pin, .pc-span{ fill:CanvasText; }
+  .path-chart text{ fill:CanvasText; }
+  .pc-terrain{ fill:Canvas; stroke:CanvasText; }
+  .pc-grid{ stroke:GrayText; }
+  .pc-axis, .pc-mark, .pc-hatch, .pc-blocked{ stroke:CanvasText; }
+  .pc-los, .pc-fresnel{ stroke:Highlight; }
+}
+
+/* ---------- touch ---------- */
+@media (pointer: coarse){
+  /* iOS zooms into a field with text under 16px */
+  :root .form-control{ font-size:16px; min-height:44px; }
+  /* 44px for the buttons of the page too; those of the header stay compact */
+  :is(#toolbar, #statusbar, #warnings, #main) .btn{ min-width:44px; min-height:44px; }
+  #filters-panel .form-check{ min-height:44px; padding-top:.6em; }
+  /* "locate me" on the map: as the other frequent actions */
+  .locate-control button{ width:44px; height:44px; }
+}

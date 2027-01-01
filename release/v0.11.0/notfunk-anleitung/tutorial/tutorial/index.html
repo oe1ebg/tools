@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial: eine Notmeldung von der Lichtinsel zum Stab</title>
+<script src="../../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../../shared/css/tokens.css">
+<link rel="stylesheet" href="../../../shared/css/docs.css">
+</head>
+<body>
+<main class="doc">
+<p class="doc-nav"><a href="../../../">← Alle Tools</a></p>
+<h1 id="tutorial-eine-notmeldung-von-der-lichtinsel-zum-stab">Tutorial: eine Notmeldung von der Lichtinsel zum Stab</h1>
+<p class="doc-nav"><a href="../../">← Notfunk-Anleitung</a> · <a href="../../../notfunk/index.html">Notfunk-Meldebuch öffnen</a></p>
+<p>Das Beispiel: Übung „Blackout Wien“. Sie sind Operator an der Lichtinsel
+Floridsdorf. Frau Huber leitet die Pflege in einem Pflegeheim in der Brünner
+Straße 68 und kommt zu Fuß. Das Notstromaggregat läuft nur bis etwa
+18 Uhr. Im Heim sind 6 beatmete Bewohner auf den Strom angewiesen. Das Heim
+braucht Diesel für das Aggregat. Rufzeichen und Namen im Beispiel sind frei
+erfunden.</p>
+<p>Zum Nachspielen gibt es eine fertige Sicherung:
+<a href="https://raw.githubusercontent.com/oe1ebg/tools/main/examples/backups/notfunk-full.json">notfunk-full.json</a>.
+Sie stellen sie mit „Wiederherstellen…“ wieder her. Für das Tutorial ist ein
+eigener Einsatz besser: Dann sehen Sie jeden Schritt.</p>
+<h2 id="1-vorbereiten">1. Vorbereiten</h2>
+<ol>
+<li>Öffnen Sie das <a href="../../../notfunk/index.html">Notfunk-Meldebuch</a> einmal mit
+   Internet. Installieren Sie es als App. Danach läuft es auch offline
+   („offline bereit ✓“ oben rechts, <a href="../../manual/preparation/">Vorbereitung</a>).</li>
+<li>
+<p>Wählen Sie <strong>„+ Neuer Einsatz“</strong>. Tragen Sie als Einsatz „Übung Blackout
+   Wien“ ein, als Stationskürzel <strong>W1</strong>. Tragen Sie Ihr Stationsrufzeichen
+   (hier OE1ABC) und den Standort („Lichtinsel 12 Floridsdorf“) ein. Tragen
+   Sie Ihr Rufzeichen als Operator ein, bei „Für Stelle“ <strong>Stab</strong>. Tragen Sie
+   die Frequenz des lokalen Informationsnetzes ein. Kreuzen Sie <strong>„Übung“</strong>
+   an. Dann erinnert das Formular daran, jede Meldung am Funk mit „ACHTUNG
+   ÜBUNG“ einzuleiten und zu beenden. Die Ausdrucke tragen dann „ÜBUNG“.
+   Wählen Sie zum Schluss „Einsatz anlegen“.</p>
+<p><img alt="Neuer Einsatz" src="../../../img/notfunk-einsatz-neu.png"></p>
+</li>
+</ol>
+<p>Das Stationskürzel steht vor jeder Nummer. Wenn die Lichtinsel zwei
+   Geräte hat, bekommt jedes ein eigenes Stationskürzel (W1, W2). So kommt
+   keine Nummer doppelt vor.</p>
+<h2 id="2-die-meldung-aufnehmen">2. Die Meldung aufnehmen</h2>
+<p>Frau Huber schildert den Notfall. Sie nehmen die Meldung im Formular oben
+auf. Weil Sie
+die Meldung <strong>weiterfunken</strong>, ist die Richtung <strong>Ausgang (↑)</strong>.</p>
+<ol>
+<li><strong>Richtung:</strong> Ausgang. <strong>Übermittlung:</strong> Funk. <strong>Funkstelle:</strong> das
+   Rufzeichen der Gegenstelle, an die Sie funken (hier OE1DEF, die
+   Verbindungsstation). Das Meldebuch belegt Frequenz und Relais vor.</li>
+<li><strong>Von:</strong> „Pflegeheim Brünner Straße 68, Frau Huber“. <strong>An:</strong> „Stab“.
+   Den Absender nennt die Person, nicht Sie.</li>
+<li><strong>Dringlichkeit:</strong> hier „Dringend“ (vor Routine übermitteln). „Notfall“
+   gilt bei Gefahr für Leib und Leben, die sofort droht
+   (<a href="../../manual/message/#dringlichkeit">Dringlichkeit</a>). Im Zweifel fragen Sie die Leitstelle.</li>
+<li><strong>Betreff:</strong> „Stromausfall Pflegeheim, Diesel benötigt“. <strong>Ort:</strong> die
+   Adresse. Beim Tippen schlägt die Ortssuche Treffer vor, auch offline.</li>
+<li><strong>Inhalt – wörtlich:</strong> der Wortlaut, wie ihn Frau Huber nennt.</li>
+<li>
+<p><strong>Rücklesen</strong> (empfohlen, nicht zwingend): Lesen Sie die Meldung der
+   Person vor. Wenn sie „stimmt“ sagt, setzen Sie das Häkchen
+   (<kbd>Leertaste</kbd>).</p>
+<p><img alt="Formular „Neue Meldung“" src="../../../img/notfunk-tutorial-meldung.png"></p>
+</li>
+<li>
+<p><strong>Speichern</strong> mit <kbd>⇧</kbd>+<kbd>Enter</kbd>. Erst jetzt vergibt das
+   Meldebuch die Nummer, hier <strong>W1-001</strong>. Wenn ein freiwilliges Feld leer
+   ist, fragt das Formular nach. Ein Beispiel ist die Funkstelle.
+   Mit „Trotzdem speichern“ speichert das Meldebuch die Meldung trotzdem.</p>
+</li>
+</ol>
+<p>Die Meldung steht jetzt im Meldebuch mit dem Status <strong>zur Übertragung</strong>.</p>
+<h2 id="3-funken-und-ubertragung-festhalten">3. Funken und Übertragung festhalten</h2>
+<p>Sie rufen die Verbindungsstation und lesen die Meldung vor. Der Empfänger
+liest zurück.</p>
+<ol>
+<li>Klicken Sie in der Zeile von W1-001 auf <strong>„übertragen“</strong>. Ein kleines
+   Fenster öffnet sich. <strong>Übertragen an:</strong> das Rufzeichen der Gegenstelle.
+   Wenn der Zeitpunkt leer bleibt, gilt die aktuelle Zeit. <kbd>Enter</kbd>
+   trägt ein.</li>
+<li>Wenn die Gegenstelle den Empfang bestätigt hat, tragen Sie
+   „<strong>Empfang bestätigt</strong>“ ein (durch wen, wann).</li>
+<li>
+<p>Wenn die Meldesammelstelle später eine <strong>Referenz</strong> nennt (hier
+   „GZ 0412“), tragen Sie sie in der Meldung ein.</p>
+<p><img alt="Meldung im Detail mit Ablauf" src="../../../img/notfunk-tutorial-ablauf.png"></p>
+</li>
+</ol>
+<p>Der <strong>Ablauf</strong> rechts in der Meldung zeigt jeden Schritt mit Uhrzeit und
+Operator. Hier endet Ihre Aufgabe für diese Meldung, bis die Antwort kommt.</p>
+<h2 id="4-die-antwort-entgegennehmen">4. Die Antwort entgegennehmen</h2>
+<p>Der Stab antwortet: „Tankwagen mit 200 Liter Diesel ist unterwegs, Ankunft
+ca. 15:30.“ Die Antwort geht über die Meldesammelstelle, die Funkstelle der ELS und die
+Verbindungsstation an Sie.</p>
+<ol>
+<li>Öffnen Sie W1-001 und wählen Sie <strong>„Antwort erfassen“</strong>. Das Formular
+   kommt mit der Richtung <strong>Eingang</strong>. Das Meldebuch vertauscht Absender und
+   Adressat und setzt den Bezug „Antwort auf W1-001“.</li>
+<li>Tragen Sie den <strong>Wortlaut</strong> der Antwort ein, lesen Sie zurück und
+   speichern Sie (<strong>W1-002</strong>).</li>
+<li>Die ursprüngliche Meldung W1-001 steht jetzt auf <strong>beantwortet</strong>.</li>
+<li>
+<p>Sagen Sie Frau Huber die Antwort. Halten Sie fest, dass Sie die Antwort
+   weitergegeben haben („übergeben“ an Frau Huber).</p>
+<p><img alt="Das Meldebuch nach der Antwort" src="../../../img/notfunk-tutorial-buch.png"></p>
+</li>
+</ol>
+<h2 id="variante-als-verbindungsstation-weiterleiten">Variante: als Verbindungsstation weiterleiten</h2>
+<p>Wenn Sie stattdessen am K-Vorsorgestandort (OE1DEF) sitzen, kommt die
+Meldung bei Ihnen als <strong>Eingang</strong> an. Sie geben die Meldung weiter, zum
+Beispiel mit einem Melder auf Papier an die Meldesammelstelle.</p>
+<ol>
+<li>Nehmen Sie die Meldung der Lichtinsel wie gewohnt als <strong>Eingang</strong> auf
+   (Funkstelle OE1ABC). Speichern Sie die Meldung, zum Beispiel als
+   <strong>K1-001</strong>.</li>
+<li>Wählen Sie gleich danach <strong>„Jetzt weiterleiten“</strong> in der Statuszeile
+   (oder <kbd>Alt</kbd>+<kbd>W</kbd>). Später wählen Sie „Weiterleiten“ in
+   der Zeile von K1-001. Das Formular kommt als <strong>Ausgang</strong>. Es hat Absender,
+   Betreff und Wortlaut der Lichtinsel. Der Bezug ist „Weiterleitung von
+   K1-001“, der Ursprung OE1ABC.</li>
+<li><strong>An:</strong> „Meldesammelstelle“. <strong>Übermittlung:</strong> „Melder“. Speichern Sie
+   (<strong>K1-002</strong>). Bei der nächsten Weiterleitung belegt das Meldebuch An und
+   Übermittlung mit diesen Werten vor. Wenn der Bereich „Einsatz“ eine
+   Standard-Leitstelle hat
+   (<a href="../../manual/operation/#standard-leitstelle">Einen Einsatz anlegen</a>),
+   gilt das schon für die erste Weiterleitung.</li>
+<li>K1-001 steht jetzt auf <strong>übergeben</strong> („weitergeleitet als K1-002 ·
+   Melder“). Wenn die Meldesammelstelle den Empfang bestätigt, tragen Sie bei
+   K1-002 „Empfang bestätigt“ ein.</li>
+</ol>
+<h2 id="5-am-ende">5. Am Ende</h2>
+<ul>
+<li><strong>Sichern:</strong> Der Sicherungsstand oben rechts zeigt, wie viele Meldungen
+  noch nicht gesichert sind. Ein Klick darauf lädt eine Sicherung (JSON)
+  herunter (<a href="../../manual/backup/">Sicherung und Wiederherstellung</a>). Legen
+  Sie die Datei an einen sicheren Ort.</li>
+<li><strong>Drucken:</strong> Für die Arbeit auf Papier gibt es das leere Formular: <a download="notfunk-vordruck.pdf" href="../../../downloads/notfunk-vordruck.pdf">Leeres Formular (PDF) herunterladen</a>.
+  Sie drucken auch eine einzelne Meldung als Formular. Das ganze Meldebuch
+  oder einen Zeitraum erhalten Sie als PDF (<a href="../../manual/printout/">Ausdruck und PDF</a>).</li>
+<li><strong>Schichtwechsel:</strong> Ändern Sie den Operator im Bereich „Einsatz“.</li>
+<li>Wenn etwas schiefgeht (anderer Tab, Update, voller Speicher), zeigt das
+  Meldebuch einen Hinweis. Er nennt den nächsten Schritt (<a href="../../manual/message/#speichern-hinweise-verwerfen">Speichern, Hinweise, Verwerfen</a>).</li>
+</ul>
+<p>Weiter: <a href="../../manual/preparation/">Vorbereitung</a></p>
+<footer class="doc-footer">Quellcode: <a href="https://github.com/oe1ebg/tools">github.com/oe1ebg/tools</a> · Version v0.11.0 (commit <a href="https://github.com/oe1ebg/tools/commit/ce59fc6be93173ed26327e6ad800db8889d3a3fa">ce59fc6</a>)</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eine Meldung aufnehmen</title>
+<script src="../../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../../shared/css/tokens.css">
+<link rel="stylesheet" href="../../../shared/css/docs.css">
+</head>
+<body>
+<main class="doc">
+<p class="doc-nav"><a href="../../../">← Alle Tools</a></p>
+<h1 id="eine-meldung-aufnehmen">Eine Meldung aufnehmen</h1>
+<p class="doc-nav"><a href="../../">← Notfunk-Anleitung</a> · <a href="../../../notfunk/index.html">Notfunk-Meldebuch öffnen</a></p>
+<p>Das Formular steht im Meldebuch ganz oben. Das Meldebuch zeigt die nächste
+Nummer an („→ W1-008“). Es vergibt sie aber erst beim Speichern.</p>
+<h2 id="der-ablauf-einer-meldung">Der Ablauf einer Meldung</h2>
+<ol>
+<li><strong>Wortlaut aufnehmen:</strong> den Inhalt wörtlich, wie übermittelt.</li>
+<li><strong>Rücklesen</strong> (empfohlen, nicht zwingend): Lesen Sie die Meldung dem
+   Absender vor. Oder lassen Sie die Funkstelle zurücklesen. Wenn der Absender
+   oder die Funkstelle bestätigt, setzen Sie das Häkchen „Rücklesen“. Sonst
+   lassen Sie es leer.</li>
+<li><strong>Meldung speichern:</strong> Beim Speichern vergibt das Meldebuch die
+   Notfunk-Nummer.</li>
+<li><strong>Übergabe oder Übertragung eintragen:</strong> Tragen Sie bei einem Eingang
+   „übergeben“ ein, bei einem Ausgang „übertragen“. Tragen Sie danach die
+   Bestätigung ein.</li>
+<li><strong>Referenz ergänzen:</strong> die Nummer, die die Meldesammelstelle zurückmeldet.</li>
+</ol>
+<p>„Übergeben“ oder „übertragen“ heißt nie, dass ein Auftrag im Inhalt erledigt
+ist.</p>
+<p><a href="../../../img/notfunk-formular-beschriftet.png"><img alt="Das Formular „Neue Meldung“ mit beschrifteten und nach Zusammengehörigkeit farbig gruppierten Feldern. Kopf: Nummer, Richtung. Wann und wie: Zeit, Übermittlung, Funkstelle, Frequenz und Relais, Dringlichkeit. Wer und was: Von, An, Betreff, Ort, Inhalt. Abschluss: Rücklesen, Weitere Felder, Speichern" class="wide" src="../../../img/notfunk-formular-beschriftet.png"></a></p>
+<p>Im Bild hat jedes Feld eine Beschriftung. Die Farben zeigen, was zusammengehört.
+Wenn Sie die Meldung <strong>empfangen</strong> haben, wählen Sie „Eingang“. Wenn Sie sie
+<strong>weiterfunken</strong>, wählen Sie „Ausgang“. Geben Sie Zeiten und Daten so ein, wie
+das Meldebuch sie anzeigt (<code>2026-10-08</code>, <code>14:05</code>). Auch <code>20261008</code> und <code>1405</code>
+gehen. Alle Zeiten sind <strong>Ortszeit</strong>, in 24-Stunden-Schreibweise.</p>
+<p>Das Formular markiert die <strong>Pflichtfelder</strong> mit *: Empfangen/Gesendet am, Von,
+An, Betreff und Inhalt. Wenn eines fehlt, steht der Hinweis direkt am Feld.
+Der Cursor springt dann dorthin.</p>
+<h2 id="meldungen-aus-der-bevolkerung-die-5-w">Meldungen aus der Bevölkerung: die 5 W</h2>
+<p>Meldungen von Bürgern sind oft unvollständig. Unter dem Inhalt steht deshalb
+als Gedächtnisstütze <strong>„Vollständig? Wer · Wann · Was · Wo · Wie“</strong>. Die
+Gedächtnisstütze ist nur ein Hinweis, nichts davon ist Pflicht. Nehmen Sie den
+Inhalt weiterhin wörtlich auf.</p>
+<ul>
+<li><strong>Wer:</strong> wer meldet (Name, Rückruf) und wer betroffen ist.</li>
+<li><strong>Wann:</strong> wann es passiert ist oder seit wann.</li>
+<li><strong>Was:</strong> was genau passiert ist.</li>
+<li><strong>Wo:</strong> Adresse oder Ort. Dafür gibt es das Feld Ort.</li>
+<li><strong>Wie:</strong> wie schlimm: wie viele Personen, welche Gefahr, was wird gebraucht.</li>
+</ul>
+<p>Beispiel aus einer Stromausfall-Übung: „Frau Huber, Tel. 0660 1234567, meldet:
+Seit etwa 14:30 ist in der Lichtinsel 12 der Strom aus. Im 3. Stock wohnt ein
+Herr mit Beatmungsgerät. Der Akku hält noch zwei Stunden. Er braucht ein
+Notstromaggregat.“ Wer: Frau Huber · Wann: seit 14:30 · Was: Stromausfall ·
+Wo: Lichtinsel 12 · Wie: Beatmungsgerät, zwei Stunden Akku.</p>
+<p>Unter <strong>„Weitere Felder“</strong> stehen:</p>
+<table>
+<thead>
+<tr>
+<th>Feld</th>
+<th>Bedeutung</th>
+<th>Beispiel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bezug</td>
+<td>Antwort, Korrektur, Ergänzung oder Weiterleitung zu einer anderen Meldung, mit deren Nummer. Die Liste unter dem Feld hilft beim Finden (siehe unten).</td>
+<td>Antwort auf W1-003</td>
+</tr>
+<tr>
+<td>Verteiler</td>
+<td>wer die Meldung noch bekommt</td>
+<td>S3, S4</td>
+</tr>
+<tr>
+<td>Ursprungsstation</td>
+<td>Station, bei der jemand die Meldung ursprünglich aufgegeben hat (bei Weitergaben)</td>
+<td>OE3XYZ</td>
+</tr>
+<tr>
+<td>Ursprungsort</td>
+<td>Ort der ursprünglichen Aufgabe</td>
+<td>Wolkersdorf</td>
+</tr>
+<tr>
+<td>Aufgabezeit</td>
+<td>wann jemand die Meldung dort aufgegeben hat (Uhrzeit)</td>
+<td>13:50</td>
+</tr>
+<tr>
+<td>Stichzeit</td>
+<td>nur bei Lagemeldungen: auf welche Uhrzeit sich die Lage bezieht</td>
+<td>14:00</td>
+</tr>
+<tr>
+<td>Anmerkungen</td>
+<td>eigene Notizen</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Bezug aus der Liste wählen:</strong> Sie müssen die Nummer der anderen Meldung
+nicht erst im Meldebuch nachschlagen. Tippen Sie im Feld „Bezug“, oder drücken
+Sie <kbd>↓</kbd>. Unter dem Feld stehen dann die Meldungen dieses Einsatzes,
+die neuesten zuerst. Jede zeigt Nummer, Zeit, Gegenstelle und Betreff. Was Sie
+tippen, sucht darin wie die Suche im Meldebuch: in Nummer, Betreff, Inhalt und
+Gegenstelle. Tippen Sie zum Beispiel <code>Strom</code>, oder <code>3</code> für W1-003. Mit
+<kbd>↓</kbd> <kbd>↑</kbd> und <kbd>Enter</kbd> oder einem Tipp übernehmen Sie
+eine Meldung. Darunter steht dann ihr Betreff. <kbd>Esc</kbd> schließt die
+Liste. <kbd>Tab</kbd> lässt den getippten Text stehen. Die Nummer einer anderen
+Station tippen Sie einfach ein. Das Meldebuch speichert sie als Text („nicht in
+diesem Einsatz“).</p>
+<h3 id="wer-ist-wer">Wer ist wer</h3>
+<ul>
+<li><strong>Von / An</strong> sind Absender und Adressat der Meldung selbst, etwa „Pflegeheim
+  Brünner Straße 68, Frau Huber“ an „Stab“.</li>
+<li>Die <strong>Funkstelle</strong> ist die Station, über die die Meldung kam oder an die
+  sie geht. Bei Weitergaben ist das oft nicht die <strong>Ursprungsstation</strong>.</li>
+<li>Der <strong>Operator</strong> sind Sie: wer hier am Gerät aufnimmt.</li>
+</ul>
+<p>Wenn Sie ein Rufzeichen tippen, schlägt das Meldebuch Rufzeichen aus der
+österreichischen Rufzeichenliste vor. Darunter zeigt es Name und Ort. Eigene
+Listen verwalten Sie unten auf der Seite bei <strong>Rufzeichenlisten</strong> mit
+<strong>„verwalten…“</strong>. Diese Listen gelten für alle Tools auf diesem Gerät. Die
+Sicherung enthält sie <strong>nicht</strong>.</p>
+<h3 id="orte">Orte</h3>
+<ul>
+<li><strong>Ort:</strong> wo das Ereignis ist.</li>
+<li><strong>Ursprungsort:</strong> wo die Meldung aufgegeben wurde.</li>
+<li><strong>Standort der Station:</strong> wo Ihr Funkgerät steht. Er steht im Einsatz, nicht
+  in der Meldung.</li>
+</ul>
+<p>Die Ortssuche schlägt Wiener Adressen, Orte, Plätze und Haltestellen vor,
+für ganz Österreich Postleitzahlen, Gemeinden und Bezirke. Ein Vorschlag
+ergänzt Postleitzahl und Locator. Wenn nichts passt, bleibt Ihr Text, wie er
+ist. Die Ortssuche <strong>verändert nie den Inhalt der Meldung</strong>.</p>
+<p>Wenn Sie eine <a href="../preparation/#ortslisten-lichtinseln-und-andere-eigene-orte">Ortsliste</a>
+geladen haben (Lichtinseln, K-Vorsorgestandorte …), stehen deren Orte mit ihrer
+Adresse an erster Stelle der Vorschläge. Das gilt auch beim Standort der
+Station. Einen genau getippten Namen oder Alias ordnet das Meldebuch
+automatisch zu. Die Meldung erscheint dann an diesem Ort auf der Karte.</p>
+<p><strong>„📍 Standort“</strong> oben in der Kopfzeile öffnet die Standortsuche. Dort tippen
+Sie Adresse, Ort, Koordinaten, Locator oder UTMREF ein und lassen sie
+umrechnen. Sie verlassen dabei das Formular nicht.</p>
+<h3 id="zeiten">Zeiten</h3>
+<ul>
+<li><strong>Empfangen am / Gesendet am:</strong> Zeitpunkt der Übermittlung.</li>
+<li><strong>Erfasst am:</strong> wann das Meldebuch sie gespeichert hat (automatisch).</li>
+<li><strong>Aufgabezeit:</strong> wann jemand sie bei der Ursprungsstation aufgegeben hat.</li>
+<li><strong>Stichzeit:</strong> worauf sich eine Lagemeldung bezieht.</li>
+</ul>
+<p><strong>Nachtrag vom Papier:</strong> Tragen Sie das tatsächliche Datum und die Uhrzeit
+ein. Wenn die Zeit mehr als eine Stunde zurückliegt, fragt das Formular beim
+Speichern nach.</p>
+<h2 id="speichern-hinweise-verwerfen">Speichern, Hinweise, Verwerfen</h2>
+<p><img alt="Hinweis vor dem Speichern" src="../../../img/notfunk-hinweis.png"></p>
+<ul>
+<li><kbd>⇧</kbd>+<kbd>Enter</kbd> oder <kbd>Strg</kbd>+<kbd>Enter</kbd> (am Mac
+  auch <kbd>⌘</kbd>+<kbd>Enter</kbd>) speichert, aus jedem Feld.</li>
+<li>Wenn nur etwas fehlt, das nicht zwingend ist (die Funkstelle), erscheint
+  <strong>„Vor dem Speichern prüfen“</strong>. Das gilt auch, wenn die Zeit weit zurück oder
+  in der Zukunft liegt. Das Formular markiert das Feld dann orange. Noch einmal
+  <kbd>⇧</kbd>+<kbd>Enter</kbd> oder „Trotzdem speichern“ speichert.</li>
+<li><kbd>Esc</kbd> schließt zuerst offene Vorschläge. Wenn das Formular
+  ausgefüllt ist, fragt es dann <strong>„Eingabe verwerfen?“</strong>. Ein zweites
+  <kbd>Esc</kbd> heißt „weiter erfassen“. Nach dem Verwerfen holt „Rückgängig“
+  alles zurück.</li>
+<li><strong>Entwurf:</strong> Das Meldebuch merkt sich laufend, was Sie gerade tippen
+  („✓ Entwurf gesichert“). Der Entwurf ist auch nach einem Neuladen noch da.
+  Ein Entwurf ist aber <strong>keine gespeicherte Meldung</strong>: Eine Nummer gibt es erst
+  beim Speichern.</li>
+<li><strong>Gespeichert</strong> heißt: Das Meldebuch hat Meldung und Nummer fertig abgelegt,
+  und die Meldung erscheint im Meldebuch. Wenn das Speichern fehlschlägt
+  („SPEICHERN FEHLGESCHLAGEN“), hat das Meldebuch nichts vergeben. Ihre Eingabe
+  steht dann noch im Formular. Laden Sie sofort eine Sicherung herunter.</li>
+</ul>
+<p>Arbeiten Sie an einem Einsatz nur in <strong>einem</strong> Fenster. Wenn es doch zwei
+sind, lesen Sie <a href="../../reference/notices/">Wenn etwas nicht klappt</a>.</p>
+<h2 id="dringlichkeit">Dringlichkeit</h2>
+<table>
+<thead>
+<tr>
+<th>Stufe</th>
+<th>Bedeutung (vorläufig)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Routine</td>
+<td>alles, was Sie in der normalen Reihenfolge bearbeiten</td>
+</tr>
+<tr>
+<td>Dringend</td>
+<td>vor Routine-Meldungen übermitteln und bearbeiten</td>
+</tr>
+<tr>
+<td>Notfall</td>
+<td>Gefahr für Leib und Leben oder unmittelbar drohender großer Schaden: sofort</td>
+</tr>
+</tbody>
+</table>
+<p>Weiter: <a href="../logbook/">Das Meldebuch</a></p>
+<footer class="doc-footer">Quellcode: <a href="https://github.com/oe1ebg/tools">github.com/oe1ebg/tools</a> · Version main (commit <a href="https://github.com/oe1ebg/tools/commit/138223a638a4646ca53cbee9ac80c35d8c0f6b31">138223a</a>)</footer>
+</main>
+</body>
+</html>

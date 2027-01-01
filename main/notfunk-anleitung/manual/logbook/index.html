@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Das Meldebuch</title>
+<script src="../../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../../shared/css/tokens.css">
+<link rel="stylesheet" href="../../../shared/css/docs.css">
+</head>
+<body>
+<main class="doc">
+<p class="doc-nav"><a href="../../../">← Alle Tools</a></p>
+<h1 id="das-meldebuch">Das Meldebuch</h1>
+<p class="doc-nav"><a href="../../">← Notfunk-Anleitung</a> · <a href="../../../notfunk/index.html">Notfunk-Meldebuch öffnen</a></p>
+<p><img alt="Meldebuch" src="../../../img/notfunk-meldebuch.png"></p>
+<p>Das Meldebuch zeigt alle Meldungen eines Einsatzes, die neuesten zuerst.
+Oben steht die Zusammenfassung: offene Notfälle, noch nicht bestätigte
+Meldungen, die Nummern und ob sie lückenlos sind. Eine Meldung finden Sie
+schnell mit den Filtern und der Suche. Die Filter sind: alle, offen, Eingang,
+Ausgang, Notfall + Dringend, noch weiterzugeben. Die Suche sucht in Nummer,
+Referenz, Betreff, Station und Text. Der Filter „noch weiterzugeben“ zeigt die
+Eingänge, die noch nicht übergeben oder weitergeleitet sind.</p>
+<h2 id="eine-zeile-lesen">Eine Zeile lesen</h2>
+<ul>
+<li><strong>Nr. · Zeit:</strong> die Notfunk-Nummer, darunter die Zeit (Ortszeit Wien) und
+  die Referenz der Meldesammelstelle. Bei einer Antwort steht dort auch „↪“
+  mit der Nummer der Meldung, auf die sie antwortet.</li>
+<li><strong>Gegenstelle:</strong> die andere Seite, mit <strong>↓</strong> (Eingang: von ihr) oder <strong>↑</strong>
+  (Ausgang: an sie).</li>
+<li><strong>Betreff · Inhalt:</strong> Meldungsart, Dringlichkeit (rot Notfall, gelb
+  Dringend), Betreff und der Anfang des Inhalts.</li>
+<li><strong>Status:</strong> der Stand der Meldung, mit Zeit und Operator des letzten
+  Schritts.</li>
+<li>Ganz rechts der <strong>nächste Schritt</strong>, bei einem Eingang, der noch nicht
+  übergeben ist, <strong>Weiterleiten</strong> (siehe unten), und <strong>PDF</strong> (die Meldung als
+  Formular).</li>
+</ul>
+<p>Am Handy ist jede Meldung eine Karte mit denselben Angaben.</p>
+<h2 id="der-status">Der Status</h2>
+<p>Der Status hängt von der Richtung ab:</p>
+<table>
+<thead>
+<tr>
+<th>Richtung</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>danach</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>↓ Eingang</td>
+<td>erfasst</td>
+<td>übergeben</td>
+<td>übernommen</td>
+<td>beantwortet</td>
+</tr>
+<tr>
+<td>↑ Ausgang</td>
+<td>zur Übertragung</td>
+<td>übertragen</td>
+<td>Empfang bestätigt</td>
+<td>beantwortet</td>
+</tr>
+</tbody>
+</table>
+<p>Die Schaltfläche in der Zeile („übergeben“, „Übernahme bestätigt“,
+„übertragen“, „Empfang bestätigt“) öffnet ein kleines Fenster für diesen
+Schritt. Dort tragen Sie ein: <strong>an wen</strong> oder <strong>durch wen</strong> und den
+<strong>Zeitpunkt</strong>. Wenn der Zeitpunkt leer bleibt, gilt jetzt. Bei „Übernahme
+bestätigt“ kommt die <strong>Referenz der Meldesammelstelle</strong> dazu, wenn die
+Meldesammelstelle sie nennt. <kbd>Enter</kbd> trägt ein, <kbd>Esc</kbd>
+schließt ohne Eintrag.</p>
+<p>„Beantwortet“ setzt das Meldebuch von selbst, sobald Sie eine Antwort mit
+Bezug auf die Meldung speichern. „Übergeben“ setzt es von selbst, wenn Sie
+einen Eingang weiterleiten (siehe unten).</p>
+<h2 id="operator-kommentare">Operator-Kommentare</h2>
+<p>Für den Betrieb selbst („Pause“, „Betrieb aufgenommen“, „Notstrom läuft“)
+gibt es den <strong>Operator-Kommentar</strong>. Er ist keine Meldung und bekommt <strong>keine
+Nummer</strong>: Die nächste Nummer im Formular bleibt, und es entsteht keine Lücke.</p>
+<ul>
+<li><strong>Eingeben:</strong> Tippen Sie im leeren Formular ein <strong>!</strong> als erstes Zeichen in
+  „Von“ oder „Funkstelle“. Oder wählen Sie oben im Formular <strong>„Kommentar“</strong>.
+  Der Text nach dem „!“ bleibt stehen. Wenn schon etwas anderes im Formular
+  steht, wechselt das Formular nicht. Es sagt dann neben dem Feld, warum:
+  Speichern oder verwerfen Sie zuerst.</li>
+<li><strong>Kategorie</strong> (optional): Frequenzwechsel, Schichtwechsel / Übergabe,
+  Unterbrechung, Technik, Sonstiges. Sie wählen sie mit den Ziffern
+  <strong>1</strong>–<strong>5</strong>, ⌫ leert. Ein Kommentar braucht einen Text, eine Kategorie oder
+  beides.</li>
+<li>Speichern Sie mit ⇧+Enter. ⌫ im leeren Kommentar oder Esc führt zurück zur
+  Meldung.</li>
+<li>Im Meldebuch steht er als <strong>Band „Kommentar“</strong> über die ganze Zeile, an
+  seiner Zeit. Er steht nur unter dem Filter „alle“, die Suche findet ihn. Ein
+  Klick auf seine Zeit öffnet ihn. Bearbeiten (die vorige Fassung bleibt),
+  Löschen und Wiederherstellen gehen wie bei einer Meldung.</li>
+<li>Er zählt nicht in der Zusammenfassung. Er steht nicht auf der Karte, nicht in
+  der Bezug-Liste und nicht in einer Weiterleitung. Im gedruckten Meldebuch
+  steht er als graues Band. Im Geschäftsbuch (CSV) steht er nur mit dem
+  Kästchen „mit Operator-Kommentaren“.</li>
+</ul>
+<h2 id="die-karte">Die Karte</h2>
+<p><img alt="Karte der Meldungen" src="../../../img/notfunk-karte.png"></p>
+<p><em>Im Bild der Beispiel-Einsatz zum Ausprobieren
+(<a href="https://raw.githubusercontent.com/oe1ebg/tools/main/examples/backups/notfunk-full.json">notfunk-full.json</a>,
+mit „Wiederherstellen…“ wiederherstellen).</em></p>
+<p>„Karte“ (neben der Suche) zeigt die Meldungen der aktuellen Auswahl an ihrem
+Ort. Die Wien-Karte funktioniert auch ohne Internet. Die Farbe eines Punkts
+ist die höchste Dringlichkeit: rot Notfall, gelb Dringend, blau Routine. Eine
+Zahl auf dem Punkt heißt: mehrere Meldungen am selben Ort. Mit der Maus
+darüber (am Handy: antippen) sehen Sie Nummer, Zeit, Betreff und Status. Die
+Nummer führt zur Meldung. Der Stern ist der Standort Ihrer Station. Unter der
+Karte steht, welche Meldungen keinen Ort haben.</p>
+<h2 id="eine-meldung-im-detail">Eine Meldung im Detail</h2>
+<p><img alt="Meldung im Detail" src="../../../img/notfunk-meldung-detail.png"></p>
+<p>Ein Klick auf die Zeile (oder die Nummer) öffnet die Meldung. Oben stehen
+Status, Art, Richtung und Zeit. Dann folgen <strong>Von → An</strong> und der <strong>Wortlaut</strong>.
+Darunter stehen Übermittlung, Ort (mit kleiner Karte), Ursprung und
+Anmerkungen. Rechts steht der <strong>Ablauf</strong>. Er zeigt, wer die Meldung wann
+erfasst, übergeben oder übertragen und bestätigt hat.</p>
+<ul>
+<li><strong>Eingang:</strong> „Übergeben an“ (zum Beispiel die Meldesammelstelle), dann
+  „Übernommen durch“. Wenn die Meldesammelstelle eine Referenz nennt, steht
+  sie dabei.</li>
+<li><strong>Ausgang:</strong> „Übertragen an“ (die Funkstelle), wenn nötig mit der Angabe, ob
+  sie zurückgelesen hat. Dann folgt „Empfang bestätigt durch“. Wenn eine
+  Übertragung nicht klappt oder es eine Rückfrage gibt: „Fehlversuch /
+  Rückfrage eintragen“.</li>
+<li>Zeitpunkt leer heißt jetzt. Sonst tragen Sie die Uhrzeit ein, zum Beispiel
+  <code>14:10</code>.</li>
+</ul>
+<p><strong>Referenz der Meldesammelstelle:</strong> die Nummer, unter der die
+Meldesammelstelle die Meldung in ihrem Geschäftsbuch führt. Tragen Sie sie
+ein, sobald die Meldesammelstelle sie zurückmeldet. So können Sie die beiden
+Listen einander zuordnen. Die Notfunk-Nummer (<code>W1-007</code>) ist <strong>nicht</strong> die
+Geschäftsbuchnummer.</p>
+<p>Weitere Schaltflächen bei der Meldung:</p>
+<ul>
+<li><strong>Antwort erfassen:</strong> Das Meldebuch vertauscht Richtung, Absender und
+  Adressat und setzt den Bezug.</li>
+<li><strong>Weiterleiten</strong> (nur bei einem Eingang): gibt die Meldung als neuen Ausgang
+  weiter, siehe unten.</li>
+<li><strong>Bearbeiten:</strong> korrigiert die Meldung. Die vorige Fassung bleibt
+  gespeichert.</li>
+<li><strong>Ausdruck / PDF:</strong> siehe <a href="../printout/">Ausdruck und PDF</a>.</li>
+<li><strong>Löschen:</strong> Die Meldung verschwindet aus der Liste. Ihre Nummer bleibt
+  vergeben, und das Meldebuch verwendet sie nie wieder. Unter „Gelöschte
+  Meldungen“ können Sie die Meldung wiederherstellen.</li>
+</ul>
+<h2 id="eine-meldung-weiterleiten-verbindungsstation">Eine Meldung weiterleiten (Verbindungsstation)</h2>
+<p>An einer Verbindungsstation nimmt dieselbe Person eine Meldung auf und gibt
+sie weiter. Das geht über Funk auf einer anderen Frequenz oder einem Relais, auf
+Papier mit einem Melder oder mündlich. Dafür brauchen Sie keine
+zweite Eingabe von Hand:</p>
+<ol>
+<li>Wählen Sie <strong>„Weiterleiten“</strong>, auf einem dieser Wege:</li>
+<li>Gleich nach dem Speichern des Eingangs: <strong>„Jetzt weiterleiten“</strong> in der
+     Statuszeile über dem Meldebuch (neben „W1-007 gespeichert“). Oder
+     <kbd>Alt</kbd>+<kbd>W</kbd> (Mac: <kbd>⌥</kbd>+<kbd>W</kbd>), auch aus
+     einem Textfeld. Das Angebot gilt, bis die Statuszeile etwas Neues meldet.
+     Es endet auch, wenn Sie den Einsatz verlassen.</li>
+<li><strong>„Weiterleiten“</strong> in der Zeile des Eingangs im Meldebuch (am Handy auf
+     seiner Karte), solange er nicht übergeben ist. Der Filter
+     <strong>„noch weiterzugeben“</strong> zeigt diese Eingänge.</li>
+<li>In der geöffneten Meldung.</li>
+</ol>
+<p>Wenn im Formular schon eine Eingabe steht (zum Beispiel die nächste
+   Meldung), leitet das Meldebuch nicht weiter. Dann steht „… nicht
+   weitergeleitet“ unter dem Formular und in der Statuszeile über dem
+   Meldebuch. Am Handy rückt die Statuszeile ins Bild. Speichern oder verwerfen
+   Sie die Eingabe zuerst. Wählen Sie dann „Weiterleiten“ in der Zeile. Wenn
+   das Formular wieder leer ist, verschwindet der Hinweis.
+2. Das Formular kommt als <strong>Ausgang</strong>. Es hat denselben Absender (Von), Betreff
+   und <strong>wörtlichen Inhalt</strong>. Auch Art, Dringlichkeit, Ort und Verteiler sind
+   gleich. Der Bezug ist <strong>„Weiterleitung von …“</strong>. Den <strong>Ursprung</strong> übernimmt
+   das Meldebuch, wie er beim Eingang eingetragen ist. Wenn dort keiner steht,
+   nimmt es die Funkstelle des Eingangs (oder das Absender-Rufzeichen) und die
+   Empfangszeit. Alles bleibt änderbar.
+3. Prüfen Sie <strong>An</strong> und die <strong>Übermittlung</strong>, oder tragen Sie sie ein. Die
+   Übermittlung ist Funk mit Frequenz, Relais und Funkstelle, <strong>Melder</strong> (auf
+   Papier), <strong>mündlich</strong> oder anders. <strong>An</strong> ist der Adressat des Eingangs,
+   wenn das nicht die eigene Stelle ist. Sonst ist es das An der letzten
+   Weiterleitung dieses Einsatzes. Die Übermittlung kommt von der letzten
+   Weiterleitung. Wenn die <strong>Standard-Leitstelle</strong>
+   <a href="../operation/#standard-leitstelle">im Einsatz eingetragen</a> ist, kommt bei
+   der ersten Weiterleitung im Einsatz beides von ihr. Sonst tragen Sie beides
+   einmal ein.
+4. Speichern Sie. Der Ausgang bekommt die nächste Nummer. Im selben Schritt
+   vermerkt das Meldebuch den Eingang als <strong>übergeben</strong>. Als Übergabe trägt es
+   ein: an den Adressaten, zur Zeit des Ausgangs, mit „weitergeleitet als W1-… ·
+   Melder“. Wenn die Übergabe schon eingetragen war, bleibt sie, wie sie ist.
+   Danach ist das Formular wieder ein <strong>Eingang</strong> mit der Übermittlung des
+   weitergeleiteten Eingangs. Es ist bereit für die nächste Meldung der
+   Lichtinsel.</p>
+<p>Den Rest erledigt der Ablauf des Ausgangs: „übertragen“ und „Empfang
+bestätigt“, sobald die Gegenstelle oder der Empfänger den Empfang bestätigt.
+Beim Eingang stehen die Weiterleitungen unter „Weitergeleitet als“. Im
+Ausdruck und in der Geschäftsbuch-CSV steht beim Ausgang der Bezug
+„Weiterleitung von …“. Beim Eingang steht dort die Übergabe.</p>
+<p>Weiter: <a href="../printout/">Ausdruck und PDF</a></p>
+<footer class="doc-footer">Quellcode: <a href="https://github.com/oe1ebg/tools">github.com/oe1ebg/tools</a> · Version main (commit <a href="https://github.com/oe1ebg/tools/commit/138223a638a4646ca53cbee9ac80c35d8c0f6b31">138223a</a>)</footer>
+</main>
+</body>
+</html>

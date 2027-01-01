@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bestätigungsverkehr: Anleitung</title>
+<script src="../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="../shared/css/docs.css">
+</head>
+<body>
+<main class="doc">
+<p class="doc-nav"><a href="../">← Alle Tools</a></p>
+<h1 id="bestatigungsverkehr-anleitung">Bestätigungsverkehr: Anleitung</h1>
+<p class="tool-actions"><a class="tool-launch" href="../confirm/index.html">Bestätigungsverkehr öffnen <span aria-hidden="true">→</span></a>
+<a href="../">Alle Tools</a> ·
+<a download="bestaetigungsverkehr-offline.html" href="../confirm/confirm-offline.html">Offline-Datei</a> ·
+<a href="../data-sources/#bestatigungsverkehr-confirmation-log">Datenquellen</a> ·
+<a href="https://github.com/oe1ebg/tools/tree/main/tools/confirm">Quellcode</a></p>
+<p>Der <a href="../confirm/index.html">Bestätigungsverkehr</a> ist ein Logbuch für Runden, in
+denen sich Stationen nur melden. Beispiele sind der Bestätigungsverkehr nach
+einem Rundspruch, RST-Runden oder Umfragen wie der Zivilschutz-Probealarm.
+Das Werkzeug läuft vollständig im Browser und ohne Internet. Alle Daten
+bleiben auf dem Gerät.</p>
+<p>Die Kurzfassung steht im Werkzeug selbst. Öffnen Sie sie mit <strong>„? Hilfe“</strong>
+ganz rechts in der Kopfzeile oder mit der Taste <kbd>?</kbd> (außerhalb von
+Textfeldern).</p>
+<h2 id="kurz-so-gehts-los">Kurz: so geht's los</h2>
+<ol>
+<li>Öffnen Sie den <a href="../confirm/index.html">Bestätigungsverkehr</a> einmal mit
+   Internet. Danach läuft er auch offline (<a href="#vorbereitung">Vorbereitung</a>).</li>
+<li>Klicken Sie auf „+ Neues Log“. Wählen Sie Titel und Vorlage
+   (<a href="#ein-log-anlegen">Ein Log anlegen</a>). Tragen Sie dann Operator, Station
+   und Relais ein (<a href="#betrieb">Betrieb</a>).</li>
+<li>Tippen Sie das erste Rufzeichen ein. Speichern Sie es mit
+   <kbd>⇧</kbd>+<kbd>Enter</kbd> (<a href="#check-ins-aufnehmen">Check-ins aufnehmen</a>).</li>
+<li>Wählen Sie am Ende „Exportieren ▾“ → „Sichern (JSON)“. Exportieren Sie
+   dazu CSV oder ADIF (<a href="#export-und-sicherung">Export und Sicherung</a>).</li>
+</ol>
+<h2 id="vorbereitung">Vorbereitung</h2>
+<p><strong>Offline verwenden.</strong> Wenn Sie das Werkzeug zum ersten Mal mit Internet
+öffnen, lädt es alles, was es braucht. Das sind die österreichische
+Rufzeichenliste, die ÖVSV-Relaisliste, Wiener Adressen und Orte,
+österreichische Postleitzahlen und Bezirke sowie die Karte. Danach
+funktioniert das Werkzeug ohne Verbindung. „offline bereit ✓“ oben rechts
+zeigt das an. Legen Sie es am Handy oder Tablet mit „Zum Startbildschirm
+hinzufügen“ als App ab. Für Laptops ohne Internet gibt es die
+<strong>Offline-Datei</strong> (eine HTML-Datei, etwa 7 MB, unten auf der Startseite),
+zum Beispiel für einen USB-Stick.</p>
+<p><strong>Speicher.</strong> „Speicher dauerhaft ✓“ heißt: Der Browser löscht die Daten
+nicht von selbst. Wenn dort „nicht dauerhaft“ steht, exportieren Sie
+regelmäßig eine Sicherung (JSON).</p>
+<p><strong>Offline-Status.</strong> „offline bereit ✓“ oben rechts heißt: Alles ist im
+Browser gespeichert. „offline: lädt…“ dauert beim ersten Öffnen kurz.
+„offline nicht bereit“ heißt: Der Browser hat die Offline-Kopie gelöscht.
+Wenn Sie das Werkzeug mit Internet öffnen, repariert sich die Offline-Kopie
+selbst („Offline-Kopie wird repariert…“). Wenn es auf dem Server inzwischen
+eine neue Version gibt, steht dort „Neue Version auf dem Server – bitte
+aktualisieren“. Wechseln Sie dann mit „Neue Version verwenden“. Wenn
+„Offline-Einrichtung fehlgeschlagen“ oder „Reparatur fehlgeschlagen“ steht,
+laden Sie die Seite mit Internet neu.
+„Entwicklungsmodus (nicht offline)“ gibt es nur auf
+Entwicklungsservern.</p>
+<p><strong>Neue Version.</strong> Wenn oben der Balken „Neue Version bereit“ erscheint, ist
+eine neue Version schon geladen. Sie wird erst mit „Jetzt verwenden“ aktiv,
+nicht von selbst. „Später“ schließt den Balken. „Neue Version verwenden“ in
+der Kopfzeile erinnert dann bis zum nächsten Öffnen daran. Der Klick lädt
+aber <strong>alle</strong> offenen Tabs und Fenster des Werkzeugs neu. Sie können das
+Neuladen nicht für jeden Tab einzeln aufschieben. Gespeicherte Zeilen und
+Logs bleiben unverändert. Vor dem Neuladen sichert jeder Tab die halb
+getippte Zeile und den Betrieb als Entwurf. Danach holt der Tab beides
+zurück.</p>
+<p>Wenn ein Tab nicht sichern kann (zum Beispiel bei vollem Speicher), lädt das
+Werkzeug diesen Tab <strong>nicht</strong> neu. Die Eingabe bleibt stehen, und die
+Schaltfläche heißt „Update wartet: Eingabe klären“. Ein roter Hinweis unter
+der Kopfzeile sagt, was nicht gesichert ist. Dort können Sie den Text in die
+Zwischenablage kopieren. Wenn das nicht geht, erscheint der Text zum
+Markieren und Kopieren von Hand. Sie können auch „Erneut versuchen“ wählen.
+Oder Sie wählen, mit Rückfrage, „Trotzdem aktualisieren“: Dann geht der
+genannte Text verloren. Wenn ein anderer Tab das Update schon installiert
+hat, steht derselbe Hinweis dort („Neuladen nicht ausgeführt“). Die Seite
+läuft dann bis zum Neuladen mit der alten Version.</p>
+<p>Wenn das Laden der neuen Version fehlschlägt, steht „Update fehlgeschlagen“
+daneben. Wenn die Suche nach einer neuen Version fehlschlägt, steht
+„Update-Prüfung fehlgeschlagen“ daneben. Die installierte Version läuft
+weiter. <strong>Trotzdem vor jedem Update:</strong> Speichern Sie fertige Zeilen
+(<kbd>⇧</kbd>+<kbd>Enter</kbd>). Kopieren Sie wichtige unfertige Eingaben an
+einen Ort außerhalb des Werkzeugs. Ein Entwurf ist keine gespeicherte Zeile.
+Die Sicherung (JSON) enthält keine unfertigen Eingaben (siehe
+<a href="#gespeichert-entwurf-und-sicherung">Gespeichert, Entwurf und Sicherung</a>).</p>
+<p><img alt="Update wartet: Eingabe klären" src="../img/confirm-update-wartet.png"></p>
+<p><strong>Mehrere Tabs.</strong> Öffnen Sie ein Log nur in einem Tab. Sonst warnt das
+Werkzeug („nur ein Tab pro Log!“).</p>
+<h2 id="gespeichert-entwurf-und-sicherung">Gespeichert, Entwurf und Sicherung</h2>
+<p><strong>Gespeichert</strong> heißt: Die Zeile ist im Speicher des Browsers abgeschlossen.
+„gespeichert“ erscheint erst danach. Wenn das Speichern fehlschlägt,
+erscheint ein rotes Banner, und die Eingabe bleibt im Formular.</p>
+<p><strong>Entwurf</strong> ist die halb getippte Zeile. Das Werkzeug sichert sie laufend
+zwischen und holt sie nach einem Neuladen oder Absturz zurück. Der Entwurf
+kann aber verloren gehen, zum Beispiel wenn der Browser die Website-Daten
+löscht oder der Speicher voll ist. Nur die gespeicherte Zeile zählt.</p>
+<p><strong>Sicherung (JSON).</strong> „Download gestartet“ heißt nicht „Sicherung
+aufbewahrt“. Der Browser meldet dem Werkzeug nur, dass er die Datei bekommen
+hat. Er meldet nicht, ob und wo sie liegt. Eine Sicherung zählt erst, wenn
+die Datei an einem Ort unter Ihrer Kontrolle liegt (anderer Datenträger,
+USB-Stick, anderer Rechner). Probieren Sie das Wiederherstellen gelegentlich
+aus. Die Sicherung ist eine Momentaufnahme dieses Logs mit allen Zeilen, auch
+den gelöschten. Sie enthält die Daten <strong>unverschlüsselt</strong>.</p>
+<p><strong>Wiederherstellen.</strong> „Wiederherstellen…“ auf der Startseite liest eine Sicherung ein:</p>
+<ul>
+<li>Das Werkzeug prüft die Datei zuerst. Wenn sie keine gültige Sicherung des
+  Bestätigungsverkehrs ist, stellt es nichts wieder her und verändert nichts.</li>
+<li>Das Werkzeug übernimmt alle Logs der Datei <strong>ganz oder gar nicht</strong>.</li>
+<li>Das Werkzeug teilt sehr große Sicherungen (über 50 MB oder 200000 Zeilen
+  und Versionen) beim Sichern in mehrere Dateien. Die Dateien heißen
+  „…_teil-1-von-3.json“, „…_teil-2-von-3.json“ und so weiter. Dabei geht
+  nichts verloren. Wählen Sie beim Wiederherstellen <strong>alle Teile gemeinsam
+  aus</strong>. Markieren Sie dazu in der Dateiauswahl mehrere Dateien. Das Werkzeug
+  übernimmt die Teile wie eine einzige Sicherung, ganz oder gar nicht. Wenn
+  ein Teil fehlt, stellt das Werkzeug nichts wieder her. Der Hinweis nennt
+  dann den fehlenden Teil.
+  Beim Sichern in Teilen fragt der Browser vielleicht, ob mehrere Downloads
+  erlaubt sind. Der Hinweis sagt nur, dass N Downloads gestartet sind.
+  <strong>Prüfen Sie, dass alle N Dateien angekommen sind.</strong> Das Werkzeug vermerkt
+  eine Sicherung in Teilen nicht von selbst als gemacht. Nur der
+  Bestätigungsverkehr kann die Teile wiederherstellen. Das geht
+  nur mit einer aktuellen Version des Werkzeugs: eine ältere Version könnte
+  einen einzelnen Teil als unvollständige Sicherung einspielen. Alle Teile
+  zusammen dürfen höchstens 12 Dateien, 480 MB und 1000000 Zeilen und
+  Versionen umfassen. Wenn ein Log dafür zu groß ist, meldet das Werkzeug „Zu
+  groß für eine einzige Sicherung“. Dieser Hinweis kommt <strong>vor</strong> dem Download.
+  Sichern Sie die Logs dann einzeln. Das Werkzeug verteilt auch einen
+  einzelnen sehr langen Text (eine Notiz oder einen Kommentar über 50 MB) auf
+  mehrere Teile. Beim Wiederherstellen setzt es den Text wieder zusammen. Wenn
+  ein Stück fehlt, stellt es nichts wieder her.
+  Eine einzelne Datei darf höchstens 50 MB und 200000
+  Zeilen und Versionen enthalten.</li>
+<li>Das Werkzeug überschreibt nie etwas Vorhandenes. Wenn die ID des Logs,
+  einer seiner Zeilen oder einer früheren Fassung schon existiert, kommt
+  das Log als Kopie dazu. Die Kopie hat neue IDs und den Zusatz
+  „(Import)“. Andere Logs behalten ID und Titel.</li>
+<li>Sie können auch ältere Sicherungen wiederherstellen. Wenn etwas fehlt oder
+  abweicht, steht es als Hinweis unter „Hinweise zur Sicherung“. Das Werkzeug
+  lässt nichts weg. Nötige Werte ergänzt es bei Bedarf, zum Beispiel den
+  Zähler für die nächste Nummer. Eine Zeile ohne lesbare Zeit bekommt ihre
+  Erstellungszeit oder Exportzeit, mit Hinweis.</li>
+</ul>
+<p><strong>Ersatzspeicher.</strong> Wenn in der Fußzeile „localStorage (Ersatzspeicher)“
+steht, war IndexedDB nicht verfügbar. Der Ersatzspeicher ist klein (rund
+5 MB). Bei einer Adresse mit <code>http://</code> (statt HTTPS oder <code>localhost</code>) hat er
+keine Sperre zwischen Tabs. Dann können zwei Tabs gleichzeitig schreiben.
+Verwenden Sie nur einen Tab pro Log, und sichern Sie häufig. Wenn das
+Werkzeug später wieder mit IndexedDB läuft, bietet es an, die Datensätze aus
+dem Ersatzspeicher zu übernehmen („In IndexedDB übernehmen“). Das Angebot
+überschreibt nichts, was in IndexedDB steht. Manche Datensätze lassen sich
+nicht übernehmen, zum Beispiel weil sie von den gespeicherten abweichen. Diese
+Datensätze bleiben im Ersatzspeicher, und das Werkzeug listet sie mit Grund
+auf. „Als JSON sichern“ lädt sie herunter.</p>
+<p><strong>Daten schützen.</strong> Die Daten liegen unverschlüsselt im Browser dieses Geräts
+und, als Sicherung, in Dateien. Schützen Sie Gerät und Benutzerkonto
+(Festplattenverschlüsselung, Sperrbildschirm). Verwenden Sie auf einem
+gemeinsam genutzten Rechner ein eigenes Browserprofil. Der Browser trennt die
+Daten nach Adresse (Rechnername und Port), nicht nach Verzeichnis. Andere
+Seiten derselben Adresse können die Daten lesen. Wenn Ihre Organisation das
+Werkzeug selbst betreibt, stellen Sie es auf einer eigenen Adresse bereit.
+Die Offline-Datei und die Seite im Netz haben getrennte Speicher. Verwenden
+Sie zum Umziehen die Sicherung. Der Verlauf der Änderungen (frühere
+Fassungen) schützt vor Versehen, nicht vor Manipulation.</p>
+<h2 id="ein-log-anlegen">Ein Log anlegen</h2>
+<p><img alt="Neues Log" src="../img/confirm-log-neu.png"></p>
+<p>„+ Neues Log“ auf der Startseite:</p>
+<ul>
+<li><strong>Titel</strong>, zum Beispiel „Rundspruch OE1 – Bestätigungsverkehr“.</li>
+<li><strong>Vorlage:</strong> welche Felder eine Zeile hat.</li>
+<li><em>Bestätigungsverkehr:</em> Rufzeichen und QTH / Standort.</li>
+<li><em>Rufzeichen + RST:</em> Name, RST gegeben (wie wir die Station hören) und erhalten (wie sie uns hört), QTH. „/“ im ersten RST-Feld springt ins zweite.</li>
+<li><em>Zivilschutz-Probealarm:</em> Standort mit PLZ, Hörbarkeit der Sirene
+    (Schulnote 1–5) innen bei geschlossenem und offenem Fenster und im
+    Freien. Dazu AT-Alert erhalten, sonst Handy und Version.</li>
+</ul>
+<p>„So sieht eine Logzeile mit dieser Vorlage aus“ zeigt ein Beispiel.
+- <strong>Betrieb</strong> (siehe unten). Ein neues Log übernimmt den Betrieb des
+  zuletzt angelegten Logs.</p>
+<p><kbd>⇧</kbd>+<kbd>Enter</kbd> oder „Log anlegen“ legt das Log an.</p>
+<h2 id="betrieb">Betrieb</h2>
+<p><img alt="Betrieb" src="../img/confirm-kopfdaten.png"></p>
+<p>Der Bereich „Betrieb“ steht aufklappbar über dem Eingabefeld. Seine Angaben
+gelten für neue Zeilen. Gespeicherte Zeilen behalten Operator, Station,
+Frequenz und Relais vom Zeitpunkt des Eintrags.</p>
+<table>
+<thead>
+<tr>
+<th>Feld</th>
+<th>Bedeutung</th>
+<th>Beispiel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Operator</td>
+<td>wer funkt</td>
+<td>OE1EBG</td>
+</tr>
+<tr>
+<td>Station (für)</td>
+<td>für welche Station (Klubstation, Sonderrufzeichen)</td>
+<td>OE1XKS</td>
+</tr>
+<tr>
+<td>Eigener QTH</td>
+<td>der eigene Standort, mit Ortssuche</td>
+<td>Wien 1220, Wagramer Straße</td>
+</tr>
+<tr>
+<td>Eigener Locator</td>
+<td>Maidenhead-Locator des eigenen Standorts</td>
+<td>JN88ef</td>
+</tr>
+<tr>
+<td>Betriebsart</td>
+<td>FM, DMR, C4FM, D-STAR, M17, TETRA, SSB …</td>
+<td>FM</td>
+</tr>
+<tr>
+<td>Verbindung</td>
+<td>direkt (Simplex) oder über Relais</td>
+<td>über Relais</td>
+</tr>
+<tr>
+<td>Frequenz MHz</td>
+<td>bei direkt</td>
+<td>145,500</td>
+</tr>
+<tr>
+<td>Relais</td>
+<td>Rufzeichen, Ort oder Frequenz (MHz) eines Relais aus der ÖVSV-Liste. Das Feld zeigt dann sein Rufzeichen und setzt Ausgabe, Shift und Signalisierung.</td>
+<td>OE1XUU</td>
+</tr>
+</tbody>
+</table>
+<p>Wenn Sie <strong>Operator oder Relais/Frequenz wechseln</strong>, schreibt das Werkzeug
+von selbst einen Marker ins Log („OE1XYZ übernimmt von OE1ABC“, „OE1XUU →
+direkt“). Sie können seinen Text ergänzen.</p>
+<p>Zugeklappt zeigt der Bereich in einer Zeile alle Einstellungen. Das sind
+Operator, Station, QTH und Locator, Betriebsart sowie direkte Frequenz oder
+Relais mit Shift und Signalisierung. In einem Feld setzt <kbd>Esc</kbd> den
+Wert zurück, den es vor dem Bearbeiten hatte. „Rückgängig“ stellt den Betrieb
+so wieder her, wie er beim Öffnen des Bereichs war. Automatische Marker
+dieser Änderungen kommen in den Papierkorb, wenn ihr Text unverändert ist.</p>
+<h2 id="check-ins-aufnehmen">Check-ins aufnehmen</h2>
+<p><img alt="Eingabe mit Rufzeichenvorschlägen" src="../img/confirm-eingabe.png"></p>
+<ul>
+<li><strong>Rufzeichen</strong> (der Gegenstation): Tippen Sie das Rufzeichen ein. Die
+  Vorschläge kommen aus diesem Log, aus früheren Logs und aus den
+  Rufzeichenlisten. Name und Ort stehen darunter. Wenn ein Wert aus einer
+  eigenen Liste stammt, steht ihr Name dabei: „aus „meine““.
+  <kbd>↓</kbd> und <kbd>Enter</kbd> übernimmt einen Vorschlag. Ohne
+  ausgewählten Vorschlag übernimmt <kbd>Enter</kbd> nur einen Vorschlag, der
+  das Getippte vervollständigt. Ein vollständig getipptes, unbekanntes
+  Rufzeichen bleibt, wie es ist.</li>
+<li><strong>Zeit:</strong> leer = Zeitpunkt des Speicherns. Korrigieren Sie die Zeit als
+  <code>19:42</code> oder <code>2026-10-08 19:42</code>, in der oben gewählten Zeitzone (UTC oder
+  lokal).</li>
+<li><strong>QTH / Standort</strong> (siehe <a href="#standort">Standort</a>).</li>
+<li><strong>Relais:</strong> Das Feld ist mit dem Relais aus dem Betrieb vorbelegt. Beim
+  Bearbeiten einer Zeile ist es mit dem Relais dieser Zeile vorbelegt. Leer =
+  die Station kam direkt (ohne Relais). Das leere Feld zeigt „direkt“. Für ein
+  anderes Relais tragen Sie dessen Rufzeichen, Ort oder Frequenz ein. Ein
+  anderes Relais als im Betrieb ist orange markiert. <kbd>Esc</kbd> stellt
+  das Relais aus dem Betrieb wieder her, beim Bearbeiten das Relais der Zeile.</li>
+<li><strong>Notiz:</strong> freier Text.</li>
+<li><kbd>⇧</kbd>+<kbd>Enter</kbd> speichert, aus jedem Feld. <kbd>Esc</kbd> verwirft die Zeile, mit
+  „Rückgängig“.</li>
+</ul>
+<p><strong>Wiederholte Check-ins.</strong> Wenn sich eine Station ein weiteres Mal meldet,
+zeigt das Formular die früheren Check-ins. Es bietet „Werte vom letzten
+Check-in übernehmen“ an. Im Log steht die Anzahl neben dem Rufzeichen (2×).</p>
+<p><strong>Operator-Kommentare.</strong> Der Schalter mit „Check-in“ und „Kommentar“ über dem
+Formular stellt auf einen Kommentar statt eines Check-ins um. Ein Kommentar
+ist zum Beispiel ein Operatorwechsel, „Netz pausiert“ oder „Wechsel auf
+145,500“. Mit der Tastatur geht es schneller: Beginnen Sie die Eingabe im
+Rufzeichenfeld mit <strong><code>!</code></strong> („!Netz pausiert“). Eine halb getippte Zeile der
+anderen Art geht dabei nie verloren. Speichern oder verwerfen Sie diese Zeile
+zuerst. Wählen Sie eine Kategorie mit den Ziffern <kbd>1</kbd>–<kbd>5</kbd>:
+Frequenzwechsel, Schichtwechsel / Übergabe, Unterbrechung, Technik,
+Sonstiges. Kommentare zählen nicht als Station und kommen nie ins ADIF.</p>
+<h3 id="eigene-rufzeichenlisten">Eigene Rufzeichenlisten</h3>
+<p>Neben der österreichischen Rufzeichenliste können Sie eigene Listen
+verwenden. Ein Beispiel sind die Mitglieder des Ortsverbands (Textdatei im
+Ham2K-PoLo-Format oder CSV mit Rufzeichen, Name, QTH). Öffnen Sie unten auf
+der Seite bei <strong>Rufzeichenlisten</strong> den Link „verwalten…“. Das Fenster sagt
+zuerst, dass die Listen <strong>gemeinsam für alle Tools</strong> auf diesem Gerät gelten
+(Bestätigungsverkehr, Notfunk-Meldebuch, Netlog). Dort können Sie Listen
+hinzufügen, ansehen, ein- und ausschalten, in der Rangfolge verschieben,
+ersetzen und löschen. Im Feld „Rufzeichen suchen“ probieren Sie aus, was die
+Tools für ein Rufzeichen sehen. Die oberste Liste mit einem Namen oder Ort
+gewinnt, die anderen ergänzen. Die Warnung „nicht in Rufzeichenliste (Stand
+…) – Tippfehler?“ gilt weiterhin nur für die österreichische Liste. Die
+Warnung entfällt, wenn die österreichische Liste ausgeschaltet ist. Den Ort
+aus einer eigenen Liste bietet das Ortsfeld als „laut Liste „…““ an. Die
+Listen sind in keiner Sicherung enthalten. Bewahren Sie die Originaldateien
+auf. Das Werkzeug übernimmt eine Änderung aus einem anderen Tab oder Tool,
+wenn Sie ins Fenster zurückkehren.</p>
+<h2 id="das-log">Das Log</h2>
+<p><img alt="Log mit Check-ins und einem Kommentar" src="../img/confirm-log.png"></p>
+<p>Die neueste Zeile steht oben. Darüber stehen die Zahlen: Stationen und
+Check-ins. „Bearbeiten“ ändert eine Zeile, und die vorige Fassung bleibt
+gespeichert. ✕ löscht eine Zeile. Sie können die Zeile unter „Gelöschte
+Zeilen und automatische Sicherungen“ wiederherstellen.</p>
+<p>Zusammengehörige Angaben stehen in einer Zelle, damit eine Zeile kurz bleibt.
+Der Name steht unter dem Rufzeichen, der Rapport als „erhalten / gegeben“.
+Unter dem Standort stehen klein PLZ, Locator und die Herkunft des Standorts.
+<em>Suche</em> heißt Ortssuche. <em>früher</em> heißt: aus einem früheren Check-in. <em>Call</em>
+heißt: Lizenzadresse aus der Rufzeichenliste. Grau „nicht zugeordnet“ heißt:
+Das Werkzeug hat den Text keinem Ort zugeordnet. Beim Zivilschutz-Probealarm
+zeigt <strong>Sirene</strong> die drei Schulnoten (zu · offen · außen, grün bis rot).
+<strong>AT-Alert</strong> zeigt „✓ ok“ oder „✕ fehlt“ mit Handy und Version. <strong>Relais</strong>
+zeigt in jeder Zeile das Relais, über das die Station kam, oder „direkt“.
+Wenn die Zeile vom Betrieb abweicht, ist das Relais gestrichelt umrandet. Das
+gilt für ein anderes Relais, für direkt statt über das Relais und umgekehrt.
+Der <strong>Operator</strong> steht nur in einer abweichenden Zeile, am Anfang der Notiz
+(„Op OE1ABC“). Die Spaltennamen sind kurz. Wenn Sie mit der Maus darauf
+zeigen, erscheint die Erklärung.</p>
+<p>Am Handy ist jede Zeile eine Karte. Oben stehen Zeit, Nummer, Rufzeichen und
+die Schaltflächen. Darunter stehen die übrigen Spalten mit ihrem Namen. Leere
+Spalten fehlen.</p>
+<h2 id="standort">Standort</h2>
+<p>Das Feld QTH / Standort und die Standortsuche („📍 Standort“ oben rechts)
+finden offline:</p>
+<ul>
+<li>Wiener Adressen, Straßenecken („Praterstern / Lassallestraße“), Plätze,
+  Haltestellen, Spitäler, Schulen und andere bekannte Orte, auch unter
+  umgangssprachlichen oder früheren Namen</li>
+<li>Orte um Wien und für ganz Österreich Postleitzahlen, Gemeinden und
+  Bezirke</li>
+<li>Koordinaten, Maidenhead-Locator und UTMREF (MGRS)</li>
+</ul>
+<p><img alt="Standortsuche" src="../img/confirm-standortsuche.png"></p>
+<p>Einen sicheren Treffer (✓ mit „exakt“ oder „hoch“) übernimmt das Werkzeug
+von selbst. Sonst wählen Sie aus den Vorschlägen. Was das Werkzeug nicht
+zuordnen kann, speichert es als Text. In der Standortsuche stellen Sie die
+Genauigkeit von Locator und UTMREF ein. Dort stellen Sie auch die Schwelle
+für die automatische Übernahme ein.</p>
+<h2 id="karte">Karte</h2>
+<p><img alt="Karte" src="../img/confirm-karte.png"></p>
+<p>„Karte“ zeigt alle Stationen mit Standort auf einer Wien-Karte, ohne
+Internet. Die Karte zeigt Bezirke, Gewässer, Hauptstraßen und auf Wunsch das
+Locator-Gitter. Ein Stern ist der eigene Standort. Eine Zahl am Punkt zeigt
+wiederholte Check-ins. Ein unsicherer Treffer ist ein hohler, gestrichelter
+Kreis. Stationen ohne Standort stehen unter der Karte.</p>
+<h2 id="export-und-sicherung">Export und Sicherung</h2>
+<p><img alt="Exportieren" src="../img/confirm-export.png"></p>
+<p>„Exportieren ▾“:</p>
+<table>
+<thead>
+<tr>
+<th>Export</th>
+<th>Inhalt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSV</td>
+<td>eine Zeile pro Check-in, für Excel. Trennzeichen <code>;</code> (deutsches Excel) oder <code>,</code>, optional mit Operator-Kommentaren. Vor Werten, die mit <code>=</code>, <code>+</code>, <code>-</code> oder <code>@</code> beginnen (zum Beispiel eine Notiz „- Akku leer“), setzt das Werkzeug ein <code>'</code>. Damit führt Excel sie nicht als Formel aus. Zahlen wie <code>-10</code> bleiben unverändert.</td>
+</tr>
+<tr>
+<td>ADIF (.adi)</td>
+<td>für Logbuchprogramme, ADIF 3.1.7. Eine Verbindung über Relais bekommt <code>PROP_MODE=RPT</code>.</td>
+</tr>
+<tr>
+<td>KML (Karte)</td>
+<td>Stationen mit Standort für Google Earth / Google My Maps</td>
+</tr>
+<tr>
+<td>Zusammenfassung</td>
+<td>Text: Rufzeichen, Statistik (beim Probealarm Sirenen-Noten und AT-Alert), Standorte, Kommentare und Operators</td>
+</tr>
+<tr>
+<td>Sichern (JSON)</td>
+<td>das ganze Log, auch gelöschte Zeilen. Auf der Startseite stellt „Wiederherstellen…“ es wieder her.</td>
+</tr>
+<tr>
+<td>Drucken</td>
+<td>das ganze Log als PDF, A4 quer, in den Spalten des Logs am Bildschirm. Die Zeilen stehen in zeitlicher Reihenfolge (älteste zuerst), anders als am Bildschirm (neueste zuerst). Gelöschte Zeilen fehlen. Jede Seite zeigt den Titel und alle Angaben zum Betrieb (Operator, Station, QTH, Locator, Betriebsart, Relais, Frequenz, Signalisierung). Dazu kommen der Zeitraum von der ersten bis zur letzten Zeile, die Zeitzone (UTC oder Ortszeit, wie am Bildschirm eingestellt), die Vorlage und der Druckzeitpunkt. Unten steht „Seite x von y“. Der volle Text jeder Notiz steht da, umbrochen. Eine lange Zeile läuft auf der nächsten Seite weiter. Kommentare und Marker sind eigene, getönte Zeilen über die ganze Breite. Ein Relais, das vom Betrieb abweicht, ist gestrichelt umrandet und mit „abweichend“ beschriftet. Sirenennoten stehen als Zahl in einem Kästchen. So ist alles auch auf einem Schwarzweißdrucker lesbar. Namen stehen so da, wie sie gespeichert sind, auch mit Buchstaben wie č, Š, Ł oder ő. Manche Zeichen kann das PDF nicht drucken, zum Beispiel kyrillische oder chinesische Schrift. An ihrer Stelle steht ein Code wie <code>[U+65E5]</code>. Die gespeicherten Daten bleiben unverändert. Für einen lesbaren Ausdruck tragen Sie den Namen in lateinischen Buchstaben ein. Das PDF öffnet sich in einem neuen Tab, sonst lädt der Browser es herunter. Es druckt in jedem Browser gleich. Wählen Sie beim Drucken „Tatsächliche Größe“ oder 100 %.</td>
+</tr>
+<tr>
+<td>Leerformular (PDF)</td>
+<td>ein leeres Blatt mit 15 Zeilen in den Spalten dieses Logs, alles von Hand auszufüllen. Drucken Sie es im Voraus, für ein Netz ohne Gerät oder wenn eines ausfällt. Es ist ein PDF (A4 quer, eine Seite). Das PDF öffnet sich in einem neuen Tab, sonst lädt der Browser es herunter. Es druckt in jedem Browser gleich. Wählen Sie beim Drucken „Tatsächliche Größe“ oder 100 %. Die Startseite bietet es auch an („Leerformular ▾“, für jede Vorlage).</td>
+</tr>
+</tbody>
+</table>
+<p>Ein Hinweis neben dem Titel erinnert an eine Sicherung, wenn seit dem letzten
+Export viele Zeilen dazugekommen sind. Auf der Startseite sichert „Alles
+sichern (JSON)“ alle Logs auf einmal.</p>
+<h2 id="zeit-utc-oder-lokal">Zeit: UTC oder lokal</h2>
+<p>Der Schalter mit „UTC“ und „Lokal“ oben rechts bestimmt, wie Sie Zeiten sehen
+und eingeben. Die Wahl „Lokal“ nennt die Zeitzone des Geräts mit ihrem
+Abstand zu UTC, zum Beispiel „Europe/Vienna (UTC+2)“. Das Werkzeug speichert
+immer die genaue Zeit. CSV (<code>zeitstempel_utc</code>) und ADIF bleiben in UTC.</p>
+<h2 id="tastatur">Tastatur</h2>
+<p><img alt="Hilfe" src="../img/confirm-hilfe.png"></p>
+<table>
+<thead>
+<tr>
+<th>Taste</th>
+<th>Wirkung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><kbd>Tab</kbd> / <kbd>Enter</kbd></td>
+<td>nächstes Feld</td>
+</tr>
+<tr>
+<td><kbd>↓</kbd>, dann <kbd>Enter</kbd></td>
+<td>Vorschlag übernehmen (Rufzeichen, Standort, Relais)</td>
+</tr>
+<tr>
+<td><kbd>1</kbd> – <kbd>5</kbd>, <kbd>⌫</kbd></td>
+<td>Auswahlfelder (zum Beispiel Sirene, Kategorie) setzen (Ziffer) oder leeren (⌫)</td>
+</tr>
+<tr>
+<td><kbd>⇧</kbd>+<kbd>Enter</kbd></td>
+<td>Zeile speichern, aus jedem Feld</td>
+</tr>
+<tr>
+<td><kbd>Esc</kbd></td>
+<td>Zeile verwerfen (mit „Rückgängig“)</td>
+</tr>
+<tr>
+<td><code>!</code> am Anfang des Rufzeichens</td>
+<td>Operator-Kommentar statt Check-in</td>
+</tr>
+<tr>
+<td><kbd>?</kbd></td>
+<td>Hilfe öffnen (außerhalb von Textfeldern). <kbd>Esc</kbd> schließt sie.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<p class="tool-actions"><a class="tool-launch" href="../confirm/index.html">Bestätigungsverkehr öffnen <span aria-hidden="true">→</span></a></p>
+<footer class="doc-footer">Quellcode: <a href="https://github.com/oe1ebg/tools">github.com/oe1ebg/tools</a> · Version main (commit <a href="https://github.com/oe1ebg/tools/commit/138223a638a4646ca53cbee9ac80c35d8c0f6b31">138223a</a>)</footer>
+</main>
+</body>
+</html>
